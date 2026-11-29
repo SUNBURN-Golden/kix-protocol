@@ -2181,3 +2181,33 @@ External `kix-capital` acceptance remains `UNVERIFIED`. Product limits
 remain `UNDETERMINED` with Astra and legal responsibility remains
 `UNDETERMINED` with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../../validation/2026-11-29-plan-capital-payout-exposure/README.md)
+
+## Capital asset claim isolation
+
+The Stage 6 replay confirms both captures in `order-multi`. Both groups
+use `leg-1`, so the evidence joins each admission and completion to the
+full order, group and leg identity. [Mixed-asset order](../../reference/economics/fixtures/multi_asset_order.json)
+
+| Group and capture | Confirmed unit | Settlement result | Frozen F04 face and draw |
+| --- | --- | --- | --- |
+| `group-krw` / `cap-krw` | 10,000 `fiat/KRW` atoms | `COMMITTED`, 10,000 KRW claim | 10,000 KRW face, 6,000 KRW mock draw |
+| `group-token` / `cap-tok` | 500 `synthetic/fixture-token` atoms | `FIXTURE_MONEY_KRW_ONLY`, null settlement ID | No claim or advance |
+
+F04 offers the literal committed KRW claim, binds its settlement ID and
+observes the mock commit at draw. Shared exposure contains `advance-p-1`
+and its one KRW claim, with 6,000 KRW drawn and outstanding, zero repaid,
+6,000 KRW reserved and 4,000 KRW residual. The explicit observer limit
+comes from the existing synthetic credit input. The observer is
+fail-closed with `NOT_BOUND`, `repair=NONE` and exposure authorization false.
+[F04 contract](../contracts/CREDIT_ADVANCE_F04.md#712-공유-노출shared-exposure) · [Synthetic credit input](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json)
+
+The token settlement attempt runs after the draw. Its before and after
+snapshots match byte for byte, including the KRW claim and four credit
+journal entries. The face check rejects a detached report of 10,500 KRW
+produced by adding the 500 token atoms to the 10,000 KRW.
+
+External `kix-capital` acceptance is `UNVERIFIED`. Product limits and
+credit terms remain `UNDETERMINED` with Astra. Legal responsibility
+remains `UNDETERMINED` with the User and legal counsel. The replay is
+source-informed Class B fixture evidence and all execution flags are false.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#asset-claim-isolation) · [Builder validation](../../validation/2026-11-30-plan-capital-asset-claim-isolation/README.md)

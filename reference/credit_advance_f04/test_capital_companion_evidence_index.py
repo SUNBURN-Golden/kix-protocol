@@ -134,6 +134,10 @@ PACKS = (
      'capital_payout_exposure_vectors_v1.json', 'capital_payout_exposure_vectors_v1.json',
      'test_capital_payout_exposure.py', 'CapitalPayoutExposureTests.test_payout_exposure',
      'Capital payout exposure', ('status_first', 'funds_first'), ()),
+    ('capital_asset_claim_isolation', 'self_contained_comparisons',
+     'capital_asset_claim_isolation_vectors_v1.json', 'capital_asset_claim_isolation_vectors_v1.json',
+     'test_capital_asset_claim_isolation.py', 'CapitalAssetClaimIsolationTests.test_asset_claim_isolation',
+     'Capital asset claim isolation', ('krw_drawn', 'token_settlement_refused'), ()),
 )
 QUALIFICATION = {
     'externalConsumerAcceptance': 'UNVERIFIED',
@@ -242,6 +246,11 @@ LIMITATIONS = {
         'Two synthetic observation orders complete the same organizer payout after both STATUS and FUNDS. '
         'Every checkpoint preserves the frozen F04 advance, its journal and shared exposure. '
         'The payout records a local intent and fixture observations only.',
+    ],
+    'capital_asset_claim_isolation': [
+        'The mixed-asset order confirms each capture in its quoted unit. '
+        'Only its committed KRW claim enters the mock advance and shared exposure. '
+        'The token settlement refusal preserves the KRW claim and the credit journal.',
     ],
 }
 SUPPORTING = (
@@ -546,10 +555,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 488)
-        self.assertEqual(len(self.document['packs']), 25)
+        self.assertEqual(validate_index(self.document), 490)
+        self.assertEqual(len(self.document['packs']), 26)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 146)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -931,6 +940,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(pack_index, 'output',
                        lambda d: d['cases'][0]['expected_result']['ok']['checkpoints'].reverse(),
                        'payout checkpoint identity/order')
+
+    def test_asset_claim_isolation_crossed_result_references(self):
+        family = 'capital_asset_claim_isolation'
+
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            drawn, refused = pack['entries']
+            drawn['result_ref'], refused['result_ref'] = refused['result_ref'], drawn['result_ref']
+            self.assertEqual(_resolve(documents, drawn['result_ref'])['error']['code'], 'FIXTURE_MONEY_KRW_ONLY')
+            self.assertEqual(_resolve(documents, refused['result_ref'])['ok']['settlement']['phase'], 'COMMITTED')
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

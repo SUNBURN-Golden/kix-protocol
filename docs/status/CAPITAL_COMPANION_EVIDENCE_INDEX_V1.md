@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-five
+read-only discovery metadata for `kix-capital`. It associates twenty-six
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -71,7 +71,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_statement_component_identity | self_contained_comparisons | 2 | 2 |
 | capital_split_capture_claim | self_contained_comparisons | 2 | 0 |
 | capital_payout_exposure | self_contained_comparisons | 2 | 14 |
-| **Total** | | **488** | **146** |
+| capital_asset_claim_isolation | self_contained_comparisons | 2 | 0 |
+| **Total** | | **490** | **146** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -409,6 +410,27 @@ validation even though both resolve.
 
 Replay symbol `CapitalPayoutExposureTests.test_payout_exposure`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_payout_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-exposure)
+
+## Asset claim isolation
+
+Both `capital_asset_claim_isolation` pins identify the same vector. Its
+SHA-256 is `feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2`
+and its Git blob is `2c749018b7c19f2bc8684ed0b845a2208a5e66be`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json)
+
+| Case | Input fragment | Result fragment |
+| --- | --- | --- |
+| `krw_drawn` | `#/cases/0` | `#/cases/0/expected_result` |
+| `token_settlement_refused` | `#/cases/1` | `#/cases/1/expected_result` |
+
+Both cases come from one replay. The first result includes the committed
+KRW settlement, F04 receipts, credit snapshot and shared-exposure report.
+The second result records `FIXTURE_MONEY_KRW_ONLY` and its case carries
+the identical before and after checkpoints. Swapping the result pointers
+fails validation even though each pointer still resolves.
+
+Replay symbol `CapitalAssetClaimIsolationTests.test_asset_claim_isolation`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_asset_claim_isolation.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-asset-claim-isolation)
 
 ## Read-only consumption
 
