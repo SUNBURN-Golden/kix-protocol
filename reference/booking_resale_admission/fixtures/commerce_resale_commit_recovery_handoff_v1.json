@@ -1,0 +1,115 @@
+{
+  "record_schema_version": "kix-commerce-resale-commit-recovery-handoff/1",
+  "normative": false,
+  "consumer": "kix-commerce-apps",
+  "qualifications": {
+    "product_policy": "UNDETERMINED",
+    "provider_facts": "UNDETERMINED",
+    "legal_and_accounting_effects": "UNDETERMINED",
+    "economic_finality": "UNDETERMINED",
+    "external_commerce_acceptance": "UNVERIFIED"
+  },
+  "source_write": {
+    "path": "reference/booking_resale_admission/fixtures/commerce_resale_commit_lost_reply_v1.json",
+    "sha256": "e7d0b544cb9e2ab715b8facac60bb2aab403b0807da3df9a58e49cfe97d9fa07",
+    "gitBlob": "100942709a1763eb8e58a0773916e81d4599b787",
+    "profile_revision": "commerce-fixture-8ba7f6c-1",
+    "recovery_lookup": "NOT_BOUND"
+  },
+  "read_binding": {
+    "index_path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+    "profile_revision": "commerce-resale-read-transport-1",
+    "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+    "method": "POST",
+    "path": "/x-kix-contract-only/read/get_operation_recovery",
+    "query": "get_operation_recovery",
+    "grants": "local fixture resale reads only",
+    "read_envelope": {
+      "read_schema_version": "0.1",
+      "fixture_mode": "REFERENCE_IN_MEMORY"
+    },
+    "process_local_cut_fields": ["generation", "token"]
+  },
+  "recovery_request": {
+    "actor": "commerce-journey-fixture",
+    "operation_id": "op-booking-resale-settle-resale-commit",
+    "subject": {"action": "settlement_commit", "field": "settlement_id", "id": "settle-resale"}
+  },
+  "cases": [
+    {
+      "id": "loss-before-dispatch",
+      "fault_point": "before_dispatch",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_resale_commit_lost_reply_v1.json#/expected_caller",
+      "recovery_reads": [
+        {
+          "id": "request-cut",
+          "request": {"request_cut": true},
+          "expected": {
+            "http_status": 200,
+            "response": {"status": "UNKNOWN", "retry_granted": false}
+          }
+        }
+      ]
+    },
+    {
+      "id": "loss-after-dispatch",
+      "fault_point": "after_dispatch",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_resale_commit_lost_reply_v1.json#/expected_caller",
+      "before_attempt_read": {
+        "id": "pre-acceptance-settlement",
+        "path": "/x-kix-contract-only/read/get_settlement",
+        "request": {"actor": "organizer-1", "listing_id": "listing-A"},
+        "expected": {
+          "http_status": 200,
+          "body_fields": {"settlement_id": "settle-resale", "phase": "CAPTURED"}
+        }
+      },
+      "recovery_reads": [
+        {
+          "id": "request-cut",
+          "request": {"request_cut": true},
+          "expected": {
+            "http_status": 200,
+            "response": {"body": {"status": "CUT_AVAILABLE", "retry_granted": false}}
+          }
+        },
+        {
+          "id": "recover-first-receipt",
+          "request": {},
+          "through_from": {"step": "request-cut", "response_pointer": "/accepted_through"},
+          "expected": {
+            "http_status": 200,
+            "response": {"body": {"status": "ACCEPTED", "retry_granted": false}},
+            "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/23/receipt"
+          }
+        },
+        {
+          "id": "stale-cut",
+          "request": {},
+          "through_from": {"step": "pre-acceptance-settlement", "response_pointer": "/accepted_through"},
+          "expected": {
+            "http_status": 200,
+            "response": {"status": "UNKNOWN", "retry_granted": false}
+          }
+        },
+        {
+          "id": "wrong-actor-recovery",
+          "request": {"actor": "outsider"},
+          "through_from": {"step": "request-cut", "response_pointer": "/accepted_through"},
+          "expected": {
+            "http_status": 200,
+            "response": {"status": "UNKNOWN", "retry_granted": false}
+          }
+        },
+        {
+          "id": "wrong-actor-cut",
+          "request": {"actor": "outsider", "request_cut": true},
+          "expected": {
+            "http_status": 200,
+            "response": {"status": "UNKNOWN", "retry_granted": false}
+          }
+        }
+      ]
+    }
+  ]
+}
