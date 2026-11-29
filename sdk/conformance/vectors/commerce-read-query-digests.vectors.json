@@ -1,0 +1,123 @@
+{
+  "record_schema_version": "kix-commerce-read-query-digests/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "vectors": [
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_listing",
+      "request": {
+        "operationId": "query-digest-get_listing",
+        "actor": "buyer-2",
+        "action": "get_listing",
+        "body": {
+          "listing_id": "list-1"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f6c697374696e67222c22626f6479223a7b226c697374696e675f6964223a226c6973742d31227d7d",
+      "query_digest": "9fcda6a009ba0b491f1c9eae48d03dfa84e85ab9e1276532ccc8518772eb3959"
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "request": {
+        "actor": "buyer-2",
+        "listing_id": "list-1"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c226c697374696e675f6964223a226c6973742d31227d2c227175657279223a226765745f6c697374696e67227d",
+      "query_digest": "232e64dced0c105054e014cb00c0820a4433504abadf450eac1b6974fa073731"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_right",
+      "request": {
+        "operationId": "query-digest-get_right",
+        "actor": "buyer-2",
+        "action": "get_right",
+        "body": {
+          "right_id": "issue-1"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f7269676874222c22626f6479223a7b2272696768745f6964223a2269737375652d31227d7d",
+      "query_digest": "4cbb8b09f3c7c788111b37c6cc8d38b2e2e6806e2b0e2fca15bd391ae9f5f05d"
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c2272696768745f6964223a2269737375652d31227d2c227175657279223a226765745f7269676874227d",
+      "query_digest": "f39d5ed858d87e96ea787dc662cede4562189f8887aaffcd414ab563bc4d2dbc"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "request": {
+        "operationId": "query-digest-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "issue-1",
+          "version": 2,
+          "holder_role": "buyer-2"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f70726573656e746174696f6e222c22626f6479223a7b22686f6c6465725f726f6c65223a2262757965722d32222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d7d",
+      "query_digest": "5ceb3ebc021b327af621d16b6f06f898dbebf7f2710d7edff03da686529aee42"
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1",
+        "version": 2,
+        "holder_role": "buyer-2"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c22686f6c6465725f726f6c65223a2262757965722d32222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d2c227175657279223a226765745f70726573656e746174696f6e227d",
+      "query_digest": "c9a947ce0b50299962f0e7b4189d36f3674820b1c4ad8be0591111ed3eb8283f"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "request": {
+        "operationId": "query-digest-get_settlement",
+        "actor": "organizer",
+        "action": "get_settlement",
+        "body": {
+          "settlement_id": "settle-read-1"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f736574746c656d656e74222c22626f6479223a7b22736574746c656d656e745f6964223a22736574746c652d726561642d31227d7d",
+      "query_digest": "060dadc8aed79b2efef08c00837ad15c020d99080809d2832c4173b8666e276d"
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "request": {
+        "actor": "organizer",
+        "listing_id": "list-1"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a226f7267616e697a6572222c226c697374696e675f6964223a226c6973742d31227d2c227175657279223a226765745f736574746c656d656e74227d",
+      "query_digest": "73b702ffad18ba7578afeaacfc5ca3fb64f1732e849fd67dcd17faba74f7760c"
+    }
+  ]
+}

@@ -451,6 +451,77 @@ class _CommerceDispatchCase(unittest.TestCase):
         return gate
 
 
+class ReadQueryDigestTests(_CommerceDispatchCase):
+    def test_paired_read_query_digests(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from integration_gate.read_schema import READ_PATHS, parse_read
+        from integration_gate.schema import parse_envelope
+
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+
+        def local_call(request):
+            status, result, _ = gate.perform(*parse_envelope(request, self.catalogue.commands))
+            return status, result
+
+        replay_path = ROOT / 'reference/read_model/vectors/resale-read-transport.json'
+        replay = json.loads(replay_path.read_bytes())
+        source = json.loads((ROOT / replay['source']).read_bytes())
+        setup = {row['id']: row for row in source['vectors']}
+        for step_id in replay['setup']:
+            step = setup[step_id]
+            self.assertEqual(step['expected']['kind'], 'accept', step_id)
+            status, result = local_call(step['envelope'])
+            self.assertEqual(status, 200, (step_id, result))
+
+        for step in replay['bound_companion']:
+            status, result = local_call({
+                'operationId': 'bound-' + step['id'],
+                'actor': replay['recovery']['actor'],
+                'action': step['action'],
+                'body': step['body'],
+            })
+            if 'error' in step:
+                self.assertEqual((status, result), (
+                    422, {'error': step['error'], 'rejected': True},
+                ), step['id'])
+            else:
+                self.assertEqual(status, 200, (step['id'], result))
+
+        read_ids = {'holder-listing', 'right-holder', 'presentation-current', 'settlement-organizer'}
+        resale_requests = {
+            row['query']: row['request'] for row in replay['bound_reads'] if row['id'] in read_ids
+        }
+        vector_path = COMMERCE_VECTORS / 'commerce-read-query-digests.vectors.json'
+        vectors = json.loads(vector_path.read_bytes())['vectors']
+        self.assertEqual(len(vectors), 8)
+        for vector in vectors:
+            path, query, request = (vector[field] for field in ('path', 'query', 'request'))
+            with self.subTest(path=path, query=query, manifest_sha256=vector['manifest_sha256']):
+                self.assertEqual(vector['method'], 'POST')
+                if path == LOCAL_CALL_PATH:
+                    self.assertEqual(query, request['action'])
+                    status, result = local_call(request)
+                    result_field = 'result'
+                    if query == 'get_settlement':
+                        self.assertEqual(request['body'], {'settlement_id': 'settle-read-1'})
+                else:
+                    self.assertEqual(query, READ_PATHS[path])
+                    self.assertEqual(request, resale_requests[query])
+                    status, result, _ = gate.perform_read(query, parse_read(query, request))
+                    result_field = 'body'
+                    if query == 'get_settlement':
+                        self.assertEqual(request, {'actor': 'organizer', 'listing_id': 'list-1'})
+
+                self.assertEqual(status, 200, result)
+                self.assertEqual(result['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                self.assertEqual(result['query_digest'], vector['query_digest'])
+                self.assertIsInstance(result[result_field], dict)
+                if query == 'get_settlement':
+                    self.assertEqual(result[result_field]['settlement_id'], 'settle-read-1')
+
+
 class CommerceReadinessTests(_CommerceDispatchCase):
     @classmethod
     def setUpClass(cls):

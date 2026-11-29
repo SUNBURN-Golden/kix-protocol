@@ -51,6 +51,7 @@ const RESALE_MANIFEST = `sdk/compat/manifests/manifest.${RESALE_REVISION}.json`;
 const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
+const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -913,6 +914,10 @@ function readVerifierVerdict(result, exitStatus, context) {
   return JSON.parse(lines[0]);
 }
 
+function readBindingKey({ manifest_sha256, method, path, query }) {
+  return JSON.stringify([manifest_sha256, method, path, query]);
+}
+
 test("published read binding lookup", () => {
   const localPath = "/x-kix-contract-only/local-call";
   const resalePrefix = "/x-kix-contract-only/read/";
@@ -1031,10 +1036,6 @@ test("published read binding lookup", () => {
   const expectedBindings = [...localBindings, ...resaleBindings];
   assert.equal(new Set(expectedBindings.map(({ query }) => query)).size, 12);
 
-  function lookupKey({ manifest_sha256, method, path, query }) {
-    return JSON.stringify([manifest_sha256, method, path, query]);
-  }
-
   function validateRecord(record) {
     const { bindings, ...header } = record;
     assert.deepEqual(header, {
@@ -1044,12 +1045,12 @@ test("published read binding lookup", () => {
       profiles,
       pending_product_reads: pending,
     });
-    const byKey = new Map(bindings.map((binding) => [lookupKey(binding), binding]));
+    const byKey = new Map(bindings.map((binding) => [readBindingKey(binding), binding]));
     assert.equal(byKey.size, bindings.length, "duplicate binding key");
     assert.equal(byKey.size, expectedBindings.length, "binding coverage");
-    const lookup = (request) => byKey.get(lookupKey(request));
+    const lookup = (request) => byKey.get(readBindingKey(request));
     for (const expected of expectedBindings) {
-      assert.deepEqual(lookup(expected), expected, lookupKey(expected));
+      assert.deepEqual(lookup(expected), expected, readBindingKey(expected));
     }
     return lookup;
   }
@@ -1093,6 +1094,62 @@ test("published read binding lookup", () => {
   const register = read("docs/status/CURRENT_CAPABILITY_REGISTER.md").toString("utf8");
   const k3 = register.split("\n").find((line) => line.startsWith("| K3 schema·SDK |"));
   assert.ok(k3?.includes(`[published read bindings](${basename(COMMERCE_READ_BINDINGS)})`));
+});
+
+test("paired read query digests", () => {
+  const { vectors, ...header } = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-read-query-digests/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const queries = ["get_listing", "get_right", "get_presentation", "get_settlement"];
+  const transports = [READ_MODEL_REVISION, RESALE_REVISION].map((revision) => {
+    const matches = profiles.filter((profile) => profile.profile_revision === revision);
+    assert.equal(matches.length, 1, revision);
+    const profile = matches[0];
+    const manifest = JSON.parse(read(profile.manifest_path));
+    assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_READ_DIGEST_VECTORS), revision);
+    return profile.manifest_sha256;
+  });
+  const pairs = queries.map((query) => transports.map((digest) => {
+    const matches = bindings.filter((row) => row.query === query && row.manifest_sha256 === digest);
+    assert.equal(matches.length, 1, `${query} under ${digest}`);
+    return readBindingKey(matches[0]);
+  }));
+  const byKey = new Map(vectors.map((vector) => [readBindingKey(vector), vector]));
+  assert.equal(byKey.size, vectors.length, "duplicate digest vector key");
+  assert.deepEqual(new Set(byKey.keys()), new Set(pairs.flat()));
+
+  function checkDigest(vector) {
+    const { manifest_sha256, query, request, hash_input_utf8_hex, query_digest } = vector;
+    const key = readBindingKey(vector);
+    const isLocal = manifest_sha256 === transports[0];
+    if (isLocal) {
+      assert.equal(request.action, query, key);
+    }
+    const input = isLocal ? { action: request.action, body: request.body } : { query, input: request };
+    const bytes = canonicalBytes(input);
+    assert.equal(Buffer.from(bytes).toString("hex"), hash_input_utf8_hex, `hash input mismatch: ${key}`);
+    assert.equal(sha256Hex(bytes), query_digest, `query digest mismatch: ${key}`);
+  }
+
+  for (const [localKey, resaleKey] of pairs) {
+    const local = byKey.get(localKey);
+    const resale = byKey.get(resaleKey);
+    checkDigest(local);
+    checkDigest(resale);
+    for (const [vector, other] of [[local, resale], [resale, local]]) {
+      assert.throws(() => checkDigest({ ...vector, query_digest: other.query_digest }), {
+        code: "ERR_ASSERTION",
+        message: /^query digest mismatch:/,
+        actual: vector.query_digest,
+        expected: other.query_digest,
+      });
+    }
+  }
 });
 
 const BOOTSTRAP_MANIFEST_SHA256 = "eec1750532d319ea06d8ae61bafa77316067088a84a9b70d20a1f6966dfba1e0";
