@@ -41,6 +41,32 @@ use `test_complete_output_bytes_and_references`. Each pack's `replay_test`
 contains the exact `path` and `Class.method` `symbol`; the validator checks the
 Python AST without importing TestCase classes into the new suite.
 
+## Resale buyer presentation and venue credential
+
+The `read_pairs` entry links two observations of `issue-1` immediately after
+`transfer` and `admission-adopt` in `transfer-stale-presentations`. Both
+requests present `buyer-2` at version 2.
+
+| Observation and manifest revision | Route and result | Published grant | Socket-free replay from the repository root |
+|---|---|---|---|
+| Resale presentation · `commerce-resale-read-transport-1` | `POST /x-kix-contract-only/read/get_presentation` returns 200 with `matches_current_right=true`, current holder `buyer-2`, version 2. | `local fixture resale reads only` | `python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_resale_entry_evidence` |
+| Venue credential · `read-model-reference-1` | `POST /x-kix-contract-only/local-call` returns 200 with `fresh=false`, `STALE_VERSION`, and the credential issued to `buyer-1` at version 1. | `none` · `HOLD_SEMANTIC` | Same replay |
+
+The existing `authorize-transferred` attempt returns 422 with
+`STALE_VERSION`. A detached control that predicts admission success from the
+resale match fails that outcome comparison. Each read preserves all five
+accepted journals. Both presentations report `venue_credential_reissued=false`,
+and the replay records zero consumptions through both authorization attempts.
+
+The JSON resolves each response to its own manifest, method, path and query
+binding. The pair includes raw-byte pins, complete response expectations and
+links to the original payment, issuance, resale payment, transfer, admission
+adoption and authorization attempts. The resale watermark's generation and
+token are process-local. The nineteen write packs still account for 438 steps.
+[Paired fixture](../../reference/booking_resale_admission/fixtures/commerce_resale_entry_evidence_v1.json) ·
+[Transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
+[Builder validation](../../validation/2026-11-29-plan-commerce-resale-entry-evidence/README.md)
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes
