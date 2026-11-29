@@ -453,6 +453,24 @@ class _CommerceDispatchCase(unittest.TestCase):
         self.addCleanup(gate.core.db.close)
         return gate
 
+    def _route_read(self, gate, method, path, request):
+        from integration_gate.server import GateHandler
+
+        raw = commerce.canonical(request).encode('utf-8')
+        handler = GateHandler.__new__(GateHandler)
+        handler.server = gate
+        handler.command = method
+        handler.raw_requestline = f'{method} {path} HTTP/1.0\r\n'.encode('ascii')
+        handler.headers = Message()
+        handler.headers['Content-Type'] = 'application/json'
+        handler.headers['Content-Length'] = str(len(raw))
+        handler.rfile = BytesIO(raw)
+        with patch.object(handler, '_send') as send:
+            handler.route()
+        send.assert_called_once()
+        status, reply = send.call_args.args
+        return status, reply, handler._observation
+
 
 class ReadQueryDigestTests(_CommerceDispatchCase):
     def test_paired_read_query_digests(self):
@@ -568,24 +586,6 @@ class RecoveryRequestShapeTests(_CommerceDispatchCase):
             checks.append(sum(self._matches_request_schema(branch, value) for branch in schema['oneOf']) == 1)
         return all(checks)
 
-    def _route_read(self, gate, method, path, request):
-        from integration_gate.server import GateHandler
-
-        raw = commerce.canonical(request).encode('utf-8')
-        handler = GateHandler.__new__(GateHandler)
-        handler.server = gate
-        handler.command = method
-        handler.raw_requestline = f'{method} {path} HTTP/1.0\r\n'.encode('ascii')
-        handler.headers = Message()
-        handler.headers['Content-Type'] = 'application/json'
-        handler.headers['Content-Length'] = str(len(raw))
-        handler.rfile = BytesIO(raw)
-        with patch.object(handler, '_send') as send:
-            handler.route()
-        send.assert_called_once()
-        status, reply = send.call_args.args
-        return status, reply, handler._observation
-
     def test_published_recovery_request_shapes(self):
         from integration_gate.catalogue import load_catalogue
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
@@ -697,6 +697,153 @@ class RecoveryRequestShapeTests(_CommerceDispatchCase):
 
         self.assertCountEqual(seen, presence_sets)
         self.assertEqual(outcomes, {'CUT_AVAILABLE': 2, 'ACCEPTED': 2, 'READ_REQUEST_INVALID': 13})
+
+
+class ListingCursorLifetimeTests(_CommerceDispatchCase):
+    def _write(self, gate, call, expected, deltas):
+        from integration_gate.schema import parse_envelope
+
+        core_before = gate.core.snapshot()
+        before = commerce.snapshot(gate.fsm)
+        status, receipt, _ = gate.perform(*parse_envelope(deepcopy(call), self.catalogue.commands))
+        after = commerce.snapshot(gate.fsm)
+        self.assertEqual(status, expected['http_status'], receipt)
+        self.assertIs(receipt['duplicate'], expected['duplicate'])
+        self.assertEqual(receipt['applied'], expected['applied'])
+        self.assertEqual(gate.core.snapshot(), core_before)
+        if expected['duplicate']:
+            self.assertEqual(deltas, {})
+            self.assertEqual(after, before)
+        else:
+            spec = self.catalogue.fsm['commands'][call['action']]
+            commerce.check_journal(self, spec, call['body'], before, after, deltas)
+        return receipt
+
+    def _setup_gate(self, calls):
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from readiness.policy import AdmitGate
+
+        gate = self._dispatch_gate(store=None)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+        for call, step in calls:
+            with self.subTest(setup_operation=call['operationId']):
+                self._write(gate, call, {'http_status': 200, **step['expect']}, {step['group']: 1})
+        return gate
+
+    def _read_page(self, gate, vector, request, expected):
+        def run_inline(job, _timeout, *, read_only):
+            self.assertTrue(read_only)
+            return job()
+
+        core_before = gate.core.snapshot()
+        before = commerce.snapshot(gate.fsm)
+        with patch.object(gate, 'on_core', side_effect=run_inline):
+            status, reply, observation = self._route_read(gate, vector['method'], vector['path'], request)
+        self.assertEqual(gate.core.snapshot(), core_before)
+        self.assertEqual(commerce.snapshot(gate.fsm), before)
+        self.assertEqual(observation['journalDecision'], 'read_only')
+        self.assertEqual(status, expected['http_status'], reply)
+        if 'reply' in expected:
+            self.assertEqual(reply, expected['reply'])
+        else:
+            page = reply['body']
+            self.assertEqual([row['listing_id'] for row in page['entries']], expected['listing_ids'])
+            self.assertIs(page['truncated'], expected['truncated'])
+            cursor = page['next_cursor']
+            if expected['next_cursor'] == 'nonempty':
+                self.assertIsInstance(cursor, str)
+                self.assertTrue(cursor)
+            else:
+                self.assertEqual(cursor, expected['next_cursor'])
+        return reply
+
+    def test_published_listing_cursor_lifetime(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.read_schema import READ_PATHS
+
+        vector = json.loads((ROOT / commerce.LISTING_CURSOR_VECTORS).read_bytes())
+        self.assertEqual(vector['query'], READ_PATHS[vector['path']])
+        setup = vector['setup']
+        journey = json.loads((ROOT / setup['path']).read_bytes())
+        calls = list(commerce.listing_pagination_setup(journey, setup))
+        setup_writes = {call['operationId']: call for call, _ in calls}
+        self.assertEqual(len(setup_writes), len(calls))
+        steps = {step['id']: step for step in journey['steps']}
+        self.catalogue = load_catalogue(ROOT)
+        gate_a = self._setup_gate(calls)
+        first_page = vector['first_page']
+        self.assertEqual(first_page['gate'], 'A')
+        request = first_page['request']
+        self.assertEqual(request, {'actor': 'viewer', 'limit': 1})
+        issuance_state = commerce.snapshot(gate_a.fsm)
+        first = self._read_page(gate_a, vector, request, first_page['expected'])
+        watermark = first['accepted_through']
+        self.assertEqual(watermark['source'], 'resale')
+        self.assertEqual(watermark['journal_entries'], len(issuance_state['resale'][1]))
+        next_page = {**request, 'cursor': first['body']['next_cursor']}
+        replay, settlement, resale, generation = vector['cases']
+        self.assertEqual([case['id'] for case in vector['cases']], [
+            'exact-resale-replay', 'unrelated-settlement-append', 'fresh-resale-append', 'fresh-gate-generation',
+        ])
+
+        def continue_page(gate, case):
+            self.assertEqual(case['cursor_from'], f"{first_page['id']}#/body/next_cursor")
+            return self._read_page(gate, vector, next_page, case['expected'])
+
+        def write_step(case):
+            write = case['write']
+            self.assertNotIn(write['operation_id'], setup_writes)
+            call = commerce.journey_envelope(
+                steps[write['step']], setup['actor'], write['operation_id'], write.get('body', {}),
+            )
+            return self._write(gate_a, call, case['write_expected'], case['journal_delta'])
+
+        def check_fresh_cursor(gate, fresh):
+            self.assertEqual(fresh['body']['entries'], first['body']['entries'])
+            fresh_request = {**request, 'cursor': fresh['body']['next_cursor']}
+            self.assertNotEqual(fresh_request['cursor'], next_page['cursor'])
+            fresh_second = self._read_page(gate, vector, fresh_request, replay['expected'])
+            self.assertEqual(fresh_second['body'], second['body'])
+            self.assertEqual(fresh_second['accepted_through'], fresh['accepted_through'])
+
+        for case in (replay, settlement, resale):
+            self.assertEqual(case['gate'], 'A', case['id'])
+
+        replay_call = setup_writes[replay['write']['replay_operation_id']]
+        self.assertEqual(replay_call['action'], 'resale_list_resale')
+        self.assertEqual(replay_call['body']['listing_id'], '000-listing-B')
+        self._write(gate_a, replay_call, replay['write_expected'], replay['journal_delta'])
+        second = continue_page(gate_a, replay)
+        receipt = write_step(settlement)
+        self.assertEqual(receipt['settlement']['trade_id'], settlement['write_expected']['trade_id'])
+        after_settlement = continue_page(gate_a, settlement)
+        for case, reply in ((replay, second), (settlement, after_settlement)):
+            self.assertEqual(case['expected']['watermark_from'], f"{first_page['id']}#/accepted_through")
+            self.assertEqual(reply['accepted_through'], watermark, case['id'])
+        self.assertEqual(after_settlement['body'], second['body'])
+
+        write_step(resale)
+        continue_page(gate_a, resale)
+        fresh_a = self._read_page(gate_a, vector, request, first_page['expected'])
+        self.assertEqual(fresh_a['accepted_through']['generation'], watermark['generation'])
+        self.assertEqual(fresh_a['accepted_through']['logical_time_ms'], watermark['logical_time_ms'])
+        self.assertEqual(fresh_a['accepted_through']['journal_entries'], watermark['journal_entries'] + 1)
+        check_fresh_cursor(gate_a, fresh_a)
+
+        self.assertEqual(generation['gate'], 'B')
+        self.assertEqual(generation['setup_from'], '#/setup')
+        self.assertEqual(generation['journal_delta'], {})  # Relative to gate A at issuance.
+        gate_b = self._setup_gate(calls)
+        self.assertEqual(commerce.snapshot(gate_b.fsm), issuance_state)
+        fresh_b = self._read_page(gate_b, vector, request, first_page['expected'])
+        for key in ('source', 'journal_entries', 'logical_time_ms'):
+            self.assertEqual(fresh_b['accepted_through'][key], watermark[key], key)
+        self.assertNotEqual(fresh_b['accepted_through']['generation'], watermark['generation'])
+        continue_page(gate_b, generation)
+        check_fresh_cursor(gate_b, fresh_b)
 
 
 class CommerceReadinessTests(_CommerceDispatchCase):

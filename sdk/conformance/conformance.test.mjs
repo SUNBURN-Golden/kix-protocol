@@ -53,6 +53,7 @@ const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.j
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
+const COMMERCE_LISTING_CURSOR_VECTORS = "sdk/conformance/vectors/commerce-listing-cursor-lifetime.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -1126,6 +1127,52 @@ test("published recovery request shapes companion binding", () => {
   assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_RECOVERY_SHAPE_VECTORS));
   const writeVector = manifest.vectors.find(({ name }) => name === "resale-read-transport");
   assert.equal(vector.write_ref, `${writeVector.path}#/deadline_recovery/queued_conflict`);
+});
+
+test("published listing cursor lifetime companion binding", () => {
+  const vector = JSON.parse(read(COMMERCE_LISTING_CURSOR_VECTORS));
+  const manifestDigest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  assert.equal(vector.record_schema_version, "kix-commerce-listing-cursor-lifetime/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
+  assert.equal(vector.profile_revision, RESALE_REVISION);
+  const key = readBindingKey(vector);
+  assert.equal(key, readBindingKey({
+    manifest_sha256: manifestDigest,
+    method: "POST",
+    path: "/x-kix-contract-only/read/list_open_listings",
+    query: "list_open_listings",
+  }));
+
+  const { bindings, profiles } = JSON.parse(read(vector.binding_index));
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].grants, "local fixture resale reads only");
+  const profile = profiles.find(({ profile_revision }) => profile_revision === vector.profile_revision);
+  assert.equal(profile.manifest_sha256, manifestDigest);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  const result = runVerifier(profile.manifest_path, SEMANTIC, vector.profile_revision, profile.integration_gate_input);
+  const verdict = readVerifierVerdict(result, 0, vector.profile_revision);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, manifestDigest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_LISTING_CURSOR_VECTORS));
+  assert.equal(vector.setup.artifact, "pagination-setup");
+  const setups = manifest.vectors.filter(({ name }) => name === vector.setup.artifact);
+  assert.equal(setups.length, 1);
+  const [setup] = setups;
+  assert.equal(vector.setup.path, setup.path);
+  const setupBytes = read(setup.path);
+  assert.equal(sha256Hex(setupBytes), setup.sha256);
+  assert.deepEqual(vector.setup.step_range, [0, 16]);
+  const { steps } = JSON.parse(setupBytes);
+  assert.equal(steps[0].id, "reservation-clock");
+  assert.equal(steps[15].id, "list-A");
+
+  const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
+  assert.ok(handoff.includes(`](../../${COMMERCE_LISTING_CURSOR_VECTORS})`));
 });
 
 test("paired read query digests", () => {
