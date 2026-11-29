@@ -5574,6 +5574,90 @@
           "journal_ref": "reference/credit_advance_f04/fixtures/capital_statement_component_identity_vectors_v1.json#/cases/1/after/settlement/journal/6"
         }
       ]
+    },
+    {
+      "id": "capital_refund_credit_read_checkpoints",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json",
+        "sha256": "87a92328614c3604760c9d3b5b214501c83275e017570a3bd03bce2a01cf51ac",
+        "gitBlob": "dacb0945e4e06bfe5c896370187cab2588a5e363"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json",
+        "sha256": "87a92328614c3604760c9d3b5b214501c83275e017570a3bd03bce2a01cf51ac",
+        "gitBlob": "dacb0945e4e06bfe5c896370187cab2588a5e363"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_credit_read_checkpoints.py",
+        "symbol": "CapitalRefundCreditReadCheckpointTests.test_complete_read_envelopes"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund and credit read checkpoints"
+        }
+      ],
+      "limitations": [
+        "Synthetic local-call evidence under read-model-reference-1 with grants=none and HOLD_SEMANTIC. Journal positions count accepted entries on the owning machine. Both branches preserve the frozen credit claim."
+      ],
+      "entries": [
+        {
+          "case_id": "common_get_settlement",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/before",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/0/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "common_get_credit_claim",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/before",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/1/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "common_get_credit_advance",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/before",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/2/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/2/expected_result"
+        },
+        {
+          "case_id": "mock_acceptance_get_settlement",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/0/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/3/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/3/expected_result"
+        },
+        {
+          "case_id": "mock_acceptance_get_credit_claim",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/0/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/4/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/4/expected_result"
+        },
+        {
+          "case_id": "mock_acceptance_get_credit_advance",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/0/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/5/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/5/expected_result"
+        },
+        {
+          "case_id": "repayment_note_get_settlement",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/1/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/6/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/6/expected_result"
+        },
+        {
+          "case_id": "repayment_note_get_credit_claim",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/1/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/7/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/7/expected_result"
+        },
+        {
+          "case_id": "repayment_note_get_credit_advance",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/1/after",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/8/request",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json#/cases/8/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

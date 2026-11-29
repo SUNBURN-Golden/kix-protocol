@@ -2108,3 +2108,52 @@ acceptance remains `UNVERIFIED`. Product limits and tolerances remain
 `UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED` with
 the User and legal counsel.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_statement_component_identity.py) · [Builder validation](../../validation/2026-11-28-plan-capital-statement-component-identity/README.md)
+
+## Capital refund and credit read checkpoints
+
+The companion fixture gives three `POST /x-kix-contract-only/local-call`
+examples at each of the three refund-versus-repayment checkpoints. The request
+body identifies `claim-1` as `settlement_id` for `get_settlement` and as
+`claim_id` for `get_credit_claim`. `get_credit_advance` takes
+`advance-commerce-checkpoints` as `advance_id`.
+[Read vectors](../../reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-and-credit-read-checkpoints)
+
+| Checkpoint | Refund outstanding (fixture KRW) | Credit outstanding (fixture KRW) | Settlement entries | Credit entries |
+| --- | ---: | ---: | ---: | ---: |
+| Common | 4,000 | 10,000 | 5 | 4 |
+| Mock acceptance of 1,500 | 2,500 | 10,000 | 6 | 4 |
+| Repayment note of 1,500 | 4,000 | 8,500 | 5 | 5 |
+
+For example, use `#/cases/4/request` to read the frozen credit claim after
+mock acceptance.
+
+```json
+{
+  "operationId": "capital-read-mock_acceptance_get_credit_claim",
+  "actor": "fixture-actor",
+  "action": "get_credit_claim",
+  "body": {"claim_id": "claim-1"}
+}
+```
+
+The complete response at `#/cases/4/expected_result` has `query` set to
+`get_credit_claim`, `read_schema_version` set to `0.1`, `fixture_mode` set to
+`REFERENCE_IN_MEMORY`, and `accepted_through` equal to `{"journal_entries":4}`.
+The `result` is the complete frozen claim from the linked checkpoint. Both
+branches preserve that claim and the original offer face. The `query_digest`
+is the SHA-256 of compact, sorted-key UTF-8 JSON containing `action` and `body`,
+with no trailing newline. The same query on the same subject has the same
+digest on both branches.
+
+Each `accepted_through.journal_entries` counts accepted entries on the machine
+that owns the query. The two credit queries use the credit count. The equal
+counts on the repayment branch establish no ordering across machines. The replay
+compares canonical state and exported journals before and after each read.
+[Source checkpoints](../../reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json) · [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_credit_read_checkpoints.py)
+
+These examples are synthetic and process-local. The `read-model-reference-1`
+profile carries `grants: "none"` and `HOLD_SEMANTIC`. External `kix-capital`
+acceptance remains `UNVERIFIED`. Product limits remain `UNDETERMINED` with
+Astra and legal responsibility remains `UNDETERMINED` with the User and legal
+counsel.
+[Published transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) · [Builder validation](../../validation/2026-11-28-plan-capital-refund-credit-read-checkpoints/README.md)
