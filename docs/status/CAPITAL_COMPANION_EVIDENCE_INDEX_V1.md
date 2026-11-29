@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-four
+read-only discovery metadata for `kix-capital`. It associates twenty-five
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -70,7 +70,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_versus_repayment | self_contained_comparisons | 2 | 0 |
 | capital_statement_component_identity | self_contained_comparisons | 2 | 2 |
 | capital_split_capture_claim | self_contained_comparisons | 2 | 0 |
-| **Total** | | **486** | **132** |
+| capital_payout_exposure | self_contained_comparisons | 2 | 14 |
+| **Total** | | **488** | **146** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -388,6 +389,26 @@ fails index validation. Each case stores its F04 receipts and journal under
 
 Replay symbol `CapitalSplitCaptureClaimTests.test_split_capture_claim`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_split_capture_claim.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-capture-claim)
+
+## Payout exposure
+
+Both `capital_payout_exposure` pins identify the same vector pack. Its
+SHA-256 is `72ed3a2d982684dc76f6dfba69b9d6008a9f0c15f4d643550a4665664f650b05`
+and its Git blob is `f210fea518c779cc5457862856f3466aef57ac26`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json)
+
+| Case | Complete result | Step IDs at checkpoint positions 0–6 |
+| --- | --- | --- |
+| `status_first` | `#/cases/0/expected_result` | `drawn`, `distributed`, `completed`, `prepared`, `sent`, `STATUS`, `FUNDS` |
+| `funds_first` | `#/cases/1/expected_result` | `drawn`, `distributed`, `completed`, `prepared`, `sent`, `FUNDS`, `STATUS` |
+
+Each supplemental `payout_checkpoint` reference appends
+`/ok/checkpoints/{position}` to its case result pointer. The resolver checks
+case, step and position. Swapping the two first-observation pointers fails
+validation even though both resolve.
+
+Replay symbol `CapitalPayoutExposureTests.test_payout_exposure`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_payout_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-exposure)
 
 ## Read-only consumption
 

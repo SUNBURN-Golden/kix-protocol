@@ -130,6 +130,10 @@ PACKS = (
      'capital_split_capture_claim_vectors_v1.json', 'capital_split_capture_claim_vectors_v1.json',
      'test_capital_split_capture_claim.py', 'CapitalSplitCaptureClaimTests.test_split_capture_claim',
      'Capital split capture claim', ('second_unknown', 'second_confirmed'), ()),
+    ('capital_payout_exposure', 'self_contained_comparisons',
+     'capital_payout_exposure_vectors_v1.json', 'capital_payout_exposure_vectors_v1.json',
+     'test_capital_payout_exposure.py', 'CapitalPayoutExposureTests.test_payout_exposure',
+     'Capital payout exposure', ('status_first', 'funds_first'), ()),
 )
 QUALIFICATION = {
     'externalConsumerAcceptance': 'UNVERIFIED',
@@ -233,6 +237,11 @@ LIMITATIONS = {
         'The UNKNOWN completion retains the 6,000 KRW reservation in this independent fixture history. '
         'The confirmed history supplies a committed mock claim after explicit settlement. '
         'The bound draw records fixture exposure only.',
+    ],
+    'capital_payout_exposure': [
+        'Two synthetic observation orders complete the same organizer payout after both STATUS and FUNDS. '
+        'Every checkpoint preserves the frozen F04 advance, its journal and shared exposure. '
+        'The payout records a local intent and fixture observations only.',
     ],
 }
 SUPPORTING = (
@@ -356,6 +365,19 @@ def _expected_associations(spec, source, output):
                 _check(case['journal_ref'] == journal_ref, 'statement journal association: ' + case['case_id'])
                 observations.append({'case_id': case['case_id'], 'kind': 'statement_observation',
                                      'ref': after_ref, 'journal_ref': journal_ref})
+            if family == 'capital_payout_exposure':
+                order = (['STATUS', 'FUNDS'], ['FUNDS', 'STATUS'])[i]
+                _check(_same(case['observation_order'], order),
+                       'payout observation order: ' + case['case_id'])
+                checkpoints = case['expected_result']['ok']['checkpoints']
+                steps = ['drawn', 'distributed', 'completed', 'prepared', 'sent', *order]
+                _check(_same([row['step_id'] for row in checkpoints], steps),
+                       'payout checkpoint identity/order: ' + case['case_id'])
+                for j, step_id in enumerate(steps):
+                    observations.append({
+                        'case_id': case['case_id'], 'step_id': step_id, 'kind': 'payout_checkpoint',
+                        'ref': f'{prefix}/expected_result/ok/checkpoints/{j}',
+                    })
             entries.append(entry)
         if family == 'capital_group_sum_boundary':
             views = source['credit_views']
@@ -524,11 +546,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 486)
-        self.assertEqual(len(self.document['packs']), 24)
+        self.assertEqual(validate_index(self.document), 488)
+        self.assertEqual(len(self.document['packs']), 25)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 132)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 146)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -890,6 +912,25 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                              'observe_mock_cancel_acceptance')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_payout_exposure_crossed_checkpoint_references(self):
+        family = 'capital_payout_exposure'
+
+        def swap_checkpoints(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            status, funds = (pack['observations'][position] for position in (5, 12))
+            status['ref'], funds['ref'] = funds['ref'], status['ref']
+            self.assertEqual(_resolve(documents, status['ref'])['step_id'], 'FUNDS')
+            self.assertEqual(_resolve(documents, funds['ref'])['step_id'], 'STATUS')
+
+        self._reject(swap_checkpoints, 'supplemental observation association')
+
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == family)
+        self._detached(pack_index, 'output',
+                       lambda d: d['cases'][0]['expected_result']['ok']['checkpoints'].reverse(),
+                       'payout checkpoint identity/order')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):
