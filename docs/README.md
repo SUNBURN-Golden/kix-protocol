@@ -42,6 +42,11 @@ validation records the offline lookup checks and grant boundaries.
 [Lookup validation](../validation/2026-11-28-plan-producer-read-binding-by-transport/README.md) ·
 [Detached bundle validation](../validation/2026-11-29-plan-plan-producer-vendored-read-profiles/README.md)
 
+The four shared read names have paired fixture requests with the exact UTF-8
+bytes each transport hashes.
+[Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
+[Query digest validation](../validation/2026-11-29-plan-producer-read-query-digests/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
