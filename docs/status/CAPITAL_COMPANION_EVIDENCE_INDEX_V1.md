@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-three
+read-only discovery metadata for `kix-capital`. It associates twenty-four
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -69,7 +69,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_equal_gross_claim_binding | self_contained_comparisons | 2 | 0 |
 | capital_refund_versus_repayment | self_contained_comparisons | 2 | 0 |
 | capital_statement_component_identity | self_contained_comparisons | 2 | 2 |
-| **Total** | | **484** | **132** |
+| capital_refund_credit_read_checkpoints | self_contained_comparisons | 9 | 0 |
+| **Total** | | **493** | **132** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -111,8 +112,10 @@ Its entries have `case_id`, `observer`, `input_ref` (whole case),
 keywords remain `{}`; null, booleans and JSON floating values stay distinct.
 
 Each comparison pack uses one file for both pins. Its entries have
-`case_id`, `input_ref` (whole case) and `result_ref` (complete
-`expected_result` envelope). The exposure comparison cases use ordered
+`case_id`, `input_ref` and `result_ref` (complete `expected_result`
+envelope). For the read checkpoints, `input_ref` points to the complete
+request. For the other comparisons, it points to the whole case. The
+exposure comparison cases use ordered
 `view_refs` to identify individual snapshots. The payee order comparison
 uses shared `input_ref` and `baseline_ref` fields within its fixture to
 identify the R1 input and fee-first result in the two pinned source files.
@@ -367,6 +370,25 @@ entry. The index rejects an exchange of the two `journal_ref` values even
 though both entries resolve and both branches report equal claim totals.
 Replay symbol `CapitalStatementComponentIdentityTests.test_statement_component_identity`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_statement_component_identity.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-statement-component-identity)
+
+### Refund and credit read checkpoints
+
+`capital_refund_credit_read_checkpoints` pins one fixture for input and output.
+Each entry's `input_ref` points to the complete local-call request, its
+`result_ref` points to the six-field response envelope, and its `checkpoint_ref`
+points to the source snapshot in the refund-versus-repayment fixture.
+
+| Fixture rows | Source snapshot | Query order |
+| --- | --- | --- |
+| `#/cases/0`–`#/cases/2` | `#/before` | `get_settlement`, `get_credit_claim`, `get_credit_advance` |
+| `#/cases/3`–`#/cases/5` | `#/cases/0/after` | `get_settlement`, `get_credit_claim`, `get_credit_advance` |
+| `#/cases/6`–`#/cases/8` | `#/cases/1/after` | `get_settlement`, `get_credit_claim`, `get_credit_advance` |
+
+The replay checks each response against its branch and owning machine. The
+index checks the ordered references even when both branches use the same
+query and subject. The `read-model-reference-1` profile carries `grants: "none"`
+and `HOLD_SEMANTIC`.
+[Read vectors](../../reference/credit_advance_f04/fixtures/capital_refund_credit_read_checkpoints_vectors_v1.json) · [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_credit_read_checkpoints.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-and-credit-read-checkpoints)
 
 ## Read-only consumption
 

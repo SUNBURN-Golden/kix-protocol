@@ -31,6 +31,9 @@ RESALE_SOURCE_PINS = (
     (RESALE_JOURNEY_RECEIPTS, '6819d46a7b86e1a16bae83be90666560bb45aa66d3d6f0d5e050e03e7a952998'),
     (RESALE_JOURNEY_INPUT, 'f9555d84790b91eafe74c71453a2dbd301fae43566a5f0a3a47e19059151e9cc'),
 )
+REFUND_CREDIT_READ_FAMILY = 'capital_refund_credit_read_checkpoints'
+REFUND_VERSUS_REPAYMENT = FIXTURES + 'capital_refund_versus_repayment_vectors_v1.json'
+REFUND_VERSUS_REPAYMENT_SHA256 = '72b637b7e7209e36303fe4faa890c2339263ef3ae02e256d7e7c6410aef2a5e4'
 SELF_CONTAINED_SHAPES = {'self_contained_refusals', 'self_contained_comparisons'}
 # Independent fixed family/path, scenario/case identity and section-count inventory.
 PACKS = (
@@ -126,6 +129,13 @@ PACKS = (
      'capital_statement_component_identity_vectors_v1.json', 'capital_statement_component_identity_vectors_v1.json',
      'test_capital_statement_component_identity.py', 'CapitalStatementComponentIdentityTests.test_statement_component_identity',
      'Capital statement component identity', ('fee', 'held'), ()),
+    (REFUND_CREDIT_READ_FAMILY, 'self_contained_comparisons',
+     'capital_refund_credit_read_checkpoints_vectors_v1.json', 'capital_refund_credit_read_checkpoints_vectors_v1.json',
+     'test_capital_refund_credit_read_checkpoints.py', 'CapitalRefundCreditReadCheckpointTests.test_complete_read_envelopes',
+     'Capital refund and credit read checkpoints',
+     ('common_get_settlement', 'common_get_credit_claim', 'common_get_credit_advance',
+      'mock_acceptance_get_settlement', 'mock_acceptance_get_credit_claim', 'mock_acceptance_get_credit_advance',
+      'repayment_note_get_settlement', 'repayment_note_get_credit_claim', 'repayment_note_get_credit_advance'), ()),
 )
 QUALIFICATION = {
     'externalConsumerAcceptance': 'UNVERIFIED',
@@ -224,6 +234,10 @@ LIMITATIONS = {
         'Equal claim totals and F04 observations can come from distinct statement component splits. '
         'Each observation identifies its own accepted settlement journal entry. '
         'The fixture limit and tolerance grant no exposure authority.',
+    ],
+    REFUND_CREDIT_READ_FAMILY: [
+        'Synthetic local-call evidence under read-model-reference-1 with grants=none and HOLD_SEMANTIC. '
+        'Journal positions count accepted entries on the owning machine. Both branches preserve the frozen credit claim.',
     ],
 }
 SUPPORTING = (
@@ -347,6 +361,11 @@ def _expected_associations(spec, source, output):
                 _check(case['journal_ref'] == journal_ref, 'statement journal association: ' + case['case_id'])
                 observations.append({'case_id': case['case_id'], 'kind': 'statement_observation',
                                      'ref': after_ref, 'journal_ref': journal_ref})
+            if family == REFUND_CREDIT_READ_FAMILY:
+                fragment = ('#/before', '#/cases/0/after', '#/cases/1/after')[i // 3]
+                ref = REFUND_VERSUS_REPAYMENT + fragment
+                _check(case['checkpoint_ref'] == ref, 'read checkpoint association: ' + case['case_id'])
+                entry.update(checkpoint_ref=ref, input_ref=prefix + '/request')
             entries.append(entry)
         if family == 'capital_group_sum_boundary':
             views = source['credit_views']
@@ -444,11 +463,21 @@ def validate_index(document, read=_read):
             documents[COMMERCE_RECEIPTS] = decode_json(raw.decode('utf-8'))
         if family == 'capital_resale_distribution_checkpoints':
             documents.update(_resale_checkpoint_sources(source['source_pins'], read))
+        if family == REFUND_CREDIT_READ_FAMILY:
+            pin = {'path': REFUND_VERSUS_REPAYMENT, 'sha256': REFUND_VERSUS_REPAYMENT_SHA256}
+            _check(_same(source['source_pins'], [pin]), 'refund versus repayment source pin')
+            raw = read(REFUND_VERSUS_REPAYMENT)
+            _check(hashlib.sha256(raw).hexdigest() == pin['sha256'], 'refund versus repayment source digest drift')
+            documents[REFUND_VERSUS_REPAYMENT] = decode_json(raw.decode('utf-8'))
         for entry in pack['entries']:
             for key, ref in entry.items():
                 if key.endswith('_ref'):
                     _resolve(documents, ref)
-            if shape != 'self_contained_refusals':
+            if family == REFUND_CREDIT_READ_FAMILY:
+                result = _resolve(documents, entry['result_ref'])
+                _fields(result, 'read_schema_version query query_digest fixture_mode accepted_through result',
+                        'complete read result envelope')
+            elif shape != 'self_contained_refusals':
                 result = _resolve(documents, entry['result_ref'])
                 _check(type(result) is dict and set(result) in ({'ok'}, {'error'}), 'complete result envelope')
         for observation in observations:
@@ -515,10 +544,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 484)
-        self.assertEqual(len(self.document['packs']), 23)
+        self.assertEqual(validate_index(self.document), 493)
+        self.assertEqual(len(self.document['packs']), 24)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 9])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 132)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -867,6 +896,21 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                              'observe_mock_cancel_acceptance')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_refund_credit_reads_crossed_references(self):
+        i = next(i for i, pack in enumerate(self.document['packs']) if pack['id'] == REFUND_CREDIT_READ_FAMILY)
+
+        def swap(rows, field):
+            # Same query and subject on each branch, with different credit counts.
+            acceptance, repayment = rows[4], rows[7]
+            acceptance[field], repayment[field] = repayment[field], acceptance[field]
+
+        for field in ('checkpoint_ref', 'input_ref', 'result_ref'):
+            with self.subTest(field=field):
+                self._reject(lambda d: swap(d['packs'][i]['entries'], field), 'entry membership/association')
+        self._detached(i, 'input', lambda d: swap(d['cases'], 'checkpoint_ref'), 'read checkpoint association')
+        self._detached(i, 'output', lambda d: d['cases'][4]['expected_result'].pop('accepted_through'),
+                       'complete read result envelope')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):
