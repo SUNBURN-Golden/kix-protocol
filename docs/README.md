@@ -942,3 +942,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-29 Capital payout exposure — 위치 안내만
 
 - The synthetic organizer payout applies 9,700 KRW after both STATUS and FUNDS, in either order. The frozen F04 advance remains 6,000 KRW outstanding with zero repaid at all seven checkpoints. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-exposure) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../validation/2026-11-29-plan-capital-payout-exposure/README.md)
+
+## 2026-11-30 Capital asset claim isolation — 위치 안내만
+
+- One order confirms 10,000 KRW and 500 synthetic-token atoms in separate captures. F04 draws 6,000 KRW against the committed 10,000 KRW claim. The token settlement returns `FIXTURE_MONEY_KRW_ONLY` and preserves the KRW claim and four-entry credit journal. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-asset-claim-isolation) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#asset-claim-isolation) · [Builder validation](../validation/2026-11-30-plan-capital-asset-claim-isolation/README.md)

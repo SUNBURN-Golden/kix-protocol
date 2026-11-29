@@ -5739,6 +5739,46 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
         }
       ]
+    },
+    {
+      "id": "capital_asset_claim_isolation",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json",
+        "sha256": "feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2",
+        "gitBlob": "2c749018b7c19f2bc8684ed0b845a2208a5e66be"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json",
+        "sha256": "feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2",
+        "gitBlob": "2c749018b7c19f2bc8684ed0b845a2208a5e66be"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_asset_claim_isolation.py",
+        "symbol": "CapitalAssetClaimIsolationTests.test_asset_claim_isolation"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital asset claim isolation"
+        }
+      ],
+      "limitations": [
+        "The mixed-asset order confirms each capture in its quoted unit. Only its committed KRW claim enters the mock advance and shared exposure. The token settlement refusal preserves the KRW claim and the credit journal."
+      ],
+      "entries": [
+        {
+          "case_id": "krw_drawn",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "token_settlement_refused",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [
