@@ -39,7 +39,8 @@ The published read binding companion indexes the ten local-call point queries an
 six resale fixture routes by manifest digest, method, path and query. Builder
 validation records the offline lookup checks and grant boundaries.
 [Published read bindings](status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
-[Builder validation](../validation/2026-11-28-plan-producer-read-binding-by-transport/README.md)
+[Lookup validation](../validation/2026-11-28-plan-producer-read-binding-by-transport/README.md) ·
+[Detached bundle validation](../validation/2026-11-29-plan-plan-producer-vendored-read-profiles/README.md)
 
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
