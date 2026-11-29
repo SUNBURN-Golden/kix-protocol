@@ -2142,3 +2142,42 @@ External `kix-capital` acceptance is `UNVERIFIED`. Product limits remain
 `UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED`
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-capture-claim) · [Builder validation](../../validation/2026-11-29-plan-plan-capital-split-capture-claim/README.md)
+
+## Capital payout exposure
+
+Both replays start with the same 10,000 KRW synthetic primary settlement.
+F04 copies the committed claim into the offer and freezes it when
+`advance-p-1` draws 6,000 KRW before distribution. At the draw checkpoint
+the organizer and platform have 9,700 and 300 KRW outstanding in the
+settlement. Distribution records those same amounts as distributed in
+organizer-then-platform order and leaves both obligations at zero outstanding.
+The settlement claim remains identical through group completion and every
+payout checkpoint.
+
+Group completion allows preparation of the organizer allocation on
+`BANK_PAYOUT_FIXTURE`. The single `FIRST_SEND_INTENT` receipt keeps the
+prepared effect's idempotency key and requires a worker claim. The replay
+submits explicit synthetic observations for `provider-eff-1`. Amounts in
+the table are confirmed, funds observed and applied, in KRW.
+
+| Replay | First observation | Effect state and amounts | Second observation | Effect state and amounts |
+| --- | --- | --- | --- | --- |
+| `status_first` | `st-1` reports `SUCCESS` | `OUTCOME_UNKNOWN` · 9,700 / 0 / 0 | `fn-1` reports movement `mv-out-1` | `DONE` · 9,700 / 9,700 / 9,700 |
+| `funds_first` | `fn-1` reports movement `mv-out-1` | `OUTCOME_UNKNOWN` · 0 / 9,700 / 0 | `st-1` reports `SUCCESS` | `DONE` · 9,700 / 9,700 / 9,700 |
+
+At all seven checkpoints F04 reports 6,000 KRW drawn, 6,000 outstanding
+and zero repaid. Shared exposure records one advance and one claim with
+10,000 open face, 6,000 reserved and 4,000 residual. The four F04 journal
+operations are `offer`, `approve`, `bind_settlement` and `draw`. Payout
+observations update the organizer's payment effect. Credit repayment
+requires its own F04 `repay` entry. Booking a 6,000 KRW mock repayment from a
+copy of that history at `DONE` appends a fifth entry and makes the replay's
+frozen-credit check fail.
+
+This is source-informed Class B evidence. The 10,000 KRW observer limit
+is a fixture input. The observation remains `NOT_BOUND`, `repair=NONE`
+and fail-closed, with exposure authorization and funds execution false.
+External `kix-capital` acceptance remains `UNVERIFIED`. Product limits
+remain `UNDETERMINED` with Astra and legal responsibility remains
+`UNDETERMINED` with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../../validation/2026-11-29-plan-capital-payout-exposure/README.md)

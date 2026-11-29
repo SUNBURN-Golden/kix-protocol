@@ -932,3 +932,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-29 Capital split capture claim — 위치 안내만
 
 - An UNKNOWN second capture retains its 6,000 KRW reservation and blocks settlement. Confirming the second capture allows explicit settlement of a 10,000 KRW mock claim, which F04 freezes on a bound 6,000 KRW mock draw. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-capture-claim) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-capture-claim) · [Builder validation](../validation/2026-11-29-plan-plan-capital-split-capture-claim/README.md)
+
+## 2026-11-29 Capital payout exposure — 위치 안내만
+
+- The synthetic organizer payout applies 9,700 KRW after both STATUS and FUNDS, in either order. The frozen F04 advance remains 6,000 KRW outstanding with zero repaid at all seven checkpoints. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-exposure) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../validation/2026-11-29-plan-capital-payout-exposure/README.md)

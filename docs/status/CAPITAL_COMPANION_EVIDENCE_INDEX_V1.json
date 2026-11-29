@@ -5614,6 +5614,131 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_payout_exposure",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json",
+        "sha256": "72ed3a2d982684dc76f6dfba69b9d6008a9f0c15f4d643550a4665664f650b05",
+        "gitBlob": "f210fea518c779cc5457862856f3466aef57ac26"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json",
+        "sha256": "72ed3a2d982684dc76f6dfba69b9d6008a9f0c15f4d643550a4665664f650b05",
+        "gitBlob": "f210fea518c779cc5457862856f3466aef57ac26"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_payout_exposure.py",
+        "symbol": "CapitalPayoutExposureTests.test_payout_exposure"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital payout exposure"
+        }
+      ],
+      "limitations": [
+        "Two synthetic observation orders complete the same organizer payout after both STATUS and FUNDS. Every checkpoint preserves the frozen F04 advance, its journal and shared exposure. The payout records a local intent and fixture observations only."
+      ],
+      "entries": [
+        {
+          "case_id": "status_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "funds_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "status_first",
+          "step_id": "drawn",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "distributed",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "completed",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "prepared",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "sent",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "STATUS",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "status_first",
+          "step_id": "FUNDS",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "drawn",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "distributed",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "completed",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "prepared",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "sent",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "FUNDS",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "STATUS",
+          "kind": "payout_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
