@@ -895,6 +895,176 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             self.assertRegex(cut['token'], r'^[0-9a-f]{64}$')
         return result
 
+    def _check_resale_entry_reads(self, gate, observations, comparison):
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from integration_gate.read_schema import READ_PATHS, parse_read
+        from integration_gate.schema import parse_envelope
+
+        self.assertEqual(set(observations), {'resale_presentation', 'venue_credential'})
+        responses = {}
+        for name, machine, payload_key in (
+            ('resale_presentation', 'resale', 'body'),
+            ('venue_credential', 'admission', 'result'),
+        ):
+            with self.subTest(observation=name):
+                observed = observations[name]
+                self.assertEqual(set(observed), {
+                    'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256',
+                })
+                request = deepcopy(observed['request'])
+                binding = observed['binding_key']
+                self.assertEqual(binding['method'], 'POST')
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual(set(before), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+                expected = deepcopy(observed['response'])
+                if machine == 'resale':
+                    self.assertEqual(request, {'actor': 'buyer-2', **comparison})
+                    query = READ_PATHS[binding['path']]
+                    self.assertEqual((query, binding['query']), ('get_presentation', 'get_presentation'))
+                    status, response, dispatch = gate.perform_read(query, parse_read(query, request))
+                    digest_input = {'query': query, 'input': request}
+                    self.assertEqual(dispatch['journalDecision'], 'read_only')
+                    cut = response['accepted_through']
+                    self.assertEqual(cut['source'], 'resale')
+                    for field, length in (('generation', 32), ('token', 64)):
+                        self.assertEqual(expected['accepted_through'][field], '<process-local>')
+                        self.assertIsNotNone(re.fullmatch(r'[0-9a-f]{%d}' % length, cut[field]), field)
+                        expected['accepted_through'][field] = cut[field]
+                else:
+                    self.assertEqual((binding['path'], binding['query']), (LOCAL_CALL_PATH, 'get_credential'))
+                    self.assertEqual(request['actor'], 'gate-a')
+                    self.assertEqual(request['action'], 'get_credential')
+                    self.assertEqual(request['body'], comparison)
+                    status, response, dispatch = gate.perform(*parse_envelope(request, self.catalogue.commands))
+                    digest_input = {'action': request['action'], 'body': request['body']}
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    self.assertEqual(response['query'], 'get_credential')
+                    cut = response['accepted_through']
+                    self.assertEqual(set(cut), {'journal_entries', 'logical_time_ms'})
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': name}, before, after)
+                self.assertEqual(observed['journal_sha256'], {
+                    label: {source: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for source, (_, journal) in state.items()}
+                    for label, state in (('before', before), ('after', after))
+                })
+                self.assertEqual(status, 200)
+                self.assertEqual(response['read_schema_version'], '0.1')
+                self.assertEqual(response['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                self.assertEqual(response['query_digest'], hashlib.sha256(
+                    commerce.canonical(digest_input).encode()).hexdigest())
+                state, journal = before[machine]
+                self.assertEqual(cut['journal_entries'], len(journal))
+                self.assertEqual(cut['logical_time_ms'], json.loads(state)['logical_time_ms'])
+                self._assert_outcome((status, response), (observed['http_status'], expected))
+                projection = response[payload_key]
+                self.assertIs(projection['venue_credential_reissued'], False)
+                self.assertIs(projection['presentation']['venue_credential_reissued'], False)
+                self.assertEqual({field: projection['presentation'][field] for field in comparison}, comparison)
+                responses[name] = projection
+        return responses
+
+    def test_resale_entry_evidence(self):
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_resale_entry_evidence_v1.json').read_bytes())
+        self.assertEqual(set(fixture), {
+            'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'checkpoint',
+            'source_evidence', 'observations', 'consumption',
+        })
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-resale-entry-evidence/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        input_pin = fixture['sources']['input']
+        output_pin = fixture['sources']['outcome']
+        fixture_dir = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual(input_pin['path'], f'{fixture_dir}/commerce_temporal_inputs_v1.json')
+        self.assertEqual(output_pin['path'], f'{fixture_dir}/commerce_temporal_receipts_v1.json')
+        inputs = self._read_handoff_source(input_pin)['cases'][1]
+        outputs = self._read_handoff_source(output_pin)
+        self.assertEqual(outputs['fixture'], input_pin)
+        outcomes = outputs['cases'][1]
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('transfer-stale-presentations',) * 3)
+        self.assertEqual(len(inputs['steps']), 15)
+        self.assertEqual(len(outcomes['steps']), 15)
+        checkpoint = 12
+        source_records = {
+            4: ('payment', 'reservation_observe_payment'),
+            5: ('issue', 'reservation_issue'),
+            9: ('resale-payment', 'resale_observe_resale_payment'),
+            10: ('transfer', 'resale_accept_resale'),
+            checkpoint: ('admission-adopt', 'admission_adopt_issued'),
+            13: ('authorize-old', 'admission_authorize_admission'),
+            14: ('authorize-transferred', 'admission_authorize_admission'),
+        }
+        pointer = '#/cases/1/steps/'
+        self.assertEqual(fixture['checkpoint'], input_pin['path'] + pointer + str(checkpoint))
+        gate = self._dispatch_gate(store=None)
+        evidence = []
+        observed_refusals = {}
+        comparison = {'right_id': 'issue-1', 'version': 2, 'holder_role': 'buyer-2'}
+        for number, (step, golden) in enumerate(zip(inputs['steps'], outcomes['steps'])):
+            with self.subTest(step=step['id']):
+                step_id, action = step['id'], step['action']
+                self.assertEqual((golden['id'], golden['action']), (step_id, action))
+                input_ref = f"{input_pin['path']}{pointer}{number}/body"
+                self.assertEqual(golden['input_ref'], input_ref)
+                kind = 'receipt' if number <= checkpoint else 'rejection_code'
+                if number in source_records:
+                    self.assertEqual(source_records[number], (step_id, action))
+                    evidence.append({
+                        'step_id': step_id, 'action': action, 'input_ref': input_ref,
+                        'outcome_ref': f"{output_pin['path']}{pointer}{number}/{kind}",
+                    })
+                before = commerce.snapshot(gate.fsm)
+                status, payload, observation = self._parse_and_dispatch(gate, {'envelope': {
+                    'operationId': 'resale-entry-' + step_id, 'actor': step['body'].get('gate_role', 'fixture-actor'),
+                    'action': action, 'body': step['body'],
+                }})
+                self.assertEqual(observation['journalDecision'], 'inactive')
+                if kind == 'receipt':
+                    self._assert_outcome((status, payload), (200, golden['receipt']))
+                else:
+                    self.assertEqual(step['expect_error'], golden['rejection_code'])
+                    self._assert_outcome((status, payload), (422, {'error': golden['rejection_code'], 'rejected': True}))
+                    self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                    observed_refusals[step_id] = status, payload
+                if number == checkpoint:
+                    paired = self._check_resale_entry_reads(gate, fixture['observations'], comparison)
+
+        self.assertEqual(fixture['source_evidence'], evidence)
+        resale = paired['resale_presentation']['presentation']
+        self.assertIs(resale['matches_current_right'], True)
+        self.assertEqual((resale['current_holder_role'], resale['current_version']), ('buyer-2', 2))
+        venue = paired['venue_credential']
+        self.assertIs(venue['presentation']['fresh'], False)
+        self.assertEqual(venue['presentation']['decision'], 'STALE_VERSION')
+        credential = venue['credential']
+        self.assertEqual((credential['right_id'], credential['holder_role'], credential['issued_version']),
+                         ('issue-1', 'buyer-1', 1))
+        self.assertIs(credential['venue_credential_reissued'], False)
+        transferred = inputs['steps'][14]['body']
+        self.assertEqual({field: transferred[field] for field in comparison}, comparison)
+        actual = observed_refusals['authorize-transferred']
+        self._assert_outcome(actual, (422, {'error': 'STALE_VERSION', 'rejected': True}))
+
+        final = commerce.snapshot(gate.fsm)
+        reservation = gate.fsm.machines['reservation'].view(credential['reservation_id'])
+        self.assertEqual(reservation['issuance_id'], 'issue-1')
+        consumption = {
+            'accepted_entries': {name: sum(entry['op'] == 'consume' for entry in final[name][1])
+                                 for name in ('admission', 'reservation')},
+            'consume_ids': {'credential': credential['consume_id'], 'reservation': reservation['consume_id']},
+        }
+        self.assertEqual(fixture['consumption'], consumption)
+        self.assertEqual(consumption, {
+            'accepted_entries': {'admission': 0, 'reservation': 0},
+            'consume_ids': {'credential': None, 'reservation': None},
+        })
+
+        projection = deepcopy(resale)
+        predicted = (200, {'admitted': projection['matches_current_right']})
+        with self.assertRaisesRegex(AssertionError, 'Commerce dispatch outcome differs'):
+            self._assert_outcome(actual, predicted)
+
     def _replay_resale_commit_loss(self, gate, target, history):
         evidence = history['producer_evidence']
         envelope = target['envelope']

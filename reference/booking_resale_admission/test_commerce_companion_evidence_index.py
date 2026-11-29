@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import unittest
 
 import test_commerce_journey_receipts as journey
@@ -35,6 +36,14 @@ ROOT = journey.ROOT
 INDEX = 'docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json'
 BINDING = 'docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json'
 PRODUCER = 'docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json'
+READ_TRANSPORT = 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json'
+RESALE_ENTRY = 'reference/booking_resale_admission/fixtures/commerce_resale_entry_evidence_v1.json'
+READ_BINDING_FIELDS = ('manifest_sha256', 'method', 'path', 'query')
+RESALE_ENTRY_BINDINGS = {
+    'resale_presentation': (13, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_presentation',
+                            'get_presentation', 'local fixture resale reads only'),
+    'venue_credential': (6, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_credential', 'none'),
+}
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
     ('journey', journey, 'CommerceJourneyReceiptTests', 'test_complete_output_bytes', 44),
@@ -176,11 +185,80 @@ def _pin_check(pin, path, read, label):
     return journey._decode(raw)
 
 
+def _check_replay_location(replay, path, class_name, method, read):
+    _check(replay == {'path': path, 'symbol': class_name + '.' + method}, 'replay location')
+    tree = ast.parse(read(path), filename=path)
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
+    _check(len(classes) == 1 and sum(isinstance(node, ast.FunctionDef) and node.name == method
+                                   for node in classes[0].body) == 1, 'replay symbol absent')
+
+
+def _validate_resale_entry_pair(read_pairs, read):
+    _check(type(read_pairs) is list and len(read_pairs) == 1, 'read pair coverage')
+    pair = read_pairs[0]
+    _check(type(pair) is dict and set(pair) == {'fixture', 'binding_index', 'replay_test', 'observations'},
+           'read pair fields')
+    fixture = _pin_check(pair['fixture'], RESALE_ENTRY, read, 'read pair fixture')
+    transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
+    _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
+           fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps' and
+           fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
+    _check(transport['record_schema_version'] == 'kix-commerce-read-binding-by-transport/1' and
+           transport['normative'] is False, 'read transport identity')
+    _check_replay_location(pair['replay_test'], 'integration_gate/test_offline_limits.py',
+                           'CommerceGateDispatchTests', 'test_resale_entry_evidence', read)
+    docs = {RESALE_ENTRY: fixture, READ_TRANSPORT: transport}
+    _check(fixture['observations'].keys() == pair['observations'].keys() == RESALE_ENTRY_BINDINGS.keys(),
+           'read observation coverage')
+    for name, (position, revision, path, query, grant) in RESALE_ENTRY_BINDINGS.items():
+        observation = fixture['observations'][name]
+        entry = pair['observations'][name]
+        _check(type(entry) is dict and set(entry) == {'response_ref', 'binding_ref', 'grants'},
+               'read observation fields')
+        response_ref = f'{RESALE_ENTRY}#/observations/{name}/response'
+        binding_ref = f'{READ_TRANSPORT}#/bindings/{position}'
+        _check(entry['response_ref'] == response_ref, 'read response association')
+        _check(entry['binding_ref'] == observation['binding_ref'] == binding_ref, 'read binding association')
+        response = _resolve(docs, entry['response_ref'])
+        binding = _resolve(docs, entry['binding_ref'])
+        _check(transport['bindings'][position] is binding, 'resolved read binding association')
+        _check(_same(observation['http_status'], 200) and
+               [set(response)] == [set(envelope['keys']) for envelope in binding['response_envelope']],
+               'read response envelope association')
+
+        key = observation['binding_key']
+        _check(type(key) is dict and set(key) == set(READ_BINDING_FIELDS), 'read binding key fields')
+        _check((key['method'], key['path'], key['query']) == ('POST', path, query), 'read route association')
+        matches = [row for row in transport['bindings'] if {field: row[field] for field in READ_BINDING_FIELDS} == key]
+        _check(len(matches) == 1 and matches[0] is binding, 'read manifest/route key association')
+        profiles = [profile for profile in transport['profiles'] if profile['profile_revision'] == revision]
+        _check(len(profiles) == 1, 'read profile association')
+        source = profiles[0]
+        manifest_path = f'sdk/compat/manifests/manifest.{revision}.json'
+        profile_path = f'sdk/compat/profiles/{revision}.profile.json'
+        _check((source['manifest_path'], source['profile_path']) == (manifest_path, profile_path),
+               'read profile path association')
+        manifest_raw = read(manifest_path)
+        _check(hashlib.sha256(manifest_raw).hexdigest() == source['manifest_sha256'] == key['manifest_sha256'],
+               'read manifest pin drift')
+        manifest = journey._decode(manifest_raw)
+        profile_raw = read(profile_path)
+        _check(hashlib.sha256(profile_raw).hexdigest() == manifest['profile_sha256'], 'read profile pin drift')
+        profile = journey._decode(profile_raw)
+        _check(profile['profile_revision'] == manifest['profile_revision'] == revision and
+               profile['profile_kind'] == manifest['profile_kind'] == 'SEMANTIC_CONFORMANCE',
+               'read profile identity')
+        _check(entry['grants'] == binding['grants'] == source['grants'] == profile['grants'] == grant,
+               'read grant association')
+        if revision == 'read-model-reference-1':
+            _check(source['semanticConsumerStatus'] == 'HOLD_SEMANTIC', 'local-call semantic claim')
+
+
 def validate_index(document, read=_read):
     """Reject drift without writes; injected reads are for detached controls only."""
     _check(type(document) is dict and set(document) == {
         'record_schema_version', 'record_kind', 'normative', 'consumer',
-        'binding_index', 'producer_tuple', 'qualification', 'nonClaims', 'packs',
+        'binding_index', 'producer_tuple', 'qualification', 'nonClaims', 'packs', 'read_pairs',
     }, 'record fields')
     _check(document['record_schema_version'] == 'kix-commerce-companion-evidence-index/1', 'record version')
     _check(document['record_kind'] == 'NON_NORMATIVE_COMPANION_EVIDENCE_INDEX', 'record kind')
@@ -188,6 +266,7 @@ def validate_index(document, read=_read):
     _check(document['consumer'] == 'kix-commerce-apps', 'consumer identity')
     _check(_same(document['qualification'], QUALIFICATION), 'qualification claim/type')
     _check(_same(document['nonClaims'], NON_CLAIMS), 'nonClaims omitted/changed/extra')
+    _validate_resale_entry_pair(document['read_pairs'], read)
     binding = _pin_check(document['binding_index'], BINDING, read, 'binding index')
     producer = _pin_check(document['producer_tuple'], PRODUCER, read, 'producer tuple')
     _check(binding['normative'] is False and producer['normative'] is False, 'source normative claim')
@@ -221,11 +300,7 @@ def validate_index(document, read=_read):
         _check(_same(outcome['fixture'], pack['input']), 'output fixture association')
         documents.update({input_path: source, output_path: outcome})
         replay_path = 'reference/booking_resale_admission/' + module.__name__ + '.py'
-        _check(pack['replay_test'] == {'path': replay_path, 'symbol': class_name + '.' + method}, 'replay location')
-        tree = ast.parse(read(replay_path), filename=replay_path)
-        classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
-        _check(len(classes) == 1 and sum(isinstance(node, ast.FunctionDef) and node.name == method
-                                       for node in classes[0].body) == 1, 'replay symbol absent')
+        _check_replay_location(pack['replay_test'], replay_path, class_name, method, read)
         _check(_same(pack['limitations'], LIMITATIONS[family]), 'pack limitation claim')
         source_cases = source.get('cases', [source])
         outcome_cases = outcome.get('cases', [outcome])
@@ -292,6 +367,37 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_complete_index(self):
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_resale_entry_read_pair_controls(self):
+        def swap(d, field):
+            observations = d['read_pairs'][0]['observations']
+            first, second = (observations[name] for name in RESALE_ENTRY_BINDINGS)
+            first[field], second[field] = second[field], first[field]
+
+        self._reject(lambda d: swap(d, 'response_ref'), 'read response association')
+        self._reject(lambda d: swap(d, 'binding_ref'), 'read binding association')
+        for field, diagnostic in (('manifest_sha256', 'read manifest/route key association'),
+                                  ('path', 'read route association')):
+            document = copy.deepcopy(self.document)
+            fixture = journey._decode(_read(RESALE_ENTRY))
+            first, second = (fixture['observations'][name]['binding_key'] for name in RESALE_ENTRY_BINDINGS)
+            first[field], second[field] = second[field], first[field]
+            raw = _canonical(fixture).encode()
+            document['read_pairs'][0]['fixture'] = journey._pin(RESALE_ENTRY, raw)
+            with self.subTest(field=field), self.assertRaisesRegex(AssertionError, diagnostic):
+                validate_index(document, read=lambda path: raw if path == RESALE_ENTRY else _read(path))
+
+        document = copy.deepcopy(self.document)
+        transport = journey._decode(_read(READ_TRANSPORT))
+        pair = document['read_pairs'][0]
+        broad_grant = pair['observations']['resale_presentation']['grants']
+        pair['observations']['venue_credential']['grants'] = broad_grant
+        transport['profiles'][0]['grants'] = transport['bindings'][6]['grants'] = broad_grant
+        raw = _canonical(transport).encode()
+        pair['binding_index'] = journey._pin(READ_TRANSPORT, raw)
+        with self.assertRaisesRegex(AssertionError, 'read grant association'):
+            validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
