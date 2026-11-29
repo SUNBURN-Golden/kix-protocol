@@ -126,6 +126,10 @@ PACKS = (
      'capital_statement_component_identity_vectors_v1.json', 'capital_statement_component_identity_vectors_v1.json',
      'test_capital_statement_component_identity.py', 'CapitalStatementComponentIdentityTests.test_statement_component_identity',
      'Capital statement component identity', ('fee', 'held'), ()),
+    ('capital_split_capture_claim', 'self_contained_comparisons',
+     'capital_split_capture_claim_vectors_v1.json', 'capital_split_capture_claim_vectors_v1.json',
+     'test_capital_split_capture_claim.py', 'CapitalSplitCaptureClaimTests.test_split_capture_claim',
+     'Capital split capture claim', ('second_unknown', 'second_confirmed'), ()),
 )
 QUALIFICATION = {
     'externalConsumerAcceptance': 'UNVERIFIED',
@@ -224,6 +228,11 @@ LIMITATIONS = {
         'Equal claim totals and F04 observations can come from distinct statement component splits. '
         'Each observation identifies its own accepted settlement journal entry. '
         'The fixture limit and tolerance grant no exposure authority.',
+    ],
+    'capital_split_capture_claim': [
+        'The UNKNOWN completion retains the 6,000 KRW reservation in this independent fixture history. '
+        'The confirmed history supplies a committed mock claim after explicit settlement. '
+        'The bound draw records fixture exposure only.',
     ],
 }
 SUPPORTING = (
@@ -515,10 +524,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 484)
-        self.assertEqual(len(self.document['packs']), 23)
+        self.assertEqual(validate_index(self.document), 486)
+        self.assertEqual(len(self.document['packs']), 24)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 132)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -759,6 +768,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                 residual_first['result_ref'], fee_first['result_ref'])
 
         self._reject(swap_results, 'entry membership/association/order/type: capital_payee_order_recovery')
+
+    def test_split_capture_claim_crossed_result_references(self):
+        family = 'capital_split_capture_claim'
+
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            source_path = pack['output']['path']
+            source = {source_path: decode_json(_read(source_path).decode('utf-8'))}
+            unknown, confirmed = pack['entries']
+            unknown['result_ref'], confirmed['result_ref'] = confirmed['result_ref'], unknown['result_ref']
+            self.assertIn('ok', _resolve(source, unknown['result_ref']))
+            self.assertIn('error', _resolve(source, confirmed['result_ref']))
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
     def test_statement_component_identity_swapped_journal_refs(self):
         family = 'capital_statement_component_identity'
