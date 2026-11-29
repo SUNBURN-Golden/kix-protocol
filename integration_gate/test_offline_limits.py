@@ -2,7 +2,10 @@
 import ast
 from collections import Counter
 from copy import deepcopy
+from email.message import Message
 import hashlib
+from io import BytesIO
+from itertools import combinations
 import json
 from pathlib import Path
 import re
@@ -520,6 +523,180 @@ class ReadQueryDigestTests(_CommerceDispatchCase):
                 self.assertIsInstance(result[result_field], dict)
                 if query == 'get_settlement':
                     self.assertEqual(result[result_field]['settlement_id'], 'settle-read-1')
+
+
+class RecoveryRequestShapeTests(_CommerceDispatchCase):
+    def _pointer_value(self, document, fragment):
+        self.assertTrue(fragment.startswith('/'), fragment)
+        for segment in fragment[1:].split('/'):
+            document = document[segment.replace('~1', '/').replace('~0', '~')]
+        return document
+
+    def _pinned_json(self, path, sha256):
+        source = (ROOT / path).read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(), sha256, path)
+        return json.loads(source)
+
+    def _matches_request_schema(self, schema, value):
+        # Evaluate the pinned OpenAPI request independently of the gate parser.
+        self.assertLessEqual(schema.keys(), {
+            'type', 'properties', 'required', 'additionalProperties', 'allOf', 'oneOf',
+            'const', 'minLength', 'maxLength', 'minimum',
+        })
+        types = {'object': dict, 'string': str, 'integer': int, 'boolean': bool}
+        if 'type' in schema and type(value) is not types[schema['type']]:
+            return False
+
+        checks = []
+        if 'const' in schema:
+            expected = schema['const']
+            checks.append(type(value) is type(expected) and value == expected)
+        if isinstance(value, dict):
+            props = schema.get('properties', {})
+            checks.append(set(schema.get('required', [])) <= value.keys())
+            if 'additionalProperties' in schema:
+                self.assertIs(schema['additionalProperties'], False)
+                checks.append(value.keys() <= props.keys())
+            checks.extend(self._matches_request_schema(props[key], value[key])
+                          for key in props.keys() & value.keys())
+        if isinstance(value, str):
+            checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
+        if type(value) is int and 'minimum' in schema:
+            checks.append(value >= schema['minimum'])
+        checks.extend(self._matches_request_schema(branch, value) for branch in schema.get('allOf', []))
+        if 'oneOf' in schema:
+            checks.append(sum(self._matches_request_schema(branch, value) for branch in schema['oneOf']) == 1)
+        return all(checks)
+
+    def _route_read(self, gate, method, path, request):
+        from integration_gate.server import GateHandler
+
+        raw = commerce.canonical(request).encode('utf-8')
+        handler = GateHandler.__new__(GateHandler)
+        handler.server = gate
+        handler.command = method
+        handler.raw_requestline = f'{method} {path} HTTP/1.0\r\n'.encode('ascii')
+        handler.headers = Message()
+        handler.headers['Content-Type'] = 'application/json'
+        handler.headers['Content-Length'] = str(len(raw))
+        handler.rfile = BytesIO(raw)
+        with patch.object(handler, '_send') as send:
+            handler.route()
+        send.assert_called_once()
+        status, reply = send.call_args.args
+        return status, reply, handler._observation
+
+    def test_published_recovery_request_shapes(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from integration_gate.schema import parse_envelope
+        from readiness.policy import AdmitGate
+
+        vector_path = COMMERCE_VECTORS / 'commerce-recovery-request-shapes.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        digest, method, path, query = (vector[key] for key in ('manifest_sha256', 'method', 'path', 'query'))
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        binding, = [row for row in index['bindings']
+                    if (row['manifest_sha256'], row['method'], row['path'], row['query'])
+                    == (digest, method, path, query)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi_path, fragment = binding['request_schema_ref'].split('#')
+        self.assertEqual(openapi_path, openapi_pin['path'])
+        openapi = self._pinned_json(openapi_path, openapi_pin['sha256'])
+        schema = self._pointer_value(openapi, fragment)
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        self.assertIs(schema, operation['requestBody']['content']['application/json']['schema'])
+
+        write_path, fragment = vector['write_ref'].split('#')
+        write_pin, = [row for row in manifest['vectors'] if row['path'] == write_path]
+        write = self._pointer_value(self._pinned_json(write_path, write_pin['sha256']), fragment)
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+        envelope = {
+            'operationId': write['operation_id'], 'actor': write['actor'],
+            'action': write['subject']['action'], 'body': write['first_body'],
+        }
+        status, receipt, _ = gate.perform(
+            *parse_envelope(envelope, self.catalogue.commands), trace_id=write['trace_id'],
+        )
+        self.assertEqual(status, 200, receipt)
+        self.assertIs(receipt['duplicate'], False)
+        first_receipt = commerce.canonical(receipt)
+        self.assertEqual(len(commerce.snapshot(gate.fsm)['resale'][1]), 1)
+
+        def run_inline(job, _timeout, *, read_only):
+            self.assertTrue(read_only)
+            return job()
+
+        base = {'actor': write['actor'], 'subject': write['subject']}
+        fields = ('operation_id', 'trace_id', 'through', 'request_cut')
+        presence_sets = [frozenset(shape) for size in range(len(fields) + 1)
+                         for shape in combinations(fields, size)]
+        cases, false_control = vector['cases'], vector['false_control']
+        all_cases = [*cases, false_control]
+        self.assertEqual(len({case['id'] for case in all_cases}), len(all_cases))
+        self.assertEqual(set(false_control['present']), {'operation_id', 'request_cut'})
+        cuts = {}
+        seen = []
+        outcomes = Counter()
+        with patch.object(gate, 'on_core', side_effect=run_inline):
+            for case in all_cases:
+                with self.subTest(case=case['id']):
+                    present = set(case['present'])
+                    self.assertEqual(len(present), len(case['present']))
+                    values = {key: write[key] for key in ('operation_id', 'trace_id')}
+                    values['request_cut'] = case.get('request_cut', True)
+                    if 'through' in present:
+                        cut_id, pointer = case['through_from'].split('#')
+                        self.assertEqual(pointer, '/accepted_through')
+                        cut_identity, values['through'] = cuts[cut_id]
+                    request = {**base, **{key: values[key] for key in present}}
+                    if 'request_cut' in present:
+                        self.assertIs(request['request_cut'], case is not false_control)
+                    if case is not false_control:
+                        seen.append(frozenset(request.keys() - base.keys()))
+
+                    schema_valid = self._matches_request_schema(schema, request)
+                    before = commerce.snapshot(gate.fsm)
+                    with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
+                        status, reply, observation = self._route_read(gate, method, path, request)
+                    self.assertEqual(commerce.snapshot(gate.fsm), before)
+                    expected = case['expected']
+                    verdict = (schema_valid, status)
+                    self.assertEqual(verdict, (expected['schema_valid'], expected['http_status']), reply)
+                    self.assertIs(schema_valid, status == 200)
+                    if status == 400:
+                        dispatch.assert_not_called()
+                        self.assertEqual(reply, {'error': 'READ_REQUEST_INVALID', 'rejected': True})
+                        self.assertEqual(reply['error'], expected['error'])
+                        outcomes[reply['error']] += 1
+                        continue
+
+                    dispatch.assert_called_once_with(query, request)
+                    self.assertEqual(observation['journalDecision'], 'read_only')
+                    body = reply['body']
+                    self.assertIs(body['retry_granted'], False)
+                    self.assertEqual(body['status'], expected['status'])
+                    outcomes[body['status']] += 1
+                    if 'request_cut' in present:
+                        self.assertEqual(body, {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+                        cuts[case['id']] = (present - {'request_cut'}, reply['accepted_through'])
+                    else:
+                        self.assertEqual(present - {'through'}, cut_identity)
+                        self.assertEqual(reply['accepted_through'], request['through'])
+                        self.assertEqual(body['status'], 'ACCEPTED')
+                        self.assertEqual(commerce.canonical(body['receipt']), first_receipt)
+
+        self.assertCountEqual(seen, presence_sets)
+        self.assertEqual(outcomes, {'CUT_AVAILABLE': 2, 'ACCEPTED': 2, 'READ_REQUEST_INVALID': 13})
 
 
 class CommerceReadinessTests(_CommerceDispatchCase):

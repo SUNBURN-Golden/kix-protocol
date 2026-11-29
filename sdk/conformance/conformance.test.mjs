@@ -52,6 +52,7 @@ const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
+const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -1094,6 +1095,37 @@ test("published read binding lookup", () => {
   const register = read("docs/status/CURRENT_CAPABILITY_REGISTER.md").toString("utf8");
   const k3 = register.split("\n").find((line) => line.startsWith("| K3 schema·SDK |"));
   assert.ok(k3?.includes(`[published read bindings](${basename(COMMERCE_READ_BINDINGS)})`));
+});
+
+test("published recovery request shapes companion binding", () => {
+  const vector = JSON.parse(read(COMMERCE_RECOVERY_SHAPE_VECTORS));
+  const manifestDigest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  assert.equal(vector.record_schema_version, "kix-commerce-recovery-request-shapes/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
+  assert.equal(vector.profile_revision, RESALE_REVISION);
+  const key = readBindingKey(vector);
+  assert.equal(key, readBindingKey({
+    manifest_sha256: manifestDigest,
+    method: "POST",
+    path: "/x-kix-contract-only/read/get_operation_recovery",
+    query: "get_operation_recovery",
+  }));
+
+  const { bindings, profiles } = JSON.parse(read(vector.binding_index));
+  assert.equal(bindings.filter((binding) => readBindingKey(binding) === key).length, 1);
+  const profile = profiles.find(({ profile_revision }) => profile_revision === vector.profile_revision);
+  assert.equal(profile.manifest_sha256, manifestDigest);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  const result = runVerifier(profile.manifest_path, SEMANTIC, vector.profile_revision, profile.integration_gate_input);
+  const verdict = readVerifierVerdict(result, 0, vector.profile_revision);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, manifestDigest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_RECOVERY_SHAPE_VECTORS));
+  const writeVector = manifest.vectors.find(({ name }) => name === "resale-read-transport");
+  assert.equal(vector.write_ref, `${writeVector.path}#/deadline_recovery/queued_conflict`);
 });
 
 test("paired read query digests", () => {
