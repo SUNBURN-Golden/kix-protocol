@@ -759,6 +759,227 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         gate, _ = self._replay_setup(target)
         return self._check_dispatch(gate, target)
 
+    def _read_handoff_source(self, pin):
+        from integration_gate.catalogue import git_blob_id
+
+        raw = (ROOT / pin['path']).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), pin['sha256'], pin['path'])
+        self.assertEqual(git_blob_id(raw), pin['gitBlob'], pin['path'])
+        return json.loads(raw)
+
+    def _check_handoff_read_binding(self, binding):
+        self.assertEqual(binding['index_path'], 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json')
+        self.assertEqual(
+            (binding['method'], binding['path'], binding['query']),
+            ('POST', '/x-kix-contract-only/read/get_operation_recovery', 'get_operation_recovery'),
+        )
+        index = json.loads((ROOT / binding['index_path']).read_bytes())
+        self.assertEqual(index['record_schema_version'], 'kix-commerce-read-binding-by-transport/1')
+        key = ('manifest_sha256', 'method', 'path', 'query')
+        row, = (row for row in index['bindings'] if all(row[field] == binding[field] for field in key))
+        revision = binding['profile_revision']
+        grant = 'local fixture resale reads only'
+        self.assertEqual(revision, 'commerce-resale-read-transport-1')
+        self.assertEqual((row['grants'], binding['grants']), (grant, grant))
+        self.assertEqual(row['request_subject'], 'subject')
+        paths, = (profile for profile in index['profiles'] if profile['profile_revision'] == revision)
+        raw = (ROOT / paths['manifest_path']).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), binding['manifest_sha256'])
+        self.assertEqual(paths['manifest_sha256'], binding['manifest_sha256'])
+        manifest = json.loads(raw)
+        self.assertEqual(manifest['profile_kind'], 'SEMANTIC_CONFORMANCE')
+        self.assertEqual(manifest['profile_revision'], revision)
+        raw = (ROOT / paths['profile_path']).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), manifest['profile_sha256'])
+        profile = json.loads(raw)
+        self.assertEqual((profile['profile_revision'], profile['grants'], paths['grants']),
+                         (revision, grant, grant))
+        self.assertEqual(binding['read_envelope'], {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+        })
+        self.assertEqual(binding['process_local_cut_fields'], ['generation', 'token'])
+
+    def _read_resale_commit_handoff(self, gate, step, path, request, binding):
+        from integration_gate.read_schema import READ_PATHS, parse_read
+
+        query = READ_PATHS[path]
+        before = commerce.snapshot(gate.fsm)
+        status, result, observation = gate.perform_read(query, parse_read(query, deepcopy(request)))
+        self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+        self.assertEqual(status, step['expected']['http_status'], step['id'])
+        self.assertEqual(status, 200)
+        self.assertEqual(observation['journalDecision'], 'read_only')
+        if 'body' in result:
+            self.assertEqual(set(result), {*binding['read_envelope'], 'query_digest',
+                                           'accepted_through', 'body'})
+            for key, expected in binding['read_envelope'].items():
+                self.assertEqual(result[key], expected)
+            query_bytes = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+            self.assertEqual(result['query_digest'], hashlib.sha256(query_bytes).hexdigest())
+            cut = result['accepted_through']
+            self.assertEqual(set(cut), {'source', 'generation', 'journal_entries', 'token'})
+            self.assertEqual(cut['source'], 'settlement')
+            self.assertEqual(cut['journal_entries'], len(before['settlement'][1]))
+            self.assertRegex(cut['generation'], r'^[0-9a-f]{32}$')
+            self.assertRegex(cut['token'], r'^[0-9a-f]{64}$')
+        return result
+
+    def _replay_resale_commit_loss(self, gate, target, history):
+        evidence = history['producer_evidence']
+        envelope = target['envelope']
+        before = commerce.snapshot(gate.fsm)
+
+        def drop_reply(request):
+            if history['fault_point'] == 'after_dispatch':
+                self._check_dispatch(gate, {**target, 'envelope': request})
+            raise TimeoutError('resale settlement commit reply lost')
+
+        transport = Mock(side_effect=drop_reply)
+        with self.assertRaisesRegex(TimeoutError, 'resale settlement commit reply lost'):
+            transport(deepcopy(envelope))
+        transport.assert_called_once_with(envelope)
+        sent = transport.call_args.args[0]
+        after = commerce.snapshot(gate.fsm)
+        for name, (_, journal) in after.items():
+            prior = before[name][1]
+            self.assertEqual(journal, prior + evidence['appended_journal_entries'].get(name, []), name)
+            self.assertEqual(len(journal) - len(prior), evidence['journal_delta'][name], name)
+        if history['fault_point'] == 'before_dispatch':
+            self._assert_unchanged(target, before, after)
+
+        resale = gate.fsm.machines['resale']
+        listing = resale.view(evidence['listing']['listing_id'])
+        right = resale.view_right(listing['right_id'])['right']
+        for key, actual in (('listing', listing), ('right', right)):
+            self.assertEqual({field: actual[field] for field in evidence[key]}, evidence[key])
+        self.assertEqual(right['holder_role'], listing['seller_role'])
+        settlement = gate.fsm.machines['settlement'].view(envelope['body']['settlement_id'])
+        self.assertEqual(
+            (settlement['settlement_id'], settlement['phase'], settlement['claim']['distributed_cash']),
+            (evidence['settlement']['settlement_id'], evidence['settlement']['phase'], 0),
+        )
+        return {
+            'operationId': sent['operationId'], 'idempotency_key': sent['body']['idempotency_key'],
+            'attempts': transport.call_count, 'outcome': 'UNKNOWN', 'receipt': None,
+            'follow_up_calls': transport.call_count - 1,
+        }
+
+    def test_resale_commit_recovery_handoff(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_resale_commit_recovery_handoff_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-resale-commit-recovery-handoff/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        self.assertEqual(fixture['qualifications'], {
+            'product_policy': 'UNDETERMINED', 'provider_facts': 'UNDETERMINED',
+            'legal_and_accounting_effects': 'UNDETERMINED', 'economic_finality': 'UNDETERMINED',
+            'external_commerce_acceptance': 'UNVERIFIED',
+        })
+        source_pin = fixture['source_write']
+        self.assertEqual(source_pin['path'], str(
+            (COMMERCE_FIXTURES / 'commerce_resale_commit_lost_reply_v1.json').relative_to(ROOT)
+        ))
+        historical = self._read_handoff_source(source_pin)
+        self.assertEqual(historical['record_schema_version'], 'kix-commerce-resale-commit-lost-reply/1')
+        self.assertEqual((source_pin['recovery_lookup'], historical['recovery_lookup']),
+                         ('NOT_BOUND', 'NOT_BOUND'))
+        self.assertEqual(source_pin['profile_revision'], COMMERCE_REVISION)
+        vector_id = 'booking-resale/settle-resale-commit'
+        for field, path in (('source_vector', commerce.VECTORS),
+                            ('source_journey_receipts', commerce.RECEIPTS),
+                            ('source_booking_branch_receipts', commerce.BOOKING_BRANCH_RECEIPTS)):
+            self.assertEqual(historical[field]['path'], path)
+            self._read_handoff_source(historical[field])
+        self.assertEqual(historical['source_vector']['id'], vector_id)
+        target = self.targets[vector_id]
+        envelope = target['envelope']
+        self.assertEqual(envelope['body']['idempotency_key'], 'key-settle-resale-commit')
+        identity = fixture['recovery_request']
+        self.assertEqual(identity, {
+            'actor': envelope['actor'], 'operation_id': envelope['operationId'],
+            'subject': {'action': envelope['action'], 'field': 'settlement_id',
+                        'id': envelope['body']['settlement_id']},
+        })
+        gold_ref = f'{commerce.RECEIPTS}#/steps/23/receipt'
+        self.assertEqual(target['expected']['receipt_ref'], gold_ref)
+        binding = fixture['read_binding']
+        self._check_handoff_read_binding(binding)
+        self.assertEqual(len(target['setup']), 16)
+        self.assertEqual(target['setup'][-1], 'booking-resale/accept-A-before-commit')
+
+        for case, history in zip(fixture['cases'], historical['cases'], strict=True):
+            with self.subTest(case=case['id']):
+                self.assertEqual((case['id'], case['fault_point']), (history['id'], history['fault_point']))
+                self.assertEqual(case['caller_observation_ref'], source_pin['path'] + '#/expected_caller')
+                gate, setup = self._replay_setup(target)
+                self._assert_outcome(setup[target['setup'][-1]], (
+                    422, {'error': 'SETTLEMENT_NOT_COMMITTED', 'rejected': True},
+                ))
+                with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
+                    self._check_resale_commit_recovery_reads(
+                        gate, target, history, case, fixture, historical['expected_caller'],
+                    )
+                    self.assertEqual(dispatch.call_count, history['producer_evidence']['dispatches'])
+
+    def _check_resale_commit_recovery_reads(
+        self, gate, target, history, case, fixture, expected_caller,
+    ):
+        binding = fixture['read_binding']
+        identity = fixture['recovery_request']
+        responses = {}
+        committed = case['fault_point'] == 'after_dispatch'
+        if committed:
+            step = case['before_attempt_read']
+            self.assertEqual(step['id'], 'pre-acceptance-settlement')
+            self.assertEqual(step['path'], '/x-kix-contract-only/read/get_settlement')
+            self.assertEqual(step['request'], {'actor': 'organizer-1', 'listing_id': 'listing-A'})
+            pre_acceptance = self._read_resale_commit_handoff(
+                gate, step, step['path'], step['request'], binding,
+            )
+            self.assertEqual(step['expected']['body_fields'], {
+                'settlement_id': identity['subject']['id'], 'phase': 'CAPTURED',
+            })
+            for field, expected in step['expected']['body_fields'].items():
+                self.assertEqual(pre_acceptance['body'][field], expected)
+            responses[step['id']] = pre_acceptance
+        else:
+            self.assertNotIn('before_attempt_read', case)
+
+        observation = self._replay_resale_commit_loss(gate, target, history)
+        self.assertEqual(commerce.canonical(observation), commerce.canonical(expected_caller))
+        steps = [('request-cut', {'request_cut': True}, None, 'CUT_AVAILABLE' if committed else 'UNKNOWN')]
+        if committed:
+            steps += [
+                ('recover-first-receipt', {}, 'request-cut', 'ACCEPTED'),
+                ('stale-cut', {}, 'pre-acceptance-settlement', 'UNKNOWN'),
+                ('wrong-actor-recovery', {'actor': 'outsider'}, 'request-cut', 'UNKNOWN'),
+                ('wrong-actor-cut', {'actor': 'outsider', 'request_cut': True}, None, 'UNKNOWN'),
+            ]
+        for step, (step_id, fields, cut_step, status) in zip(case['recovery_reads'], steps, strict=True):
+            with self.subTest(read=step_id):
+                self.assertEqual((step['id'], step['request']), (step_id, fields))
+                request = {**identity, **step['request']}
+                if cut_step is None:
+                    self.assertNotIn('through_from', step)
+                else:
+                    source = step['through_from']
+                    self.assertEqual(source, {'step': cut_step, 'response_pointer': '/accepted_through'})
+                    request['through'] = responses[source['step']][source['response_pointer'][1:]]
+                result = self._read_resale_commit_handoff(gate, step, binding['path'], request, binding)
+                body = {'status': status, 'retry_granted': False}
+                shape = body if status == 'UNKNOWN' else {'body': body}
+                self.assertEqual(commerce.canonical(step['expected']['response']), commerce.canonical(shape))
+                if status == 'ACCEPTED':
+                    self.assertEqual(step['expected']['receipt_ref'], target['expected']['receipt_ref'])
+                    self.assertEqual(result['accepted_through'], request['through'])
+                    body['receipt'] = self.receipts[target['id']]
+                else:
+                    self.assertNotIn('receipt_ref', step['expected'])
+                actual = result if status == 'UNKNOWN' else {'body': result['body']}
+                self.assertEqual(commerce.canonical(actual).encode('utf-8'),
+                                 commerce.canonical(shape).encode('utf-8'))
+                responses[step_id] = result
+
     def _check_duplicate_consume(self, vector, observed, setup_outcomes):
         self.assertEqual(vector['id'], 'booking-admission/replay-consume-B')
         first_id = 'booking-admission/consume-B'

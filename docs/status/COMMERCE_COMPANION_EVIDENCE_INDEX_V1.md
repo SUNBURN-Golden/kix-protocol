@@ -74,6 +74,39 @@ in different cases), changed published actions and false qualification claims.
 Existing replay suites verify outcome behavior and bytes; this companion does
 not replace their tests or regenerate their vectors.
 
+## Resale settlement commit recovery handoff
+
+The portable companion for `booking-resale/settle-resale-commit` links the
+historical write under `commerce-fixture-8ba7f6c-1` to the separate
+`commerce-resale-read-transport-1` profile. The caller observes `UNKNOWN`
+in both loss histories. A drop before dispatch leaves the settlement
+`CAPTURED` and the cut request returns bare `UNKNOWN`. With a withheld
+successful reply, the settlement is `COMMITTED` and the cut request returns
+`CUT_AVAILABLE` without a receipt. Lookup with that complete cut and the
+original actor, operation ID and settlement subject then returns `ACCEPTED`
+with the full step-23 golden receipt. An earlier cut or a mismatched actor
+returns bare `UNKNOWN`. Every recovery response denies retry. Reads append
+zero entries across the five machine journals, and the listing stays
+`PAYMENT_NOTED` with seller `buyer-A` holding `issue-A` at version 1.
+
+For each recovery step, overlay its `request` fields on `recovery_request`.
+When `through_from` is present, pass the complete `accepted_through` from
+the named earlier response on the same gate. Its generation and token are
+process-local. The historical write fixture's `recovery_lookup` value is
+`NOT_BOUND`. The read grant covers local fixture resale reads only.
+External Commerce acceptance is `UNVERIFIED`. Product policy, provider
+facts, legal and accounting effects, and economic finality are `UNDETERMINED`.
+[Recovery companion](../../reference/booking_resale_admission/fixtures/commerce_resale_commit_recovery_handoff_v1.json) ·
+[Historical write fixture](../../reference/booking_resale_admission/fixtures/commerce_resale_commit_lost_reply_v1.json) ·
+[Published read binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
+[Builder validation](../../validation/2026-11-29-plan-plan-commerce-commit-recovery-handoff/README.md)
+
+Socket-free replay from the repository root
+
+```sh
+python3.12 -B -m unittest -v integration_gate.test_offline_limits.CommerceGateDispatchTests.test_resale_commit_recovery_handoff
+```
+
 ## Qualification and evidence limitations
 
 The original binding index and
