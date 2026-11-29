@@ -1099,7 +1099,26 @@ const BOOTSTRAP_MANIFEST_SHA256 = "eec1750532d319ea06d8ae61bafa77316067088a84a9b
 const COMMERCE_MANIFEST_SHA256 = "76ea72c6249ec0f90cb426dfbb8efda8308610f79c4f0ac6ff0a2445cab59a4f";
 
 test("vendored producer manifests return one verdict without changing files", () => {
-  for (const { revision, kind, digest, manifestPath, profilePath, missing } of [
+  const { profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const [localRead, resaleRead] = [
+    [READ_MODEL_REVISION, "mixed-input"],
+    [RESALE_REVISION, "resale-read-transport"],
+  ].map(([revision, missing]) => {
+    const matches = profiles.filter((profile) => profile.profile_revision === revision);
+    assert.equal(matches.length, 1, `${revision}: expected one transport index row`);
+    const pin = matches[0];
+    return {
+      revision,
+      missing,
+      kind: SEMANTIC,
+      digest: pin.manifest_sha256,
+      manifestPath: pin.manifest_path,
+      profilePath: pin.profile_path,
+      gateInput: pin.integration_gate_input,
+    };
+  });
+
+  for (const { revision, kind, digest, manifestPath, profilePath, missing, gateInput, swappedGateInput } of [
     {
       revision: "bootstrap-2",
       kind: "BOOTSTRAP",
@@ -1116,12 +1135,19 @@ test("vendored producer manifests return one verdict without changing files", ()
       profilePath: COMMERCE_PROFILE,
       missing: "commerce-fixture-request-to-receipt",
     },
+    { ...localRead, swappedGateInput: resaleRead.gateInput },
+    { ...resaleRead, swappedGateInput: localRead.gateInput },
   ]) {
     const manifestBytes = read(manifestPath);
     const sidecarPath = `${manifestPath}.sha256`;
     assert.equal(sha256Hex(manifestBytes), digest, revision);
     assert.equal(read(sidecarPath).toString("utf8"), `${digest}\n`, revision);
     const manifest = parseStrict(manifestBytes);
+    const gatePath = manifest.contract.integration_gate.path;
+    // Each bundle stores its indexed gate at the path the manifest declares.
+    const readInput = gateInput
+      ? (path) => read(path === gatePath ? gateInput : path)
+      : readBootstrap2Input;
     const files = new Set(verifierFixtureFiles(manifestPath, profilePath, manifest));
     const missingVector = manifest.vectors.find((vector) => vector.name === missing);
     assert.ok(missingVector, `${revision}: missing test vector binding`);
@@ -1129,11 +1155,11 @@ test("vendored producer manifests return one verdict without changing files", ()
     const root = mkdtempSync(join(realpathSync(tmpdir()), "kix-sdk-vendored-"));
     try {
       const options = detachedVerifierOptions(root);
-      copyFixtures(root, files, readBootstrap2Input);
-      const expected = expectedDetachedFixtureTree(files, readBootstrap2Input);
+      copyFixtures(root, files, readInput);
+      const expected = expectedDetachedFixtureTree(files, readInput);
 
-      function verdict(exitStatus) {
-        const context = `${revision}, expected exit ${exitStatus}`;
+      function verdict(scenario, exitStatus) {
+        const context = `${revision}: ${scenario}`;
         const before = snapshotFixtureTree(root);
         assert.deepEqual(before, expected, `${context}: input inventory and bytes`);
         const result = runVerifierAt(root, resolve(root, manifestPath), kind, revision, options);
@@ -1141,17 +1167,29 @@ test("vendored producer manifests return one verdict without changing files", ()
         return readVerifierVerdict(result, exitStatus, context);
       }
 
-      assert.deepEqual(verdict(0), {
+      assert.deepEqual(verdict("complete bundle", 0), {
         ok: true,
         manifest_sha256: digest,
         profile_kind: kind,
         profile_revision: revision,
       });
 
+      if (swappedGateInput) {
+        const copiedGate = resolve(root, gatePath);
+        const gateEntry = relative(root, copiedGate);
+        const originalGate = expected.get(gateEntry);
+        const swappedGate = read(swappedGateInput);
+        writeFileSync(copiedGate, swappedGate);
+        expected.set(gateEntry, swappedGate);
+        assert.deepEqual(verdict("swapped gate", 1), { ok: false, errors: ["integration_gate bytes drift"] });
+        writeFileSync(copiedGate, originalGate);
+        expected.set(gateEntry, originalGate);
+      }
+
       const missingPath = resolve(root, missingVector.path);
       rmSync(missingPath);
       expected.delete(relative(root, missingPath));
-      assert.deepEqual(verdict(1), { ok: false, errors: [`${missing} unreadable: ${missingPath}`] });
+      assert.deepEqual(verdict("missing vector", 1), { ok: false, errors: [`${missing} unreadable: ${missingPath}`] });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
