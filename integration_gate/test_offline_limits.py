@@ -1242,6 +1242,151 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         with self.assertRaisesRegex(AssertionError, 'Commerce dispatch outcome differs'):
             self._assert_outcome(actual, predicted)
 
+    def test_admission_read_after_loss(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_admission_read_after_loss_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-admission-read-after-loss/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        source_pin = fixture['source_write']
+        source_path = fixture_path.with_name('commerce_admission_lost_reply_v1.json').relative_to(ROOT).as_posix()
+        self.assertEqual(source_pin['path'], source_path)
+        source = self._read_handoff_source(source_pin)
+        self.assertEqual(source['record_schema_version'], 'kix-commerce-admission-lost-reply/1')
+        vector_id = 'booking-admission/consume-B'
+        self.assertEqual(source['source_vector'], {
+            'path': commerce.VECTORS, 'id': vector_id,
+            'sha256': hashlib.sha256((ROOT / commerce.VECTORS).read_bytes()).hexdigest(),
+        })
+        target = self.targets[vector_id]
+        envelope = target['envelope']
+        self.assertEqual(envelope['operationId'], 'op-booking-admission-consume-B')
+        self.assertEqual(envelope['body']['idempotency_key'], 'key-consume-B')
+        self.assertEqual(target['expected']['receipt_ref'], f'{commerce.RECEIPTS}#/steps/29/receipt')
+        self.assertEqual((len(target['setup']), target['setup'][-1]), (9, 'booking-admission/authorize-B'))
+
+        for index, (branch, history, fault_point) in enumerate(zip(
+            fixture['cases'], source['cases'], ('before_dispatch', 'after_dispatch'), strict=True,
+        )):
+            with self.subTest(case=branch['id']):
+                self.assertEqual(branch['fault_point'], fault_point)
+                self.assertEqual(branch['id'], 'loss-' + fault_point.replace('_', '-'))
+                self.assertEqual((history['id'], history['fault_point']), (branch['id'], fault_point))
+                self.assertEqual(branch['caller_observation_ref'], source_path + '#/expected_caller')
+                self.assertEqual(branch['producer_evidence_ref'], f'{source_path}#/cases/{index}/producer_evidence')
+                gate, _ = self._replay_setup(target)
+                evidence = history['producer_evidence']
+                caller = self._replay_admission_loss(gate, target, fault_point, evidence)
+                self.assertEqual(caller, source['expected_caller'])
+                self._check_admission_loss_reads(gate, envelope, branch, evidence['admission'])
+
+    def _replay_admission_loss(self, gate, target, fault_point, evidence):
+        envelope = target['envelope']
+        before = commerce.snapshot(gate.fsm)
+
+        def drop_reply(request):
+            if fault_point == 'after_dispatch':
+                # Checks the complete receipt at the pinned journey step before withholding it.
+                self._check_dispatch(gate, {**target, 'envelope': request})
+            raise TimeoutError('admission consume reply lost')
+
+        transport = Mock(side_effect=drop_reply)
+        with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
+            with self.assertRaisesRegex(TimeoutError, 'admission consume reply lost'):
+                transport(deepcopy(envelope))
+            self.assertEqual(dispatch.call_count, evidence['dispatches'])
+        transport.assert_called_once_with(envelope)
+        after = commerce.snapshot(gate.fsm)
+        if fault_point == 'before_dispatch':
+            self._assert_unchanged(target, before, after)
+        for name, (_, journal) in after.items():
+            prior = before[name][1]
+            self.assertEqual(journal[:len(prior)], prior, name)
+            appended = journal[len(prior):]
+            self.assertEqual(len(appended), evidence['journal_delta'][name], name)
+            self.assertEqual([
+                {key: entry[key] for key in ('op', 'subject_id', 'idempotency_key')}
+                for entry in appended
+            ], evidence['appended_journal_entries'].get(name, []), name)
+
+        sent = transport.call_args.args[0]
+        return {
+            'operationId': sent['operationId'], 'idempotency_key': sent['body']['idempotency_key'],
+            'attempts': transport.call_count, 'outcome': 'UNKNOWN', 'receipt': None,
+            'follow_up_calls': transport.call_count - 1,
+        }
+
+    def _check_admission_loss_reads(self, gate, envelope, branch, admission_evidence):
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from integration_gate.read_schema import READ_PATHS, parse_read
+        from integration_gate.schema import parse_envelope
+
+        observations = branch['observations']
+        self.assertEqual(set(observations), {'get_admission', 'get_operation_recovery'})
+        point = observations['get_admission']
+        recovery = observations['get_operation_recovery']
+        point_request = {
+            'operationId': 'op-get-admission-B-' + branch['id'], 'actor': 'gate-1',
+            'action': 'get_admission', 'body': {'right_id': 'issue-B'},
+        }
+        self.assertEqual(point['request'], point_request)
+        self.assertEqual(recovery['request'], {
+            'actor': 'commerce-journey-fixture', 'operation_id': envelope['operationId'],
+            'subject': {'action': envelope['action'], 'field': 'consume_id', 'id': 'consume-B'},
+            'request_cut': True,
+        })
+        self.assertEqual((point['binding_key']['path'], point['binding_key']['query']),
+                         (LOCAL_CALL_PATH, 'get_admission'))
+        recovery_query = READ_PATHS[recovery['binding_key']['path']]
+        self.assertEqual(recovery_query, recovery['binding_key']['query'])
+        self.assertEqual(recovery_query, 'get_operation_recovery')
+
+        with patch.object(gate.fsm, 'call', wraps=gate.fsm.call) as fsm_call:
+            before = commerce.snapshot(gate.fsm)
+            point_args = parse_envelope(deepcopy(point['request']), self.catalogue.commands)
+            point_status, point_response, point_dispatch = gate.perform(*point_args)
+            after_point = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': 'get_admission'}, before, after_point)
+
+            recovery_args = parse_read(recovery_query, deepcopy(recovery['request']))
+            recovery_status, recovery_response, recovery_dispatch = gate.perform_read(recovery_query, recovery_args)
+            after_recovery = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': recovery_query}, after_point, after_recovery)
+            fsm_call.assert_not_called()
+
+        for observation, status, response, prior, current in (
+            (point, point_status, point_response, before, after_point),
+            (recovery, recovery_status, recovery_response, after_point, after_recovery),
+        ):
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            self.assertEqual(status, 200)
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in snapshot.items()}
+                for label, snapshot in (('before', prior), ('after', current))
+            })
+        self.assertEqual(point_dispatch['journalDecision'], 'inactive')
+        self.assertEqual(recovery_dispatch['journalDecision'], 'read_only')
+        consumed = branch['fault_point'] == 'after_dispatch'
+        self.assertEqual(point_response['accepted_through'], {
+            'journal_entries': 4 if consumed else 3, 'logical_time_ms': 1000000,
+        })
+        result = point_response['result']
+        self.assertEqual({field: result[field] for field in admission_evidence}, admission_evidence)
+        self.assertEqual(
+            (result['phase'], result['version'], result['admission_id'], result['consume_id']),
+            ('CONSUMED', 2, None, 'consume-B') if consumed else ('AUTHORIZED', 1, 'admit-B', None),
+        )
+        self._assert_outcome((recovery_status, recovery_response), (200, {
+            'status': 'UNKNOWN', 'retry_granted': False,
+        }))
+        if consumed:
+            predicted = (200, {'body': {
+                'status': 'ACCEPTED', 'retry_granted': False, 'receipt': deepcopy(result),
+            }})
+            with self.assertRaisesRegex(AssertionError, 'Commerce dispatch outcome differs'):
+                self._assert_outcome((recovery_status, recovery_response), predicted)
+
     def _replay_resale_commit_loss(self, gate, target, history):
         evidence = history['producer_evidence']
         envelope = target['envelope']

@@ -38,12 +38,25 @@ BINDING = 'docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json'
 PRODUCER = 'docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json'
 READ_TRANSPORT = 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json'
 RESALE_ENTRY = 'reference/booking_resale_admission/fixtures/commerce_resale_entry_evidence_v1.json'
+ADMISSION_READ_AFTER_LOSS = (
+    'reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json'
+)
 READ_BINDING_FIELDS = ('manifest_sha256', 'method', 'path', 'query')
 RESALE_ENTRY_BINDINGS = {
     'resale_presentation': (13, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_presentation',
                             'get_presentation', 'local fixture resale reads only'),
     'venue_credential': (6, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_credential', 'none'),
 }
+ADMISSION_LOSS_BINDINGS = {
+    'get_admission': (5, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_admission', 'none'),
+    'get_operation_recovery': (15, 'commerce-resale-read-transport-1',
+                               '/x-kix-contract-only/read/get_operation_recovery', 'get_operation_recovery',
+                               'local fixture resale reads only'),
+}
+ADMISSION_LOSS_CASES = (
+    ('loss-before-dispatch', 'before_dispatch'),
+    ('loss-after-dispatch', 'after_dispatch'),
+)
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
     ('journey', journey, 'CommerceJourneyReceiptTests', 'test_complete_output_bytes', 44),
@@ -193,38 +206,54 @@ def _check_replay_location(replay, path, class_name, method, read):
                                    for node in classes[0].body) == 1, 'replay symbol absent')
 
 
-def _validate_resale_entry_pair(read_pairs, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 1, 'read pair coverage')
-    pair = read_pairs[0]
+def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     _check(type(pair) is dict and set(pair) == {'fixture', 'binding_index', 'replay_test', 'observations'},
            'read pair fields')
-    fixture = _pin_check(pair['fixture'], RESALE_ENTRY, read, 'read pair fixture')
+    fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
-    _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
-           fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps' and
-           fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
+    _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
+    if case_index is None:
+        _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
+               fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
+        observation_ref = f'{fixture_path}#/observations'
+        expected_bindings = RESALE_ENTRY_BINDINGS
+    else:
+        _check(fixture['record_schema_version'] == 'kix-commerce-admission-read-after-loss/1',
+               'read pair identity')
+        _check(tuple((case['id'], case['fault_point']) for case in fixture['cases']) == ADMISSION_LOSS_CASES,
+               'admission loss branch identity/order')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        expected_bindings = ADMISSION_LOSS_BINDINGS
     _check(transport['record_schema_version'] == 'kix-commerce-read-binding-by-transport/1' and
            transport['normative'] is False, 'read transport identity')
     _check_replay_location(pair['replay_test'], 'integration_gate/test_offline_limits.py',
-                           'CommerceGateDispatchTests', 'test_resale_entry_evidence', read)
-    docs = {RESALE_ENTRY: fixture, READ_TRANSPORT: transport}
-    _check(fixture['observations'].keys() == pair['observations'].keys() == RESALE_ENTRY_BINDINGS.keys(),
+                           'CommerceGateDispatchTests', replay_method, read)
+    docs = {fixture_path: fixture, READ_TRANSPORT: transport}
+    observations = _resolve(docs, observation_ref)
+    _check(observations.keys() == pair['observations'].keys() == expected_bindings.keys(),
            'read observation coverage')
-    for name, (position, revision, path, query, grant) in RESALE_ENTRY_BINDINGS.items():
-        observation = fixture['observations'][name]
+    for name, (position, revision, path, query, grant) in expected_bindings.items():
+        observation = observations[name]
         entry = pair['observations'][name]
         _check(type(entry) is dict and set(entry) == {'response_ref', 'binding_ref', 'grants'},
                'read observation fields')
-        response_ref = f'{RESALE_ENTRY}#/observations/{name}/response'
+        response_ref = f'{observation_ref}/{name}/response'
         binding_ref = f'{READ_TRANSPORT}#/bindings/{position}'
         _check(entry['response_ref'] == response_ref, 'read response association')
         _check(entry['binding_ref'] == observation['binding_ref'] == binding_ref, 'read binding association')
         response = _resolve(docs, entry['response_ref'])
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
-        _check(_same(observation['http_status'], 200) and
-               [set(response)] == [set(envelope['keys']) for envelope in binding['response_envelope']],
+        variants = [row for row in binding['response_envelope'] if set(row['keys']) == set(response)]
+        _check(_same(observation['http_status'], 200) and len(variants) == 1,
                'read response envelope association')
+        if query == 'get_operation_recovery':
+            unknown = {'status': 'UNKNOWN', 'retry_granted': False}
+            _check(_same(response, unknown) and
+                   _same({key: value for key, value in variants[0].items() if key != 'keys'}, unknown),
+                   'read recovery UNKNOWN variant')
+        else:
+            _check(variants == binding['response_envelope'], 'read response envelope association')
 
         key = observation['binding_key']
         _check(type(key) is dict and set(key) == set(READ_BINDING_FIELDS), 'read binding key fields')
@@ -254,6 +283,13 @@ def _validate_resale_entry_pair(read_pairs, read):
             _check(source['semanticConsumerStatus'] == 'HOLD_SEMANTIC', 'local-call semantic claim')
 
 
+def _validate_read_pairs(read_pairs, read):
+    _check(type(read_pairs) is list and len(read_pairs) == 3, 'read pair coverage')
+    _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
+    for case_index, pair in enumerate(read_pairs[1:]):
+        _validate_read_pair(pair, ADMISSION_READ_AFTER_LOSS, 'test_admission_read_after_loss', case_index, read)
+
+
 def validate_index(document, read=_read):
     """Reject drift without writes; injected reads are for detached controls only."""
     _check(type(document) is dict and set(document) == {
@@ -266,7 +302,7 @@ def validate_index(document, read=_read):
     _check(document['consumer'] == 'kix-commerce-apps', 'consumer identity')
     _check(_same(document['qualification'], QUALIFICATION), 'qualification claim/type')
     _check(_same(document['nonClaims'], NON_CLAIMS), 'nonClaims omitted/changed/extra')
-    _validate_resale_entry_pair(document['read_pairs'], read)
+    _validate_read_pairs(document['read_pairs'], read)
     binding = _pin_check(document['binding_index'], BINDING, read, 'binding index')
     producer = _pin_check(document['producer_tuple'], PRODUCER, read, 'producer tuple')
     _check(binding['normative'] is False and producer['normative'] is False, 'source normative claim')
@@ -399,6 +435,43 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, 'read grant association'):
             validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_admission_loss_read_pair_controls(self):
+        def cross_branches(document):
+            before, after = document['read_pairs'][1:]
+            before = before['observations']['get_operation_recovery']
+            after = after['observations']['get_operation_recovery']
+            # Identical UNKNOWN responses still belong to different attempts.
+            before['response_ref'], after['response_ref'] = after['response_ref'], before['response_ref']
+
+        def exchange_bindings(document):
+            observations = document['read_pairs'][1]['observations']
+            point = observations['get_admission']
+            recovery = observations['get_operation_recovery']
+            point['binding_ref'], recovery['binding_ref'] = recovery['binding_ref'], point['binding_ref']
+
+        self._reject(cross_branches, 'read response association')
+        self._reject(exchange_bindings, 'read binding association')
+
+        document = copy.deepcopy(self.document)
+        transport = journey._decode(_read(READ_TRANSPORT))
+        broad_grant = 'local fixture resale reads only'
+        transport['bindings'][5]['grants'] = broad_grant
+        raw = _canonical(transport).encode()
+        for pair in document['read_pairs']:
+            pair['binding_index'] = journey._pin(READ_TRANSPORT, raw)
+        document['read_pairs'][1]['observations']['get_admission']['grants'] = broad_grant
+        with self.assertRaisesRegex(AssertionError, 'read grant association'):
+            validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
+
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(ADMISSION_READ_AFTER_LOSS))
+        fixture['cases'][1]['observations']['get_operation_recovery']['response']['status'] = 'ACCEPTED'
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][1:]:
+            pair['fixture'] = journey._pin(ADMISSION_READ_AFTER_LOSS, raw)
+        with self.assertRaisesRegex(AssertionError, 'read recovery UNKNOWN variant'):
+            validate_index(document, read=lambda path: raw if path == ADMISSION_READ_AFTER_LOSS else _read(path))
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
         pack = next(p for p in self.document['packs'] if p['id'] == 'credential_read_after_resale')
