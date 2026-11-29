@@ -67,6 +67,42 @@ token are process-local. The nineteen write packs still account for 438 steps.
 [Transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
 [Builder validation](../../validation/2026-11-29-plan-commerce-resale-entry-evidence/README.md)
 
+## Admission read after a lost consume reply
+
+Two `read_pairs` entries follow the single `booking-admission/consume-B`
+attempt in the existing loss fixture. The write caller receives no receipt
+and records `UNKNOWN` in both branches.
+
+| Loss point | `get_admission` for `issue-B` | `get_operation_recovery` for `op-booking-admission-consume-B` |
+|---|---|---|
+| Before dispatch | HTTP 200 · `AUTHORIZED`, version 1, `admission_id="admit-B"` | HTTP 200 · `UNKNOWN`, `retry_granted=false` |
+| After dispatch | HTTP 200 · `CONSUMED`, version 2, `consume_id="consume-B"` | HTTP 200 · `UNKNOWN`, `retry_granted=false` |
+
+`read-model-reference-1` binds the point read through
+`POST /x-kix-contract-only/local-call` with `grants=none` and
+`HOLD_SEMANTIC`. Its admission journal watermark is ineligible as a
+recovery cut. [Point binding at `#/bindings/5`](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5)
+
+`commerce-resale-read-transport-1` binds
+`POST /x-kix-contract-only/read/get_operation_recovery` with the
+`local fixture resale reads only` grant. This route covers resale and
+settlement receipts, so the original admission operation yields `UNKNOWN`
+even when its consumption is visible. The replay rejects a detached prediction
+of a recovered receipt based on the `CONSUMED` result.
+[Recovery binding at `#/bindings/15`](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15)
+
+Each branch records the complete requests and responses with before and after
+digests for all five accepted journals. Both reads preserve every journal.
+[Original loss fixture](../../reference/booking_resale_admission/fixtures/commerce_admission_lost_reply_v1.json) ·
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json) ·
+[Builder validation](../../validation/2026-11-30-plan-commerce-admission-read-after-loss/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_admission_read_after_loss
+```
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes
