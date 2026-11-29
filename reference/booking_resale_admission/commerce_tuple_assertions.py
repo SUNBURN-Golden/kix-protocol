@@ -5,9 +5,36 @@ from .mock_gates import _canonical as canonical
 TABLE = "docs/status/COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.json"
 VECTORS = "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json"
 INPUTS = "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json"
+LISTING_CURSOR_VECTORS = "sdk/conformance/vectors/commerce-listing-cursor-lifetime.vectors.json"
 RECEIPTS = "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json"
 MARKET_RECEIPTS = "reference/booking_resale_admission/fixtures/commerce_market_full_receipts_v1.json"
 BOOKING_BRANCH_RECEIPTS = "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json"
+
+
+def journey_envelope(step, actor, operation_id, body_overrides):
+    return {
+        "operationId": operation_id,
+        "actor": actor,
+        "action": step["action"],
+        "body": {**step["body"], **body_overrides},
+    }
+
+
+def listing_pagination_setup(journey, setup):
+    """Yield the setup envelopes and the pinned steps supplying their actions."""
+    steps = journey["steps"]
+    actor = setup["actor"]
+    start, stop = setup["step_range"]
+    for step in steps[start:stop]:
+        yield journey_envelope(step, actor, step["id"] + "False", {}), step
+
+    by_id = {step["id"]: step for step in steps}
+    for override in setup["overrides"]:
+        step = by_id[override["step"]]
+        body = dict(override["body"])
+        if "payment_ref_from" in override:
+            body["payment_ref"] = by_id[override["payment_ref_from"]]["body"]["payment_ref"]
+        yield journey_envelope(step, actor, override["operation_id"], body), step
 
 
 def snapshot(host):

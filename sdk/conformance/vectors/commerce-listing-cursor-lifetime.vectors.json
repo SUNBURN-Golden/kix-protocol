@@ -1,0 +1,97 @@
+{
+  "record_schema_version": "kix-commerce-listing-cursor-lifetime/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/list_open_listings",
+  "query": "list_open_listings",
+  "setup": {
+    "artifact": "pagination-setup",
+    "path": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+    "step_range": [0, 16],
+    "actor": "fixture",
+    "overrides": [
+      {
+        "step": "adopt-A",
+        "operation_id": "adopt-ATrue",
+        "payment_ref_from": "payment-B",
+        "body": {
+          "right_id": "issue-B",
+          "idempotency_key": "key-adopt-B",
+          "reservation_id": "reserve-B",
+          "slot": 1,
+          "buyer_role": "buyer-B",
+          "order_id": "order-B",
+          "quote_ref": "quote-B"
+        }
+      },
+      {
+        "step": "list-A",
+        "operation_id": "list-ATrue",
+        "body": {
+          "listing_id": "000-listing-B",
+          "idempotency_key": "key-list-B",
+          "right_id": "issue-B",
+          "seller_role": "buyer-B",
+          "recipient_role": "buyer-A",
+          "reservation_id": "reserve-B"
+        }
+      }
+    ]
+  },
+  "first_page": {
+    "id": "first-page",
+    "gate": "A",
+    "request": {"actor": "viewer", "limit": 1},
+    "expected": {"http_status": 200, "listing_ids": ["listing-A"], "truncated": true, "next_cursor": "nonempty"}
+  },
+  "cases": [
+    {
+      "id": "exact-resale-replay",
+      "gate": "A",
+      "write": {"replay_operation_id": "list-ATrue"},
+      "write_expected": {"http_status": 200, "duplicate": true, "applied": null},
+      "journal_delta": {},
+      "cursor_from": "first-page#/body/next_cursor",
+      "expected": {
+        "http_status": 200, "listing_ids": ["000-listing-B"], "truncated": false, "next_cursor": null,
+        "watermark_from": "first-page#/accepted_through"
+      }
+    },
+    {
+      "id": "unrelated-settlement-append",
+      "gate": "A",
+      "write": {"step": "settle-cancel-initiate", "operation_id": "settle-cancel-initiateFalse"},
+      "write_expected": {"http_status": 200, "duplicate": false, "applied": "initiate", "trade_id": "trade-cancel-A"},
+      "journal_delta": {"settlement": 1},
+      "cursor_from": "first-page#/body/next_cursor",
+      "expected": {
+        "http_status": 200, "listing_ids": ["000-listing-B"], "truncated": false, "next_cursor": null,
+        "watermark_from": "first-page#/accepted_through"
+      }
+    },
+    {
+      "id": "fresh-resale-append",
+      "gate": "A",
+      "write": {
+        "step": "resale-clock",
+        "operation_id": "resale-clock-cursor-lifetime",
+        "body": {"idempotency_key": "key-resale-clock-cursor-lifetime"}
+      },
+      "write_expected": {"http_status": 200, "duplicate": false, "applied": "set_clock"},
+      "journal_delta": {"resale": 1},
+      "cursor_from": "first-page#/body/next_cursor",
+      "expected": {"http_status": 422, "reply": {"error": "READ_CURSOR_REFUSED", "rejected": true}}
+    },
+    {
+      "id": "fresh-gate-generation",
+      "gate": "B",
+      "setup_from": "#/setup",
+      "journal_delta": {},
+      "cursor_from": "first-page#/body/next_cursor",
+      "expected": {"http_status": 422, "reply": {"error": "READ_CURSOR_REFUSED", "rejected": true}}
+    }
+  ]
+}

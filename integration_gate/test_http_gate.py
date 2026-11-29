@@ -47,6 +47,7 @@ from integration_gate.server import GateHandler, build_server, main
 from readiness.codec import receipt_digest
 from readiness.store import ReadinessStore, StoreError
 from readiness.conformance import assert_budget_rejection
+from reference.booking_resale_admission import commerce_tuple_assertions as commerce
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = {
@@ -1551,8 +1552,8 @@ class ResaleReadTransportTests(unittest.TestCase):
         run_with_server(run)
 
     def test_open_list_pagination_and_cursor_fences(self):
-        journey = parse_json((ROOT / 'reference/booking_resale_admission/fixtures/'
-                              'commerce_journey_conformance_v1.json').read_bytes())
+        setup = parse_json((ROOT / commerce.LISTING_CURSOR_VECTORS).read_bytes())['setup']
+        journey = parse_json((ROOT / setup['path']).read_bytes())
         steps = {step['id']: step for step in journey['steps']}
 
         def run(httpd, port):
@@ -1565,13 +1566,8 @@ class ResaleReadTransportTests(unittest.TestCase):
             request = {'actor': 'viewer'}
             empty = self.read(port, 'list_open_listings', request)
             self.assertEqual(empty['body'], {'entries': [], 'next_cursor': None, 'truncated': False})
-            for step in journey['steps'][:16]:
-                invoke(step['id'])
-            invoke('adopt-A', right_id='issue-B', idempotency_key='key-adopt-B', reservation_id='reserve-B',
-                   slot=1, buyer_role='buyer-B', order_id='order-B', quote_ref='quote-B',
-                   payment_ref=steps['payment-B']['body']['payment_ref'])
-            invoke('list-A', listing_id='000-listing-B', idempotency_key='key-list-B', right_id='issue-B',
-                   seller_role='buyer-B', recipient_role='buyer-A', reservation_id='reserve-B')
+            for call, _ in commerce.listing_pagination_setup(journey, setup):
+                self.write(port, call)
             before = self.machine_states(httpd)
             first = self.read(port, 'list_open_listings', {
                 **request, 'limit': 1, 'minimum_watermark': empty['accepted_through'],
