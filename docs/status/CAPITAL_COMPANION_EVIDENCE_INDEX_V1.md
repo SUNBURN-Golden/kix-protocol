@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-three
+read-only discovery metadata for `kix-capital`. It associates twenty-four
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -69,7 +69,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_equal_gross_claim_binding | self_contained_comparisons | 2 | 0 |
 | capital_refund_versus_repayment | self_contained_comparisons | 2 | 0 |
 | capital_statement_component_identity | self_contained_comparisons | 2 | 2 |
-| **Total** | | **484** | **132** |
+| capital_split_capture_claim | self_contained_comparisons | 2 | 0 |
+| **Total** | | **486** | **132** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -367,6 +368,26 @@ entry. The index rejects an exchange of the two `journal_ref` values even
 though both entries resolve and both branches report equal claim totals.
 Replay symbol `CapitalStatementComponentIdentityTests.test_statement_component_identity`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_statement_component_identity.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-statement-component-identity)
+
+### Split capture claim
+
+The `capital_split_capture_claim` input and output pins identify the same
+[vector pack](../../reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json).
+Its SHA-256 is `70f2cfd9a4d8bedf4890dbfdddfc3a66a9b90509219eca1805c9e6c3d22f3161`
+and its Git blob is `56cd205cf01477f6c9097b52044fe4b040e28508`.
+
+| Case | Input fragment | Complete settlement result fragment |
+| --- | --- | --- |
+| `second_unknown` | `#/cases/0` | `#/cases/0/expected_result` |
+| `second_confirmed` | `#/cases/1` | `#/cases/1/expected_result` |
+
+The first result records `CAPTURES_INCOMPLETE`. The second records the
+committed claim passed to F04. Swapping the two resolvable result pointers
+fails index validation. Each case stores its F04 receipts and journal under
+`credit_steps` and `credit_journal`.
+
+Replay symbol `CapitalSplitCaptureClaimTests.test_split_capture_claim`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_split_capture_claim.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-capture-claim)
 
 ## Read-only consumption
 

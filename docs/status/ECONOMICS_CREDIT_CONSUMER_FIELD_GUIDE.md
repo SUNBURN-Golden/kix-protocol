@@ -2108,3 +2108,37 @@ acceptance remains `UNVERIFIED`. Product limits and tolerances remain
 `UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED` with
 the User and legal counsel.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_statement_component_identity.py) · [Builder validation](../../validation/2026-11-28-plan-capital-statement-component-identity/README.md)
+
+## Capital split capture claim
+
+Two fresh `EconomicsSession` histories use the same 10,000 KRW leg and
+confirm `cap-1` for 4,000 KRW. The completion of `cap-2` for 6,000 KRW
+is the sole input difference before settlement. Both cases preserve the
+admission receipts, stored first results and completion source IDs.
+[Capture plan](../../reference/economics/fixtures/capture_plan.json)
+
+| Case | Confirmed KRW | Reserved KRW (`open`) | Remaining KRW | Explicit `settle_group` result |
+| --- | ---: | ---: | ---: | --- |
+| `second_unknown` | 4,000 | 6,000 | 0 | `CAPTURES_INCOMPLETE` |
+| `second_confirmed` | 10,000 | 0 | 0 | `COMMITTED`, 10,000 KRW claim |
+
+The leg's `remaining` equals 10,000 minus confirmed and open amounts.
+Before settlement, both public snapshots show `AUTHORIZED` and a null
+claim. The refusal leaves the UNKNOWN snapshot identical and its F04
+journal empty.
+
+The confirmed history passes the full committed public settlement envelope
+to the F04 reader, offers its exact `claim` as the face, approves the
+advance, and binds the envelope's `settlement_id`. Offer, approval and
+binding leave the face unfrozen and drawn and outstanding exposure at zero.
+The explicit bound draw freezes the face, records a `NOTED` mock draw and
+reports 6,000 KRW drawn, zero repaid and 6,000 KRW outstanding. The public
+settlement snapshot stays identical across F04, and all funds-execution
+flags are false. The draw amount comes from the existing synthetic advance
+at `#/scenarios/0/inputs/advances/0`.
+[F04 settlement gate](../contracts/CREDIT_ADVANCE_F04.md#75-정산-게이트) · [Synthetic advance](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json#/scenarios/0/inputs/advances/0)
+
+External `kix-capital` acceptance is `UNVERIFIED`. Product limits remain
+`UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED`
+with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-capture-claim) · [Builder validation](../../validation/2026-11-29-plan-plan-capital-split-capture-claim/README.md)

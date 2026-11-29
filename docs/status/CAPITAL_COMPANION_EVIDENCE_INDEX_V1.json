@@ -5574,6 +5574,46 @@
           "journal_ref": "reference/credit_advance_f04/fixtures/capital_statement_component_identity_vectors_v1.json#/cases/1/after/settlement/journal/6"
         }
       ]
+    },
+    {
+      "id": "capital_split_capture_claim",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json",
+        "sha256": "70f2cfd9a4d8bedf4890dbfdddfc3a66a9b90509219eca1805c9e6c3d22f3161",
+        "gitBlob": "56cd205cf01477f6c9097b52044fe4b040e28508"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json",
+        "sha256": "70f2cfd9a4d8bedf4890dbfdddfc3a66a9b90509219eca1805c9e6c3d22f3161",
+        "gitBlob": "56cd205cf01477f6c9097b52044fe4b040e28508"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_split_capture_claim.py",
+        "symbol": "CapitalSplitCaptureClaimTests.test_split_capture_claim"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital split capture claim"
+        }
+      ],
+      "limitations": [
+        "The UNKNOWN completion retains the 6,000 KRW reservation in this independent fixture history. The confirmed history supplies a committed mock claim after explicit settlement. The bound draw records fixture exposure only."
+      ],
+      "entries": [
+        {
+          "case_id": "second_unknown",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "second_confirmed",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [
