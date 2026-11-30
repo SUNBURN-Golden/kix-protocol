@@ -33,6 +33,8 @@ PYTHONDONTWRITEBYTECODE=1 python3.12 -B -m unittest integration_gate.test_offlin
 node --test --test-name-pattern='published resale point response schemas' sdk/conformance/conformance.test.mjs
 ```
 
+The missing-subject companion resolves each `POST` by manifest digest, method, path and query. Local-call returns HTTP 422 with `UNKNOWN_LISTING` for `get_listing`, `UNKNOWN_RIGHT` for `get_right` and `get_presentation`, and `UNKNOWN_SETTLEMENT` for `get_settlement`. The four resale routes return HTTP 404 with `NOT_FOUND`. Local-call settlement selects `body.settlement_id`. The resale route selects `listing_id` and follows the listing's settlement binding. The vector records the complete refusal bodies for socket-free fixture replay. [Read refusal vectors](../../sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json)
+
 The existing qualified `booking-resale/accept-A` journey binds `listing-A` to `settle-resale` with the distinct trade ID `trade-resale-A`. The HTTP regression replays the original vectors and checks the captured and committed settlement views, organizer and debtor access, and seller refusal. [Qualified Commerce vectors](../../sdk/conformance/vectors/commerce-fixture-tuple.vectors.json)
 
 ## Source tuple and supervisor handoff

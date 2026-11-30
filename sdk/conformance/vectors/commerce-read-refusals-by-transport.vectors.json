@@ -1,0 +1,163 @@
+{
+  "record_schema_version": "kix-commerce-read-refusals-by-transport/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "vectors": [
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_listing",
+      "request": {
+        "operationId": "read-refusal-get_listing",
+        "actor": "buyer-2",
+        "action": "get_listing",
+        "body": {
+          "listing_id": "missing-listing"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "UNKNOWN_LISTING",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "request": {
+        "actor": "buyer-2",
+        "listing_id": "missing-listing"
+      },
+      "expected": {
+        "http_status": 404,
+        "body": {
+          "error": "NOT_FOUND",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_right",
+      "request": {
+        "operationId": "read-refusal-get_right",
+        "actor": "buyer-2",
+        "action": "get_right",
+        "body": {
+          "right_id": "missing-right"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "UNKNOWN_RIGHT",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "missing-right"
+      },
+      "expected": {
+        "http_status": 404,
+        "body": {
+          "error": "NOT_FOUND",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "request": {
+        "operationId": "read-refusal-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "missing-right",
+          "version": 2,
+          "holder_role": "buyer-2"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "UNKNOWN_RIGHT",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "missing-right",
+        "version": 2,
+        "holder_role": "buyer-2"
+      },
+      "expected": {
+        "http_status": 404,
+        "body": {
+          "error": "NOT_FOUND",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "request": {
+        "operationId": "read-refusal-get_settlement",
+        "actor": "organizer",
+        "action": "get_settlement",
+        "body": {
+          "settlement_id": "missing-settlement"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "UNKNOWN_SETTLEMENT",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "request": {
+        "actor": "organizer",
+        "listing_id": "missing-listing"
+      },
+      "expected": {
+        "http_status": 404,
+        "body": {
+          "error": "NOT_FOUND",
+          "rejected": true
+        }
+      }
+    }
+  ]
+}

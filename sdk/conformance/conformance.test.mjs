@@ -52,6 +52,7 @@ const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
+const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
@@ -1350,6 +1351,64 @@ test("paired read query digests", () => {
       });
     }
   }
+});
+
+test("paired read refusals by transport", () => {
+  const { vectors, ...header } = JSON.parse(read(COMMERCE_READ_REFUSAL_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-read-refusals-by-transport/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const subjectKinds = {
+    get_listing: "listing", get_right: "right", get_presentation: "right", get_settlement: "listing",
+  };
+  const readProfiles = [READ_MODEL_REVISION, RESALE_REVISION].map((revision) => {
+    const profile = profiles.find(({ profile_revision }) => profile_revision === revision);
+    assert.ok(profile, revision);
+    const manifest = JSON.parse(read(profile.manifest_path));
+    assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_READ_REFUSAL_VECTORS), revision);
+    return profile;
+  });
+  const expectedBindings = readProfiles.flatMap(({ manifest_sha256, profile_revision }) =>
+    Object.keys(subjectKinds).map((query) => {
+      const matches = bindings.filter((row) => row.manifest_sha256 === manifest_sha256 && row.query === query);
+      assert.equal(matches.length, 1, `${profile_revision} ${query}`);
+      return matches[0];
+    }));
+  const bindingsByKey = new Map(expectedBindings.map((binding) => [readBindingKey(binding), binding]));
+  const actualKeys = new Set(vectors.map(readBindingKey));
+  assert.equal(actualKeys.size, vectors.length, "duplicate refusal vector key");
+  assert.equal(vectors.length, 8);
+  assert.deepEqual(actualKeys, new Set(bindingsByKey.keys()));
+
+  const localDigest = readProfiles[0].manifest_sha256;
+  const operationIds = new Set();
+  for (const vector of vectors) {
+    const key = readBindingKey(vector);
+    const { query, request_subject } = bindingsByKey.get(key);
+    const isLocal = vector.manifest_sha256 === localDigest;
+    const { request } = vector;
+    const subject = isLocal ? request.body : request;
+    const kind = query === "get_settlement" && isLocal ? "settlement" : subjectKinds[query];
+    const field = `${kind}_id`;
+    assert.equal(request_subject, isLocal ? `body.${field}` : field, key);
+    assert.equal(subject[field], `missing-${kind}`, key);
+    assert.equal(request.actor, query === "get_settlement" ? "organizer" : "buyer-2", key);
+    if (query === "get_presentation") {
+      assert.equal(subject.version, 2, key);
+      assert.equal(subject.holder_role, "buyer-2", key);
+    }
+    if (isLocal) {
+      assert.equal(request.action, query, key);
+      assert.ok(!operationIds.has(request.operationId), key);
+      operationIds.add(request.operationId);
+    }
+  }
+  const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
+  assert.ok(handoff.includes(`](../../${COMMERCE_READ_REFUSAL_VECTORS})`));
 });
 
 const BOOTSTRAP_MANIFEST_SHA256 = "eec1750532d319ea06d8ae61bafa77316067088a84a9b70d20a1f6966dfba1e0";
