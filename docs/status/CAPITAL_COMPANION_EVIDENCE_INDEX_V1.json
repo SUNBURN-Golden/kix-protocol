@@ -5880,6 +5880,61 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4"
         }
       ]
+    },
+    {
+      "id": "capital_discounted_line_refund",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json",
+        "sha256": "230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8",
+        "gitBlob": "04e1ffc17e01be64f795a96b9c762f2a8a81b531"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json",
+        "sha256": "230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8",
+        "gitBlob": "04e1ffc17e01be64f795a96b9c762f2a8a81b531"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_discounted_line_refund.py",
+        "symbol": "CapitalDiscountedLineRefundTests.test_discounted_line_refund"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital discounted line refund"
+        }
+      ],
+      "limitations": [
+        "The synthetic bundle binds a 4,375 KRW requester refund after a draw on its 8,900 KRW claim. The frozen F04 face, 6,000 KRW outstanding exposure and credit journal are identical at both checkpoints. Refund acceptance, funds movement and credit repayment are outside this trace."
+      ],
+      "entries": [
+        {
+          "case_id": "quoted",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "captures_confirmed",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "committed",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/2/expected_result"
+        },
+        {
+          "case_id": "drawn",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/3/expected_result"
+        },
+        {
+          "case_id": "refund_bound",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

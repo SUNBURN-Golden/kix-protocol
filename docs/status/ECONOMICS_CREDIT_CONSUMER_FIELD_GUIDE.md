@@ -2241,3 +2241,42 @@ authorization false. External `kix-capital` acceptance is `UNVERIFIED`.
 Product limits and repayment policy remain `UNDETERMINED` with Astra.
 Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-effect-checkpoints) · [Builder validation](../../validation/2026-11-30-plan-capital-refund-effect-checkpoints/README.md)
+
+## Capital discounted line refund
+
+One synthetic order follows the literal `bundle_order.json` through both
+capture confirmations and group settlement. It then draws `advance-p-1`
+with `draw-p-1` and the beneficiary role from
+`economics_credit_consumer_v1.json#/scenarios/0/inputs`, before binding a
+partial refund on `line-a`. The vector pins the raw bytes of both input files.
+[Bundle input](../../reference/economics/fixtures/bundle_order.json) · [Credit input](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json) · [Vector pack](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json)
+
+Paths below are relative to each checkpoint's `expected_result.ok`. Quote,
+payment plan and refund proposal atoms are decimal strings. Capture leg
+balances, settlement, refund reservations and F04 amounts are integers.
+All amounts here are KRW with zero decimal places.
+
+| Checkpoint | Fields and arithmetic |
+| --- | --- |
+| `quoted` | `quote.totals` gives `grossAtoms="10000"`, `discountAtoms="1100"` and `payableAtoms="8900"`. `plan.quoteHash` refers to `quote.quoteHash`, and `plan.planHash` identifies the payment allocation. |
+| `captures_confirmed` | `completions.cap-1` and `completions.cap-2` record `CONFIRMED`. `legs[].confirmed` totals 4,900 + 4,000 = 8,900, with zero open or remaining on both legs. |
+| `committed` | `settlement.phase=COMMITTED` and `settlement.claim.gross=8900`. `allocations` and `settlement.claim.obligations` agree on 8,633 for `organizer-1` and 267 for `platform`. |
+| `drawn` | `receipt.credit` and `credit.views[0]` show a frozen face of 8,900, a reservation of 6,000 and an unreserved residual of 2,900. Drawn, repaid and outstanding exposure are 6,000, 0 and 6,000. `credit.journal[0].body.face` is the literal committed claim. |
+| `refund_bound` | `proposal.grossReversed.atoms="5000"` equals `proposal.customerRefund.atoms="4375"` plus `proposal.discountBurdenReversal["sponsor-1"]="625"`. `proposal.originalRoutes` splits the customer amount into 2,409 on `leg-1` and 1,966 on `leg-2`, matching `refundReserved`. `refundedLines` is `["line-a"]`. |
+
+The binding `receipt` reports `PARTIAL` and `REQUESTER`. The fresh
+`settlement.claim` retains the committed claim ID and payee obligations
+and shows `refund_face=4375`, `refund_outstanding=4375`, `refund_accepted=0`
+and `distribution_blocked=false`. The same F04 machine returns canonical
+`credit` bytes identical to `drawn`, including the advance view, claim
+view, journal and state digest. The four credit journal operations are
+`offer`, `approve`, `bind_settlement` and `draw`. The detached control
+changes only `customerRefund.atoms` to `"5000"` and fails conservation before
+any golden comparison. [F03 contract](../contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md) · [F04 contract](../contracts/CREDIT_ADVANCE_F04.md)
+
+This source-informed Class B fixture ends at binding. Provider acceptance,
+customer payment, distribution and credit repayment are outside its scope.
+Refund–credit netting order, limit recalculation and product terms remain
+`UNDETERMINED` with Astra. Legal debtor identity remains `UNDETERMINED`
+with the User and legal counsel. External Capital acceptance is `UNVERIFIED`.
+[Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#discounted-line-refund) · [Builder validation](../../validation/2026-11-30-plan-capital-discounted-line-refund/README.md)

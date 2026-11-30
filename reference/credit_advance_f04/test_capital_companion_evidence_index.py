@@ -142,6 +142,10 @@ PACKS = (
      'capital_refund_effect_checkpoints_vectors_v1.json', 'capital_refund_effect_checkpoints_vectors_v1.json',
      'test_capital_refund_effect_checkpoints.py', 'CapitalRefundEffectCheckpointTests.test_refund_effect_checkpoints',
      'Capital refund effect checkpoints', ('acceptance_first', 'effect_first'), ()),
+    ('capital_discounted_line_refund', 'self_contained_comparisons',
+     'capital_discounted_line_refund_vectors_v1.json', 'capital_discounted_line_refund_vectors_v1.json',
+     'test_capital_discounted_line_refund.py', 'CapitalDiscountedLineRefundTests.test_discounted_line_refund',
+     'Capital discounted line refund', ('quoted', 'captures_confirmed', 'committed', 'drawn', 'refund_bound'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -270,6 +274,11 @@ LIMITATIONS = {
         'F03 mock refund acceptance and synthetic cash return observations can arrive in either sequence shown. '
         'Every checkpoint preserves the frozen F04 claim, credit journal and shared exposure. '
         'Cash effect completion and mock acceptance leave external return closure false.',
+    ],
+    'capital_discounted_line_refund': [
+        'The synthetic bundle binds a 4,375 KRW requester refund after a draw on its 8,900 KRW claim. '
+        'The frozen F04 face, 6,000 KRW outstanding exposure and credit journal are identical at both checkpoints. '
+        'Refund acceptance, funds movement and credit repayment are outside this trace.',
     ],
 }
 SUPPORTING = (
@@ -575,10 +584,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 492)
-        self.assertEqual(len(self.document['packs']), 27)
+        self.assertEqual(validate_index(self.document), 497)
+        self.assertEqual(len(self.document['packs']), 28)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 156)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -1002,6 +1011,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(pack_index, 'output',
                        lambda d: d['cases'][1]['expected_result']['ok']['checkpoints'].reverse(),
                        'refund_effect checkpoint identity/order')
+
+    def test_discounted_line_refund_crossed_result_references(self):
+        family = 'capital_discounted_line_refund'
+
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            drawn, bound = pack['entries'][3:]
+            drawn['result_ref'], bound['result_ref'] = bound['result_ref'], drawn['result_ref']
+            self.assertEqual(_resolve(documents, drawn['result_ref'])['ok']['receipt']['kind'], 'PARTIAL')
+            self.assertEqual(_resolve(documents, bound['result_ref'])['ok']['receipt']['applied'], 'draw')
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):
