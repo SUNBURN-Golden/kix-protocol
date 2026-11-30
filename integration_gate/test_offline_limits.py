@@ -1407,6 +1407,102 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             with self.assertRaisesRegex(AssertionError, 'Commerce dispatch outcome differs'):
                 self._assert_outcome((recovery_status, recovery_response), predicted)
 
+    def test_issuance_read_after_loss(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_issuance_read_after_loss_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-issuance-read-after-loss/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        source_path = fixture_path.with_name('commerce_issuance_lost_reply_v1.json').relative_to(ROOT).as_posix()
+        self.assertEqual(fixture['source_write']['path'], source_path)
+        source = self._read_handoff_source(fixture['source_write'])
+        self.assertEqual(source['record_schema_version'], 'kix-commerce-issuance-lost-reply/1')
+        self.assertEqual(source['recovery_lookup'], 'NOT_BOUND')
+        vector_id = 'booking-admission/issue-B'
+        payment_id = 'booking-admission/payment-B'
+        self.assertEqual((source['source_vector']['path'], source['source_vector']['id']),
+                         (commerce.VECTORS, vector_id))
+        self._read_handoff_source(source['source_vector'])
+        booking_pin = source['source_booking_branch_receipts']
+        self.assertEqual(booking_pin['path'], commerce.BOOKING_BRANCH_RECEIPTS)
+        receipts = self._read_handoff_source(booking_pin)['receipts']
+        target = self.targets[vector_id]
+        envelope = target['envelope']
+        self.assertEqual((envelope['operationId'], envelope['body']['idempotency_key']),
+                         ('op-booking-admission-issue-B', 'key-issue-B'))
+        self.assertEqual(target['setup'], [
+            'booking-admission/reservation-clock', 'booking-admission/register-show',
+            'booking-admission/reserve-B', 'booking-admission/order-B', payment_id,
+        ])
+        payment_ref = self.targets[payment_id]['envelope']['body']['payment_ref']
+
+        for index, (case, history, fault_point) in enumerate(zip(
+            fixture['cases'], source['cases'], ('before_dispatch', 'after_dispatch'), strict=True,
+        )):
+            with self.subTest(case=case['id']):
+                after_dispatch = fault_point == 'after_dispatch'
+                self.assertEqual((case['id'], case['fault_point']),
+                                 ('loss-' + fault_point.replace('_', '-'), fault_point))
+                self.assertEqual((history['id'], history['fault_point']), (case['id'], fault_point))
+                self.assertEqual(case['caller_observation_ref'], source_path + '#/expected_caller')
+                self.assertEqual(case['producer_evidence_ref'], f'{source_path}#/cases/{index}/producer_evidence')
+                evidence = history['producer_evidence']
+                self.assertEqual(evidence['dispatches'], int(after_dispatch))
+                self.assertEqual(evidence['hidden_receipt_id'], vector_id if after_dispatch else None)
+                gate, _ = self._replay_setup(target)
+                with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
+                    caller = self._replay_write_loss(gate, target, after_dispatch, evidence)
+                    self._assert_outcome(caller, source['expected_caller'])
+                    self.assertEqual(dispatch.call_count, int(after_dispatch))
+                    receipt = receipts[vector_id if after_dispatch else payment_id]
+                    self._check_issuance_loss_reads(gate, case, receipt, payment_ref, 5 + int(after_dispatch))
+                    actions = [call.args[2] for call in dispatch.call_args_list]
+                    self.assertEqual(actions, [envelope['action']] * int(after_dispatch) +
+                                     ['get_booking', 'get_credential'])
+
+    def _check_issuance_loss_reads(self, gate, case, receipt, payment_ref, journal_entries):
+        from integration_gate.schema import parse_envelope
+
+        booking_body = {'reservation_id': 'reserve-B'}
+        digest_input = {'action': 'get_booking', 'body': booking_body}
+        expected_booking = {
+            'read_schema_version': '0.1', 'query': 'get_booking',
+            'query_digest': hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest(),
+            'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'accepted_through': {'journal_entries': journal_entries, 'logical_time_ms': 1000000},
+            'result': receipt['reservation'],
+        }
+        observations = case['observations']
+        self.assertEqual(set(observations), {'get_booking', 'get_credential'})
+        with patch.object(gate.fsm, 'call', wraps=gate.fsm.call) as fsm_call:
+            for query, actor, body, expected in (
+                ('get_booking', 'buyer-B', booking_body, (200, expected_booking)),
+                ('get_credential', 'gate-1', {'right_id': 'issue-B', 'version': 1, 'holder_role': 'buyer-B'},
+                 (422, {'error': 'UNKNOWN_RIGHT', 'rejected': True})),
+            ):
+                observation = observations[query]
+                request = observation['request']
+                self._assert_outcome(request, {
+                    'operationId': f'op-{query.replace("_", "-")}-B-{case["id"]}',
+                    'actor': actor, 'action': query, 'body': body,
+                })
+                before = commerce.snapshot(gate.fsm)
+                args = parse_envelope(deepcopy(request), self.catalogue.commands)
+                status, response, dispatch = gate.perform(*args)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': query}, before, after)
+                self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+                self._assert_outcome((status, response), expected)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for name, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                if query == 'get_booking':
+                    self.assertEqual(response['result']['payment_ref'], payment_ref)
+            fsm_call.assert_not_called()
+
     def _replay_resale_commit_loss(self, gate, target, history):
         evidence = history['producer_evidence']
         envelope = target['envelope']
@@ -1696,24 +1792,24 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 self.assertEqual(evidence['hidden_receipt_ref'], receipt_ref if after_dispatch else None)
                 gate, _ = self._replay_setup(target)
                 with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
-                    caller = self._replay_refund_loss(gate, target, after_dispatch, evidence)
+                    caller = self._replay_write_loss(gate, target, after_dispatch, evidence)
                     self._assert_outcome(caller, historical['expected_caller'])
                     self.assertEqual(dispatch.call_count, int(after_dispatch))
                     self._check_refund_receipt_reads(gate, case, transport, identity, target, after_dispatch)
                     actions = [call.args[2] for call in dispatch.call_args_list]
                     self.assertEqual(actions, [envelope['action']] * int(after_dispatch) + ['get_settlement'])
 
-    def _replay_refund_loss(self, gate, target, after_dispatch, evidence):
+    def _replay_write_loss(self, gate, target, after_dispatch, evidence):
         envelope = target['envelope']
         before = commerce.snapshot(gate.fsm)
 
         def drop_reply(request):
             if after_dispatch:
                 self._check_dispatch(gate, {**target, 'envelope': request})
-            raise TimeoutError('refund acceptance reply lost')
+            raise TimeoutError('write reply lost')
 
         transport = Mock(side_effect=drop_reply)
-        with self.assertRaisesRegex(TimeoutError, 'refund acceptance reply lost'):
+        with self.assertRaisesRegex(TimeoutError, 'write reply lost'):
             transport(deepcopy(envelope))
         transport.assert_called_once_with(envelope)
         after = commerce.snapshot(gate.fsm)

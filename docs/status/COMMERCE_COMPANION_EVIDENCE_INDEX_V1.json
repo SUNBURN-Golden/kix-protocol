@@ -4999,6 +4999,62 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json",
+        "sha256": "da31786f7845324e3111a4c48e07ea708c7a5b334fcd08b72a8c93dbc2fc2116",
+        "gitBlob": "2217514095ad5bc13a7abe909e9db1554a4003cf"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_issuance_read_after_loss"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json#/cases/0/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json#/cases/0/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json",
+        "sha256": "da31786f7845324e3111a4c48e07ea708c7a5b334fcd08b72a8c93dbc2fc2116",
+        "gitBlob": "2217514095ad5bc13a7abe909e9db1554a4003cf"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_issuance_read_after_loss"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json#/cases/1/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json#/cases/1/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
     }
   ]
 }

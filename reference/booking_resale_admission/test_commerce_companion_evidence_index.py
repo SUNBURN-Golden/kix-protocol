@@ -47,6 +47,12 @@ REFUND_RECEIPT_RECOVERY = (
 REFUND_LOST_REPLY = (
     'reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json'
 )
+ISSUANCE_READ_AFTER_LOSS = (
+    'reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json'
+)
+ISSUANCE_LOST_REPLY = (
+    'reference/booking_resale_admission/fixtures/commerce_issuance_lost_reply_v1.json'
+)
 REFUND_RECEIPT_REF = (
     'reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt'
 )
@@ -61,6 +67,10 @@ ADMISSION_LOSS_BINDINGS = {
     'get_operation_recovery': (15, 'commerce-resale-read-transport-1',
                                '/x-kix-contract-only/read/get_operation_recovery', 'get_operation_recovery',
                                'local fixture resale reads only'),
+}
+ISSUANCE_LOSS_BINDINGS = {
+    'get_booking': (1, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_booking', 'none'),
+    'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
 }
 LOSS_CASES = (
     ('loss-before-dispatch', 'before_dispatch'),
@@ -237,6 +247,21 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ADMISSION_LOSS_BINDINGS
         recovery_statuses = {'get_operation_recovery': 'UNKNOWN'}
+    elif fixture_path == ISSUANCE_READ_AFTER_LOSS:
+        _check(fixture['record_schema_version'] == 'kix-commerce-issuance-read-after-loss/1',
+               'read pair identity')
+        historical = _pin_check(fixture['source_write'], ISSUANCE_LOST_REPLY, read, 'issuance historical write')
+        _check(historical['recovery_lookup'] == 'NOT_BOUND', 'issuance historical write claim')
+        for document in (fixture, historical):
+            _check(tuple((case['id'], case['fault_point']) for case in document['cases']) == LOSS_CASES,
+                   'issuance loss branch identity/order')
+        case = fixture['cases'][case_index]
+        _check(case['caller_observation_ref'] == f'{ISSUANCE_LOST_REPLY}#/expected_caller' and
+               case['producer_evidence_ref'] == f'{ISSUANCE_LOST_REPLY}#/cases/{case_index}/producer_evidence',
+               'issuance write association')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        expected_bindings = ISSUANCE_LOSS_BINDINGS
+        recovery_statuses = {}
     else:
         _check(fixture['record_schema_version'] == 'kix-commerce-refund-receipt-recovery/1',
                'read pair identity')
@@ -273,9 +298,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         response = _resolve(docs, entry['response_ref'])
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
-        _check(_same(observation['http_status'], 200), 'read response HTTP status')
+        issuance_credential = fixture_path == ISSUANCE_READ_AFTER_LOSS and name == 'get_credential'
+        _check(_same(observation['http_status'], 422 if issuance_credential else 200), 'read response HTTP status')
         variants = [row for row in binding['response_envelope'] if set(row['keys']) == set(response)]
-        if name in recovery_statuses:
+        if issuance_credential:
+            _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}), 'issuance credential rejection')
+        elif name in recovery_statuses:
             status = recovery_statuses[name]
             expected = {'status': status, 'retry_granted': False}
             body = response if status == 'UNKNOWN' else response.get('body')
@@ -297,6 +325,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         if fixture_path == REFUND_RECEIPT_RECOVERY:
             subject = 'body.settlement_id' if name == 'get_settlement' else 'subject'
             _check(binding['request_subject'] == subject, 'refund read subject association')
+        if fixture_path == ISSUANCE_READ_AFTER_LOSS:
+            subject = 'body.right_id' if issuance_credential else 'body.reservation_id'
+            _check(binding['request_subject'] == subject, 'issuance read subject association')
+            _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
+                   'issuance read manifest pin')
 
         key = observation['binding_key']
         _check(type(key) is dict and set(key) == set(READ_BINDING_FIELDS), 'read binding key fields')
@@ -327,12 +360,14 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
 
 
 def _validate_read_pairs(read_pairs, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 5, 'read pair coverage')
+    _check(type(read_pairs) is list and len(read_pairs) == 7, 'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
         _validate_read_pair(pair, ADMISSION_READ_AFTER_LOSS, 'test_admission_read_after_loss', case_index, read)
-    for case_index, pair in enumerate(read_pairs[3:]):
+    for case_index, pair in enumerate(read_pairs[3:5]):
         _validate_read_pair(pair, REFUND_RECEIPT_RECOVERY, 'test_refund_receipt_recovery', case_index, read)
+    for case_index, pair in enumerate(read_pairs[5:7]):
+        _validate_read_pair(pair, ISSUANCE_READ_AFTER_LOSS, 'test_issuance_read_after_loss', case_index, read)
 
 
 def validate_index(document, read=_read):
@@ -520,7 +555,7 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_refund_recovery_read_pair_controls(self):
         def cross_branches(document):
-            before, after = document['read_pairs'][3:]
+            before, after = document['read_pairs'][3:5]
             left = before['observations']['get_settlement']
             right = after['observations']['get_settlement']
             left['response_ref'], right['response_ref'] = right['response_ref'], left['response_ref']
@@ -548,7 +583,7 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
                 else:
                     observations['recover-first-receipt']['receipt_ref'] = REFUND_RECEIPT_REF.replace('/38/', '/37/')
                 raw = _canonical(fixture).encode()
-                for pair in document['read_pairs'][3:]:
+                for pair in document['read_pairs'][3:5]:
                     pair['fixture'] = journey._pin(REFUND_RECEIPT_RECOVERY, raw)
                 with self.assertRaisesRegex(AssertionError, diagnostic):
                     validate_index(document, read=lambda path: raw if path == REFUND_RECEIPT_RECOVERY else _read(path))
@@ -561,6 +596,49 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         for pair in document['read_pairs']:
             pair['binding_index'] = journey._pin(READ_TRANSPORT, raw)
         document['read_pairs'][3]['observations']['get_settlement']['grants'] = broad_grant
+        with self.assertRaisesRegex(AssertionError, 'read grant association'):
+            validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
+
+    def test_issuance_loss_read_pair_controls(self):
+        def cross_branches(document):
+            before, after = document['read_pairs'][5:7]
+            left = before['observations']['get_credential']
+            right = after['observations']['get_credential']
+            # The identical rejection bodies still have distinct checkpoints.
+            left['response_ref'], right['response_ref'] = right['response_ref'], left['response_ref']
+
+        def exchange_bindings(document):
+            observations = document['read_pairs'][5]['observations']
+            booking, credential = observations['get_booking'], observations['get_credential']
+            booking['binding_ref'], credential['binding_ref'] = credential['binding_ref'], booking['binding_ref']
+
+        self._reject(cross_branches, 'read response association')
+        self._reject(exchange_bindings, 'read binding association')
+
+        resale = journey._decode(_read(RESALE_ENTRY))
+        for status, response, diagnostic in (
+            (200, resale['observations']['venue_credential']['response'], 'read response HTTP status'),
+            (422, {'error': 'UNKNOWN_RIGHT', 'rejected': False}, 'issuance credential rejection'),
+        ):
+            with self.subTest(status=status):
+                document = copy.deepcopy(self.document)
+                fixture = journey._decode(_read(ISSUANCE_READ_AFTER_LOSS))
+                observation = fixture['cases'][1]['observations']['get_credential']
+                observation.update(http_status=status, response=response)
+                raw = _canonical(fixture).encode()
+                for pair in document['read_pairs'][5:7]:
+                    pair['fixture'] = journey._pin(ISSUANCE_READ_AFTER_LOSS, raw)
+                with self.assertRaisesRegex(AssertionError, diagnostic):
+                    validate_index(document, read=lambda path: raw if path == ISSUANCE_READ_AFTER_LOSS else _read(path))
+
+        document = copy.deepcopy(self.document)
+        transport = journey._decode(_read(READ_TRANSPORT))
+        broad_grant = transport['bindings'][15]['grants']
+        transport['bindings'][1]['grants'] = broad_grant
+        raw = _canonical(transport).encode()
+        for pair in document['read_pairs']:
+            pair['binding_index'] = journey._pin(READ_TRANSPORT, raw)
+        document['read_pairs'][5]['observations']['get_booking']['grants'] = broad_grant
         with self.assertRaisesRegex(AssertionError, 'read grant association'):
             validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
 

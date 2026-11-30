@@ -103,6 +103,40 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_admission_read_after_loss
 ```
 
+## Issuance reads after a lost reply
+
+Two `read_pairs` entries follow a single `booking-admission/issue-B` send
+after `payment-B` and before venue adoption. The issuance caller records
+`UNKNOWN` with no receipt in both branches. The booking reads retain the same
+payment reference.
+
+| Loss point | `get_booking` for `reserve-B` | `get_credential` for `issue-B`, `buyer-B`, version 1 |
+|---|---|---|
+| Before dispatch | HTTP 200 · `PAYMENT_NOTED`, slot 1 `RESERVED`, no issued right | HTTP 422 · `{"error":"UNKNOWN_RIGHT","rejected":true}` |
+| After dispatch | HTTP 200 · `ISSUED`, slot 1 `ISSUED`, right `issue-B` `ACTIVE` for `buyer-B` at version 1 | HTTP 422 · `{"error":"UNKNOWN_RIGHT","rejected":true}` |
+
+Both point reads use `POST /x-kix-contract-only/local-call` under
+`read-model-reference-1` with `grants=none` and `HOLD_SEMANTIC`.
+[Booking binding at `#/bindings/1`](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Credential binding at `#/bindings/6`](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6)
+
+The replay checks all four complete responses and keeps the credential
+rejections linked to their individual branches. Each read preserves the
+state and accepted journals of all five machines. After the fault the only
+dispatches are the two reads. Historical issuance recovery remains
+`NOT_BOUND` and external Commerce acceptance remains `UNVERIFIED`. Product
+policy, provider facts, legal effects and accounting treatment remain
+`UNDETERMINED`.
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_issuance_read_after_loss_v1.json) ·
+[Historical write fixture](../../reference/booking_resale_admission/fixtures/commerce_issuance_lost_reply_v1.json) ·
+[Builder validation](../../validation/2026-11-30-plan-commerce-issuance-read-after-loss/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_issuance_read_after_loss
+```
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes
