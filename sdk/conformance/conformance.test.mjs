@@ -52,6 +52,7 @@ const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
+const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
@@ -920,6 +921,15 @@ function readBindingKey({ manifest_sha256, method, path, query }) {
   return JSON.stringify([manifest_sha256, method, path, query]);
 }
 
+function pointerValue(document, fragment) {
+  assert.ok(fragment.startsWith("#/"), fragment);
+  return fragment.slice(2).split("/").reduce((value, segment) => {
+    const key = segment.replaceAll("~1", "/").replaceAll("~0", "~");
+    assert.ok(Object.hasOwn(value, key), fragment);
+    return value[key];
+  }, document);
+}
+
 test("published read binding lookup", () => {
   const localPath = "/x-kix-contract-only/local-call";
   const resalePrefix = "/x-kix-contract-only/read/";
@@ -953,15 +963,6 @@ test("published read binding lookup", () => {
     assert.equal(profile.grants, pin.grants);
   }
   assert.equal(sha256Hex(read(COMMERCE_BINDING_INDEX)), indexDigest);
-
-  function pointerValue(document, fragment) {
-    assert.ok(fragment.startsWith("#/"), fragment);
-    return fragment.slice(2).split("/").reduce((value, segment) => {
-      const key = segment.replaceAll("~1", "/").replaceAll("~0", "~");
-      assert.ok(Object.hasOwn(value, key), fragment);
-      return value[key];
-    }, document);
-  }
 
   const localGate = JSON.parse(read(READ_MODEL_GATE_INPUT));
   const localSource = localGate["x-kix-source"];
@@ -1195,6 +1196,104 @@ test("published recovery response shapes companion binding", () => {
     ["cut-available-retry-granted", "cut-available", "replace", "/body/retry_granted", retry],
     ["unknown-retry-granted", "unknown", "replace", "/retry_granted", retry],
   ].map(([id, base, op, path, input]) => ({ id, base, op, path, ...input, expected_branches: [] })));
+});
+
+test("published resale point response schemas companion binding", () => {
+  const { genuine, variants, ...header } = JSON.parse(read(COMMERCE_RESALE_POINT_RESPONSE_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-resale-point-responses/1",
+    normative: false,
+    profile_revision: RESALE_REVISION,
+    binding_index: COMMERCE_READ_BINDINGS,
+    manifest_sha256: digest,
+    method: "POST",
+    replay_ref: "reference/read_model/vectors/resale-read-transport.json",
+  });
+
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const resaleProfiles = profiles.filter(({ profile_revision }) => profile_revision === header.profile_revision);
+  assert.equal(resaleProfiles.length, 1);
+  const [profile] = resaleProfiles;
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  const verifier = runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input);
+  const verdict = readVerifierVerdict(verifier, 0, RESALE_REVISION);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RESALE_POINT_RESPONSE_VECTORS));
+  }
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+
+  const replay = JSON.parse(read(header.replay_ref));
+  assert.equal(manifest.vectors.find(({ name }) => name === "resale-read-transport").path, header.replay_ref);
+  assert.equal(manifest.vectors.find(({ name }) => name === "qualified-market-setup").path, replay.source);
+  const setup = JSON.parse(read(replay.source));
+  for (const stepId of replay.setup) {
+    const matches = setup.vectors.filter(({ id }) => id === stepId);
+    assert.equal(matches.length, 1, stepId);
+    assert.equal(matches[0].expected.kind, "accept", stepId);
+  }
+  assert.deepEqual(genuine, [
+    ["listing", "holder-listing"],
+    ["right", "right-holder"],
+    ["presentation", "presentation-current"],
+    ["settlement", "settlement-organizer"],
+  ].map(([id, read_id]) => ({
+    id, read_id, path: `/x-kix-contract-only/read/get_${id}`, query: `get_${id}`, expected_valid: true,
+  })));
+  for (const { path, query, read_id } of genuine) {
+    const key = readBindingKey({ manifest_sha256: digest, method: header.method, path, query });
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    const [artifact, fragment] = matches[0].response_ref.split("#");
+    assert.equal(artifact, gatePin.path, key);
+    const operation = openapi.paths[path].post;
+    assert.equal(operation.operationId, query, key);
+    assert.equal(pointerValue(openapi, `#${fragment}`), operation.responses["200"].content["application/json"].schema, key);
+
+    const fixtureReads = replay.bound_reads.filter(({ id }) => id === read_id);
+    assert.equal(fixtureReads.length, 1, read_id);
+    const [fixtureRead] = fixtureReads;
+    assert.equal(fixtureRead.query, query, read_id);
+    assert.equal(fixtureRead.status ?? 200, 200, read_id);
+    assert.equal(fixtureRead.watermark, undefined, read_id);
+  }
+
+  const local = {
+    id: "local-call-listing",
+    request_ref: `${COMMERCE_READ_DIGEST_VECTORS}#/vectors/0`,
+    path: "",
+  };
+  assert.deepEqual(variants, [
+    ["listing-local-call-envelope", "listing", "replace", "", { value_from: local }],
+    ["right-missing-ticket", "right", "remove", "/body/ticket"],
+    ["presentation-credential-reissued", "presentation", "replace", "/body/presentation/venue_credential_reissued", { value: true }],
+    ["settlement-funds-executed", "settlement", "replace", "/body/funds_executed", { value: true }],
+  ].map(([id, base, op, path, input]) => ({ id, base, op, path, ...input, expected_valid: false })));
+  const [requestPath, fragment] = local.request_ref.split("#");
+  const localRead = pointerValue(JSON.parse(read(requestPath)), `#${fragment}`);
+  const localProfile = profiles.find(({ profile_revision }) => profile_revision === READ_MODEL_REVISION);
+  assert.equal(readBindingKey(localRead), readBindingKey({
+    manifest_sha256: localProfile.manifest_sha256,
+    method: header.method,
+    path: "/x-kix-contract-only/local-call",
+    query: "get_listing",
+  }));
+  const { actor, listing_id } = replay.bound_reads.find(({ id }) => id === "holder-listing").request;
+  assert.equal(localRead.request.action, localRead.query);
+  assert.equal(localRead.request.actor, actor);
+  assert.deepEqual(localRead.request.body, { listing_id });
 });
 
 test("paired read query digests", () => {

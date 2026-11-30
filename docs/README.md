@@ -56,6 +56,11 @@ The recovery response companion checks three genuine replay replies and seven
 detached single-field variants against the pinned OpenAPI response branches.
 [Recovery response-shape validation](../validation/2026-11-30-plan-producer-recovery-response-shapes/README.md)
 
+The resale point response companion validates complete listing, right,
+presentation and settlement replies against their pinned OpenAPI schemas.
+[Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
+[Point response validation](../validation/2026-11-30-plan-producer-resale-point-responses/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
