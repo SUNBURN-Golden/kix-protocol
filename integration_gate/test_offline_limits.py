@@ -553,6 +553,96 @@ class _CommerceDispatchCase(unittest.TestCase):
         self.addCleanup(gate.core.db.close)
         return gate
 
+    def _route_read(self, gate, method, path, request):
+        from integration_gate.server import GateHandler
+
+        raw = commerce.canonical(request).encode('utf-8')
+        handler = GateHandler.__new__(GateHandler)
+        handler.server = gate
+        handler.command = method
+        handler.request_id = 'offline-read-request'
+        handler._observation = {}
+        handler.raw_requestline = f'{method} {path} HTTP/1.0\r\n'.encode('ascii')
+        handler.headers = Message()
+        handler.headers['Content-Type'] = 'application/json'
+        handler.headers['Content-Length'] = str(len(raw))
+        handler.rfile = BytesIO(raw)
+        with patch.object(handler, '_send') as send:
+            handler.route()
+        send.assert_called_once()
+        status, reply = send.call_args.args
+        return status, reply, handler._observation
+
+
+class ReadRefusalTests(_CommerceDispatchCase):
+    def _assert_reply(self, observed, expected):
+        self.assertEqual(commerce.canonical(observed), commerce.canonical(expected), 'reply mismatch')
+
+    def test_paired_read_refusals_by_transport(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import (
+            DEFAULT_TIMEOUT_SECONDS, LOCAL_CALL_PATH, MAX_BODY_BYTES, MAX_IN_FLIGHT,
+        )
+        from readiness.policy import AdmitGate
+
+        vector_path = COMMERCE_VECTORS / 'commerce-read-refusals-by-transport.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        self.assertEqual(record['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+
+        def binding_key(row):
+            return (row['manifest_sha256'], row['method'], row['path'], row['query'])
+
+        bindings = {binding_key(row): row for row in index['bindings']}
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+        self.assertTrue(all(not journal for _, journal in commerce.snapshot(gate.fsm).values()))
+
+        def run_inline(job, _timeout, *, read_only):
+            return job()
+
+        replies = {}
+        self.assertEqual(len(record['vectors']), 8)
+        with patch.object(gate, 'on_core', side_effect=run_inline):
+            for row in record['vectors']:
+                key = binding_key(row)
+                with self.subTest(binding=key):
+                    self.assertIn(key, bindings)
+                    binding = bindings[key]
+                    method, path, query = binding['method'], binding['path'], binding['query']
+                    request = row['request']
+                    before = commerce.snapshot(gate.fsm)
+                    if path == LOCAL_CALL_PATH:
+                        with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
+                            status, body, _ = self._route_read(gate, method, path, request)
+                        dispatch.assert_called_once()
+                        self.assertEqual(dispatch.call_args.args[:4], (
+                            request['operationId'], request['actor'], query, request['body'],
+                        ))
+                    else:
+                        with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
+                            status, body, _ = self._route_read(gate, method, path, request)
+                        dispatch.assert_called_once_with(query, request)
+                    self.assertEqual(commerce.snapshot(gate.fsm), before)
+                    observed = {'http_status': status, 'body': body}
+                    self._assert_reply(observed, row['expected'])
+                    pair = replies.setdefault(query, {})
+                    self.assertNotIn(path, pair)
+                    pair[path] = (observed, row['expected'])
+
+        self.assertEqual(len(replies), 4)
+        for query, pair in replies.items():
+            with self.subTest(query=query, control='swapped replies'):
+                self.assertEqual(len(pair), 2)
+                local, resale = pair[LOCAL_CALL_PATH], pair[f'/x-kix-contract-only/read/{query}']
+                for (observed, _), (_, other_expected) in ((local, resale), (resale, local)):
+                    with self.assertRaisesRegex(AssertionError, 'reply mismatch'):
+                        self._assert_reply(observed, other_expected)
+
 
 class _BoundResaleReadCase(_CommerceDispatchCase):
     def _local_call(self, gate, request):
@@ -723,24 +813,6 @@ class ResalePointResponseTests(_BoundResaleReadCase):
 
 
 class RecoveryRequestShapeTests(_CommerceDispatchCase):
-    def _route_read(self, gate, method, path, request):
-        from integration_gate.server import GateHandler
-
-        raw = commerce.canonical(request).encode('utf-8')
-        handler = GateHandler.__new__(GateHandler)
-        handler.server = gate
-        handler.command = method
-        handler.raw_requestline = f'{method} {path} HTTP/1.0\r\n'.encode('ascii')
-        handler.headers = Message()
-        handler.headers['Content-Type'] = 'application/json'
-        handler.headers['Content-Length'] = str(len(raw))
-        handler.rfile = BytesIO(raw)
-        with patch.object(handler, '_send') as send:
-            handler.route()
-        send.assert_called_once()
-        status, reply = send.call_args.args
-        return status, reply, handler._observation
-
     def test_published_recovery_request_shapes(self):
         from integration_gate.catalogue import load_catalogue
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
