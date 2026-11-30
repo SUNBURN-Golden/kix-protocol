@@ -440,6 +440,69 @@ class CommerceJourneyEnvelopeTests(unittest.TestCase):
 
 
 class _CommerceDispatchCase(unittest.TestCase):
+    def _pointer_value(self, document, pointer):
+        if pointer == '':
+            return document
+        self.assertTrue(pointer.startswith('/'), pointer)
+        for segment in pointer[1:].split('/'):
+            document = document[segment.replace('~1', '/').replace('~0', '~')]
+        return document
+
+    def _pinned_json(self, path, sha256):
+        source = (ROOT / path).read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(), sha256, path)
+        return json.loads(source)
+
+    def _matches_schema(self, schema, value, document):
+        # Evaluate the pinned OpenAPI independently of the gate.
+        self.assertLessEqual(schema.keys(), {
+            'type', 'properties', 'required', 'additionalProperties', 'allOf', 'oneOf',
+            'const', 'minLength', 'maxLength', 'minimum', '$ref', 'enum', 'pattern',
+            'if', 'then', 'else', 'not', 'description',
+        })
+
+        def matches(subschema):
+            return self._matches_schema(subschema, value, document)
+
+        types = {'object': dict, 'string': str, 'integer': int, 'boolean': bool}
+        if 'type' in schema and type(value) is not types[schema['type']]:
+            return False
+
+        checks = []
+        if '$ref' in schema:
+            ref = schema['$ref']
+            self.assertTrue(ref.startswith('#/'), ref)
+            checks.append(matches(self._pointer_value(document, ref[1:])))
+        if 'const' in schema:
+            expected = schema['const']
+            checks.append(type(value) is type(expected) and value == expected)
+        if 'enum' in schema:
+            checks.append(any(type(value) is type(option) and value == option for option in schema['enum']))
+        if isinstance(value, dict):
+            props = schema.get('properties', {})
+            checks.append(set(schema.get('required', [])) <= value.keys())
+            if 'additionalProperties' in schema:
+                self.assertIs(schema['additionalProperties'], False)
+                checks.append(value.keys() <= props.keys())
+            checks.extend(self._matches_schema(props[key], value[key], document)
+                          for key in props.keys() & value.keys())
+        if isinstance(value, str):
+            checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
+            if 'pattern' in schema:
+                checks.append(re.search(schema['pattern'], value) is not None)
+        if type(value) is int and 'minimum' in schema:
+            checks.append(value >= schema['minimum'])
+        if 'if' in schema:
+            branch = 'then' if matches(schema['if']) else 'else'
+            if branch in schema:
+                checks.append(matches(schema[branch]))
+        if 'not' in schema:
+            checks.append(not matches(schema['not']))
+        checks.extend(matches(branch) for branch in schema.get('allOf', []))
+        if 'oneOf' in schema:
+            checks.append(sum(matches(branch) for branch in schema['oneOf']) == 1)
+        return all(checks)
+
     def _dispatch_gate(self, store):
         from integration_gate.server import GateServer
 
@@ -528,48 +591,6 @@ class ReadQueryDigestTests(_CommerceDispatchCase):
 
 
 class RecoveryRequestShapeTests(_CommerceDispatchCase):
-    def _pointer_value(self, document, fragment):
-        self.assertTrue(fragment.startswith('/'), fragment)
-        for segment in fragment[1:].split('/'):
-            document = document[segment.replace('~1', '/').replace('~0', '~')]
-        return document
-
-    def _pinned_json(self, path, sha256):
-        source = (ROOT / path).read_bytes()
-        self.assertEqual(hashlib.sha256(source).hexdigest(), sha256, path)
-        return json.loads(source)
-
-    def _matches_request_schema(self, schema, value):
-        # Evaluate the pinned OpenAPI request independently of the gate parser.
-        self.assertLessEqual(schema.keys(), {
-            'type', 'properties', 'required', 'additionalProperties', 'allOf', 'oneOf',
-            'const', 'minLength', 'maxLength', 'minimum',
-        })
-        types = {'object': dict, 'string': str, 'integer': int, 'boolean': bool}
-        if 'type' in schema and type(value) is not types[schema['type']]:
-            return False
-
-        checks = []
-        if 'const' in schema:
-            expected = schema['const']
-            checks.append(type(value) is type(expected) and value == expected)
-        if isinstance(value, dict):
-            props = schema.get('properties', {})
-            checks.append(set(schema.get('required', [])) <= value.keys())
-            if 'additionalProperties' in schema:
-                self.assertIs(schema['additionalProperties'], False)
-                checks.append(value.keys() <= props.keys())
-            checks.extend(self._matches_request_schema(props[key], value[key])
-                          for key in props.keys() & value.keys())
-        if isinstance(value, str):
-            checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
-        if type(value) is int and 'minimum' in schema:
-            checks.append(value >= schema['minimum'])
-        checks.extend(self._matches_request_schema(branch, value) for branch in schema.get('allOf', []))
-        if 'oneOf' in schema:
-            checks.append(sum(self._matches_request_schema(branch, value) for branch in schema['oneOf']) == 1)
-        return all(checks)
-
     def _route_read(self, gate, method, path, request):
         from integration_gate.server import GateHandler
 
@@ -666,7 +687,7 @@ class RecoveryRequestShapeTests(_CommerceDispatchCase):
                     if case is not false_control:
                         seen.append(frozenset(request.keys() - base.keys()))
 
-                    schema_valid = self._matches_request_schema(schema, request)
+                    schema_valid = self._matches_schema(schema, request, openapi)
                     before = commerce.snapshot(gate.fsm)
                     with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
                         status, reply, observation = self._route_read(gate, method, path, request)
@@ -1033,10 +1054,8 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         self.assertEqual((row['grants'], binding['grants']), (grant, grant))
         self.assertEqual(row['request_subject'], 'subject')
         paths, = (profile for profile in index['profiles'] if profile['profile_revision'] == revision)
-        raw = (ROOT / paths['manifest_path']).read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), binding['manifest_sha256'])
         self.assertEqual(paths['manifest_sha256'], binding['manifest_sha256'])
-        manifest = json.loads(raw)
+        manifest = self._pinned_json(paths['manifest_path'], binding['manifest_sha256'])
         self.assertEqual(manifest['profile_kind'], 'SEMANTIC_CONFORMANCE')
         self.assertEqual(manifest['profile_revision'], revision)
         raw = (ROOT / paths['profile_path']).read_bytes()
@@ -1046,6 +1065,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                          (revision, grant, grant))
         self.assertEqual(binding['read_envelope'], SETTLEMENT_READ_ENVELOPE)
         self.assertEqual(binding['process_local_cut_fields'], ['generation', 'token'])
+        return row, manifest
 
     def _read_settlement_handoff(self, gate, name, path, request, http_status):
         from integration_gate.read_schema import READ_PATHS, parse_read
@@ -1391,10 +1411,14 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         evidence = history['producer_evidence']
         envelope = target['envelope']
         before = commerce.snapshot(gate.fsm)
+        first_receipt = None
 
         def drop_reply(request):
+            nonlocal first_receipt
             if history['fault_point'] == 'after_dispatch':
-                self._check_dispatch(gate, {**target, 'envelope': request})
+                status, receipt = self._check_dispatch(gate, {**target, 'envelope': request})
+                self.assertEqual(status, 200)
+                first_receipt = commerce.canonical(receipt)
             raise TimeoutError('resale settlement commit reply lost')
 
         transport = Mock(side_effect=drop_reply)
@@ -1421,11 +1445,63 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             (settlement['settlement_id'], settlement['phase'], settlement['claim']['distributed_cash']),
             (evidence['settlement']['settlement_id'], evidence['settlement']['phase'], 0),
         )
-        return {
+        observation = {
             'operationId': sent['operationId'], 'idempotency_key': sent['body']['idempotency_key'],
             'attempts': transport.call_count, 'outcome': 'UNKNOWN', 'receipt': None,
             'follow_up_calls': transport.call_count - 1,
         }
+        return observation, first_receipt
+
+    def _response_variant(self, variant, genuine):
+        response = deepcopy(genuine[variant['base']])
+        parent, separator, key = variant['path'].rpartition('/')
+        self.assertEqual(separator, '/')
+        fields = self._pointer_value(response, parent)
+        self.assertIsInstance(fields, dict)
+        key = key.replace('~1', '/').replace('~0', '~')
+        op = variant['op']
+        self.assertIn(op, {'remove', 'add', 'replace'})
+        self.assertEqual(key in fields, op != 'add', variant['path'])
+        self.assertEqual(len(variant.keys() & {'value', 'value_from'}), int(op != 'remove'))
+        if op == 'remove':
+            del fields[key]
+        else:
+            if 'value_from' in variant:
+                source = variant['value_from']
+                value = self._pointer_value(genuine[source['id']], source['path'])
+            else:
+                value = variant['value']
+            fields[key] = deepcopy(value)
+        return response
+
+    def _check_recovery_response_shapes(self, vector, schema, openapi, case, responses):
+        def matching_branches(reply):
+            return [index for index, branch in enumerate(schema['oneOf'])
+                    if self._matches_schema(branch, reply, openapi)]
+
+        genuine = {}
+        self.assertEqual(len(vector['genuine']), len(schema['oneOf']))
+        for row in vector['genuine']:
+            with self.subTest(response=row['id']):
+                self.assertEqual(row['case_id'], case['id'])
+                self.assertNotIn(row['id'], genuine)
+                reply = responses[row['read_id']]
+                genuine[row['id']] = reply
+                matches = matching_branches(reply)
+                self.assertEqual(len(matches), 1, reply)
+                self.assertEqual(matches, row['expected_branches'])
+
+        original = {key: commerce.canonical(reply).encode('utf-8') for key, reply in genuine.items()}
+        self.assertEqual(len(vector['variants']), 7)
+        self.assertEqual(len({row['id'] for row in vector['variants']}), 7)
+        for row in vector['variants']:
+            with self.subTest(variant=row['id']):
+                self.assertEqual(row['expected_branches'], [])
+                reply = self._response_variant(row, genuine)
+                self.assertNotEqual(commerce.canonical(reply).encode('utf-8'), original[row['base']])
+                self.assertEqual(matching_branches(reply), row['expected_branches'])
+        self.assertEqual({key: commerce.canonical(reply).encode('utf-8')
+                          for key, reply in genuine.items()}, original)
 
     def test_resale_commit_recovery_handoff(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_resale_commit_recovery_handoff_v1.json'
@@ -1466,7 +1542,23 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         gold_ref = f'{commerce.RECEIPTS}#/steps/23/receipt'
         self.assertEqual(target['expected']['receipt_ref'], gold_ref)
         binding = fixture['read_binding']
-        self._check_handoff_read_binding(binding)
+        row, manifest = self._check_handoff_read_binding(binding)
+        vector_path = COMMERCE_VECTORS / 'commerce-recovery-response-shapes.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['record_schema_version'], 'kix-commerce-recovery-response-shapes/1')
+        self.assertIs(vector['normative'], False)
+        self.assertEqual(vector['replay_ref'], fixture_path.relative_to(ROOT).as_posix())
+        self.assertEqual(vector['binding_index'], binding['index_path'])
+        for key in ('profile_revision', 'manifest_sha256', 'method', 'path', 'query'):
+            self.assertEqual(vector[key], binding[key], key)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi_path, fragment = row['response_ref'].split('#')
+        self.assertEqual(openapi_path, openapi_pin['path'])
+        openapi = self._pinned_json(openapi_path, openapi_pin['sha256'])
+        schema = self._pointer_value(openapi, fragment)
+        operation = openapi['paths'][vector['path']][vector['method'].lower()]
+        self.assertEqual(operation['operationId'], vector['query'])
+        self.assertIs(schema, operation['responses']['200']['content']['application/json']['schema'])
         self.assertEqual(len(target['setup']), 16)
         self.assertEqual(target['setup'][-1], 'booking-resale/accept-A-before-commit')
 
@@ -1479,10 +1571,12 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     422, {'error': 'SETTLEMENT_NOT_COMMITTED', 'rejected': True},
                 ))
                 with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
-                    self._check_resale_commit_recovery_reads(
+                    responses = self._check_resale_commit_recovery_reads(
                         gate, target, history, case, fixture, historical['expected_caller'],
                     )
                     self.assertEqual(dispatch.call_count, history['producer_evidence']['dispatches'])
+                if case['fault_point'] == 'after_dispatch':
+                    self._check_recovery_response_shapes(vector, schema, openapi, case, responses)
 
     def _check_resale_commit_recovery_reads(
         self, gate, target, history, case, fixture, expected_caller,
@@ -1508,7 +1602,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         else:
             self.assertNotIn('before_attempt_read', case)
 
-        observation = self._replay_resale_commit_loss(gate, target, history)
+        observation, first_receipt = self._replay_resale_commit_loss(gate, target, history)
         self.assertEqual(commerce.canonical(observation), commerce.canonical(expected_caller))
         steps = [('request-cut', {'request_cut': True}, None, 'CUT_AVAILABLE' if committed else 'UNKNOWN')]
         if committed:
@@ -1537,13 +1631,15 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 if status == 'ACCEPTED':
                     self.assertEqual(step['expected']['receipt_ref'], target['expected']['receipt_ref'])
                     self.assertEqual(result['accepted_through'], request['through'])
-                    body['receipt'] = self.receipts[target['id']]
+                    self.assertEqual(commerce.canonical(result['body']['receipt']), first_receipt)
+                    body['receipt'] = commerce.resolve_receipt_ref(self, target, self.golden_steps)
                 else:
                     self.assertNotIn('receipt_ref', step['expected'])
                 actual = result if status == 'UNKNOWN' else {'body': result['body']}
                 self.assertEqual(commerce.canonical(actual).encode('utf-8'),
                                  commerce.canonical(shape).encode('utf-8'))
                 responses[step_id] = result
+        return responses
 
     def test_refund_receipt_recovery(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_refund_receipt_recovery_v1.json'
