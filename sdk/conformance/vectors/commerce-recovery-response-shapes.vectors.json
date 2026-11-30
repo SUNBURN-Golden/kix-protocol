@@ -1,0 +1,88 @@
+{
+  "record_schema_version": "kix-commerce-recovery-response-shapes/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "replay_ref": "reference/booking_resale_admission/fixtures/commerce_resale_commit_recovery_handoff_v1.json",
+  "genuine": [
+    {
+      "id": "cut-available",
+      "case_id": "loss-after-dispatch",
+      "read_id": "request-cut",
+      "expected_branches": [1]
+    },
+    {
+      "id": "accepted",
+      "case_id": "loss-after-dispatch",
+      "read_id": "recover-first-receipt",
+      "expected_branches": [0]
+    },
+    {
+      "id": "unknown",
+      "case_id": "loss-after-dispatch",
+      "read_id": "stale-cut",
+      "expected_branches": [2]
+    }
+  ],
+  "variants": [
+    {
+      "id": "accepted-missing-receipt",
+      "base": "accepted",
+      "op": "remove",
+      "path": "/body/receipt",
+      "expected_branches": []
+    },
+    {
+      "id": "cut-available-with-receipt",
+      "base": "cut-available",
+      "op": "add",
+      "path": "/body/receipt",
+      "value_from": {"id": "accepted", "path": "/body/receipt"},
+      "expected_branches": []
+    },
+    {
+      "id": "unknown-with-receipt",
+      "base": "unknown",
+      "op": "add",
+      "path": "/receipt",
+      "value_from": {"id": "accepted", "path": "/body/receipt"},
+      "expected_branches": []
+    },
+    {
+      "id": "wrapped-unknown",
+      "base": "accepted",
+      "op": "replace",
+      "path": "/body",
+      "value_from": {"id": "unknown", "path": ""},
+      "expected_branches": []
+    },
+    {
+      "id": "accepted-retry-granted",
+      "base": "accepted",
+      "op": "replace",
+      "path": "/body/retry_granted",
+      "value": true,
+      "expected_branches": []
+    },
+    {
+      "id": "cut-available-retry-granted",
+      "base": "cut-available",
+      "op": "replace",
+      "path": "/body/retry_granted",
+      "value": true,
+      "expected_branches": []
+    },
+    {
+      "id": "unknown-retry-granted",
+      "base": "unknown",
+      "op": "replace",
+      "path": "/retry_granted",
+      "value": true,
+      "expected_branches": []
+    }
+  ]
+}

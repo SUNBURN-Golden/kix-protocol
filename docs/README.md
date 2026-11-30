@@ -52,6 +52,10 @@ explicit false cut request against the pinned OpenAPI and socket-free resale gat
 [Recovery request-shape vectors](../sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json) ·
 [Recovery request-shape validation](../validation/2026-11-30-plan-producer-recovery-request-shapes/README.md)
 
+The recovery response companion checks three genuine replay replies and seven
+detached single-field variants against the pinned OpenAPI response branches.
+[Recovery response-shape validation](../validation/2026-11-30-plan-producer-recovery-response-shapes/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
