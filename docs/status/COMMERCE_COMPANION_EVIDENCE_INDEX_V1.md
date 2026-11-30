@@ -169,6 +169,45 @@ Socket-free replay from the repository root
 python3.12 -B -m unittest -v integration_gate.test_offline_limits.CommerceGateDispatchTests.test_resale_commit_recovery_handoff
 ```
 
+## Mock refund-acceptance receipt recovery
+
+Two `read_pairs` entries follow one `booking-refund/observe-mock-acceptance`
+attempt per branch. The caller records `UNKNOWN` with no receipt or write retry.
+The historical `commerce-fixture-8ba7f6c-1` write has `recovery_lookup: "NOT_BOUND"`.
+
+| Loss point | Receipt recovery | Settlement point view for `settle-refund` |
+|---|---|---|
+| Before dispatch | HTTP 200 · `UNKNOWN` | `CAPTURED` · 0 KRW accepted, 12,000 KRW outstanding |
+| Successful reply withheld | HTTP 200 · `CUT_AVAILABLE`, then `ACCEPTED` with the complete [step-38 first receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt) | `CAPTURED` · 12,000 KRW accepted, 0 KRW outstanding |
+
+The recovery reads use the original actor, operation ID and `settlement_id`
+subject. Send `request_cut: true` to
+`POST /x-kix-contract-only/read/get_operation_recovery`. When the response is
+`CUT_AVAILABLE`, send its complete `accepted_through` as `through` on the same
+gate. The fixture marks the generation and token as process-local and points
+to the pinned receipt for `body.receipt`. The replay checks the echoed cut and
+the digest computed from the live lookup request. The published grant is
+`local fixture resale reads only`. [Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15)
+
+The point view uses `get_settlement` with `body.settlement_id` through
+`POST /x-kix-contract-only/local-call` under `read-model-reference-1`, with
+`grants: "none"` and `HOLD_SEMANTIC`. The settlement and its claim both report
+`funds_executed=false` and `external_return_closed=false` in each branch.
+Every recovery response reports `retry_granted=false`. Each read preserves
+all five machine states and journals. [Point binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7)
+
+External Commerce acceptance remains `UNVERIFIED`. Product policy, provider
+facts, legal and accounting effects, and economic finality remain `UNDETERMINED`.
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json) ·
+[Historical write fixture](../../reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json) ·
+[Builder validation](../../validation/2026-11-30-plan-commerce-refund-receipt-recovery/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest -v integration_gate.test_offline_limits.CommerceGateDispatchTests.test_refund_receipt_recovery
+```
+
 ## Qualification and evidence limitations
 
 The original binding index and
