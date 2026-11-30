@@ -2211,3 +2211,33 @@ credit terms remain `UNDETERMINED` with Astra. Legal responsibility
 remains `UNDETERMINED` with the User and legal counsel. The replay is
 source-informed Class B fixture evidence and all execution flags are false.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#asset-claim-isolation) · [Builder validation](../../validation/2026-11-30-plan-capital-asset-claim-isolation/README.md)
+
+## Capital refund effect checkpoints
+
+Both histories replay `F_full_before_distribution` through the same two
+F04 draws and one 10,000 KRW `CASH_REFUND_FIXTURE` intent on both lines.
+The full-gross fixture reclassification creates the F03 refund obligation.
+The history order changes when F03 sees mock acceptance relative to the
+synthetic cash effect's `STATUS` and `FUNDS` observations. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json)
+
+| Checkpoint in the vector pack | F03 face / accepted / outstanding / PG adjustment (KRW) | Cash effect state and confirmed / funds observed / applied (KRW) |
+| --- | --- | --- |
+| `acceptance_first` · `#/cases/0/expected_result/ok/checkpoints/2` | 10,000 / 10,000 / 0 / 10,000 | `OUTCOME_UNKNOWN` · 0 / 0 / 0 |
+| `effect_first` · `#/cases/1/expected_result/ok/checkpoints/3` | 10,000 / 0 / 10,000 / 0 | `DONE` · 10,000 / 10,000 / 10,000 |
+| Both cases · checkpoint `4` | 10,000 / 10,000 / 0 / 10,000 | `DONE` · 10,000 / 10,000 / 10,000 |
+
+In both histories `STATUS` alone leaves the cash effect `OUTCOME_UNKNOWN`
+with zero applied. F03 records 10,000 KRW of confirmed cash and
+`external_return_closed=false` throughout. At every checkpoint F04 retains
+the same frozen claim, both advance views, eight journal entries and state
+digest. The advances remain 6,000 and 4,000 KRW outstanding, with 10,000 KRW
+outstanding across one claim, zero repaid and zero residual unreserved
+capacity. The replay rejects exchanged checkpoint payloads and a detached
+mock repayment inferred from cash completion.
+
+This is source-informed Class B synthetic evidence. The shared exposure
+and refund components are `NOT_BOUND`, with `repair=NONE` and exposure
+authorization false. External `kix-capital` acceptance is `UNVERIFIED`.
+Product limits and repayment policy remain `UNDETERMINED` with Astra.
+Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
+[Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-effect-checkpoints) · [Builder validation](../../validation/2026-11-30-plan-capital-refund-effect-checkpoints/README.md)

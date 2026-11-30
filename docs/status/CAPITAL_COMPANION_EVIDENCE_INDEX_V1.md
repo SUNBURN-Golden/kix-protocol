@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-six
+read-only discovery metadata for `kix-capital`. It associates twenty-seven
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -72,7 +72,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_split_capture_claim | self_contained_comparisons | 2 | 0 |
 | capital_payout_exposure | self_contained_comparisons | 2 | 14 |
 | capital_asset_claim_isolation | self_contained_comparisons | 2 | 0 |
-| **Total** | | **490** | **146** |
+| capital_refund_effect_checkpoints | self_contained_comparisons | 2 | 10 |
+| **Total** | | **492** | **156** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -431,6 +432,26 @@ fails validation even though each pointer still resolves.
 
 Replay symbol `CapitalAssetClaimIsolationTests.test_asset_claim_isolation`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_asset_claim_isolation.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-asset-claim-isolation)
+
+## Refund effect checkpoints
+
+Both `capital_refund_effect_checkpoints` pins identify the same vector pack.
+Its SHA-256 is `35a8fc1433ee69ecef2e37aee8798772adc8f794600b492c99b362eece8c6ca2`
+and its Git blob is `2c1aff57841fc0486af24aaa4a9f9c7e65dc0530`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json)
+
+| Case | Input fragment | Result fragment | Step IDs at checkpoint positions 0–4 |
+| --- | --- | --- | --- |
+| `acceptance_first` | `#/cases/0` | `#/cases/0/expected_result` | `drawn`, `refund_intent`, `accept`, `STATUS`, `FUNDS` |
+| `effect_first` | `#/cases/1` | `#/cases/1/expected_result` | `drawn`, `refund_intent`, `STATUS`, `FUNDS`, `accept` |
+
+Each `refund_effect_checkpoint` reference appends `/ok/checkpoints/{position}`
+to its case result pointer. The validator checks case, step and position.
+Exchanged case or checkpoint pointers fail even when each pointer resolves.
+A rehashed pack with reordered checkpoints also fails.
+
+Replay symbol `CapitalRefundEffectCheckpointTests.test_refund_effect_checkpoints`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_effect_checkpoints.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-effect-checkpoints)
 
 ## Read-only consumption
 

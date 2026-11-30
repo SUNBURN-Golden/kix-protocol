@@ -138,7 +138,21 @@ PACKS = (
      'capital_asset_claim_isolation_vectors_v1.json', 'capital_asset_claim_isolation_vectors_v1.json',
      'test_capital_asset_claim_isolation.py', 'CapitalAssetClaimIsolationTests.test_asset_claim_isolation',
      'Capital asset claim isolation', ('krw_drawn', 'token_settlement_refused'), ()),
+    ('capital_refund_effect_checkpoints', 'self_contained_comparisons',
+     'capital_refund_effect_checkpoints_vectors_v1.json', 'capital_refund_effect_checkpoints_vectors_v1.json',
+     'test_capital_refund_effect_checkpoints.py', 'CapitalRefundEffectCheckpointTests.test_refund_effect_checkpoints',
+     'Capital refund effect checkpoints', ('acceptance_first', 'effect_first'), ()),
 )
+ORDERED_CHECKPOINTS = {
+    'capital_payout_exposure': (
+        'payout', ['drawn', 'distributed', 'completed', 'prepared', 'sent'],
+        (['STATUS', 'FUNDS'], ['FUNDS', 'STATUS']),
+    ),
+    'capital_refund_effect_checkpoints': (
+        'refund_effect', ['drawn', 'refund_intent'],
+        (['accept', 'STATUS', 'FUNDS'], ['STATUS', 'FUNDS', 'accept']),
+    ),
+}
 QUALIFICATION = {
     'externalConsumerAcceptance': 'UNVERIFIED',
     'productLimits': {'status': 'UNDETERMINED', 'owner': 'Astra'},
@@ -251,6 +265,11 @@ LIMITATIONS = {
         'The mixed-asset order confirms each capture in its quoted unit. '
         'Only its committed KRW claim enters the mock advance and shared exposure. '
         'The token settlement refusal preserves the KRW claim and the credit journal.',
+    ],
+    'capital_refund_effect_checkpoints': [
+        'F03 mock refund acceptance and synthetic cash return observations can arrive in either sequence shown. '
+        'Every checkpoint preserves the frozen F04 claim, credit journal and shared exposure. '
+        'Cash effect completion and mock acceptance leave external return closure false.',
     ],
 }
 SUPPORTING = (
@@ -374,17 +393,18 @@ def _expected_associations(spec, source, output):
                 _check(case['journal_ref'] == journal_ref, 'statement journal association: ' + case['case_id'])
                 observations.append({'case_id': case['case_id'], 'kind': 'statement_observation',
                                      'ref': after_ref, 'journal_ref': journal_ref})
-            if family == 'capital_payout_exposure':
-                order = (['STATUS', 'FUNDS'], ['FUNDS', 'STATUS'])[i]
+            if family in ORDERED_CHECKPOINTS:
+                label, setup, orders = ORDERED_CHECKPOINTS[family]
+                order = orders[i]
                 _check(_same(case['observation_order'], order),
-                       'payout observation order: ' + case['case_id'])
+                       f'{label} observation order: ' + case['case_id'])
                 checkpoints = case['expected_result']['ok']['checkpoints']
-                steps = ['drawn', 'distributed', 'completed', 'prepared', 'sent', *order]
+                steps = [*setup, *order]
                 _check(_same([row['step_id'] for row in checkpoints], steps),
-                       'payout checkpoint identity/order: ' + case['case_id'])
+                       f'{label} checkpoint identity/order: ' + case['case_id'])
                 for j, step_id in enumerate(steps):
                     observations.append({
-                        'case_id': case['case_id'], 'step_id': step_id, 'kind': 'payout_checkpoint',
+                        'case_id': case['case_id'], 'step_id': step_id, 'kind': f'{label}_checkpoint',
                         'ref': f'{prefix}/expected_result/ok/checkpoints/{j}',
                     })
             entries.append(entry)
@@ -555,11 +575,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 490)
-        self.assertEqual(len(self.document['packs']), 26)
+        self.assertEqual(validate_index(self.document), 492)
+        self.assertEqual(len(self.document['packs']), 27)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 146)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 156)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -954,6 +974,34 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, refused['result_ref'])['ok']['settlement']['phase'], 'COMMITTED')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_refund_effect_crossed_case_and_checkpoint_references(self):
+        family = 'capital_refund_effect_checkpoints'
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == family)
+
+        def swap_refs(document, section, positions, field, pointer, identities):
+            pack = document['packs'][pack_index]
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            first, second = (pack[section][i] for i in positions)
+            first[field], second[field] = second[field], first[field]
+            self.assertEqual(tuple(pointer(_resolve(documents, row[field])) for row in (first, second)),
+                             identities)
+
+        self._reject(
+            lambda d: swap_refs(d, 'entries', (0, 1), 'input_ref', lambda row: row['case_id'],
+                                ('effect_first', 'acceptance_first')),
+            'entry membership/association/order/type: ' + family)
+        self._reject(
+            lambda d: swap_refs(d, 'entries', (0, 1), 'result_ref',
+                                lambda row: row['ok']['checkpoints'][2]['step_id'], ('STATUS', 'accept')),
+            'entry membership/association/order/type: ' + family)
+        self._reject(
+            lambda d: swap_refs(d, 'observations', (2, 8), 'ref', lambda row: row['step_id'], ('FUNDS', 'accept')),
+            'supplemental observation association')
+        self._detached(pack_index, 'output',
+                       lambda d: d['cases'][1]['expected_result']['ok']['checkpoints'].reverse(),
+                       'refund_effect checkpoint identity/order')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

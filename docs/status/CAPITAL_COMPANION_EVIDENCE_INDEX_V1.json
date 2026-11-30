@@ -5779,6 +5779,107 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_refund_effect_checkpoints",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json",
+        "sha256": "35a8fc1433ee69ecef2e37aee8798772adc8f794600b492c99b362eece8c6ca2",
+        "gitBlob": "2c1aff57841fc0486af24aaa4a9f9c7e65dc0530"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json",
+        "sha256": "35a8fc1433ee69ecef2e37aee8798772adc8f794600b492c99b362eece8c6ca2",
+        "gitBlob": "2c1aff57841fc0486af24aaa4a9f9c7e65dc0530"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_effect_checkpoints.py",
+        "symbol": "CapitalRefundEffectCheckpointTests.test_refund_effect_checkpoints"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund effect checkpoints"
+        }
+      ],
+      "limitations": [
+        "F03 mock refund acceptance and synthetic cash return observations can arrive in either sequence shown. Every checkpoint preserves the frozen F04 claim, credit journal and shared exposure. Cash effect completion and mock acceptance leave external return closure false."
+      ],
+      "entries": [
+        {
+          "case_id": "acceptance_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "effect_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "acceptance_first",
+          "step_id": "drawn",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "acceptance_first",
+          "step_id": "refund_intent",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "acceptance_first",
+          "step_id": "accept",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "acceptance_first",
+          "step_id": "STATUS",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "acceptance_first",
+          "step_id": "FUNDS",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "effect_first",
+          "step_id": "drawn",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "effect_first",
+          "step_id": "refund_intent",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "effect_first",
+          "step_id": "STATUS",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "effect_first",
+          "step_id": "FUNDS",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "effect_first",
+          "step_id": "accept",
+          "kind": "refund_effect_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
