@@ -1,0 +1,366 @@
+{
+  "record_schema_version": "kix-commerce-refund-receipt-recovery/1",
+  "normative": false,
+  "consumer": "kix-commerce-apps",
+  "qualifications": {
+    "product_policy": "UNDETERMINED",
+    "provider_facts": "UNDETERMINED",
+    "legal_and_accounting_effects": "UNDETERMINED",
+    "economic_finality": "UNDETERMINED",
+    "external_commerce_acceptance": "UNVERIFIED"
+  },
+  "source_write": {
+    "path": "reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json",
+    "sha256": "6c24d7726993b339e212554e75f97b61df98b681b29c0b1f1794a84c93205cc4",
+    "gitBlob": "420adf1bfe9957181a2158ab7ccffa7fb495aec6",
+    "profile_revision": "commerce-fixture-8ba7f6c-1",
+    "recovery_lookup": "NOT_BOUND"
+  },
+  "recovery_request": {
+    "actor": "commerce-journey-fixture",
+    "operation_id": "op-booking-refund-observe-mock-acceptance",
+    "subject": {
+      "action": "settlement_observe_mock_cancel_acceptance",
+      "field": "settlement_id",
+      "id": "settle-refund"
+    }
+  },
+  "cases": [
+    {
+      "id": "loss-before-dispatch",
+      "fault_point": "before_dispatch",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json#/expected_caller",
+      "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json#/cases/0/producer_evidence",
+      "observations": {
+        "request-cut": {
+          "request": {
+            "actor": "commerce-journey-fixture",
+            "operation_id": "op-booking-refund-observe-mock-acceptance",
+            "subject": {
+              "action": "settlement_observe_mock_cancel_acceptance",
+              "field": "settlement_id",
+              "id": "settle-refund"
+            },
+            "request_cut": true
+          },
+          "http_status": 200,
+          "response": {
+            "status": "UNKNOWN",
+            "retry_granted": false
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_operation_recovery",
+            "query": "get_operation_recovery"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15"
+        },
+        "get_settlement": {
+          "request": {
+            "operationId": "op-get-settlement-refund-loss-before-dispatch",
+            "actor": "commerce-journey-fixture",
+            "action": "get_settlement",
+            "body": {
+              "settlement_id": "settle-refund"
+            }
+          },
+          "http_status": 200,
+          "response": {
+            "read_schema_version": "0.1",
+            "fixture_mode": "REFERENCE_IN_MEMORY",
+            "query": "get_settlement",
+            "query_digest": "ae3a963ffec3a9259a36fdcdf567a8603572642d87297ae356094d3d53877845",
+            "accepted_through": {
+              "journal_entries": 8
+            },
+            "result": {
+              "accepted_entries": 4,
+              "admission_granted": false,
+              "bank_debit_observed": false,
+              "cancel_reason": null,
+              "claim": {
+                "admission_granted": false,
+                "bank_debit_observed": false,
+                "claim_id": "settle-refund",
+                "confirmed_cash": 0,
+                "currency": "KRW",
+                "debtor_role": "buyer-C",
+                "distributed_cash": 0,
+                "distribution_blocked": false,
+                "distribution_order": null,
+                "external_return_closed": false,
+                "fixture_reclassified": true,
+                "funds_executed": false,
+                "gross": 12000,
+                "legal_debtor_bound": false,
+                "non_cash_accounted": 0,
+                "obligations": [
+                  {
+                    "cancelled_unpaid": 11880,
+                    "distributed": 0,
+                    "face": 11880,
+                    "outstanding": 0,
+                    "payee": "organizer-1",
+                    "recovery_due": 0
+                  },
+                  {
+                    "cancelled_unpaid": 120,
+                    "distributed": 0,
+                    "face": 120,
+                    "outstanding": 0,
+                    "payee": "platform-1",
+                    "recovery_due": 0
+                  }
+                ],
+                "pg_adjustment_outstanding": 0,
+                "policy": {
+                  "fee_bps": 100,
+                  "fee_payee": "platform-1",
+                  "kind": "PRIMARY_FEE_BPS",
+                  "residual_payee": "organizer-1"
+                },
+                "provenance": "MOCK_SETTLEMENT_ONLY",
+                "receivable_open": 12000,
+                "recovery_due": 0,
+                "refund_accepted": 0,
+                "refund_bearer_policy": "FIXTURE_FULL_GROSS_RECLASS",
+                "refund_beneficiary": "buyer-D",
+                "refund_face": 12000,
+                "refund_outstanding": 12000,
+                "right_cancelled": false,
+                "trade_id": "trade-refund-A",
+                "undistributed_cash": 0
+              },
+              "commit_movement_id": null,
+              "currency": "KRW",
+              "debtor_role": "buyer-C",
+              "durable": false,
+              "external_payment": "UNSUPPORTED",
+              "external_return_closed": false,
+              "failure_reason": null,
+              "funds_executed": false,
+              "gross": 12000,
+              "legal_debtor_bound": false,
+              "lifecycle_authority": "IN_MEMORY_FSM",
+              "mock_authorized": true,
+              "phase": "CAPTURED",
+              "policy": {
+                "fee_bps": 100,
+                "fee_payee": "platform-1",
+                "kind": "PRIMARY_FEE_BPS",
+                "residual_payee": "organizer-1"
+              },
+              "provenance": "MOCK_SETTLEMENT_ONLY",
+              "provider_authorization_executed": false,
+              "right_cancelled": false,
+              "settlement_id": "settle-refund",
+              "terminal": false,
+              "trade_id": "trade-refund-A"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_settlement"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7"
+        }
+      }
+    },
+    {
+      "id": "loss-after-dispatch",
+      "fault_point": "after_dispatch",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json#/expected_caller",
+      "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_refund_acceptance_lost_reply_v1.json#/cases/1/producer_evidence",
+      "observations": {
+        "request-cut": {
+          "request": {
+            "actor": "commerce-journey-fixture",
+            "operation_id": "op-booking-refund-observe-mock-acceptance",
+            "subject": {
+              "action": "settlement_observe_mock_cancel_acceptance",
+              "field": "settlement_id",
+              "id": "settle-refund"
+            },
+            "request_cut": true
+          },
+          "http_status": 200,
+          "response": {
+            "read_schema_version": "0.1",
+            "fixture_mode": "REFERENCE_IN_MEMORY",
+            "query_digest": "509ea1b63044fb9920bbc796579f8af4377d0799a43ad4b207d1aded7937ec73",
+            "accepted_through": {
+              "source": "settlement",
+              "generation": "<process-local>",
+              "journal_entries": 9,
+              "token": "<process-local>"
+            },
+            "body": {
+              "status": "CUT_AVAILABLE",
+              "retry_granted": false
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_operation_recovery",
+            "query": "get_operation_recovery"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15"
+        },
+        "recover-first-receipt": {
+          "request": {
+            "actor": "commerce-journey-fixture",
+            "operation_id": "op-booking-refund-observe-mock-acceptance",
+            "subject": {
+              "action": "settlement_observe_mock_cancel_acceptance",
+              "field": "settlement_id",
+              "id": "settle-refund"
+            }
+          },
+          "http_status": 200,
+          "response": {
+            "read_schema_version": "0.1",
+            "fixture_mode": "REFERENCE_IN_MEMORY",
+            "query_digest": "<request-digest>",
+            "accepted_through": {
+              "source": "settlement",
+              "generation": "<process-local>",
+              "journal_entries": 9,
+              "token": "<process-local>"
+            },
+            "body": {
+              "status": "ACCEPTED",
+              "retry_granted": false
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_operation_recovery",
+            "query": "get_operation_recovery"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "through_from": {
+            "step": "request-cut",
+            "response_pointer": "/accepted_through"
+          },
+          "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt"
+        },
+        "get_settlement": {
+          "request": {
+            "operationId": "op-get-settlement-refund-loss-after-dispatch",
+            "actor": "commerce-journey-fixture",
+            "action": "get_settlement",
+            "body": {
+              "settlement_id": "settle-refund"
+            }
+          },
+          "http_status": 200,
+          "response": {
+            "read_schema_version": "0.1",
+            "fixture_mode": "REFERENCE_IN_MEMORY",
+            "query": "get_settlement",
+            "query_digest": "ae3a963ffec3a9259a36fdcdf567a8603572642d87297ae356094d3d53877845",
+            "accepted_through": {
+              "journal_entries": 9
+            },
+            "result": {
+              "accepted_entries": 5,
+              "admission_granted": false,
+              "bank_debit_observed": false,
+              "cancel_reason": null,
+              "claim": {
+                "admission_granted": false,
+                "bank_debit_observed": false,
+                "claim_id": "settle-refund",
+                "confirmed_cash": 0,
+                "currency": "KRW",
+                "debtor_role": "buyer-C",
+                "distributed_cash": 0,
+                "distribution_blocked": false,
+                "distribution_order": null,
+                "external_return_closed": false,
+                "fixture_reclassified": true,
+                "funds_executed": false,
+                "gross": 12000,
+                "legal_debtor_bound": false,
+                "non_cash_accounted": 0,
+                "obligations": [
+                  {
+                    "cancelled_unpaid": 11880,
+                    "distributed": 0,
+                    "face": 11880,
+                    "outstanding": 0,
+                    "payee": "organizer-1",
+                    "recovery_due": 0
+                  },
+                  {
+                    "cancelled_unpaid": 120,
+                    "distributed": 0,
+                    "face": 120,
+                    "outstanding": 0,
+                    "payee": "platform-1",
+                    "recovery_due": 0
+                  }
+                ],
+                "pg_adjustment_outstanding": 12000,
+                "policy": {
+                  "fee_bps": 100,
+                  "fee_payee": "platform-1",
+                  "kind": "PRIMARY_FEE_BPS",
+                  "residual_payee": "organizer-1"
+                },
+                "provenance": "MOCK_SETTLEMENT_ONLY",
+                "receivable_open": 12000,
+                "recovery_due": 0,
+                "refund_accepted": 12000,
+                "refund_bearer_policy": "FIXTURE_FULL_GROSS_RECLASS",
+                "refund_beneficiary": "buyer-D",
+                "refund_face": 12000,
+                "refund_outstanding": 0,
+                "right_cancelled": false,
+                "trade_id": "trade-refund-A",
+                "undistributed_cash": 0
+              },
+              "commit_movement_id": null,
+              "currency": "KRW",
+              "debtor_role": "buyer-C",
+              "durable": false,
+              "external_payment": "UNSUPPORTED",
+              "external_return_closed": false,
+              "failure_reason": null,
+              "funds_executed": false,
+              "gross": 12000,
+              "legal_debtor_bound": false,
+              "lifecycle_authority": "IN_MEMORY_FSM",
+              "mock_authorized": true,
+              "phase": "CAPTURED",
+              "policy": {
+                "fee_bps": 100,
+                "fee_payee": "platform-1",
+                "kind": "PRIMARY_FEE_BPS",
+                "residual_payee": "organizer-1"
+              },
+              "provenance": "MOCK_SETTLEMENT_ONLY",
+              "provider_authorization_executed": false,
+              "right_cancelled": false,
+              "settlement_id": "settle-refund",
+              "terminal": false,
+              "trade_id": "trade-refund-A"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_settlement"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7"
+        }
+      }
+    }
+  ]
+}

@@ -4938,6 +4938,67 @@
           "grants": "local fixture resale reads only"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json",
+        "sha256": "4c95ec3616213cfda8210b8a61b663cc5ea91b15719fb876baff0c9e66b99f52",
+        "gitBlob": "80ff9034885e0a80164578543dbda4f93778971b"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_refund_receipt_recovery"
+      },
+      "observations": {
+        "request-cut": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json#/cases/0/observations/request-cut/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "get_settlement": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json#/cases/0/observations/get_settlement/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json",
+        "sha256": "4c95ec3616213cfda8210b8a61b663cc5ea91b15719fb876baff0c9e66b99f52",
+        "gitBlob": "80ff9034885e0a80164578543dbda4f93778971b"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_refund_receipt_recovery"
+      },
+      "observations": {
+        "request-cut": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json#/cases/1/observations/request-cut/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "recover-first-receipt": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json#/cases/1/observations/recover-first-receipt/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "get_settlement": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_receipt_recovery_v1.json#/cases/1/observations/get_settlement/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+          "grants": "none"
+        }
+      }
     }
   ]
 }
