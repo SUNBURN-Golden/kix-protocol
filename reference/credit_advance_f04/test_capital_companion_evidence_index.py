@@ -31,6 +31,17 @@ RESALE_SOURCE_PINS = (
     (RESALE_JOURNEY_RECEIPTS, '6819d46a7b86e1a16bae83be90666560bb45aa66d3d6f0d5e050e03e7a952998'),
     (RESALE_JOURNEY_INPUT, 'f9555d84790b91eafe74c71453a2dbd301fae43566a5f0a3a47e19059151e9cc'),
 )
+DRAW_RESTORE_FAMILY = 'capital_draw_restore_checkpoints'
+L1_VECTORS = FIXTURES + 'capital_later_statement_vectors_v1.json'
+L1_SOURCE_PINS = (
+    (FIXTURES + 'capital_later_statement_v1.json', '1d0e7e806258b3bdaca08da0d4486fcdaf119fdb41470ac48f4df4602821ae4b'),
+    (L1_VECTORS, '8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317'),
+)
+DRAW_RESTORE_CHECKPOINTS = {
+    'capture': '/setup_results/2',
+    'commit': '/setup_results/3',
+    'statement-later': '/history/2',
+}
 SELF_CONTAINED_SHAPES = {'self_contained_refusals', 'self_contained_comparisons'}
 # Independent fixed family/path, scenario/case identity and section-count inventory.
 PACKS = (
@@ -146,6 +157,10 @@ PACKS = (
      'capital_discounted_line_refund_vectors_v1.json', 'capital_discounted_line_refund_vectors_v1.json',
      'test_capital_discounted_line_refund.py', 'CapitalDiscountedLineRefundTests.test_discounted_line_refund',
      'Capital discounted line refund', ('quoted', 'captures_confirmed', 'committed', 'drawn', 'refund_bound'), ()),
+    (DRAW_RESTORE_FAMILY, 'self_contained_comparisons',
+     'capital_draw_restore_checkpoints_vectors_v1.json', 'capital_draw_restore_checkpoints_vectors_v1.json',
+     'test_capital_draw_restore_checkpoints.py', 'CapitalDrawRestoreCheckpointTests.test_draw_restore_checkpoints',
+     'Capital draw restore checkpoints', ('capture', 'commit', 'statement-later'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -280,6 +295,11 @@ LIMITATIONS = {
         'The frozen F04 face, 6,000 KRW outstanding exposure and credit journal are identical at both checkpoints. '
         'Refund acceptance, funds movement and credit repayment are outside this trace.',
     ],
+    DRAW_RESTORE_FAMILY: [
+        'One accepted F04 journal is replayed against three pinned L1 settlement checkpoints. '
+        'Capture refuses the draw. Both commits restore the same frozen face and exposure. '
+        'Each replay preserves its settlement source and the original credit state.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -395,6 +415,11 @@ def _expected_associations(spec, source, output):
                 ref = f'{RESALE_JOURNEY_RECEIPTS}#/steps/{step}/receipt'
                 _check(case['receipt_ref'] == ref, 'checkpoint receipt association: ' + case['case_id'])
                 entry['receipt_ref'] = ref
+            if family == DRAW_RESTORE_FAMILY:
+                case_id = case['case_id']
+                ref = f'{L1_VECTORS}#/scenarios/0{DRAW_RESTORE_CHECKPOINTS[case_id]}/result/ok/settlement'
+                _check(case['checkpoint_ref'] == ref, 'draw restore checkpoint association: ' + case_id)
+                entry['checkpoint_ref'] = ref
             if family == 'capital_statement_component_identity':
                 after_ref = prefix + '/after'
                 # The L1 checkpoint has six accepted settlement entries in both branches.
@@ -513,6 +538,17 @@ def validate_index(document, read=_read):
             documents[COMMERCE_RECEIPTS] = decode_json(raw.decode('utf-8'))
         if family == 'capital_resale_distribution_checkpoints':
             documents.update(_resale_checkpoint_sources(source['source_pins'], read))
+        if family == DRAW_RESTORE_FAMILY:
+            pins = [{'path': path, 'sha256': digest} for path, digest in L1_SOURCE_PINS]
+            _check(_same(source['source_pins'], pins), 'draw restore L1 source pins')
+            for path, digest in L1_SOURCE_PINS:
+                raw = read(path)
+                _check(hashlib.sha256(raw).hexdigest() == digest, 'draw restore L1 source digest drift: ' + path)
+                if path == L1_VECTORS:
+                    documents[path] = decode_json(raw.decode('utf-8'))
+            journal_ref = L1_VECTORS + '#/scenarios/0/initial_snapshot/credit/journal'
+            _check(source['journal_ref'] == journal_ref, 'draw restore journal association')
+            _resolve(documents, journal_ref)
         for entry in pack['entries']:
             for key, ref in entry.items():
                 if key.endswith('_ref'):
@@ -584,10 +620,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 497)
-        self.assertEqual(len(self.document['packs']), 28)
+        self.assertEqual(validate_index(self.document), 500)
+        self.assertEqual(len(self.document['packs']), 29)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 156)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -1025,6 +1061,23 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, bound['result_ref'])['ok']['receipt']['applied'], 'draw')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_draw_restore_checkpoints_crossed_references(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == DRAW_RESTORE_FAMILY)
+        documents = {L1_VECTORS: decode_json(_read(L1_VECTORS).decode('utf-8'))}
+
+        def swap_checkpoints(rows):
+            commit, later = rows[1:]
+            self.assertEqual((commit['case_id'], later['case_id']), ('commit', 'statement-later'))
+            commit['checkpoint_ref'], later['checkpoint_ref'] = later['checkpoint_ref'], commit['checkpoint_ref']
+            views = [_resolve(documents, row['checkpoint_ref']) for row in (commit, later)]
+            self.assertEqual([view['phase'] for view in views], ['COMMITTED', 'COMMITTED'])
+            self.assertEqual([view['claim']['confirmed_cash'] for view in views], [97_000, 60_000])
+
+        self._reject(lambda d: swap_checkpoints(d['packs'][pack_index]['entries']),
+                     'entry membership/association/order/type: ' + DRAW_RESTORE_FAMILY)
+        self._detached(pack_index, 'output', lambda d: swap_checkpoints(d['cases']),
+                       'draw restore checkpoint association: commit')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):
