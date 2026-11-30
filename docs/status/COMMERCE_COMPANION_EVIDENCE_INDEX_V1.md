@@ -137,6 +137,43 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_issuance_read_after_loss
 ```
 
+## Booking reads after cancelled slot reuse
+
+Three `read_pairs` entries link the nine complete reads to the existing
+`payment-b`, `issue-b` and `consume-b` write receipts in
+`late-payment-after-cancel`. The replay reads both bookings and `show-1`
+immediately after each write on the same in-process gate.
+
+| Checkpoint | `get_booking` for `reserve-1` | `get_booking` for `reserve-2` | `get_show` for `show-1`, slot 0 |
+|---|---|---|---|
+| `payment-b` | `CANCELLED`, `slot_right_id=null` | `PAYMENT_NOTED`, own payment reference, no right | `RESERVED` by `reserve-2`, `right_id=null` |
+| `issue-b` | `CANCELLED`, `slot_right_id="issue-2"` | `ISSUED`, right `issue-2` is `ACTIVE` for `buyer-2` at version 1 | `ISSUED` to `reserve-2`, `right_id="issue-2"` |
+| `consume-b` | `CANCELLED`, `slot_right_id="issue-2"` | `CONSUMED`, right `issue-2` is `CONSUMED` at version 2 with `consume_id="consume-2"` on the booking | `ISSUED` to `reserve-2`, `right_id="issue-2"` |
+
+`reserve-1.payment_ref`, `issuance_id`, `right` and `consume_id` are explicitly
+null throughout. The `slot_reservation_id` and `slot_right_id` fields describe
+the current slot. The nested `right` belongs to the queried booking, so only
+`reserve-2` reports `issue-2` there. The index rejects swapped booking pointers
+and swapped complete booking responses.
+
+All nine reads return HTTP 200 through the `read-model-reference-1` binding
+for `POST /x-kix-contract-only/local-call`. Each preserves the state and
+accepted journals of all five machines. The published profile has
+`grants=none` and semantic consumption remains `HOLD_SEMANTIC`. External
+acceptance remains `UNVERIFIED` and SD1 remains `OPEN` and User-owned.
+Compensation remains `UNDETERMINED` with Astra and JunTae. Refund liability
+and handling actual late provider facts are outside the synthetic history.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Show binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0) ·
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json) ·
+[Builder validation](../../validation/2026-11-30-plan-commerce-reused-slot-booking-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_reused_slot_booking_reads
+```
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes

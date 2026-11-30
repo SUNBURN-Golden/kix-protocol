@@ -5055,6 +5055,108 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json",
+        "sha256": "16cdb6dca3145ec48a39c43301fd245ecebb6201d9c40a2edaea9a688ff8688c",
+        "gitBlob": "1419aa93e7de242e431cf0095a330192d75dd3d8"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_reused_slot_booking_reads"
+      },
+      "source_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_late_payment_after_cancel_receipts_v1.json#/cases/0/steps/10/receipt",
+      "observations": {
+        "reserve-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/0/observations/reserve-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "reserve-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/0/observations/reserve-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "show-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/0/observations/show-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json",
+        "sha256": "16cdb6dca3145ec48a39c43301fd245ecebb6201d9c40a2edaea9a688ff8688c",
+        "gitBlob": "1419aa93e7de242e431cf0095a330192d75dd3d8"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_reused_slot_booking_reads"
+      },
+      "source_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_late_payment_after_cancel_receipts_v1.json#/cases/0/steps/11/receipt",
+      "observations": {
+        "reserve-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/1/observations/reserve-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "reserve-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/1/observations/reserve-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "show-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/1/observations/show-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json",
+        "sha256": "16cdb6dca3145ec48a39c43301fd245ecebb6201d9c40a2edaea9a688ff8688c",
+        "gitBlob": "1419aa93e7de242e431cf0095a330192d75dd3d8"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_reused_slot_booking_reads"
+      },
+      "source_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_late_payment_after_cancel_receipts_v1.json#/cases/0/steps/15/receipt",
+      "observations": {
+        "reserve-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/2/observations/reserve-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "reserve-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/2/observations/reserve-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "show-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json#/checkpoints/2/observations/show-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0",
+          "grants": "none"
+        }
+      }
     }
   ]
 }
