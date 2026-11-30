@@ -2,17 +2,17 @@
 
 ## Basis and precedence
 
-**Non-normative, builder-authored inventory, 2026-11-10.** This is navigation to
-existing contracts and observed local interfaces, not a new consumer contract,
-schema, alias table, adapter or qualification result. The
+**Non-normative, builder-authored inventory, first recorded 2026-11-10.** The
 [development plan](../DEVELOPMENT_PLAN.md),
 [Model 1 authority decision](../decisions/AUTHORITY_MODEL_1.md) and cited
 contracts retain precedence. Policy values stay **UNDETERMINED** with their
-recorded owners. Unsupported bindings stay **NOT_BOUND**. Semantic SDK
-consumption stays **HOLD_SEMANTIC** outside the scoped Commerce fixture grant.
+recorded owners. Use [published Commerce reads by transport](#published-commerce-reads-by-transport)
+to select a current read binding. The historical `bootstrap-2` and scoped
+Commerce write qualification records apply to their own pinned tuples.
 
-Task: `audit29-consumer-surface-boundary-map`, supplied by the supervisor with
-its read-only design plan; no issue or corresponding `docs/tasks/` document.
+The supervisor supplied the original task `audit29-consumer-surface-boundary-map`
+with its read-only design plan. It had no issue or corresponding `docs/tasks/`
+document.
 Source: audit #29 finding 2, external input
 `/workspace/kix-run/audits/audit_29_20261110.md` (audit basis `8a8a0fc`, not this
 builder's base). Observed cached `origin/main`, base and starting branch HEAD:
@@ -38,28 +38,78 @@ does not bind the surfaces together.
 | Entry points and contracts | [Gate server](../../integration_gate/server.py), [envelope/schema validation](../../integration_gate/schema.py), [FSM host](../../integration_gate/fsm_host.py), [core](../../reference/v0.3-rc1/core.py); [contract-only OpenAPI](../contracts/openapi/kix-protocol.contract-only.openapi.json), [integration-gate OpenAPI](../contracts/openapi/kix-protocol.integration-gate.openapi.json), [FSM command pin](../contracts/openapi/fsm-command-contract.json) and [guide](../contracts/openapi/README.md). |
 | Transport and lifetime | Explicitly started, non-production loopback HTTP process on `127.0.0.1`; one worker hosts the reference core and five in-process FSMs. Default state/replay is process-local. Contract-only OpenAPI supplies no live server/base URL. |
 | Request and response | `POST /x-kix-contract-only/local-call` takes exactly `{operationId, actor, action, body}`. `body` must match the selected published schema. Accepted core calls return the receipt fields `domain`, `operationId`, `sequence`, `action`, `result`; accepted FSM calls return the selected machine's receipt, including its provenance, duplicate/applied markers and operation-specific snapshots. Envelope/schema failures are 4xx; domain rejections are 422 with `error` and `rejected=true`; startup/transport failures remain distinct. There is no calculator `evidenceClass` wrapper here. |
-| Action namespace | 40 core actions plus 44 `<machine>_<op>` FSM actions, 84 total. Examples: `admission_consume` and `reservation_authorize_admission` are distinct catalogue entries. Envelope `operationId` is the caller's operation identity, not the OpenAPI operation name or `action`. Bare ticket selectors are not HTTP aliases. |
+| Action namespace | The historical `bootstrap-2` inventory pinned 40 core actions and 44 `<machine>_<op>` FSM actions (84 total). Use the exact catalogue name in `action`, such as `admission_consume` or `reservation_authorize_admission`. Envelope `operationId` is the caller's operation identity. See [published Commerce reads by transport](#published-commerce-reads-by-transport) for the local-call point queries and dedicated fixture routes. |
 | Identity and replay | Core replay uses `operationId` plus the fingerprint of `actor`, `action`, `body`; a changed fingerprint yields `OPERATION_ID_CONFLICT`. FSM replay uses the machine's body `idempotency_key` and subject/body rules; the host does not copy envelope `operationId` into that key. HTTP `Idempotency-Key` is ignored. A replayed first receipt is not a new current-state view. |
 | Prerequisites and authority | Pin the existing catalogue/schema bytes; start the local gate explicitly and satisfy machine setup, logical-clock and source prerequisites. `actor` is a fixture string, not authenticated `actorContext`. `/health` and `/ready` report local process/reference availability, not production readiness. Browser access is opt-in as described in the guide, not authentication. |
 | Evidence and qualification | The HTTP tests and pin checks provide source-informed, non-production gate evidence. Apply the [scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification) to the listed tuples, contexts and steps. [HTTP tests](../../integration_gate/test_http_gate.py), including `test_http_idempotency_key_header_is_not_consulted` and `test_fsm_idempotency_key_replays_without_using_operation_id`. [Contract evidence map](INTEGRATION_GATE_CONTRACT_EVIDENCE_MAP.md). |
-| Unavailable bindings | No public service, provider authentication or published ticket read API. Optional `--readiness-dir` is bounded local core-call replay, not production durability; this server refuses FSM calls with `READINESS_FSM_REFUSED` while that journal is active. See [readiness limits](../contracts/READINESS_RUNTIME.md). |
+| Unavailable bindings | Public service and provider authentication are unavailable. Optional `--readiness-dir` supports bounded local core-call replay. The server refuses FSM calls with `READINESS_FSM_REFUSED` while that journal is active. See [readiness limits](../contracts/READINESS_RUNTIME.md). |
 
 ### TypeScript SDK
 
 | Boundary | Existing interface |
 |---|---|
-| Entry points and contracts | [SDK guide](../../sdk/README.md), [client](../../sdk/src/client.ts), [generated catalogue](../../sdk/generated/catalogue.ts), [manifest contract](../contracts/sdk/COMPATIBILITY_MANIFEST_V1.md), [bootstrap-2 profile](../../sdk/compat/profiles/bootstrap-2.profile.json). |
+| Entry points and contracts | [SDK guide](../../sdk/README.md), [client](../../sdk/src/client.ts), [generated catalogue](../../sdk/generated/catalogue.ts), [manifest contract](../contracts/sdk/COMPATIBILITY_MANIFEST_V1.md), [historical bootstrap-2 profile](../../sdk/compat/profiles/bootstrap-2.profile.json). |
 | Transport and lifetime | `createLocalCallClient({ transport })` is a synchronous local-call wrapper around caller-supplied transport. It supplies no base URL, authentication, connection startup, process lifecycle or automatic retry. |
 | Request and response | `client.invoke({operationId, actor, action, body})` validates the existing envelope/body and returns the supplied transport's result unchanged (`unknown`); it does not create a unified response schema for other tools. |
-| Action namespace | The same 84 pinned catalogue actions, not commerce calculator actions or ticket/reward/pool local selectors. |
+| Action namespace | `read-model-reference-1` supplies 94 local-call catalogue actions (40 core, 44 FSM and 10 point queries). See [published Commerce reads by transport](#published-commerce-reads-by-transport) for the SDK queries and the separate resale HTTP routes. |
 | Identity and replay | Validation preserves caller identities and invokes transport once. Server/core/FSM replay rules above still apply; SDK validation is not an idempotency service or an authority check. |
-| Prerequisites and authority | Pinned OpenAPI, generator, catalogue, manifest/profile/vector tuple; Node 24 for existing tooling. Caller supplies transport. `actor` remains a fixture string. `bootstrap-1` is the preserved historical 40-command pin; current generated output uses `bootstrap-2`. |
-| Evidence and qualification | `bootstrap-2` grants catalogue and schema binding for 84 commands. Use the separate [scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification) for semantic evidence. Other semantic consumption remains **HOLD_SEMANTIC**. [Conformance tests](../../sdk/conformance/conformance.test.mjs), [SDK byte checker](../../scripts/check_sdk_client.py). |
+| Prerequisites and authority | Pin the OpenAPI, generator, catalogue, manifest, profile and vectors. Existing tooling uses Node 24, the caller supplies transport and `actor` is a fixture string. `bootstrap-1` and `bootstrap-2` are historical pins. |
+| Evidence and qualification | The current generated catalogue uses `read-model-reference-1` with `grants: "none"` and `HOLD_SEMANTIC`. Use the [scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification) for its listed write steps and outcomes. [Conformance tests](../../sdk/conformance/conformance.test.mjs), [SDK byte checker](../../scripts/check_sdk_client.py). |
 | SD1 verifier evidence | After JunTae's November 18 option 1 authorization (`[pt224u]`), the checked-in verifier checks the profile byte hash before the OpenAPI references. The ordered §4 regression exercises the sequence. [Owner decision record](../decisions/SDK_COMPAT_CHECK_ORDER_OWNER_DECISION_20261118.md), [profile hash block](../../sdk/compat/verify_compat.mjs#L146-L150), [ordered regression](../../sdk/conformance/conformance.test.mjs#L364-L409). |
+
+### Published Commerce reads by transport
+
+Use the [transport index](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) with
+`record_schema_version: "kix-commerce-read-binding-by-transport/1"`.
+
+1. Select the `profiles[]` entry for the intended `profile_revision`. Run the
+   verifier with `--manifest` set to its `manifest_path`,
+   `--integration-gate-input` set to its `integration_gate_input`,
+   `--expect-revision` set to its `profile_revision`, and
+   `--expect-kind SEMANTIC_CONFORMANCE`. Require a successful verdict and a
+   returned `manifest_sha256` that matches the selected profile's expected pin.
+   [Compatibility verifier](../../sdk/compat/verify_compat.mjs)
+2. Require exactly one `bindings[]` row matching
+   `(manifest_sha256, method, path, query)`. For local-call, `query` is the
+   envelope's `action`. For resale reads, it is the route suffix. The names
+   `get_listing`, `get_right`, `get_presentation` and `get_settlement` occur
+   on both transports. A missing or mismatched key yields no binding or fallback.
+3. Use that row's `request_subject`, `request_schema_ref`,
+   `response_envelope`, `response_ref` and `grants`. The local-call request
+   schema describes the envelope's `body`. The resale schema describes the
+   full request.
+
+| Profile or disposition | Published inventory and scope |
+|---|---|
+| `read-model-reference-1` | 94 local-call catalogue actions (40 core, 44 FSM and 10 point queries). The 10 queries on `POST /x-kix-contract-only/local-call` are `get_show`, `get_booking`, `get_right`, `get_presentation`, `get_listing`, `get_admission`, `get_credential`, `get_settlement`, `get_credit_advance` and `get_credit_claim`. All ten have `grants: "none"` and `semanticConsumerStatus: "HOLD_SEMANTIC"`. |
+| `commerce-resale-read-transport-1` | Six `POST /x-kix-contract-only/read/<query>` fixture routes use the suffixes `list_open_listings`, `get_listing`, `get_right`, `get_presentation`, `get_settlement` and `get_operation_recovery`. Their grant is `"local fixture resale reads only"`. |
+| `pending_product_reads[]` | Product search, Product detail, Variant selector, Bid and ask quotes, Offers, Trade history and Price series are screen needs. All seven remain `NOT_BOUND` pending Product/Protocol decisions. |
+
+The paired `get_settlement` fixtures both identify `settle-read-1` after the
+recorded setup. Use the manifest, request and response from the same column.
+[Paired request vectors](../../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
+[Fixture setup and replay](../../integration_gate/test_offline_limits.py)
+
+| Field | `read-model-reference-1` | `commerce-resale-read-transport-1` |
+|---|---|---|
+| Manifest under `sdk/compat/manifests/` | [manifest.read-model-reference-1.json](../../sdk/compat/manifests/manifest.read-model-reference-1.json) | [manifest.commerce-resale-read-transport-1.json](../../sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json) |
+| Manifest SHA-256 | `3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8` | `a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe` |
+| Gate input | Archived [sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json](../../sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json) | [docs/contracts/openapi/kix-protocol.integration-gate.openapi.json](../contracts/openapi/kix-protocol.integration-gate.openapi.json) |
+| Route | `POST /x-kix-contract-only/local-call` | `POST /x-kix-contract-only/read/get_settlement` |
+| Complete fixture request | `{"operationId":"query-digest-get_settlement","actor":"organizer","action":"get_settlement","body":{"settlement_id":"settle-read-1"}}` | `{"actor":"organizer","listing_id":"list-1"}` |
+| Request subject | `body.settlement_id` selects the settlement. | Top-level `listing_id` selects the listing's bound settlement. |
+| Successful response | Read `result.settlement_id`. Top-level keys are `read_schema_version`, `query`, `query_digest`, `fixture_mode`, `accepted_through` and `result`. | Read `body.settlement_id`. Top-level keys are `read_schema_version`, `fixture_mode`, `query_digest`, `accepted_through` and `body`. |
+
+The resale `get_operation_recovery` route supplies process-local fixture
+evidence from the same running gate. Each indexed outcome (`ACCEPTED`,
+`CUT_AVAILABLE` and `UNKNOWN`) has `retry_granted: false`. Keep unresolved
+`UNKNOWN` fenced without polling, retry or replacement writes.
+[Resale transport handoff](COMMERCE_RESALE_READ_TRANSPORT.md)
 
 ### Scoped Commerce fixture qualification
 
-`bootstrap-2` binds catalogue schemas for 84 commands (40 core and 44 FSM).
+The historical `bootstrap-2` profile bound catalogue schemas for 84 commands
+(40 core and 44 FSM).
 `commerce-fixture-8ba7f6c-1` grants `SEMANTIC_CONFORMANCE` for the listed steps
 and outcomes across 28 actions at the pinned producer. The other 56 actions,
 unlisted contexts or steps and any mismatched tuple remain `HOLD_SEMANTIC`.
@@ -81,8 +131,8 @@ as follows.
    Store the pin independently of the candidate manifest and sidecar, and
    compare it on every selection. A missing or different expected digest
    yields `HOLD_SEMANTIC` with `vector_id: null`. The profile's
-   `catalogue.schema_digests` identifies all 84 schemas. Its `grants` points to
-   the qualification table for the narrower semantic scope.
+   `catalogue.schema_digests` identifies all 84 schemas in this tuple. Its
+   `grants` points to the qualification table for the narrower semantic scope.
    [Verifier invocation](../../sdk/README.md#scoped-commerce-fixture-qualification)
 2. Follow the manifest's `vectors[]` entry `commerce-fixture-qualification-table`
    and require `record_schema_version = kix-commerce-fixture-tuple-conformance/1`.
@@ -156,7 +206,8 @@ commit. Follow `caller_observation_ref` for what Commerce received. Use
 Both pre-commit losses keep the original `operationId` and body
 `idempotency_key`, with one attempt and zero follow-up calls. All three
 pre-commit cases preserve the recorded resale payment, seller ownership,
-right version 1 and all five accepted journals. Recovery remains `NOT_BOUND`.
+right version 1 and all five accepted journals. This historical fixture
+records recovery as `NOT_BOUND`.
 [Pre-commit refusal fixture](../../reference/booking_resale_admission/fixtures/commerce_withheld_resale_refusal_v1.json) ·
 [Pre-commit refusal replay](../../reference/booking_resale_admission/test_commerce_withheld_resale_refusal.py) ·
 [Transfer lost-reply fixture](../../reference/booking_resale_admission/fixtures/commerce_transfer_lost_reply_v1.json) ·
@@ -165,13 +216,13 @@ right version 1 and all five accepted journals. Recovery remains `NOT_BOUND`.
 
 Commerce keeps `cancel-C` fenced with the original operation ID and body key,
 one attempt and zero follow-up calls. The slot state is available to the
-offline harness, and recovery remains `NOT_BOUND`.
+offline harness. This historical fixture records recovery as `NOT_BOUND`.
 [Cancellation lost-reply fixture](../../reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json) ·
 [Cancellation lost-reply replay](../../reference/booking_resale_admission/test_commerce_cancel_lost_reply.py)
 
 Commerce keeps `settle-resale-commit` fenced with the original operation ID
-and body key, one attempt and zero follow-up calls. Recovery remains
-`NOT_BOUND`. Both histories end before transfer or distribution.
+and body key, one attempt and zero follow-up calls. This historical fixture
+records recovery as `NOT_BOUND`. Both histories end before transfer or distribution.
 [Commit lost-reply fixture](../../reference/booking_resale_admission/fixtures/commerce_resale_commit_lost_reply_v1.json) ·
 [Commit lost-reply replay](../../reference/booking_resale_admission/test_commerce_resale_commit_lost_reply.py)
 
@@ -188,7 +239,7 @@ with their recorded owners.
 | Entry points and contracts | [Frozen driver](../../reference/v0.3-rc1/commerce_driver.py), [commerce calculation contract](../COMMERCE_CONTRACTS.md), [CE1](../CANONICAL_ENCODING_V1.md), [S06.1 boundary](../FOUNDATION_S061.md), [client](../../reference/booking_resale_admission/commerce_calculation_client.py) and [console guide](../../reference/booking_resale_admission/README.md#commerce-calculation-console). |
 | Transport and lifetime | One bounded CE1 JSON request on stdin and one response per driver process. The reusable calculator client starts a fresh fixed local child per calculation; construction starts nothing. This is not HTTP or a persistent ticket graph. |
 | Request and response | Exactly `{action,args}`. Replies contain `ok`, `evidenceClass="CALCULATION_ONLY"`, and `result` or `error`. Amounts are exact atom strings; CE1 rejects lossy numeric encodings. Driver rejection exits 2 with its calculation error; client distinguishes known refusal from transport uncertainty. |
-| Action namespace | Only `simulate_quote` (quote request as `args`), `plan_payments` (`quote`, `legs`, `expected_quote_hash`, `now`) and `propose_line_refund` (`quote`, `payment_plan`, `line_ids`, `expected_plan_hash`). These are not additions to the 84 HTTP actions. |
+| Action namespace | The calculator's stdin interface accepts `simulate_quote` (quote request as `args`), `plan_payments` (`quote`, `legs`, `expected_quote_hash`, `now`) and `propose_line_refund` (`quote`, `payment_plan`, `line_ids`, `expected_plan_hash`). |
 | Identity and replay | Caller supplies full order/version/scope/policy/asset/line/leg identities. Quote/plan hashes bind calculation inputs and results; they provide neither authentication nor execution/idempotency authorization. Repeated calculation neither reserves refund capacity nor prevents repeat payment. No operation-result journal is provided. |
 | Prerequisites and authority | Explicit schema-2 quote, complete asset metadata, ordered discounts, payment legs, expected hashes and synthetic `now` as applicable. Console input/composition is separate from explicit `SUBMIT_QUOTE`, `SUBMIT_PLAN`, `SUBMIT_REFUND`. Policy remains **UNDETERMINED — Astra/User**; legal/accounting treatment remains **UNDETERMINED — User/designated advisers**. |
 | Evidence and qualification | [Client tests](../../reference/booking_resale_admission/test_commerce_calculation_client.py), especially `test_real_driver_journey_exact_bytes_and_detached_snapshots` and `test_plan_and_refund_bindings_checked_even_with_rehashed_replies`; [driver tests](../../reference/v0.3-rc1/test_commerce_driver.py); [decimal console evidence](../../validation/2026-11-10-plan-local-commerce-decimal-entry/README.md). Source-informed calculation/interface parity only. |
@@ -297,26 +348,26 @@ authority and unresolved decision boundaries remain at their contracts.
 
 | Gap | Present evidence and boundary | Prerequisite / recorded owner |
 |---|---|---|
-| Published ticket/finance reads | All 13 approved read names remain **NOT_BOUND** and absent from both command pins. `query_digest`, visibility, modeled cursor error codes and the open-listing phase predicate remain **NOT_BOUND** where recorded. [Read-query draft](../contracts/READ_MODEL_QUERIES.md), [source map](../contracts/READ_MODEL_SOURCE_MAP.md), [candidate fixtures](../../reference/read_model/README.md). | Read-model implementation/publication and applicable producer/consumer qualification are still required. Visibility, limits/defaults, cursor lifetime, sort keys, open phases and retention/history values stay **UNDETERMINED — Astra** as recorded in the source map. Do not send a write as a substitute read. |
-| Proposed uncertain-operation recovery lookup | The proposed lookup by operation/trace, subject and source cut remains **NOT_BOUND**. It has no approved query name or route and is separate from the 13 approved reads. [Commerce handoff](COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.md#consumer-handoff). | Keep unresolved `UNKNOWN` fenced without polling, retry or replacement writes. |
-| Semantic SDK handoff outside the grant | The 56 other actions, unlisted contexts or steps and mismatched tuples remain **HOLD_SEMANTIC**. External consumer acceptance remains **UNVERIFIED**. [Scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification). | Applicable exact tuple qualification and independent consumer evidence. |
+| Pending product reads and unlisted read bindings | Seven product screen needs remain **NOT_BOUND**. Select current local bindings from [published Commerce reads by transport](#published-commerce-reads-by-transport). | The seven screen needs require Product/Protocol decisions. Unresolved visibility, limits/defaults, cursor lifetime, sort keys, open phases and retention/history values retain their **UNDETERMINED — Astra** designations. [Read-model source map](../contracts/READ_MODEL_SOURCE_MAP.md). |
+| Recovery outside the resale fixture profile | The published `get_operation_recovery` route is limited to process-local fixture evidence. The historical lost-reply fixtures record recovery as **NOT_BOUND** for their write tuples. [Published Commerce reads by transport](#published-commerce-reads-by-transport) · [Historical Commerce handoff](COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.md#consumer-handoff). | Keep unresolved `UNKNOWN` fenced without polling, retry or replacement writes. |
+| Semantic SDK handoff outside the grant | Within the historical 84-action write tuple, the 56 other actions, unlisted contexts or steps and mismatched tuples remain **HOLD_SEMANTIC**. External consumer acceptance remains **UNVERIFIED**. [Scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification). | Applicable exact tuple qualification and independent consumer evidence. |
 | Authenticated observations and durable effects | Local receipts, views, digests and “live” subprocesses supply no authenticated provider/chain source, durable economic transaction or distributed execution authority. | Existing [open inputs](../contracts/FIRST_BATCH_OPEN_INPUTS.md) retain their named User, provider and designated legal/accounting owners; [program locks](../decisions/PROGRAM_DECISIONS_20260928.md) §5 remain. No policy value is selected here. |
 | Finance projection/export and Capital ownership | [Finance completion design](../aiops/FINANCE_COMPLETION_DESIGN_KO.md) is **PENDING / unadopted / execution prohibited**. It proposes protocol finance logic here and financial screens in Commerce, explicitly no third repository/program. Separate Capital product/repository ownership was not established in this worktree; neither consumer repository was inspected. Pool/supply/collateral tools do not implement that architecture or a finance ledger. Unsupported consumer methods remain **NOT_BOUND**, release readiness **HOLD**. | **User/Astra** must reconcile any separate Capital interpretation and adopt applicable contracts/dependencies before integration. Accounting/legal classifications remain with User and designated advisers; no adoption, projection/export completion or consumer verification is claimed. |
 
 ## Machine-readable consumer binding index
 
+Select current reads from [published Commerce reads by transport](#published-commerce-reads-by-transport).
 The [machine-readable consumer binding index](COMMERCE_CONSUMER_BINDING_INDEX_V1.json)
-is a non-normative navigation record for `kix-commerce-apps`. It binds all 84
-published local-call commands (40 core + 44 FSM) and the 13 owner-decided read
-names to their pinned source, body-schema reference, gate envelope, offline
-journey evidence and exactly one status:
+is a non-normative historical `bootstrap-2` record for `kix-commerce-apps`.
+It describes 84 local-call commands (40 core and 44 FSM) and records the
+then-current disposition of 13 read names.
 
 - 40 core commands: **BOOTSTRAP_SCHEMA_BOUND**.
 - 44 FSM commands: 27 **MOCK_EVIDENCE** (exercised by the 44-step
   `commerce_journey_conformance_v1.json` fixture) and 17
   **BOOTSTRAP_SCHEMA_BOUND**.
-- 13 read names: **NOT_BOUND**; `read-model-reference` is not merged and the
-  candidate vectors are not conformance evidence.
+- The historical inventory recorded all 13 read names as **NOT_BOUND** at
+  the `bootstrap-2` pin.
 
 The binding index records `catalogue-schema-binding only` and retains its
 original **HOLD_SEMANTIC** status. `MOCK_EVIDENCE` covers offline fixtures only.
@@ -327,10 +378,8 @@ User approval each require their own evidence.
 
 The [checker](../../validation/2026-11-10-plan-commerce-consumer-binding-index/check_consumer_binding_index.py)
 re-derives the sets, recomputes every pin, cross-checks the producer tuple and
-journey fixture, and refuses drift, an unknown or missing command, a read query
-upgraded from `NOT_BOUND` or a semantic claim. It is validation evidence, not a
-second contract. This section extends the boundary map; it does not replace any
-row or statement above.
+journey fixture, and refuses drift, an unknown or missing command, a change to
+the historical `NOT_BOUND` statuses or a semantic claim in that index.
 
 The [Commerce companion evidence index](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md)
 and [companion JSON](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) connect nineteen
@@ -339,9 +388,8 @@ identities, byte pins, outcome references and replay locations. They supplement
 navigation within the existing binding index and producer tuple. Use the
 [scoped Commerce fixture qualification](#scoped-commerce-fixture-qualification)
 to determine which steps have semantic evidence. Other steps remain
-`HOLD_SEMANTIC`. In the historical binding index, the 13 reads and the
-proposed recovery lookup remain `NOT_BOUND`. SD1 is `OPEN` and User-owned,
-and external consumer acceptance remains `UNVERIFIED`.
+`HOLD_SEMANTIC`. SD1 is `OPEN` and User-owned, and external consumer acceptance
+remains `UNVERIFIED`.
 [Linked refund replay](../../reference/booking_resale_admission/test_commerce_linked_refund_vectors.py)
 
 The credential read after resale pack carries `HOLD_SEMANTIC`. One
