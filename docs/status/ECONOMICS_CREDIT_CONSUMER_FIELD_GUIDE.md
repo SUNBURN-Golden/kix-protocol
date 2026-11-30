@@ -2280,3 +2280,29 @@ Refund–credit netting order, limit recalculation and product terms remain
 `UNDETERMINED` with Astra. Legal debtor identity remains `UNDETERMINED`
 with the User and legal counsel. External Capital acceptance is `UNVERIFIED`.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#discounted-line-refund) · [Builder validation](../../validation/2026-11-30-plan-capital-discounted-line-refund/README.md)
+
+## Capital draw restore checkpoints
+
+Replay the same four accepted F04 commands from
+`L1_later_statement_after_requester_refund` against three independently
+reconstructed F01–F03 checkpoints. The `offer` carries the literal first
+committed claim. The bound `draw` reads the supplied settlement view during
+restore. [F04 §7.4](../contracts/CREDIT_ADVANCE_F04.md#74-재생) · [F04 §7.5](../contracts/CREDIT_ADVANCE_F04.md#75-정산-게이트)
+
+| Case | Settlement phase | Accepted settlement entries | Settlement confirmed cash (fixture KRW) | F04 restore |
+| --- | --- | ---: | ---: | --- |
+| `capture` | `CAPTURED` | 3 | 0 | `CreditError: SETTLEMENT_NOT_COMMITTED` |
+| `commit` | `COMMITTED` | 4 | 60,000 | Original drawn journal and state digest |
+| `statement-later` | `COMMITTED` | 7 | 97,000 | Original drawn journal and state digest |
+
+The last checkpoint stops after the first `part-2` statement observation.
+Both successful restores have `snapshot_frozen=true`, 60,000 KRW of confirmed
+cash on face and 15,000 KRW outstanding with zero repaid. Each attempt preserves
+the source settlement view, journal and state, the input credit journal and
+the original credit exposure. The companion index checks each checkpoint
+reference against its case identity.
+
+This is source-informed Class B in-memory evidence. External `kix-capital`
+acceptance is `UNVERIFIED`. Product limits and repayment terms remain
+`UNDETERMINED` with Astra. Legal responsibility remains `UNDETERMINED` with
+the User and legal counsel. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#draw-restore-checkpoints) · [Builder validation](../../validation/2026-12-01-plan-capital-draw-restore-checkpoints/README.md)

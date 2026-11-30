@@ -5935,6 +5935,54 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_draw_restore_checkpoints",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json",
+        "sha256": "0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b",
+        "gitBlob": "0b4584cfc7ea1504a1b27b979f2a94baa0b974dc"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json",
+        "sha256": "0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b",
+        "gitBlob": "0b4584cfc7ea1504a1b27b979f2a94baa0b974dc"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_draw_restore_checkpoints.py",
+        "symbol": "CapitalDrawRestoreCheckpointTests.test_draw_restore_checkpoints"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital draw restore checkpoints"
+        }
+      ],
+      "limitations": [
+        "One accepted F04 journal is replayed against three pinned L1 settlement checkpoints. Capture refuses the draw. Both commits restore the same frozen face and exposure. Each replay preserves its settlement source and the original credit state."
+      ],
+      "entries": [
+        {
+          "case_id": "capture",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/2/result/ok/settlement",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "commit",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok/settlement",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "statement-later",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/2/result/ok/settlement",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-eight
+read-only discovery metadata for `kix-capital`. It associates 29
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -74,7 +74,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_asset_claim_isolation | self_contained_comparisons | 2 | 0 |
 | capital_refund_effect_checkpoints | self_contained_comparisons | 2 | 10 |
 | capital_discounted_line_refund | self_contained_comparisons | 5 | 0 |
-| **Total** | | **497** | **156** |
+| capital_draw_restore_checkpoints | self_contained_comparisons | 3 | 0 |
+| **Total** | | **500** | **156** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -474,6 +475,24 @@ the same 8,900 KRW claim that backed a 6,000 KRW fixture draw. The validator
 rejects exchanging their result pointers even though both resolve.
 Replay symbol `CapitalDiscountedLineRefundTests.test_discounted_line_refund`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_discounted_line_refund.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-discounted-line-refund)
+
+## Draw restore checkpoints
+
+Both `capital_draw_restore_checkpoints` pins identify the same three-case vector.
+Its SHA-256 is `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b`
+and its Git blob is `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`.
+The shared journal is `#/scenarios/0/initial_snapshot/credit/journal` in the
+pinned L1 output. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json) · [L1 output](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json)
+
+| Case | L1 settlement fragment | Vector result fragment | Replay outcome |
+| --- | --- | --- | --- |
+| `capture` | `#/scenarios/0/setup_results/2/result/ok/settlement` | `#/cases/0/expected_result` | `SETTLEMENT_NOT_COMMITTED` |
+| `commit` | `#/scenarios/0/setup_results/3/result/ok/settlement` | `#/cases/1/expected_result` | Original journal and state digest |
+| `statement-later` | `#/scenarios/0/history/2/result/ok/settlement` | `#/cases/2/expected_result` | Original journal and state digest |
+
+The index validator rejects exchanging the two `COMMITTED` source pointers.
+Replay symbol `CapitalDrawRestoreCheckpointTests.test_draw_restore_checkpoints`.
+[F04 §7.4](../contracts/CREDIT_ADVANCE_F04.md#74-재생) · [F04 §7.5](../contracts/CREDIT_ADVANCE_F04.md#75-정산-게이트) · [Replay verifier](../../reference/credit_advance_f04/test_capital_draw_restore_checkpoints.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-draw-restore-checkpoints)
 
 ## Read-only consumption
 

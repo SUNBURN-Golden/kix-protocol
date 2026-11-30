@@ -966,3 +966,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-30 Capital discounted line refund — 위치 안내만
 
 - Two confirmed capture legs settle the 8,900 KRW payable on a 10,000 KRW synthetic bundle. Binding the 4,375 KRW requester refund for `line-a` preserves the frozen claim and 6,000 KRW of outstanding F04 exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-discounted-line-refund) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#discounted-line-refund) · [Builder validation](../validation/2026-11-30-plan-capital-discounted-line-refund/README.md)
+
+## 2026-12-01 Capital draw restore checkpoints — 위치 안내만
+
+- The same accepted F04 draw journal refuses at capture and restores at both committed checkpoints. Both restores freeze 60,000 synthetic KRW confirmed cash on face and preserve 15,000 KRW outstanding after the later settlement view reaches 97,000 KRW in confirmed cash. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-draw-restore-checkpoints) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#draw-restore-checkpoints) · [Builder validation](../validation/2026-12-01-plan-capital-draw-restore-checkpoints/README.md)
