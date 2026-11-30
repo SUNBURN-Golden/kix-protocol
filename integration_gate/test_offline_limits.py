@@ -445,7 +445,8 @@ class _CommerceDispatchCase(unittest.TestCase):
             return document
         self.assertTrue(pointer.startswith('/'), pointer)
         for segment in pointer[1:].split('/'):
-            document = document[segment.replace('~1', '/').replace('~0', '~')]
+            key = segment.replace('~1', '/').replace('~0', '~')
+            document = document[int(key) if isinstance(document, list) else key]
         return document
 
     def _pinned_json(self, path, sha256):
@@ -458,15 +459,19 @@ class _CommerceDispatchCase(unittest.TestCase):
         self.assertLessEqual(schema.keys(), {
             'type', 'properties', 'required', 'additionalProperties', 'allOf', 'oneOf',
             'const', 'minLength', 'maxLength', 'minimum', '$ref', 'enum', 'pattern',
-            'if', 'then', 'else', 'not', 'description',
+            'if', 'then', 'else', 'not', 'description', 'items',
         })
 
         def matches(subschema):
             return self._matches_schema(subschema, value, document)
 
-        types = {'object': dict, 'string': str, 'integer': int, 'boolean': bool}
-        if 'type' in schema and type(value) is not types[schema['type']]:
-            return False
+        types = {'object': dict, 'string': str, 'integer': int, 'boolean': bool,
+                 'null': type(None), 'array': list}
+        if 'type' in schema:
+            declared = schema['type']
+            names = declared if isinstance(declared, list) else [declared]
+            if type(value) not in [types[name] for name in names]:
+                return False
 
         checks = []
         if '$ref' in schema:
@@ -486,6 +491,8 @@ class _CommerceDispatchCase(unittest.TestCase):
                 checks.append(value.keys() <= props.keys())
             checks.extend(self._matches_schema(props[key], value[key], document)
                           for key in props.keys() & value.keys())
+        if isinstance(value, list) and 'items' in schema:
+            checks.extend(self._matches_schema(schema['items'], item, document) for item in value)
         if isinstance(value, str):
             checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
             if 'pattern' in schema:
@@ -503,6 +510,32 @@ class _CommerceDispatchCase(unittest.TestCase):
             checks.append(sum(matches(branch) for branch in schema['oneOf']) == 1)
         return all(checks)
 
+    def _response_variant(self, variant, replies):
+        op, path = variant['op'], variant['path']
+        self.assertIn(op, {'remove', 'add', 'replace'})
+        self.assertEqual(len(variant.keys() & {'value', 'value_from'}), int(op != 'remove'))
+        if 'value_from' in variant:
+            source = variant['value_from']
+            value = self._pointer_value(replies[source['id']], source['path'])
+        else:
+            value = variant.get('value')
+        if path == '':
+            self.assertEqual(op, 'replace')
+            return deepcopy(value)
+
+        response = deepcopy(replies[variant['base']])
+        parent, separator, key = path.rpartition('/')
+        self.assertEqual(separator, '/')
+        fields = self._pointer_value(response, parent)
+        self.assertIsInstance(fields, dict)
+        key = key.replace('~1', '/').replace('~0', '~')
+        self.assertEqual(key in fields, op != 'add', path)
+        if op == 'remove':
+            del fields[key]
+        else:
+            fields[key] = deepcopy(value)
+        return response
+
     def _dispatch_gate(self, store):
         from integration_gate.server import GateServer
 
@@ -519,32 +552,27 @@ class _CommerceDispatchCase(unittest.TestCase):
         return gate
 
 
-class ReadQueryDigestTests(_CommerceDispatchCase):
-    def test_paired_read_query_digests(self):
-        from integration_gate.catalogue import load_catalogue
-        from integration_gate.constants import LOCAL_CALL_PATH
-        from integration_gate.read_schema import READ_PATHS, parse_read
+class _BoundResaleReadCase(_CommerceDispatchCase):
+    def _local_call(self, gate, request):
         from integration_gate.schema import parse_envelope
+
+        status, result, _ = gate.perform(*parse_envelope(request, self.catalogue.commands))
+        return status, result
+
+    def _replay_bound_resale(self, replay, source):
+        from integration_gate.catalogue import load_catalogue
 
         self.catalogue = load_catalogue(ROOT)
         gate = self._dispatch_gate(store=None)
-
-        def local_call(request):
-            status, result, _ = gate.perform(*parse_envelope(request, self.catalogue.commands))
-            return status, result
-
-        replay_path = ROOT / 'reference/read_model/vectors/resale-read-transport.json'
-        replay = json.loads(replay_path.read_bytes())
-        source = json.loads((ROOT / replay['source']).read_bytes())
         setup = {row['id']: row for row in source['vectors']}
         for step_id in replay['setup']:
             step = setup[step_id]
             self.assertEqual(step['expected']['kind'], 'accept', step_id)
-            status, result = local_call(step['envelope'])
+            status, result = self._local_call(gate, step['envelope'])
             self.assertEqual(status, 200, (step_id, result))
 
         for step in replay['bound_companion']:
-            status, result = local_call({
+            status, result = self._local_call(gate, {
                 'operationId': 'bound-' + step['id'],
                 'actor': replay['recovery']['actor'],
                 'action': step['action'],
@@ -556,6 +584,19 @@ class ReadQueryDigestTests(_CommerceDispatchCase):
                 ), step['id'])
             else:
                 self.assertEqual(status, 200, (step['id'], result))
+
+        return gate
+
+
+class ReadQueryDigestTests(_BoundResaleReadCase):
+    def test_paired_read_query_digests(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from integration_gate.read_schema import READ_PATHS, parse_read
+
+        replay_path = ROOT / 'reference/read_model/vectors/resale-read-transport.json'
+        replay = json.loads(replay_path.read_bytes())
+        source = json.loads((ROOT / replay['source']).read_bytes())
+        gate = self._replay_bound_resale(replay, source)
 
         read_ids = {'holder-listing', 'right-holder', 'presentation-current', 'settlement-organizer'}
         resale_requests = {
@@ -570,7 +611,7 @@ class ReadQueryDigestTests(_CommerceDispatchCase):
                 self.assertEqual(vector['method'], 'POST')
                 if path == LOCAL_CALL_PATH:
                     self.assertEqual(query, request['action'])
-                    status, result = local_call(request)
+                    status, result = self._local_call(gate, request)
                     result_field = 'result'
                     if query == 'get_settlement':
                         self.assertEqual(request['body'], {'settlement_id': 'settle-read-1'})
@@ -588,6 +629,89 @@ class ReadQueryDigestTests(_CommerceDispatchCase):
                 self.assertIsInstance(result[result_field], dict)
                 if query == 'get_settlement':
                     self.assertEqual(result[result_field]['settlement_id'], 'settle-read-1')
+
+
+class ResalePointResponseTests(_BoundResaleReadCase):
+    def test_bound_point_response_schemas(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from integration_gate.read_schema import READ_PATHS, parse_read
+
+        vector_path = COMMERCE_VECTORS / 'commerce-resale-point-responses.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        digest, method = vector['manifest_sha256'], vector['method']
+        self.assertEqual(method, 'POST')
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        pins = {row['name']: row for row in manifest['vectors']}
+        self.assertEqual(vector['replay_ref'], pins['resale-read-transport']['path'])
+        replay = self._pinned_json(vector['replay_ref'], pins['resale-read-transport']['sha256'])
+        self.assertEqual(replay['source'], pins['qualified-market-setup']['path'])
+        source = self._pinned_json(replay['source'], pins['qualified-market-setup']['sha256'])
+        reads = {row['id']: row for row in replay['bound_reads']}
+        gate = self._replay_bound_resale(replay, source)
+
+        schemas, genuine = {}, {}
+        for row in vector['genuine']:
+            case, path, query, read_id = (row[key] for key in ('id', 'path', 'query', 'read_id'))
+            with self.subTest(query=query, read_id=read_id):
+                binding, = [entry for entry in index['bindings']
+                            if (entry['manifest_sha256'], entry['method'], entry['path'], entry['query'])
+                            == (digest, method, path, query)]
+                response_ref = binding['response_ref']
+                openapi_path, fragment = response_ref.split('#')
+                self.assertEqual(openapi_path, openapi_pin['path'])
+                schema = self._pointer_value(openapi, fragment)
+                operation = openapi['paths'][path][method.lower()]
+                self.assertEqual(operation['operationId'], query)
+                self.assertIs(schema, operation['responses']['200']['content']['application/json']['schema'])
+
+                read = reads[read_id]
+                self.assertEqual(READ_PATHS[path], query)
+                self.assertEqual(read['query'], query)
+                request = read['request']
+                status, reply, _ = gate.perform_read(query, parse_read(query, request))
+                self.assertEqual(status, 200, reply)
+                schemas[case], genuine[case] = schema, reply
+                self.assertIs(row['expected_valid'], True)
+                self.assertTrue(self._matches_schema(schema, reply, openapi), (response_ref, reply))
+                if query == 'get_settlement':
+                    self.assertEqual(request, {'actor': 'organizer', 'listing_id': 'list-1'})
+                    self.assertEqual(reply['body']['settlement_id'], 'settle-read-1')
+
+        original = {case: commerce.canonical(reply).encode('utf-8') for case, reply in genuine.items()}
+        for row in vector['variants']:
+            with self.subTest(variant=row['id'], base=row['base']):
+                replies = genuine
+                value_from = row.get('value_from')
+                if value_from:
+                    request_path, pointer = value_from['request_ref'].split('#')
+                    digest_vectors = json.loads((ROOT / request_path).read_bytes())
+                    local = self._pointer_value(digest_vectors, pointer)
+                    self.assertEqual((local['method'], local['path'], local['query']),
+                                     (method, LOCAL_CALL_PATH, 'get_listing'))
+                    status, local_reply = self._local_call(gate, local['request'])
+                    self.assertEqual(status, 200, local_reply)
+                    self.assertIsInstance(local_reply['result'], dict)
+                    self.assertEqual(local_reply['query_digest'], local['query_digest'])
+                    replies = {**genuine, value_from['id']: local_reply}
+
+                reply = self._response_variant(row, replies)
+                self.assertNotEqual(commerce.canonical(reply).encode('utf-8'), original[row['base']])
+                self.assertIs(row['expected_valid'], False)
+                self.assertFalse(self._matches_schema(schemas[row['base']], reply, openapi), reply)
+
+        with self.subTest(matcher='FixtureClaim.obligations items'):
+            malformed = deepcopy(genuine['settlement'])
+            obligations = malformed['body']['claim']['obligations']
+            self.assertTrue(obligations)
+            obligations[0]['face'] = True
+            self.assertFalse(self._matches_schema(schemas['settlement'], malformed, openapi))
+        self.assertEqual({case: commerce.canonical(reply).encode('utf-8')
+                          for case, reply in genuine.items()}, original)
 
 
 class RecoveryRequestShapeTests(_CommerceDispatchCase):
@@ -1547,28 +1671,6 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             'follow_up_calls': transport.call_count - 1,
         }
         return observation, first_receipt
-
-    def _response_variant(self, variant, genuine):
-        response = deepcopy(genuine[variant['base']])
-        parent, separator, key = variant['path'].rpartition('/')
-        self.assertEqual(separator, '/')
-        fields = self._pointer_value(response, parent)
-        self.assertIsInstance(fields, dict)
-        key = key.replace('~1', '/').replace('~0', '~')
-        op = variant['op']
-        self.assertIn(op, {'remove', 'add', 'replace'})
-        self.assertEqual(key in fields, op != 'add', variant['path'])
-        self.assertEqual(len(variant.keys() & {'value', 'value_from'}), int(op != 'remove'))
-        if op == 'remove':
-            del fields[key]
-        else:
-            if 'value_from' in variant:
-                source = variant['value_from']
-                value = self._pointer_value(genuine[source['id']], source['path'])
-            else:
-                value = variant['value']
-            fields[key] = deepcopy(value)
-        return response
 
     def _check_recovery_response_shapes(self, vector, schema, openapi, case, responses):
         def matching_branches(reply):

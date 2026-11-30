@@ -26,6 +26,13 @@ The recovery response-shape companion uses the `loss-after-dispatch` case of the
 
 The historical `resale-market/market-accept` receives `settlement_id: null` and `settlement_gate: UNBOUND`. The bound companion replays the qualified setup, initiates, authorizes, captures, and binds `settle-read-1`, then commits the mock settlement before transfer. Its settlement `trade_id` is `list-1`, the listing subject. It checks refusal for a conflicting binding, acceptance before commit, and reads whose binding points to an unrelated trade. The successful transfer receipt, listing read and settlement read agree on the same non-null ID. [Transport vectors](../../reference/read_model/vectors/resale-read-transport.json)
 
+The point response companion replays that bound setup on one in-process gate and checks the complete HTTP 200 replies for `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each row's response schema by manifest digest, method, path, and query. Validate the fresh reply with its process-local `accepted_through` generation and token. Apply each variant to a detached copy. For the listing control, dispatch the request at `value_from.request_ref` on the same gate and use the full local-call reply, selected by the empty JSON Pointer. The companion sits outside the published manifest and profile and carries no grant. [Point response vectors](../../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) · [Published read bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json)
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3.12 -B -m unittest integration_gate.test_offline_limits.ResalePointResponseTests
+node --test --test-name-pattern='published resale point response schemas' sdk/conformance/conformance.test.mjs
+```
+
 The existing qualified `booking-resale/accept-A` journey binds `listing-A` to `settle-resale` with the distinct trade ID `trade-resale-A`. The HTTP regression replays the original vectors and checks the captured and committed settlement views, organizer and debtor access, and seller refusal. [Qualified Commerce vectors](../../sdk/conformance/vectors/commerce-fixture-tuple.vectors.json)
 
 ## Source tuple and supervisor handoff

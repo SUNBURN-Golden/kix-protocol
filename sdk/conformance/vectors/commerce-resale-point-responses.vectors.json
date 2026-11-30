@@ -1,0 +1,76 @@
+{
+  "record_schema_version": "kix-commerce-resale-point-responses/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "replay_ref": "reference/read_model/vectors/resale-read-transport.json",
+  "genuine": [
+    {
+      "id": "listing",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "read_id": "holder-listing",
+      "expected_valid": true
+    },
+    {
+      "id": "right",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "read_id": "right-holder",
+      "expected_valid": true
+    },
+    {
+      "id": "presentation",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "read_id": "presentation-current",
+      "expected_valid": true
+    },
+    {
+      "id": "settlement",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "read_id": "settlement-organizer",
+      "expected_valid": true
+    }
+  ],
+  "variants": [
+    {
+      "id": "listing-local-call-envelope",
+      "base": "listing",
+      "op": "replace",
+      "path": "",
+      "value_from": {
+        "id": "local-call-listing",
+        "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/0",
+        "path": ""
+      },
+      "expected_valid": false
+    },
+    {
+      "id": "right-missing-ticket",
+      "base": "right",
+      "op": "remove",
+      "path": "/body/ticket",
+      "expected_valid": false
+    },
+    {
+      "id": "presentation-credential-reissued",
+      "base": "presentation",
+      "op": "replace",
+      "path": "/body/presentation/venue_credential_reissued",
+      "value": true,
+      "expected_valid": false
+    },
+    {
+      "id": "settlement-funds-executed",
+      "base": "settlement",
+      "op": "replace",
+      "path": "/body/funds_executed",
+      "value": true,
+      "expected_valid": false
+    }
+  ]
+}
