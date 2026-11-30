@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates twenty-seven
+read-only discovery metadata for `kix-capital`. It associates twenty-eight
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -73,7 +73,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_payout_exposure | self_contained_comparisons | 2 | 14 |
 | capital_asset_claim_isolation | self_contained_comparisons | 2 | 0 |
 | capital_refund_effect_checkpoints | self_contained_comparisons | 2 | 10 |
-| **Total** | | **492** | **156** |
+| capital_discounted_line_refund | self_contained_comparisons | 5 | 0 |
+| **Total** | | **497** | **156** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -452,6 +453,27 @@ A rehashed pack with reordered checkpoints also fails.
 
 Replay symbol `CapitalRefundEffectCheckpointTests.test_refund_effect_checkpoints`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_effect_checkpoints.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-effect-checkpoints)
+
+## Discounted line refund
+
+Both `capital_discounted_line_refund` pins identify the same five-checkpoint vector.
+Its SHA-256 is `230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8`
+and its Git blob is `04e1ffc17e01be64f795a96b9c762f2a8a81b531`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json)
+
+| Checkpoint | Input fragment | Result fragment |
+| --- | --- | --- |
+| `quoted` | `#/cases/0` | `#/cases/0/expected_result` |
+| `captures_confirmed` | `#/cases/1` | `#/cases/1/expected_result` |
+| `committed` | `#/cases/2` | `#/cases/2/expected_result` |
+| `drawn` | `#/cases/3` | `#/cases/3/expected_result` |
+| `refund_bound` | `#/cases/4` | `#/cases/4/expected_result` |
+
+The last two checkpoints show a 4,375 KRW requester refund opening against
+the same 8,900 KRW claim that backed a 6,000 KRW fixture draw. The validator
+rejects exchanging their result pointers even though both resolve.
+Replay symbol `CapitalDiscountedLineRefundTests.test_discounted_line_refund`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_discounted_line_refund.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-discounted-line-refund)
 
 ## Read-only consumption
 
