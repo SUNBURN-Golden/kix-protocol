@@ -61,3 +61,21 @@ Changed paths
 - `validation/2026-11-30-plan-producer-resale-point-responses/README.md`
 
 This evidence applies to the uncommitted worktree. The implementation and final task commit SHAs, non-author A2 review, and exact-head KTX and KIX CI run IDs, statuses and conclusions await supervisor delivery. Post-merge evidence awaits an authorized merge. The offline cache limited full-workspace Rust verification. Hosted bootstrap, Move and circuit checks, proving, disposable-chain journeys, and storage continuity probes were outside the local verification.
+
+## PR fix round 1
+
+The reviewed implementation head is `e630783ee5c6c808835a59d19e5ccc881d071a45`. Its parent matches the cached `origin/main` and planned base above. The blocking finding identified a false acceptance in the offline schema matcher. The Python search could stop before a final newline in the 32-digit `accepted_through.generation`. The matcher now requires a full string match for the pinned hexadecimal patterns. The point response test appends a newline to the genuine generation in a detached copy of each reply and checks rejection against that route's schema. The original four response controls and the nested obligation check still pass.
+
+| Command | Round 1 result |
+| --- | --- |
+| `python3.12 -B -m unittest -v integration_gate.test_offline_limits.ResalePointResponseTests` with the new controls and the original matcher | Failed on all four newline controls, each with `True is not false`. |
+| Same test after the matcher fix, using a `unittest.TextTestResult` subclass to print successful subtests | Passed all 13 subtests, including four genuine replies and four newline rejections. |
+| `python3.12 -B -m unittest integration_gate.test_offline_limits` | 27 passed. |
+| `npm --prefix sdk run conformance` | 37 passed, including the point response companion binding and its exclusion from the manifest and profile. |
+| `node sdk/compat/verify_compat.mjs --manifest sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json --expect-kind SEMANTIC_CONFORMANCE --expect-revision commerce-resale-read-transport-1` and `npm --prefix sdk run verify-compat` | Both passed with their recorded manifest digests. |
+| `python3.12 -B scripts/check_openapi_contract.py`, `check_integration_gate_openapi.py`, and `check_sdk_client.py` under `scripts/`, each plain and with `--self-test` | All six passed. |
+| `python3.12 -B scripts/check_docs_index.py` and `python3.12 -B scripts/check_ci_test_discovery.py`, each plain and with `--self-test` | All four passed. |
+| `python3.12 -B scripts/check_loopback_host.py --require` and `python3.12 -B -m unittest integration_gate.test_http_gate readiness.test_faults` | Loopback preflight passed. All 156 tests passed with the previously observed resource warning. |
+| `git diff --check`, scoped `git diff --exit-code`, raw `git hash-object` and `git ls-tree -rz` with `git cat-file blob` | Both locked blobs matched before and after the fix. All 108 frozen reference files matched their recorded bytes. The final worktree inventory passed after clearing generated Python bytecode caches. |
+
+The round 1 patch covers `integration_gate/test_offline_limits.py` and this record. The final fix commit and both workflows' exact-head run IDs, statuses, and conclusions are pending supervisor delivery and verification.

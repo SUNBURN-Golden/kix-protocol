@@ -496,7 +496,9 @@ class _CommerceDispatchCase(unittest.TestCase):
         if isinstance(value, str):
             checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
             if 'pattern' in schema:
-                checks.append(re.search(schema['pattern'], value) is not None)
+                # The pinned schemas use fully anchored hexadecimal patterns.
+                # Python's $ can match before a final newline, so require a full match.
+                checks.append(re.fullmatch(schema['pattern'], value) is not None)
         if type(value) is int and 'minimum' in schema:
             checks.append(value >= schema['minimum'])
         if 'if' in schema:
@@ -703,6 +705,12 @@ class ResalePointResponseTests(_BoundResaleReadCase):
                 self.assertNotEqual(commerce.canonical(reply).encode('utf-8'), original[row['base']])
                 self.assertIs(row['expected_valid'], False)
                 self.assertFalse(self._matches_schema(schemas[row['base']], reply, openapi), reply)
+
+        for case, reply in genuine.items():
+            with self.subTest(case=case, matcher='watermark generation with trailing newline'):
+                malformed = deepcopy(reply)
+                malformed['accepted_through']['generation'] += '\n'
+                self.assertFalse(self._matches_schema(schemas[case], malformed, openapi))
 
         with self.subTest(matcher='FixtureClaim.obligations items'):
             malformed = deepcopy(genuine['settlement'])
