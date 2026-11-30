@@ -53,6 +53,9 @@ ISSUANCE_READ_AFTER_LOSS = (
 ISSUANCE_LOST_REPLY = (
     'reference/booking_resale_admission/fixtures/commerce_issuance_lost_reply_v1.json'
 )
+REUSED_SLOT_BOOKING_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
+)
 REFUND_RECEIPT_REF = (
     'reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt'
 )
@@ -72,6 +75,12 @@ ISSUANCE_LOSS_BINDINGS = {
     'get_booking': (1, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_booking', 'none'),
     'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
 }
+REUSED_SLOT_BINDINGS = {
+    'reserve-1': ISSUANCE_LOSS_BINDINGS['get_booking'],
+    'reserve-2': ISSUANCE_LOSS_BINDINGS['get_booking'],
+    'show-1': (0, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_show', 'none'),
+}
+REUSED_SLOT_CHECKPOINTS = ((10, 'payment-b'), (11, 'issue-b'), (15, 'consume-b'))
 LOSS_CASES = (
     ('loss-before-dispatch', 'before_dispatch'),
     ('loss-after-dispatch', 'after_dispatch'),
@@ -228,8 +237,10 @@ def _check_replay_location(replay, path, class_name, method, read):
 
 
 def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
-    _check(type(pair) is dict and set(pair) == {'fixture', 'binding_index', 'replay_test', 'observations'},
-           'read pair fields')
+    fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
+    if fixture_path == REUSED_SLOT_BOOKING_READS:
+        fields.add('source_receipt_ref')
+    _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
     _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
@@ -261,6 +272,14 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
                'issuance write association')
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ISSUANCE_LOSS_BINDINGS
+        recovery_statuses = {}
+    elif fixture_path == REUSED_SLOT_BOOKING_READS:
+        _check(fixture['record_schema_version'] == 'kix-commerce-reused-slot-booking-reads/1' and
+               fixture['case_id'] == late_payment.CASE, 'reused slot read identity')
+        _check([checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
+               [step_id for _, step_id in REUSED_SLOT_CHECKPOINTS], 'reused slot checkpoint order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = REUSED_SLOT_BINDINGS
         recovery_statuses = {}
     else:
         _check(fixture['record_schema_version'] == 'kix-commerce-refund-receipt-recovery/1',
@@ -328,8 +347,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         if fixture_path == ISSUANCE_READ_AFTER_LOSS:
             subject = 'body.right_id' if issuance_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'issuance read subject association')
+        if fixture_path == REUSED_SLOT_BOOKING_READS:
+            subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
+            _check(binding['request_subject'] == subject, 'reused slot read binding subject')
+        if fixture_path in (ISSUANCE_READ_AFTER_LOSS, REUSED_SLOT_BOOKING_READS):
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
-                   'issuance read manifest pin')
+                   'local-call read manifest pin')
 
         key = observation['binding_key']
         _check(type(key) is dict and set(key) == set(READ_BINDING_FIELDS), 'read binding key fields')
@@ -357,10 +380,56 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
                'read grant association')
         if revision == 'read-model-reference-1':
             _check(source['semanticConsumerStatus'] == 'HOLD_SEMANTIC', 'local-call semantic claim')
+    return fixture
 
 
-def _validate_read_pairs(read_pairs, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 7, 'read pair coverage')
+def _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, REUSED_SLOT_BOOKING_READS,
+                                  'test_reused_slot_booking_reads', checkpoint_index, read)
+    _check(_same(fixture['sources'], {'input': pack['input'], 'outcome': pack['output']}),
+           'reused slot source pin association')
+    receipt_index, step_id = REUSED_SLOT_CHECKPOINTS[checkpoint_index]
+    entry = pack['entries'][receipt_index]
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    _check(entry['step_id'] == step_id and entry['case_id'] == fixture['case_id'] and
+           entry['outcome_kind'] == 'receipt', 'reused slot source write identity')
+    _check(checkpoint['action'] == entry['action'] and checkpoint['input_ref'] == entry['input_ref'],
+           'reused slot source input association')
+    receipt_ref = entry['outcome_ref'] + '/receipt'
+    _check(pair['source_receipt_ref'] == checkpoint['source_receipt_ref'] == receipt_ref,
+           'reused slot source receipt association')
+    outcome = _resolve(documents, entry['outcome_ref'])
+    _check(_resolve(documents, receipt_ref) is outcome['receipt'], 'reused slot source receipt resolution')
+    diagnostic = outcome['diagnostic_snapshot']
+    views = diagnostic['views']
+    journal_digests = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                       for name, machine in diagnostic['machines'].items()}
+    watermark = {'journal_entries': len(diagnostic['machines']['reservation']['journal']),
+                 'logical_time_ms': views['show']['logical_time_ms']}
+    for subject, observation in checkpoint['observations'].items():
+        query = REUSED_SLOT_BINDINGS[subject][3]
+        booking = query == 'get_booking'
+        body = {'reservation_id' if booking else 'show_id': subject}
+        request, response = observation['request'], observation['response']
+        _check(set(request) == {'operationId', 'actor', 'action', 'body'} and
+               request['action'] == query and _same(request['body'], body),
+               'reused slot request subject association')
+        result = response['result']
+        result_subject = result['reservation_id'] if booking else result['show']['show_id']
+        _check(result_subject == subject, 'reused slot response subject association')
+        digest = hashlib.sha256(_canonical({'action': query, 'body': body}).encode()).hexdigest()
+        _check(_same(response, {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': query, 'query_digest': digest, 'accepted_through': watermark,
+            'result': views['reservations'][subject] if booking else views['show'],
+        }), 'reused slot response checkpoint association')
+        _check(_same(observation['journal_sha256'], {'before': journal_digests, 'after': journal_digests}),
+               'reused slot accepted journal association')
+
+
+def _validate_read_pairs(read_pairs, pack, documents, read):
+    _check(type(read_pairs) is list and len(read_pairs) == 7 + len(REUSED_SLOT_CHECKPOINTS),
+           'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
         _validate_read_pair(pair, ADMISSION_READ_AFTER_LOSS, 'test_admission_read_after_loss', case_index, read)
@@ -368,6 +437,8 @@ def _validate_read_pairs(read_pairs, read):
         _validate_read_pair(pair, REFUND_RECEIPT_RECOVERY, 'test_refund_receipt_recovery', case_index, read)
     for case_index, pair in enumerate(read_pairs[5:7]):
         _validate_read_pair(pair, ISSUANCE_READ_AFTER_LOSS, 'test_issuance_read_after_loss', case_index, read)
+    for checkpoint_index, pair in enumerate(read_pairs[7:]):
+        _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, read)
 
 
 def validate_index(document, read=_read):
@@ -382,7 +453,6 @@ def validate_index(document, read=_read):
     _check(document['consumer'] == 'kix-commerce-apps', 'consumer identity')
     _check(_same(document['qualification'], QUALIFICATION), 'qualification claim/type')
     _check(_same(document['nonClaims'], NON_CLAIMS), 'nonClaims omitted/changed/extra')
-    _validate_read_pairs(document['read_pairs'], read)
     binding = _pin_check(document['binding_index'], BINDING, read, 'binding index')
     producer = _pin_check(document['producer_tuple'], PRODUCER, read, 'producer tuple')
     _check(binding['normative'] is False and producer['normative'] is False, 'source normative claim')
@@ -466,6 +536,8 @@ def validate_index(document, read=_read):
                    'resolved binding association')
         total += len(entries)
     _check(total == TOTAL_ENTRIES, 'total coverage')
+    late_payment_pack = next(pack for pack in document['packs'] if pack['id'] == 'late_payment_after_cancel')
+    _validate_read_pairs(document['read_pairs'], late_payment_pack, documents, read)
     return total
 
 
@@ -641,6 +713,30 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         document['read_pairs'][5]['observations']['get_booking']['grants'] = broad_grant
         with self.assertRaisesRegex(AssertionError, 'read grant association'):
             validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
+
+    def test_reused_slot_booking_read_controls(self):
+        def exchange_booking_refs(document):
+            observations = document['read_pairs'][7]['observations']
+            cancelled, replacement = observations['reserve-1'], observations['reserve-2']
+            cancelled['response_ref'], replacement['response_ref'] = replacement['response_ref'], cancelled['response_ref']
+
+        def cross_write_receipt(document):
+            payment, issuance = document['read_pairs'][7:9]
+            issuance['source_receipt_ref'] = payment['source_receipt_ref']
+
+        self._reject(exchange_booking_refs, 'read response association')
+        self._reject(cross_write_receipt, 'reused slot source receipt association')
+
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(REUSED_SLOT_BOOKING_READS))
+        observations = fixture['checkpoints'][1]['observations']
+        cancelled, replacement = observations['reserve-1'], observations['reserve-2']
+        cancelled['response'], replacement['response'] = replacement['response'], cancelled['response']
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][7:]:
+            pair['fixture'] = journey._pin(REUSED_SLOT_BOOKING_READS, raw)
+        with self.assertRaisesRegex(AssertionError, 'reused slot response subject association'):
+            validate_index(document, read=lambda path: raw if path == REUSED_SLOT_BOOKING_READS else _read(path))
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
         pack = next(p for p in self.document['packs'] if p['id'] == 'credential_read_after_resale')

@@ -1635,6 +1635,138 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self.assertEqual(response['result']['payment_ref'], payment_ref)
             fsm_call.assert_not_called()
 
+    def test_reused_slot_booking_reads(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_reused_slot_booking_reads_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-reused-slot-booking-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        input_pin, outcome_pin = (fixture['sources'][key] for key in ('input', 'outcome'))
+        for pin, suffix in ((input_pin, 'inputs'), (outcome_pin, 'receipts')):
+            path = fixture_path.with_name(f'commerce_late_payment_after_cancel_{suffix}_v1.json')
+            self.assertEqual(pin['path'], path.relative_to(ROOT).as_posix())
+        inputs = self._read_handoff_source(input_pin)['cases'][0]
+        output = self._read_handoff_source(outcome_pin)
+        self.assertEqual(output['fixture'], input_pin)
+        outcomes = output['cases'][0]
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('late-payment-after-cancel',) * 3)
+        self.assertEqual((len(inputs['steps']), len(outcomes['steps'])), (16, 16))
+
+        checkpoints = {
+            10: ('payment-b', 'reservation_observe_payment', 'PAYMENT_NOTED', 8, None, None),
+            11: ('issue-b', 'reservation_issue', 'ISSUED', 9, 1, None),
+            15: ('consume-b', 'admission_consume', 'CONSUMED', 12, 2, 'consume-2'),
+        }
+        self.assertEqual([item['step_id'] for item in fixture['checkpoints']],
+                         [step_id for step_id, *_ in checkpoints.values()])
+        fixture_checkpoints = iter(fixture['checkpoints'])
+        published = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        gate = self._dispatch_gate(store=None)
+        for number, (step, golden) in enumerate(zip(inputs['steps'], outcomes['steps'], strict=True)):
+            with self.subTest(step=step['id']):
+                step_id, action, body = step['id'], step['action'], step['body']
+                pointer = f'#/cases/0/steps/{number}'
+                input_ref = input_pin['path'] + pointer + '/body'
+                self.assertEqual((golden['id'], golden['action'], golden['input_ref']), (step_id, action, input_ref))
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                    'operationId': 'op-reused-slot-' + step_id, 'actor': body.get('gate_role', 'fixture-actor'),
+                    'action': action, 'body': body,
+                }})
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                if 'expect_error' in step:
+                    self.assertEqual(step['expect_error'], golden['rejection_code'])
+                    expected = (422, {'error': golden['rejection_code'], 'rejected': True})
+                else:
+                    expected = (200, golden['receipt'])
+                self._assert_outcome((status, payload), expected)
+                if 'expect_error' in step or 'replay_of' in step:
+                    self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                if number not in checkpoints:
+                    continue
+
+                name, write_action, phase, journal_entries, version, consume_id = checkpoints[number]
+                self.assertEqual((step_id, action), (name, write_action))
+                checkpoint = next(fixture_checkpoints)
+                self.assertEqual((checkpoint['step_id'], checkpoint['action'], checkpoint['input_ref'],
+                                  checkpoint['source_receipt_ref']),
+                                 (name, write_action, input_ref, outcome_pin['path'] + pointer + '/receipt'))
+                views = self._check_reused_slot_booking_reads(
+                    gate, checkpoint, golden['diagnostic_snapshot']['views'], published, journal_entries,
+                )
+                slot_state, right_id = ('RESERVED', None) if version is None else ('ISSUED', 'issue-2')
+                cancelled, replacement = views['reserve-1'], views['reserve-2']
+                self.assertEqual((cancelled['reservation_id'], cancelled['phase']), ('reserve-1', 'CANCELLED'))
+                for field in ('payment_ref', 'issuance_id', 'right', 'consume_id'):
+                    self.assertIsNone(cancelled[field], field)
+                for booking in (cancelled, replacement):
+                    self.assertEqual((booking['show_id'], booking['slot'], booking['slot_reservation_id'],
+                                      booking['slot_state'], booking['slot_right_id']),
+                                     ('show-1', 0, 'reserve-2', slot_state, right_id))
+                payment_ref = inputs['steps'][10]['body']['payment_ref']
+                self.assertEqual((replacement['reservation_id'], replacement['phase'], replacement['payment_ref'],
+                                  replacement['issuance_id'], replacement['consume_id']),
+                                 ('reserve-2', phase, payment_ref, right_id, consume_id))
+                if version is None:
+                    self.assertIsNone(replacement['right'])
+                else:
+                    right = replacement['right']
+                    self.assertEqual((right['right_id'], right['holder_role'], right['state'], right['version']),
+                                     (right_id, 'buyer-2', 'ACTIVE' if version == 1 else 'CONSUMED', version))
+                show = views['show-1']['show']
+                self.assertEqual(show['show_id'], 'show-1')
+                self.assertEqual(show['slots'][0], {
+                    'slot': 0, 'reservation_id': 'reserve-2', 'right_id': right_id, 'state': slot_state,
+                })
+
+    def _check_reused_slot_booking_reads(self, gate, checkpoint, views, published, journal_entries):
+        from integration_gate.schema import parse_envelope
+
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'reserve-1', 'reserve-2', 'show-1'})
+        results = {}
+        for subject, query, field, binding_index, expected_view in (
+            ('reserve-1', 'get_booking', 'reservation_id', 1, views['reservations']['reserve-1']),
+            ('reserve-2', 'get_booking', 'reservation_id', 1, views['reservations']['reserve-2']),
+            ('show-1', 'get_show', 'show_id', 0, views['show']),
+        ):
+            observation = observations[subject]
+            key = {
+                'manifest_sha256': '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
+                'method': 'POST', 'path': '/x-kix-contract-only/local-call', 'query': query,
+            }
+            matches = [i for i, row in enumerate(published['bindings'])
+                       if all(row[k] == value for k, value in key.items())]
+            self.assertEqual(matches, [binding_index])
+            self.assertEqual(observation['binding_key'], key)
+            self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{binding_index}')
+            self.assertEqual(published['bindings'][binding_index]['request_subject'], f'body.{field}')
+            request = observation['request']
+            self.assertEqual(set(request), {'operationId', 'actor', 'action', 'body'})
+            self.assertEqual((request['action'], request['body']), (query, {field: subject}))
+
+            before = commerce.snapshot(gate.fsm)
+            args = parse_envelope(deepcopy(request), self.catalogue.commands)
+            status, response, dispatch = gate.perform(*args)
+            after = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': subject}, before, after)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in state.items()}
+                for label, state in (('before', before), ('after', after))
+            })
+            digest_input = {'action': query, 'body': {field: subject}}
+            self._assert_outcome((status, response), (200, {
+                **SETTLEMENT_READ_ENVELOPE, 'query': query,
+                'query_digest': hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest(),
+                'accepted_through': {'journal_entries': journal_entries, 'logical_time_ms': 1000000},
+                'result': expected_view,
+            }))
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            results[subject] = response['result']
+        return results
+
     def _replay_resale_commit_loss(self, gate, target, history):
         evidence = history['producer_evidence']
         envelope = target['envelope']

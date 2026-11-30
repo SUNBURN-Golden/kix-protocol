@@ -899,6 +899,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-20 Commerce late payment after booking cancellation — 위치 안내만
 
 - One 16-step in-process history covers `TERMINAL_IMMUTABLE` on late synthetic payment and exact replay, historical cancellation replay after slot reuse, and separate payment, issuance, authorization and consumption receipts for the replacement buyer. Compensation is `UNDETERMINED` with Astra and JunTae. [Replay guide](../reference/booking_resale_admission/README.md#commerce-late-payment-after-booking-cancellation-vectors) · [Companion index](status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md#late-payment-after-booking-cancellation) · [Builder validation](../validation/2026-11-20-plan-commerce-late-payment-after-cancel/README.md)
+- Nine socket-free booking and show reads link to the replacement payment, issuance and consumption receipts. The cancelled booking reports the slot's current right in `slot_right_id` after issuance, while only the replacement booking reports that right in its own `right` field. [Checkpoint reads and replay](status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md#booking-reads-after-cancelled-slot-reuse) · [Builder validation](../validation/2026-11-30-plan-commerce-reused-slot-booking-reads/README.md)
 
 ## 2026-11-20 Capital mixed-checkpoint views — 위치 안내만
 
