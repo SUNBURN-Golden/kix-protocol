@@ -1008,3 +1008,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-01 Capital split refund movements — 위치 안내만
 
 - After full F03 mock acceptance, cumulative status confirms 10,000 KRW while the cash effect is `OUTCOME_UNKNOWN` with 4,000 KRW applied. The second synthetic movement brings it to `DONE`. F04 retains 10,000 KRW outstanding across both advances. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-refund-movements) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-refund-movements) · [Builder validation](../validation/2026-12-01-plan-capital-split-refund-movements/README.md)
+
+## 2026-12-01 Capital refund movement identity — 위치 안내만
+
+- A fresh source reporting an existing 5,000 KRW refund movement receives `duplicate=true` and leaves the synthetic effect `OUTCOME_UNKNOWN` with 5,000 KRW applied. A distinct 5,000 KRW movement brings the effect to `DONE` with 10,000 KRW applied. Both histories retain 10,000 KRW of mock acceptance and 10,000 KRW of F04 exposure with zero repaid. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-identity) · [Source and movement lookup](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-movement-identity) · [Builder validation](../validation/2026-12-01-plan-capital-refund-movement-identity/README.md)

@@ -2277,6 +2277,34 @@ acceptance is `UNVERIFIED`. Product limits and repayment policy remain
 the User and legal counsel.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-refund-movements) · [Builder validation](../../validation/2026-12-01-plan-capital-split-refund-movements/README.md)
 
+## Capital refund movement identity
+
+Two independent replays use the same synthetic 10,000 KRW refund and
+frozen F04 draws from the split-refund fixture. After F03 mock acceptance,
+both record full `SUCCESS` and a first 5,000 KRW `FUNDS` report with
+`synthetic-return-movement-f-1`. The second 5,000 KRW report has the same
+fresh source ID `synthetic-refund-funds-f-2` in each replay.
+
+| Checkpoint | Movement ID | Receipt or effect state | `confirmedAmount` / `fundsAmount` / `appliedAmount` (KRW) |
+| --- | --- | --- | --- |
+| `status_10000` in both histories | — | `OUTCOME_UNKNOWN` | 10,000 / 0 / 0 |
+| `funds_first` in both histories | `synthetic-return-movement-f-1` | `OUTCOME_UNKNOWN` | 10,000 / 5,000 / 5,000 |
+| `funds_reused` in `reused_movement` | `synthetic-return-movement-f-1` | `duplicate=true` receipt, `OUTCOME_UNKNOWN` effect | 10,000 / 5,000 / 5,000 |
+| `funds_distinct` in `distinct_movement` | `synthetic-return-movement-f-2` | `DONE` | 10,000 / 10,000 / 10,000 |
+
+Both final checkpoints retain 10,000 KRW of F03 mock acceptance and
+`external_return_closed=false`. The frozen claim, both advance views and
+credit journal match the drawn checkpoint throughout. The two advances
+retain 6,000 and 4,000 KRW outstanding on one claim, with 10,000 KRW shared
+outstanding exposure and zero repayment. The double-count control preserves
+the duplicate receipt, forces the effect to `DONE` at 10,000 KRW and fails
+the reused-movement checkpoint assertion.
+
+This is source-informed Class B evidence. External `kix-capital` acceptance
+is `UNVERIFIED`. Product limits and repayment policy remain `UNDETERMINED`
+with Astra. Legal responsibility remains `UNDETERMINED` with User/legal.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json) · [Source and movement lookup](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-movement-identity) · [Builder validation](../../validation/2026-12-01-plan-capital-refund-movement-identity/README.md)
+
 ## Capital discounted line refund
 
 One synthetic order follows the literal `bundle_order.json` through both
