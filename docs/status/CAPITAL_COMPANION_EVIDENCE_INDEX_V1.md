@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 29
+read-only discovery metadata for `kix-capital`. It associates 30
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -75,7 +75,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_effect_checkpoints | self_contained_comparisons | 2 | 10 |
 | capital_discounted_line_refund | self_contained_comparisons | 5 | 0 |
 | capital_draw_restore_checkpoints | self_contained_comparisons | 3 | 0 |
-| **Total** | | **500** | **156** |
+| capital_free_paid_claim_boundary | self_contained_comparisons | 4 | 0 |
+| **Total** | | **504** | **156** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -493,6 +494,34 @@ pinned L1 output. [Vector pack](../../reference/credit_advance_f04/fixtures/capi
 The index validator rejects exchanging the two `COMMITTED` source pointers.
 Replay symbol `CapitalDrawRestoreCheckpointTests.test_draw_restore_checkpoints`.
 [F04 §7.4](../contracts/CREDIT_ADVANCE_F04.md#74-재생) · [F04 §7.5](../contracts/CREDIT_ADVANCE_F04.md#75-정산-게이트) · [Replay verifier](../../reference/credit_advance_f04/test_capital_draw_restore_checkpoints.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-draw-restore-checkpoints)
+
+## Free/paid claim boundary
+
+Both `capital_free_paid_claim_boundary` pins identify the same vector. Its
+SHA-256 is `13ea307b09593670a86a23fd59022485caf9b62760007b7dbc747165c080d2ae`
+and its Git blob is `0a3d2af47626f0f376bad1a6a9e951637f578fd7`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json)
+
+The source pointers below are relative to `reference/economics/fixtures/`.
+The input and result fragments are relative to the vector.
+
+| Case | Source group | Input fragment | Result fragment |
+| --- | --- | --- | --- |
+| `free_created` | `free_order.json#/groups/0` | `#/cases/0` | `#/cases/0/expected_result` |
+| `paid_drawn` | `multi_asset_order.json#/groups/0` | `#/cases/1` | `#/cases/1/expected_result` |
+| `free_settlement_refused` | `free_order.json#/groups/0` | `#/cases/2` | `#/cases/2/expected_result` |
+| `free_refund_refused` | `free_order.json#/groups/0` | `#/cases/3` | `#/cases/3/expected_result` |
+
+The paid entry resolves to `group-krw`. Its replayed settlement and trade
+IDs match the face in the F04 offer journal. The two free requests return
+`FREE_ORDER_NO_SETTLEMENT` and `FREE_ORDER_NO_REFUND`. Each refusal case
+contains `before` and `after` checkpoints showing the same 10,000 KRW frozen
+face, 6,000 KRW outstanding and four entries in each accepted journal.
+The resolver rejects swapped free and paid source references even when
+both still resolve.
+
+Replay symbol `CapitalFreePaidClaimBoundaryTests.test_free_paid_claim_boundary`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_free_paid_claim_boundary.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-freepaid-claim-boundary)
 
 ## Read-only consumption
 

@@ -2306,3 +2306,38 @@ This is source-informed Class B in-memory evidence. External `kix-capital`
 acceptance is `UNVERIFIED`. Product limits and repayment terms remain
 `UNDETERMINED` with Astra. Legal responsibility remains `UNDETERMINED` with
 the User and legal counsel. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#draw-restore-checkpoints) · [Builder validation](../../validation/2026-12-01-plan-capital-draw-restore-checkpoints/README.md)
+
+## Capital free/paid claim boundary
+
+One synthetic order combines `free_order.json#/groups/0` (`group-1`) and
+`multi_asset_order.json#/groups/0` (`group-krw`). At creation, `group-1`
+has `free=true`, `payable=0`, `phase=COMPLETED`, an empty `plan.legs`
+and an explicit `settlementId=null`. The only confirmed capture is for
+`group-krw/leg-1` at 10,000 KRW. The paid settlement's `COMMITTED`
+envelope provides the complete claim to `offer`. Its settlement and
+trade IDs match the paid group identified by the companion index.
+F04 binds the same settlement ID and records a 6,000 KRW mock draw.
+[Free source](../../reference/economics/fixtures/free_order.json) · [Paid source](../../reference/economics/fixtures/multi_asset_order.json)
+
+All amounts in the checkpoints are fixture KRW. Counts refer to the
+accepted journal exports.
+
+| Checkpoint | Frozen face | Outstanding | Repaid | Settlement entries | F04 entries |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| After the paid draw | 10,000 | 6,000 | 0 | 4 | 4 |
+| Before free settlement | 10,000 | 6,000 | 0 | 4 | 4 |
+| After `FREE_ORDER_NO_SETTLEMENT` | 10,000 | 6,000 | 0 | 4 | 4 |
+| Before free refund | 10,000 | 6,000 | 0 | 4 | 4 |
+| After `FREE_ORDER_NO_REFUND` | 10,000 | 6,000 | 0 | 4 | 4 |
+
+The replay compares the full checkpoints, including the sole settlement
+claim, journal operation bodies and idempotency keys. The settlement
+journal contains `initiate`, `authorize`, `capture` and `commit`. The
+F04 journal contains `offer`, `approve`, `bind_settlement` and `draw`.
+The case and result pointers are listed in the companion index.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#freepaid-claim-boundary) · [Builder validation](../../validation/2026-12-01-plan-capital-free-paid-claim-boundary/README.md)
+
+This is source-informed Class B in-memory evidence. Product limits and
+repayment terms are `UNDETERMINED` with Astra. Legal responsibility is
+`UNDETERMINED` with the User and legal counsel. External `kix-capital`
+acceptance is `UNVERIFIED`.

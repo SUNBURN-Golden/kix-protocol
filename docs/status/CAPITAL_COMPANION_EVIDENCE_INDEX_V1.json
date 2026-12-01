@@ -5983,6 +5983,60 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_free_paid_claim_boundary",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json",
+        "sha256": "13ea307b09593670a86a23fd59022485caf9b62760007b7dbc747165c080d2ae",
+        "gitBlob": "0a3d2af47626f0f376bad1a6a9e951637f578fd7"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json",
+        "sha256": "13ea307b09593670a86a23fd59022485caf9b62760007b7dbc747165c080d2ae",
+        "gitBlob": "0a3d2af47626f0f376bad1a6a9e951637f578fd7"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_free_paid_claim_boundary.py",
+        "symbol": "CapitalFreePaidClaimBoundaryTests.test_free_paid_claim_boundary"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital free/paid claim boundary"
+        }
+      ],
+      "limitations": [
+        "The paid KRW group supplies the sole committed claim. The free group completes at creation and both refusals preserve the frozen face, outstanding exposure and accepted settlement and credit journals."
+      ],
+      "entries": [
+        {
+          "case_id": "free_created",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/0/expected_result",
+          "source_group_ref": "reference/economics/fixtures/free_order.json#/groups/0"
+        },
+        {
+          "case_id": "paid_drawn",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/1/expected_result",
+          "source_group_ref": "reference/economics/fixtures/multi_asset_order.json#/groups/0"
+        },
+        {
+          "case_id": "free_settlement_refused",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/2/expected_result",
+          "source_group_ref": "reference/economics/fixtures/free_order.json#/groups/0"
+        },
+        {
+          "case_id": "free_refund_refused",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/3/expected_result",
+          "source_group_ref": "reference/economics/fixtures/free_order.json#/groups/0"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [
