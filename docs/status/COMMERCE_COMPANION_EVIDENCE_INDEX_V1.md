@@ -169,6 +169,41 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_payment_loss_booking_reads
 ```
 
+## Booking and show reads after a lost cancellation reply
+
+Two `read_pairs` entries replay one attempt of `booking-refund/cancel-C` per
+branch, followed by `get_booking` and `get_show` on the same in-memory gate.
+
+| Loss point | `get_booking` for `reserve-C` | `get_show` for `show-journey`, slot 2 | Reservation watermark |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/14) | `CONFIRMED`, `terminal=false`, `RESERVED` by `reserve-C` | `RESERVED` by `reserve-C`, `right_id=null` | 4 journal entries at `1000000` ms |
+| [After dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/15) | `CANCELLED`, `terminal=true`, `FREE`, `slot_reservation_id=null` | `FREE`, `reservation_id=null`, `right_id=null` | 5 journal entries at `1000000` ms |
+
+All four replies return HTTP 200 through `POST /x-kix-contract-only/local-call`
+under `read-model-reference-1` with `grants=none` and `HOLD_SEMANTIC`. Both
+booking replies have null payment, issuance and admission identifiers. Both
+show replies list all four slots and report `payment_ref_count=0`. Each read
+preserves the state and journals of all five machines. The after-dispatch
+cancellation contributes one reservation journal entry.
+
+The original caller outcome is `UNKNOWN` with a null receipt and zero
+follow-up calls in both branches. Cancellation receipt lookup stays
+`NOT_BOUND`, and external Commerce acceptance stays `UNVERIFIED`. Refund
+liability, compensation, provider terms and product policy values remain
+`UNDETERMINED`.
+
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json) ·
+[Historical write fixture](../../reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json) ·
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Show binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0) ·
+[Builder validation](../../validation/2026-12-01-plan-commerce-cancel-loss-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cancel_loss_reads
+```
+
 ## Booking reads after cancelled slot reuse
 
 Three `read_pairs` entries link the nine complete reads to the existing
