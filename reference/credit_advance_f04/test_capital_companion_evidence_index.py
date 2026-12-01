@@ -42,6 +42,20 @@ DRAW_RESTORE_CHECKPOINTS = {
     'commit': '/setup_results/3',
     'statement-later': '/history/2',
 }
+FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
+FREE_ORDER_INPUT = 'reference/economics/fixtures/free_order.json'
+PAID_ORDER_INPUT = 'reference/economics/fixtures/multi_asset_order.json'
+FREE_PAID_SOURCE_PINS = (
+    (FREE_ORDER_INPUT, '42746ec51145f79f245af76be42090af92e3c632dcb5fc39ca366b9d2520b999'),
+    (PAID_ORDER_INPUT, '8e153cee07c18ba497c4dae2787e3868b6977295c77e38ab6eb429c3c3e54fc2'),
+    (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
+)
+FREE_PAID_GROUPS = {
+    'free_created': (FREE_ORDER_INPUT, 'group-1'),
+    'paid_drawn': (PAID_ORDER_INPUT, 'group-krw'),
+    'free_settlement_refused': (FREE_ORDER_INPUT, 'group-1'),
+    'free_refund_refused': (FREE_ORDER_INPUT, 'group-1'),
+}
 SELF_CONTAINED_SHAPES = {'self_contained_refusals', 'self_contained_comparisons'}
 # Independent fixed family/path, scenario/case identity and section-count inventory.
 PACKS = (
@@ -161,6 +175,11 @@ PACKS = (
      'capital_draw_restore_checkpoints_vectors_v1.json', 'capital_draw_restore_checkpoints_vectors_v1.json',
      'test_capital_draw_restore_checkpoints.py', 'CapitalDrawRestoreCheckpointTests.test_draw_restore_checkpoints',
      'Capital draw restore checkpoints', ('capture', 'commit', 'statement-later'), ()),
+    (FREE_PAID_FAMILY, 'self_contained_comparisons',
+     'capital_free_paid_claim_boundary_vectors_v1.json', 'capital_free_paid_claim_boundary_vectors_v1.json',
+     'test_capital_free_paid_claim_boundary.py', 'CapitalFreePaidClaimBoundaryTests.test_free_paid_claim_boundary',
+     'Capital free/paid claim boundary',
+     ('free_created', 'paid_drawn', 'free_settlement_refused', 'free_refund_refused'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -300,6 +319,11 @@ LIMITATIONS = {
         'Capture refuses the draw. Both commits restore the same frozen face and exposure. '
         'Each replay preserves its settlement source and the original credit state.',
     ],
+    FREE_PAID_FAMILY: [
+        'The paid KRW group supplies the sole committed claim. '
+        'The free group completes at creation and both refusals preserve the frozen face, '
+        'outstanding exposure and accepted settlement and credit journals.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -341,15 +365,19 @@ def _pin_check(pin, path, read):
     return decode_json(raw.decode('utf-8'))
 
 
-def _resale_checkpoint_sources(pins, read):
-    expected = [{'path': path, 'sha256': digest} for path, digest in RESALE_SOURCE_PINS]
-    _check(_same(pins, expected), 'resale checkpoint source pins')
+def _pinned_sources(pins, expected_pins, label, read):
+    expected = [{'path': path, 'sha256': digest} for path, digest in expected_pins]
+    _check(_same(pins, expected), f'{label} source pins')
     raw_sources = {}
-    for path, digest in RESALE_SOURCE_PINS:
+    for path, digest in expected_pins:
         raw = read(path)
-        _check(hashlib.sha256(raw).hexdigest() == digest, 'resale checkpoint source digest drift: ' + path)
+        _check(hashlib.sha256(raw).hexdigest() == digest, f'{label} source digest drift: ' + path)
         raw_sources[path] = raw
     return {path: decode_json(raw.decode('utf-8')) for path, raw in raw_sources.items()}
+
+
+def _resale_checkpoint_sources(pins, read):
+    return _pinned_sources(pins, RESALE_SOURCE_PINS, 'resale checkpoint', read)
 
 
 def _resolve(documents, ref):
@@ -390,6 +418,27 @@ def _guide_check(refs, expected, read):
         _check(ref['heading'] in headings, 'guide heading absent')
 
 
+def _check_free_paid_groups(source, entries, documents):
+    order_id = source['inputs']['order_id']
+    groups = {group['groupId']: group for group in source['inputs']['order']['groups']}
+    for entry in entries:
+        case_id = entry['case_id']
+        _, group_id = FREE_PAID_GROUPS[case_id]
+        group = _resolve(documents, entry['source_group_ref'])
+        _check(group['groupId'] == group_id and _same(group, groups[group_id]),
+               'free/paid source group association: ' + case_id)
+        if case_id == 'paid_drawn':
+            result = _resolve(documents, entry['result_ref'])['ok']
+            checkpoint = result['checkpoint']
+            paid_group = checkpoint['economics']['orders'][order_id]['groups'][group_id]
+            face = checkpoint['credit']['journal'][0]['body']['face']
+            _check(_same(paid_group['settlement'], result['settlement'])
+                   and _same(face, result['settlement']['claim'])
+                   and _same([paid_group['settlementId'], paid_group['tradeId']],
+                             [face['claim_id'], face['trade_id']]),
+                   'offered claim source group association: ' + case_id)
+
+
 def _expected_associations(spec, source, output):
     """Derive navigation from original shapes, never from index-supplied references."""
     family, shape, input_name, output_name, *_rest, ids, counts = spec
@@ -420,6 +469,12 @@ def _expected_associations(spec, source, output):
                 ref = f'{L1_VECTORS}#/scenarios/0{DRAW_RESTORE_CHECKPOINTS[case_id]}/result/ok/settlement'
                 _check(case['checkpoint_ref'] == ref, 'draw restore checkpoint association: ' + case_id)
                 entry['checkpoint_ref'] = ref
+            if family == FREE_PAID_FAMILY:
+                case_id = case['case_id']
+                path, _ = FREE_PAID_GROUPS[case_id]
+                ref = path + '#/groups/0'
+                _check(case['source_group_ref'] == ref, 'free/paid case source group association: ' + case_id)
+                entry['source_group_ref'] = ref
             if family == 'capital_statement_component_identity':
                 after_ref = prefix + '/after'
                 # The L1 checkpoint has six accepted settlement entries in both branches.
@@ -538,6 +593,9 @@ def validate_index(document, read=_read):
             documents[COMMERCE_RECEIPTS] = decode_json(raw.decode('utf-8'))
         if family == 'capital_resale_distribution_checkpoints':
             documents.update(_resale_checkpoint_sources(source['source_pins'], read))
+        if family == FREE_PAID_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], FREE_PAID_SOURCE_PINS, 'free/paid group', read))
+            _check_free_paid_groups(source, pack['entries'], documents)
         if family == DRAW_RESTORE_FAMILY:
             pins = [{'path': path, 'sha256': digest} for path, digest in L1_SOURCE_PINS]
             _check(_same(source['source_pins'], pins), 'draw restore L1 source pins')
@@ -620,10 +678,10 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 500)
-        self.assertEqual(len(self.document['packs']), 29)
+        self.assertEqual(validate_index(self.document), 504)
+        self.assertEqual(len(self.document['packs']), 30)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 156)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -1019,6 +1077,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, refused['result_ref'])['ok']['settlement']['phase'], 'COMMITTED')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_free_paid_claim_boundary_crossed_source_group_references(self):
+        def swap_groups(document):
+            pack = next(p for p in document['packs'] if p['id'] == FREE_PAID_FAMILY)
+            free, paid, *_ = pack['entries']
+            path = pack['input']['path']
+            source = decode_json(_read(path).decode('utf-8'))
+            documents = _pinned_sources(source['source_pins'], FREE_PAID_SOURCE_PINS, 'free/paid group', _read)
+            self.assertEqual(_resolve(documents, paid['source_group_ref'])['groupId'], 'group-krw')
+            free['source_group_ref'], paid['source_group_ref'] = paid['source_group_ref'], free['source_group_ref']
+            self.assertEqual(_resolve(documents, free['source_group_ref'])['groupId'], 'group-krw')
+            self.assertEqual(_resolve(documents, paid['source_group_ref'])['groupId'], 'group-1')
+
+        self._reject(swap_groups, 'entry membership/association/order/type: ' + FREE_PAID_FAMILY)
 
     def test_refund_effect_crossed_case_and_checkpoint_references(self):
         family = 'capital_refund_effect_checkpoints'
