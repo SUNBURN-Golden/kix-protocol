@@ -60,6 +60,12 @@ The recovery response companion checks three genuine replay replies and seven
 detached single-field variants against the pinned OpenAPI response branches.
 [Recovery response-shape validation](../validation/2026-11-30-plan-producer-recovery-response-shapes/README.md)
 
+The recovery retention companion checks the published 128-receipt limit on one
+socket-free gate. After write 129, both selectors for receipt 1 return bare
+`UNKNOWN`, and the same cut still recovers receipts 2 and 129.
+[Recovery retention vectors](../sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json) ·
+[Recovery retention validation](../validation/2026-12-01-plan-producer-recovery-retention-boundary/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
