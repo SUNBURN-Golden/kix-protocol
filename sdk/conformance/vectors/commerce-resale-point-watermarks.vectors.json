@@ -1,0 +1,267 @@
+{
+  "record_schema_version": "kix-commerce-resale-point-watermarks/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "replay_ref": "reference/read_model/vectors/resale-read-transport.json",
+  "routes": [
+    {
+      "query": "get_listing",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "read_id": "holder-listing",
+      "source": "resale"
+    },
+    {
+      "query": "get_right",
+      "path": "/x-kix-contract-only/read/get_right",
+      "read_id": "right-holder",
+      "source": "resale"
+    },
+    {
+      "query": "get_presentation",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "read_id": "presentation-current",
+      "source": "resale"
+    },
+    {
+      "query": "get_settlement",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "read_id": "settlement-organizer",
+      "source": "settlement"
+    }
+  ],
+  "captures": [
+    {
+      "id": "a-bind-listing",
+      "gate": "a",
+      "after_step": "bind",
+      "read_id": "seller-listing"
+    },
+    {
+      "id": "a-bind-settlement",
+      "gate": "a",
+      "after_step": "bind",
+      "read_id": "settlement-organizer"
+    },
+    {
+      "id": "a-accept-listing",
+      "gate": "a",
+      "after_step": "accept",
+      "read_id": "holder-listing"
+    },
+    {
+      "id": "a-accept-right",
+      "gate": "a",
+      "after_step": "accept",
+      "read_id": "right-holder"
+    },
+    {
+      "id": "a-accept-presentation",
+      "gate": "a",
+      "after_step": "accept",
+      "read_id": "presentation-current"
+    },
+    {
+      "id": "a-accept-settlement",
+      "gate": "a",
+      "after_step": "accept",
+      "read_id": "settlement-organizer"
+    },
+    {
+      "id": "b-accept-listing",
+      "gate": "b",
+      "after_step": "accept",
+      "read_id": "holder-listing"
+    },
+    {
+      "id": "b-accept-right",
+      "gate": "b",
+      "after_step": "accept",
+      "read_id": "right-holder"
+    },
+    {
+      "id": "b-accept-presentation",
+      "gate": "b",
+      "after_step": "accept",
+      "read_id": "presentation-current"
+    },
+    {
+      "id": "b-accept-settlement",
+      "gate": "b",
+      "after_step": "accept",
+      "read_id": "settlement-organizer"
+    }
+  ],
+  "cases": [
+    {
+      "query": "get_listing",
+      "kind": "current",
+      "minimum_watermark_from": "a-accept-listing#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-listing#/body"
+      }
+    },
+    {
+      "query": "get_listing",
+      "kind": "earlier",
+      "minimum_watermark_from": "a-bind-listing#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-listing#/body"
+      }
+    },
+    {
+      "query": "get_listing",
+      "kind": "other-source",
+      "minimum_watermark_from": "a-accept-settlement#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_listing",
+      "kind": "other-gate",
+      "minimum_watermark_from": "b-accept-listing#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_right",
+      "kind": "current",
+      "minimum_watermark_from": "a-accept-right#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-right#/body"
+      }
+    },
+    {
+      "query": "get_right",
+      "kind": "earlier",
+      "minimum_watermark_from": "a-bind-listing#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-right#/body"
+      }
+    },
+    {
+      "query": "get_right",
+      "kind": "other-source",
+      "minimum_watermark_from": "a-accept-settlement#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_right",
+      "kind": "other-gate",
+      "minimum_watermark_from": "b-accept-right#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_presentation",
+      "kind": "current",
+      "minimum_watermark_from": "a-accept-presentation#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-presentation#/body"
+      }
+    },
+    {
+      "query": "get_presentation",
+      "kind": "earlier",
+      "minimum_watermark_from": "a-bind-listing#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-presentation#/body"
+      }
+    },
+    {
+      "query": "get_presentation",
+      "kind": "other-source",
+      "minimum_watermark_from": "a-accept-settlement#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_presentation",
+      "kind": "other-gate",
+      "minimum_watermark_from": "b-accept-presentation#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_settlement",
+      "kind": "current",
+      "minimum_watermark_from": "a-accept-settlement#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-settlement#/body"
+      }
+    },
+    {
+      "query": "get_settlement",
+      "kind": "earlier",
+      "minimum_watermark_from": "a-bind-settlement#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "a-accept-settlement#/body"
+      }
+    },
+    {
+      "query": "get_settlement",
+      "kind": "other-source",
+      "minimum_watermark_from": "a-accept-listing#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "query": "get_settlement",
+      "kind": "other-gate",
+      "minimum_watermark_from": "b-accept-settlement#/accepted_through",
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READ_WATERMARK_UNMET",
+          "rejected": true
+        }
+      }
+    }
+  ]
+}

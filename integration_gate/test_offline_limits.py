@@ -645,13 +645,21 @@ class ReadRefusalTests(_CommerceDispatchCase):
 
 
 class _BoundResaleReadCase(_CommerceDispatchCase):
+    def _pinned_resale_replay(self, manifest, replay_ref):
+        pins = {row['name']: row for row in manifest['vectors']}
+        self.assertEqual(replay_ref, pins['resale-read-transport']['path'])
+        replay = self._pinned_json(replay_ref, pins['resale-read-transport']['sha256'])
+        self.assertEqual(replay['source'], pins['qualified-market-setup']['path'])
+        source = self._pinned_json(replay['source'], pins['qualified-market-setup']['sha256'])
+        return replay, source
+
     def _local_call(self, gate, request):
         from integration_gate.schema import parse_envelope
 
         status, result, _ = gate.perform(*parse_envelope(request, self.catalogue.commands))
         return status, result
 
-    def _replay_bound_resale(self, replay, source):
+    def _replay_bound_resale(self, replay, source, *, checkpoint=None):
         from integration_gate.catalogue import load_catalogue
 
         self.catalogue = load_catalogue(ROOT)
@@ -676,6 +684,8 @@ class _BoundResaleReadCase(_CommerceDispatchCase):
                 ), step['id'])
             else:
                 self.assertEqual(status, 200, (step['id'], result))
+                if checkpoint is not None:
+                    checkpoint(gate, step['id'])
 
         return gate
 
@@ -738,11 +748,7 @@ class ResalePointResponseTests(_BoundResaleReadCase):
         manifest = self._pinned_json(profile['manifest_path'], digest)
         openapi_pin = manifest['contract']['integration_gate']
         openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
-        pins = {row['name']: row for row in manifest['vectors']}
-        self.assertEqual(vector['replay_ref'], pins['resale-read-transport']['path'])
-        replay = self._pinned_json(vector['replay_ref'], pins['resale-read-transport']['sha256'])
-        self.assertEqual(replay['source'], pins['qualified-market-setup']['path'])
-        source = self._pinned_json(replay['source'], pins['qualified-market-setup']['sha256'])
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
         reads = {row['id']: row for row in replay['bound_reads']}
         gate = self._replay_bound_resale(replay, source)
 
@@ -810,6 +816,144 @@ class ResalePointResponseTests(_BoundResaleReadCase):
             self.assertFalse(self._matches_schema(schemas['settlement'], malformed, openapi))
         self.assertEqual({case: commerce.canonical(reply).encode('utf-8')
                           for case, reply in genuine.items()}, original)
+
+
+class ResalePointWatermarkTests(_BoundResaleReadCase):
+    def _dispatch_gate(self, store):
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from readiness.policy import AdmitGate
+
+        gate = super()._dispatch_gate(store)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+
+        def run_inline(job, _timeout, *, read_only):
+            self.assertTrue(read_only)
+            return job()
+
+        self.enterContext(patch.object(gate, 'on_core', side_effect=run_inline))
+        return gate
+
+    def test_minimum_watermarks_on_bound_point_reads(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-resale-point-watermarks.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        digest, method = vector['manifest_sha256'], vector['method']
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
+        reads = {row['id']: row for row in replay['bound_reads']}
+        routes = {row['query']: row for row in vector['routes']}
+        schemas = {}
+        for query, route in routes.items():
+            path = route['path']
+            binding, = [row for row in index['bindings']
+                        if (row['manifest_sha256'], row['method'], row['path'], row['query'])
+                        == (digest, method, path, query)]
+            operation = openapi['paths'][path][method.lower()]
+            self.assertEqual(operation['operationId'], query)
+            self.assertEqual(reads[route['read_id']]['query'], query)
+            request_schema = operation['requestBody']['content']['application/json']['schema']
+            response_schema = operation['responses']['200']['content']['application/json']['schema']
+            for ref, schema in ((binding['request_schema_ref'], request_schema),
+                                (binding['response_ref'], response_schema)):
+                artifact, pointer = ref.split('#')
+                self.assertEqual(artifact, openapi_pin['path'])
+                self.assertIs(self._pointer_value(openapi, pointer), schema)
+            schemas[query] = request_schema, response_schema
+
+        def read_point(gate, query, request):
+            route = routes[query]
+            request_schema, response_schema = schemas[query]
+            self.assertTrue(self._matches_schema(request_schema, request, openapi), query)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, method, route['path'], request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            if status == 200:
+                self.assertTrue(self._matches_schema(response_schema, reply, openapi), query)
+                watermark = reply['accepted_through']
+                self.assertEqual(watermark['source'], route['source'])
+                self.assertEqual(watermark['journal_entries'], len(before[route['source']][1]))
+                self.assertEqual('logical_time_ms' in watermark, route['source'] == 'resale')
+                canonical_query = commerce.canonical({'query': query, 'input': request})
+                self.assertEqual(reply['query_digest'], hashlib.sha256(canonical_query.encode('utf-8')).hexdigest())
+            return status, reply
+
+        captures, baselines = {}, {}
+
+        def capture_at_step(gate_id, gate, step_id):
+            for row in vector['captures']:
+                if (row['gate'], row['after_step']) != (gate_id, step_id):
+                    continue
+                read = reads[row['read_id']]
+                query, request = read['query'], read['request']
+                self.assertNotIn('minimum_watermark', request)
+                status, reply = read_point(gate, query, request)
+                self.assertEqual(status, 200, (row['id'], reply))
+                self.assertNotIn(row['id'], captures)
+                reply = deepcopy(reply)
+                captures[row['id']] = reply
+                if step_id == 'accept':
+                    self.assertEqual(row['read_id'], routes[query]['read_id'])
+                    for field, expected in read['expect'].items():
+                        self.assertEqual(self._pointer_value(reply, '/' + field.replace('.', '/')), expected, field)
+                    baselines[gate_id, query] = reply
+
+        gates = {}
+        for gate_id in ('a', 'b'):
+            gates[gate_id] = self._replay_bound_resale(
+                replay, source, checkpoint=lambda gate, step: capture_at_step(gate_id, gate, step),
+            )
+        self.assertCountEqual(captures, [row['id'] for row in vector['captures']])
+        kinds = ('current', 'earlier', 'other-source', 'other-gate')
+        self.assertCountEqual([(row['query'], row['kind']) for row in vector['cases']],
+                              [(query, kind) for query in routes for kind in kinds])
+
+        for row in vector['cases']:
+            query, kind = row['query'], row['kind']
+            with self.subTest(query=query, kind=kind):
+                capture_id, pointer = row['minimum_watermark_from'].split('#')
+                self.assertEqual(pointer, '/accepted_through')
+                minimum = self._pointer_value(captures[capture_id], pointer)
+                baseline = baselines['a', query]
+                current = baseline['accepted_through']
+                if kind == 'current':
+                    self.assertEqual(minimum, current)
+                elif kind == 'earlier':
+                    self.assertEqual(minimum['source'], current['source'])
+                    self.assertEqual(minimum['generation'], current['generation'])
+                    self.assertLess(minimum['journal_entries'], current['journal_entries'])
+                elif kind == 'other-source':
+                    self.assertNotEqual(minimum['source'], current['source'])
+                    self.assertEqual(minimum['generation'], current['generation'])
+                else:
+                    self.assertEqual(minimum, baselines['b', query]['accepted_through'])
+                    self.assertNotEqual(minimum['generation'], current['generation'])
+                    for field in ('source', 'journal_entries', 'logical_time_ms'):
+                        self.assertEqual(minimum.get(field), current.get(field), field)
+
+                request = {**reads[routes[query]['read_id']]['request'], 'minimum_watermark': deepcopy(minimum)}
+                status, reply = read_point(gates['a'], query, request)
+                expected = row['expected']
+                self.assertEqual(status, expected['http_status'], reply)
+                if kind in ('current', 'earlier'):
+                    self.assertEqual(status, 200)
+                    body_id, pointer = expected['body_from'].split('#')
+                    self.assertEqual(pointer, '/body')
+                    self.assertIs(captures[body_id], baseline)
+                    self.assertEqual(reply['body'], self._pointer_value(captures[body_id], pointer))
+                    self.assertEqual(reply['accepted_through'], current)
+                else:
+                    self.assertEqual(status, 422)
+                    self.assertEqual(expected['body'], {'error': 'READ_WATERMARK_UNMET', 'rejected': True})
+                    self.assertEqual(commerce.canonical(reply), commerce.canonical(expected['body']))
 
 
 class RecoveryRequestShapeTests(_CommerceDispatchCase):
