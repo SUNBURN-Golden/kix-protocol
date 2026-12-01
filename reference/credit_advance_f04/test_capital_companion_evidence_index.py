@@ -184,6 +184,10 @@ PACKS = (
      'capital_fully_held_statement_vectors_v1.json', 'capital_fully_held_statement_vectors_v1.json',
      'test_capital_fully_held_statement.py', 'CapitalFullyHeldStatementTests.test_fully_held_statement',
      'Capital fully held statement', ('all_cash', 'fully_held'), ()),
+    ('capital_split_refund_movements', 'self_contained_comparisons',
+     'capital_split_refund_movements_vectors_v1.json', 'capital_split_refund_movements_vectors_v1.json',
+     'test_capital_split_refund_movements.py', 'CapitalSplitRefundMovementsTests.test_split_refund_movements',
+     'Capital split refund movements', ('acceptance_first_split',), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -193,6 +197,10 @@ ORDERED_CHECKPOINTS = {
     'capital_refund_effect_checkpoints': (
         'refund_effect', ['drawn', 'refund_intent'],
         (['accept', 'STATUS', 'FUNDS'], ['STATUS', 'FUNDS', 'accept']),
+    ),
+    'capital_split_refund_movements': (
+        'split_refund', ['drawn', 'refund_intent'],
+        (['accept', 'status_4000', 'funds_4000', 'status_10000', 'funds_6000'],),
     ),
 }
 QUALIFICATION = {
@@ -331,6 +339,11 @@ LIMITATIONS = {
     'capital_fully_held_statement': [
         'Both synthetic statements close the receivable before distribution and support the same mock draw. '
         'Only the cash statement contributes confirmed cash. Both draws preserve funds_executed=false.',
+    ],
+    'capital_split_refund_movements': [
+        'Full cumulative status leaves the effect OUTCOME_UNKNOWN with 4,000 KRW applied. '
+        'The second synthetic movement completes the effect. F03 external return closure stays false '
+        'and both F04 advances retain their full outstanding exposure with zero repaid.',
     ],
 }
 SUPPORTING = (
@@ -686,11 +699,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 506)
-        self.assertEqual(len(self.document['packs']), 31)
+        self.assertEqual(validate_index(self.document), 507)
+        self.assertEqual(len(self.document['packs']), 32)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 156)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 163)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -701,14 +714,16 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             lambda d: d['packs'].__setitem__(1, copy.deepcopy(d['packs'][0])),
         ):
             self._reject(mutate, 'pack membership')
-        # Every family: missing, duplicate and reordered entries. Later families
-        # separately exercise setup and history; whole scenarios/cases are removed too.
+        # Every family tests missing and duplicate entries. Multi-entry families also test reordering.
         for i, original in enumerate(self.document['packs']):
             positions = [0]
             if original['shape'] == 'setup_and_history':
                 positions.append(next(j for j, e in enumerate(original['entries']) if e['section'] == 'steps'))
             for position in positions:
-                for action in ('remove', 'duplicate', 'reorder'):
+                actions = ['remove', 'duplicate']
+                if position + 1 < len(original['entries']):
+                    actions.append('reorder')
+                for action in actions:
                     with self.subTest(pack=original['id'], position=position, action=action):
                         def mutate(d):
                             entries = d['packs'][i]['entries']
@@ -1143,6 +1158,21 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(pack_index, 'output',
                        lambda d: d['cases'][1]['expected_result']['ok']['checkpoints'].reverse(),
                        'refund_effect checkpoint identity/order')
+
+    def test_split_refund_crossed_status_and_movement_references(self):
+        family = 'capital_split_refund_movements'
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == family)
+
+        def mutate(document):
+            pack = document['packs'][pack_index]
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            status, funds = pack['observations'][-2:]
+            status['ref'], funds['ref'] = funds['ref'], status['ref']
+            self.assertEqual(_resolve(documents, status['ref'])['step_id'], 'funds_6000')
+            self.assertEqual(_resolve(documents, funds['ref'])['step_id'], 'status_10000')
+
+        self._reject(mutate, 'supplemental observation association')
 
     def test_discounted_line_refund_crossed_result_references(self):
         family = 'capital_discounted_line_refund'

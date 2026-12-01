@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 31
+read-only discovery metadata for `kix-capital`. It associates 32
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -77,7 +77,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_draw_restore_checkpoints | self_contained_comparisons | 3 | 0 |
 | capital_free_paid_claim_boundary | self_contained_comparisons | 4 | 0 |
 | capital_fully_held_statement | self_contained_comparisons | 2 | 0 |
-| **Total** | | **506** | **156** |
+| capital_split_refund_movements | self_contained_comparisons | 1 | 7 |
+| **Total** | | **507** | **163** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -542,6 +543,33 @@ resolves two valid `DRAWN` receipts and rejects the swapped case associations.
 
 Replay symbol `CapitalFullyHeldStatementTests.test_fully_held_statement`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_fully_held_statement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fully-held-statement)
+
+## Split refund movements
+
+Both `capital_split_refund_movements` pins identify the same vector bytes.
+SHA-256 is `5fcc038e3723778d1f043474d695c405a918a331c419790d7027df66cfd540bd`
+and Git blob is `355c0cf1757a8af93604f683820e26c1e53de913`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json)
+
+The entry pairs `acceptance_first_split` at `#/cases/0` with
+`#/cases/0/expected_result`. Its observations point to these fragments under
+that result.
+
+| Checkpoint | Result suffix |
+| --- | --- |
+| `drawn` | `/ok/checkpoints/0` |
+| `refund_intent` | `/ok/checkpoints/1` |
+| `accept` | `/ok/checkpoints/2` |
+| `status_4000` | `/ok/checkpoints/3` |
+| `funds_4000` | `/ok/checkpoints/4` |
+| `status_10000` | `/ok/checkpoints/5` |
+| `funds_6000` | `/ok/checkpoints/6` |
+
+The crossed-pointer control resolves both the final status and final movement
+checkpoints and rejects their swapped associations.
+
+Replay symbol `CapitalSplitRefundMovementsTests.test_split_refund_movements`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_split_refund_movements.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-refund-movements)
 
 ## Read-only consumption
 
