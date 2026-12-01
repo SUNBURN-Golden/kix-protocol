@@ -1158,6 +1158,119 @@ class RecoveryRequestShapeTests(_CommerceDispatchCase):
         self.assertEqual(outcomes, {'CUT_AVAILABLE': 2, 'ACCEPTED': 2, 'READ_REQUEST_INVALID': 13})
 
 
+class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
+    def test_published_recovery_retention_boundary(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.schema import parse_envelope
+
+        vector_path = COMMERCE_VECTORS / 'commerce-recovery-retention-boundary.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        keys = ('manifest_sha256', 'method', 'path', 'query')
+        digest, method, path, query = key = tuple(vector[field] for field in keys)
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        binding, = [row for row in index['bindings'] if tuple(row[field] for field in keys) == key]
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        schemas = []
+        for ref, route_schema in (
+            ('request_schema_ref', operation['requestBody']['content']['application/json']['schema']),
+            ('response_ref', operation['responses']['200']['content']['application/json']['schema']),
+        ):
+            artifact, pointer = binding[ref].split('#')
+            self.assertEqual(artifact, openapi_pin['path'])
+            schema = self._pointer_value(openapi, pointer)
+            self.assertIs(schema, route_schema)
+            schemas.append(schema)
+        request_schema, response_schema = schemas
+
+        write_path, pointer = vector['write_ref'].split('#')
+        write_pin, = [row for row in manifest['vectors'] if row['path'] == write_path]
+        write = self._pointer_value(self._pinned_json(write_path, write_pin['sha256']), pointer)
+        actor, subject = write['actor'], write['subject']
+        self.assertEqual(actor, 'fixture')
+        self.assertEqual(subject, {'action': 'resale_set_clock', 'field': 'subject_id', 'id': 'clock'})
+        self.assertEqual(write['first_body'][subject['field']], subject['id'])
+
+        limit, write_count = vector['receipt_limit'], vector['write_count']
+        self.assertEqual((limit, write_count), (128, 129))
+        checkpoints = vector['checkpoints']
+        self.assertEqual([row['after_acceptances'] for row in checkpoints], [limit, write_count])
+        prefixes = vector['write_id_prefixes']
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        self.assertEqual(commerce.snapshot(gate.fsm)['resale'][1], [])
+
+        def recover(request):
+            request = {'actor': actor, 'subject': subject, **request}
+            self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, method, path, request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, 200, reply)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+            return reply
+
+        receipts = {}
+        cuts = []
+        accepted = 0
+        for checkpoint in checkpoints:
+            position = checkpoint['after_acceptances']
+            for number in range(accepted + 1, position + 1):
+                envelope = {
+                    'operationId': f"{prefixes['operation_id']}{number}",
+                    'actor': actor,
+                    'action': subject['action'],
+                    'body': {
+                        **write['first_body'],
+                        'idempotency_key': f"{prefixes['idempotency_key']}{number}",
+                        'now_ms': number,
+                    },
+                }
+                status, receipt, _ = gate.perform(
+                    *parse_envelope(envelope, self.catalogue.commands),
+                    trace_id=f"{prefixes['trace_id']}{number}",
+                )
+                self.assertEqual(status, 200, receipt)
+                self.assertIs(receipt['duplicate'], False)
+                self.assertEqual(receipt['applied'], 'set_clock')
+                self.assertEqual(len(commerce.snapshot(gate.fsm)['resale'][1]), number)
+                if number in (1, 2, write_count):
+                    receipts[number] = commerce.canonical(receipt)
+            accepted = position
+
+            cut_receipt = checkpoint['cut_receipt']
+            reply = recover({'operation_id': f"{prefixes['operation_id']}{cut_receipt}", 'request_cut': True})
+            self.assertEqual(reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+            cut = reply['accepted_through']
+            self.assertEqual(cut['source'], 'resale')
+            self.assertEqual(cut['journal_entries'], position)
+            self.assertEqual(cut['logical_time_ms'], position)
+            cuts.append(cut)
+
+            for lookup in checkpoint['lookups']:
+                number, selector = lookup['receipt_number'], lookup['selector']
+                with self.subTest(after_acceptances=position, receipt_number=number, selector=selector):
+                    reply = recover({selector: f'{prefixes[selector]}{number}', 'through': cut})
+                    expected = lookup['expected_status']
+                    if expected == 'UNKNOWN':
+                        self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False})
+                    else:
+                        self.assertEqual(expected, 'ACCEPTED')
+                        self.assertEqual(reply['accepted_through'], cut)
+                        self.assertEqual(reply['body']['status'], expected)
+                        self.assertIs(reply['body']['retry_granted'], False)
+                        self.assertEqual(commerce.canonical(reply['body']['receipt']), receipts[number])
+
+        self.assertEqual(cuts[0]['generation'], cuts[1]['generation'])
+
+
 class CommerceReadinessTests(_CommerceDispatchCase):
     @classmethod
     def setUpClass(cls):
