@@ -65,6 +65,11 @@ presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
 [Point response validation](../validation/2026-11-30-plan-producer-resale-point-responses/README.md)
 
+The resale point watermark companion checks current and earlier cuts, wrong-source
+cuts, and same-position cuts from a second gate across the four published point reads.
+[Point watermark vectors](../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json) ·
+[Point watermark validation](../validation/2026-12-01-plan-producer-point-read-watermarks/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.

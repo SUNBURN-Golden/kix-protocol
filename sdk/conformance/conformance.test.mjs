@@ -54,6 +54,7 @@ const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
+const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
@@ -1295,6 +1296,123 @@ test("published resale point response schemas companion binding", () => {
   assert.equal(localRead.request.action, localRead.query);
   assert.equal(localRead.request.actor, actor);
   assert.deepEqual(localRead.request.body, { listing_id });
+});
+
+test("published resale point watermarks companion binding", () => {
+  const { routes, captures, cases, ...header } = JSON.parse(read(COMMERCE_RESALE_POINT_WATERMARK_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-resale-point-watermarks/1",
+    normative: false,
+    profile_revision: RESALE_REVISION,
+    binding_index: COMMERCE_READ_BINDINGS,
+    manifest_sha256: digest,
+    method: "POST",
+    replay_ref: "reference/read_model/vectors/resale-read-transport.json",
+  });
+
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const matchingProfiles = profiles.filter((row) => row.profile_revision === header.profile_revision);
+  assert.equal(matchingProfiles.length, 1);
+  const [profile] = matchingProfiles;
+  const grant = "local fixture resale reads only";
+  assert.equal(profile.grants, grant);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  const result = runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input);
+  const verdict = readVerifierVerdict(result, 0, RESALE_REVISION);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RESALE_POINT_WATERMARK_VECTORS));
+  }
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const replayPin = manifest.vectors.find(({ name }) => name === "resale-read-transport");
+  const setupPin = manifest.vectors.find(({ name }) => name === "qualified-market-setup");
+  assert.equal(replayPin.path, header.replay_ref);
+  const replayBytes = read(replayPin.path);
+  assert.equal(sha256Hex(replayBytes), replayPin.sha256);
+  const replay = JSON.parse(replayBytes);
+  assert.equal(replay.source, setupPin.path);
+  assert.equal(sha256Hex(read(setupPin.path)), setupPin.sha256);
+
+  assert.deepEqual(routes, [
+    ["get_listing", "holder-listing", "resale"],
+    ["get_right", "right-holder", "resale"],
+    ["get_presentation", "presentation-current", "resale"],
+    ["get_settlement", "settlement-organizer", "settlement"],
+  ].map(([query, read_id, source]) => ({ query, path: `/x-kix-contract-only/read/${query}`, read_id, source })));
+  const bindingKeys = new Set();
+  for (const { path, query, read_id } of routes) {
+    const key = readBindingKey({ manifest_sha256: digest, method: header.method, path, query });
+    bindingKeys.add(key);
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    const [binding] = matches;
+    assert.equal(binding.grants, grant, key);
+    const operation = openapi.paths[path][header.method.toLowerCase()];
+    assert.equal(operation.operationId, query, key);
+    for (const [ref, schema] of [
+      [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+      [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+    ]) {
+      const [artifact, pointer] = ref.split("#");
+      assert.equal(artifact, gatePin.path, key);
+      assert.equal(pointerValue(openapi, `#${pointer}`), schema, key);
+    }
+    assert.equal(replay.bound_reads.find(({ id }) => id === read_id).query, query, key);
+  }
+  assert.equal(bindingKeys.size, 4);
+
+  const captureIds = new Set();
+  const checkpointIds = new Map();
+  for (const capture of captures) {
+    const { id, gate, after_step, read_id } = capture;
+    assert.deepEqual(capture, { id, gate, after_step, read_id });
+    assert.match(id, /^[a-z0-9-]+$/u);
+    captureIds.add(id);
+    checkpointIds.set(JSON.stringify([gate, after_step, read_id]), id);
+    const steps = replay.bound_companion.filter((step) => step.id === after_step);
+    assert.equal(steps.length, 1, after_step);
+    assert.equal(steps[0].error, undefined, after_step);
+    const fixtureReads = replay.bound_reads.filter((row) => row.id === read_id);
+    assert.equal(fixtureReads.length, 1, read_id);
+    assert.equal(fixtureReads[0].status ?? 200, 200, read_id);
+    assert.equal(fixtureReads[0].watermark, undefined, read_id);
+    assert.equal(fixtureReads[0].request.minimum_watermark, undefined, read_id);
+  }
+  assert.equal(captures.length, 10);
+  assert.equal(captureIds.size, captures.length);
+  assert.equal(checkpointIds.size, captures.length);
+  function captureRef(gate, step, readId, pointer) {
+    const key = JSON.stringify([gate, step, readId]);
+    assert.ok(checkpointIds.has(key), key);
+    return `${checkpointIds.get(key)}#${pointer}`;
+  }
+
+  const watermark = "/accepted_through";
+  const refusal = { http_status: 422, body: { error: "READ_WATERMARK_UNMET", rejected: true } };
+  assert.deepEqual(cases, routes.flatMap(({ query, read_id, source }) => {
+    const earlier = source === "resale" ? "seller-listing" : "settlement-organizer";
+    const otherSource = source === "resale" ? "settlement-organizer" : "holder-listing";
+    const success = { http_status: 200, body_from: captureRef("a", "accept", read_id, "/body") };
+    return [
+      ["current", captureRef("a", "accept", read_id, watermark), success],
+      ["earlier", captureRef("a", "bind", earlier, watermark), success],
+      ["other-source", captureRef("a", "accept", otherSource, watermark), refusal],
+      ["other-gate", captureRef("b", "accept", read_id, watermark), refusal],
+    ].map(([kind, minimum_watermark_from, expected]) => ({ query, kind, minimum_watermark_from, expected }));
+  }));
 });
 
 test("paired read query digests", () => {
