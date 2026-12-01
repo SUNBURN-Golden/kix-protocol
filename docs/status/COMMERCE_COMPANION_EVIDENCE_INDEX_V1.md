@@ -277,6 +277,37 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_transfer_recovery_and_holder
 ```
 
+## Refused transfer and later receipt recovery
+
+Both histories replay the same booking-resale setup through settlement binding
+for `listing-A` on fresh in-memory gates.
+
+| History | Writes and caller observation | Published reads |
+|---|---|---|
+| [Refusal withheld](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/16) | The producer rejects `transfer-A-1` with `SETTLEMENT_NOT_COMMITTED`. The caller sees `UNKNOWN` with no receipt, then sends only reads. | A-1's cut request returns bare `{"status":"UNKNOWN","retry_granted":false}`. Seller `buyer-A` reads `issue-A` at version 1. |
+| [Refusal delivered](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/17) | The caller sees `SETTLEMENT_NOT_COMMITTED` for A-1. The fixture commits settlement, then accepts `transfer-A-2`. | Request A-2's cut and use it verbatim for both lookups. A-1 still returns bare `UNKNOWN`. A-2 returns `ACCEPTED` with the exact `accept-A` receipt. Buyer `buyer-B` reads `issue-A` at version 2. |
+
+The index links the refusal code, settlement commit receipt and transfer
+receipt to their original booking-resale vectors. The recovery requests use
+the original actor, operation ID and typed `transfer_id` subject. Both
+`POST` routes use the `commerce-resale-read-transport-1` profile and grant
+`local fixture resale reads only`. The historical write profile
+`commerce-fixture-8ba7f6c-1` records `recovery_lookup: NOT_BOUND`. Every
+recovery response denies retry, and each read appends zero journal entries.
+[Refusal code](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/22/rejection_code) ·
+[Settlement receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/23/receipt) ·
+[Transfer receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/24/receipt) ·
+[Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15) ·
+[Holder binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_refused_transfer_recovery_v1.json) ·
+[Builder validation](../../validation/2026-12-01-plan-commerce-refused-transfer-recovery/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_refused_transfer_recovery
+```
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes
