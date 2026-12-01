@@ -2237,6 +2237,202 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                          commerce.canonical(expected).encode('utf-8'))
         return result
 
+    def test_transfer_recovery_and_holder(self):
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from readiness.policy import AdmitGate
+
+        fixture_path = COMMERCE_FIXTURES / 'commerce_transfer_recovery_and_holder_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-transfer-recovery-and-holder/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        self.assertEqual(fixture['qualifications'], {
+            'product_policy': 'UNDETERMINED', 'provider_facts': 'UNDETERMINED',
+            'legal_and_accounting_effects': 'UNDETERMINED', 'economic_finality': 'UNDETERMINED',
+            'external_commerce_acceptance': 'UNVERIFIED',
+        })
+        source = fixture['source_write']
+        historical_path = fixture_path.with_name('commerce_transfer_lost_reply_v1.json').relative_to(ROOT)
+        self.assertEqual(source['path'], historical_path.as_posix())
+        historical = self._read_handoff_source(source)
+        self.assertEqual(historical['record_schema_version'], 'kix-commerce-transfer-lost-reply/1')
+        self.assertEqual((source['profile_revision'], source['recovery_lookup'], historical['recovery_lookup']),
+                         (COMMERCE_REVISION, 'NOT_BOUND', 'NOT_BOUND'))
+        vector_pin, market_pin = historical['source_vector'], historical['source_market_receipts']
+        self.assertEqual((vector_pin['path'], market_pin['path']), (commerce.VECTORS, commerce.MARKET_RECEIPTS))
+        vector_id = 'resale-market/market-accept'
+        self.assertEqual(vector_pin['id'], vector_id)
+        target = self.targets[vector_id]
+        pinned_target, = (row for row in self._read_handoff_source(vector_pin)['vectors']
+                          if row['id'] == vector_id)
+        self._assert_outcome(target, pinned_target)
+        market = self._read_handoff_source(market_pin)
+        self.assertEqual(market['fixture'], {key: vector_pin[key] for key in ('path', 'sha256', 'gitBlob')})
+        receipt_pointer = '/receipts/resale-market~1market-accept'
+        receipt_ref = commerce.MARKET_RECEIPTS + '#' + receipt_pointer
+        gold = self._pointer_value(market, receipt_pointer)
+        payment = 'resale-market/market-pay'
+        self.assertEqual(target['setup'][-1], payment)
+        envelope = target['envelope']
+        identity = fixture['recovery_request']
+        self.assertEqual(identity, {
+            'actor': envelope['actor'], 'operation_id': envelope['operationId'],
+            'subject': {'action': envelope['action'], 'field': 'transfer_id',
+                        'id': envelope['body']['transfer_id']},
+        })
+
+        transport = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        binding_fields = ('manifest_sha256', 'method', 'path', 'query')
+        bindings = {tuple(row[field] for field in binding_fields): index
+                    for index, row in enumerate(transport['bindings'])}
+        self.assertEqual(len(bindings), len(transport['bindings']))
+        for index, (case, history, fault) in enumerate(zip(
+            fixture['cases'], historical['cases'], ('before_dispatch', 'after_dispatch'), strict=True,
+        )):
+            with self.subTest(fault_point=fault):
+                expected_case = ('loss-' + fault.replace('_', '-'), fault)
+                self.assertEqual((case['id'], case['fault_point']), expected_case)
+                self.assertEqual((history['id'], history['fault_point']), expected_case)
+                self.assertEqual(case['caller_observation_ref'], f'{historical_path}#/expected_caller')
+                self.assertEqual(case['producer_evidence_ref'], f'{historical_path}#/cases/{index}/producer_evidence')
+                evidence = history['producer_evidence']
+                after_dispatch = fault == 'after_dispatch'
+                self.assertEqual(evidence['dispatches'], int(after_dispatch))
+                self.assertEqual(evidence['hidden_receipt_id'], vector_id if after_dispatch else None)
+
+                gate, setup = self._replay_setup(target)
+                listing = setup[payment][1]['listing']
+                self.assertEqual((listing['phase'], listing['settlement_id'], listing['settlement_gate']),
+                                 ('PAYMENT_NOTED', None, 'UNBOUND'))
+                gate.browser_origin = None
+                gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+                gate.max_body_bytes = MAX_BODY_BYTES
+                gate.admit = AdmitGate(MAX_IN_FLIGHT)
+
+                def run_inline(job, _timeout, *, read_only):
+                    self.assertIs(read_only, True)
+                    return job()
+
+                with (
+                    patch.object(gate, 'perform', wraps=gate.perform) as dispatch,
+                    patch.object(gate, 'on_core', side_effect=run_inline),
+                ):
+                    caller, first_receipt = self._replay_transfer_loss(gate, target, after_dispatch, evidence)
+                    self._assert_outcome(caller, historical['expected_caller'])
+                    self.assertEqual(dispatch.call_count, evidence['dispatches'])
+                    self._check_transfer_recovery_reads(
+                        gate, case, identity, evidence['right'], bindings, receipt_ref, gold, first_receipt,
+                    )
+                    self.assertEqual(dispatch.call_count, evidence['dispatches'])
+
+    def _replay_transfer_loss(self, gate, target, after_dispatch, evidence):
+        envelope = target['envelope']
+        before = commerce.snapshot(gate.fsm)
+        first_receipt = None
+
+        def drop_reply(request):
+            nonlocal first_receipt
+            if after_dispatch:
+                _, receipt = self._check_dispatch(gate, {**target, 'envelope': request})
+                first_receipt = commerce.canonical(receipt).encode('utf-8')
+            raise TimeoutError('transfer reply lost')
+
+        transport = Mock(side_effect=drop_reply)
+        with self.assertRaisesRegex(TimeoutError, 'transfer reply lost'):
+            transport(deepcopy(envelope))
+        transport.assert_called_once_with(envelope)
+        after = commerce.snapshot(gate.fsm)
+        for name, (_, journal) in after.items():
+            prior = before[name][1]
+            self._assert_outcome(journal[:len(prior)], prior)
+            appended = journal[len(prior):]
+            self.assertEqual(len(appended), evidence['journal_delta'][name], name)
+            self._assert_outcome([
+                {key: entry[key] for key in ('op', 'subject_id', 'idempotency_key')}
+                for entry in appended
+            ], evidence['appended_journal_entries'].get(name, []))
+        if not after_dispatch:
+            self._assert_unchanged(target, before, after)
+        caller = {
+            'operationId': envelope['operationId'], 'idempotency_key': envelope['body']['idempotency_key'],
+            'receipt': None, 'outcome': 'UNKNOWN',
+            'attempts': transport.call_count, 'follow_up_calls': transport.call_count - 1,
+        }
+        return caller, first_receipt
+
+    def _check_transfer_recovery_reads(self, gate, case, identity, right, bindings, receipt_ref, gold,
+                                       first_receipt):
+        after_dispatch = case['fault_point'] == 'after_dispatch'
+        statuses = {'request-cut': 'CUT_AVAILABLE' if after_dispatch else 'UNKNOWN'}
+        if after_dispatch:
+            statuses['recover-first-receipt'] = 'ACCEPTED'
+        observations = case['observations']
+        self.assertEqual(set(observations), {*statuses, 'right-buyer-1', 'right-buyer-2'})
+        responses = {}
+        for name in (*statuses, 'right-buyer-1', 'right-buyer-2'):
+            with self.subTest(read=name):
+                observation = observations[name]
+                request = deepcopy(observation['request'])
+                expected = deepcopy(observation['response'])
+                if name in statuses:
+                    position, query = 15, 'get_operation_recovery'
+                    self.assertEqual(observation['http_status'], 200)
+                    if name == 'request-cut':
+                        self.assertEqual(request, {**identity, 'request_cut': True})
+                    else:
+                        self.assertEqual(request, identity)
+                        self.assertEqual(observation['receipt_ref'], receipt_ref)
+                        source = observation['through_from']
+                        self.assertEqual(source, {'step': 'request-cut', 'response_pointer': '/accepted_through'})
+                        request['through'] = self._pointer_value(responses[source['step']], source['response_pointer'])
+                    body = expected if statuses[name] == 'UNKNOWN' else expected['body']
+                    self._assert_outcome(body, {'status': statuses[name], 'retry_granted': False})
+                else:
+                    position, query = 12, 'get_right'
+                    buyer = name.removeprefix('right-')
+                    self.assertEqual(request, {'actor': buyer, 'right_id': 'issue-1'})
+                    self.assertEqual(observation['http_status'], 200 if buyer == right['holder_role'] else 404)
+
+                key = observation['binding_key']
+                self.assertEqual(set(key), {'manifest_sha256', 'method', 'path', 'query'})
+                self.assertEqual((key['method'], key['path'], key['query']),
+                                 ('POST', f'/x-kix-contract-only/read/{query}', query))
+                self.assertEqual(bindings[tuple(key[field] for field in
+                                                ('manifest_sha256', 'method', 'path', 'query'))], position)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                before = commerce.snapshot(gate.fsm)
+                status, result, dispatch = self._route_read(gate, key['method'], key['path'], request)
+                self._assert_unchanged({'id': name}, before, commerce.snapshot(gate.fsm))
+                self.assertEqual(dispatch['journalDecision'], 'read_only')
+
+                if name in statuses:
+                    recovery = result if statuses[name] == 'UNKNOWN' else result['body']
+                    self.assertIs(recovery['retry_granted'], False)
+                if 'accepted_through' in expected:
+                    cut = result['accepted_through']
+                    self.assertEqual(cut['journal_entries'], len(before['resale'][1]))
+                    for field, length in (('generation', 32), ('token', 64)):
+                        self.assertEqual(expected['accepted_through'][field], '<process-local>')
+                        self.assertRegex(cut[field], rf'^[0-9a-f]{{{length}}}$')
+                        expected['accepted_through'][field] = cut[field]
+                    digest = hashlib.sha256(commerce.canonical({'query': query, 'input': request}).encode()).hexdigest()
+                    self.assertEqual(result['query_digest'], digest)
+                    if name == 'recover-first-receipt':
+                        self.assertEqual(expected['query_digest'], '<request-digest>')
+                        expected['query_digest'] = digest
+                        self.assertEqual(cut, request['through'])
+                        recovered = commerce.canonical(result['body']['receipt']).encode('utf-8')
+                        self.assertEqual(recovered, first_receipt)
+                        expected['body']['receipt'] = gold
+                if query == 'get_right':
+                    if buyer == right['holder_role']:
+                        actual = result['body']['right']
+                        self._assert_outcome({field: actual[field] for field in right}, right)
+                    else:
+                        self._assert_outcome(result, {'error': 'NOT_FOUND', 'rejected': True})
+                self._assert_outcome((status, result), (observation['http_status'], expected))
+                responses[name] = result
+
     def _check_duplicate_consume(self, vector, observed, setup_outcomes):
         self.assertEqual(vector['id'], 'booking-admission/replay-consume-B')
         first_id = 'booking-admission/consume-B'

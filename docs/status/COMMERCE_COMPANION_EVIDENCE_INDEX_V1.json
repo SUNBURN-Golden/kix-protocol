@@ -5157,6 +5157,77 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json",
+        "sha256": "44452597722e72cbbdcf26d6347513985b14ab022a7d756cf53af0a72f8d6afa",
+        "gitBlob": "7f341883061a9a2bb512c81e3b3691b979a2b0c7"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_transfer_recovery_and_holder"
+      },
+      "observations": {
+        "request-cut": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/0/observations/request-cut/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "right-buyer-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/0/observations/right-buyer-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only"
+        },
+        "right-buyer-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/0/observations/right-buyer-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json",
+        "sha256": "44452597722e72cbbdcf26d6347513985b14ab022a7d756cf53af0a72f8d6afa",
+        "gitBlob": "7f341883061a9a2bb512c81e3b3691b979a2b0c7"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_transfer_recovery_and_holder"
+      },
+      "observations": {
+        "request-cut": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/1/observations/request-cut/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "recover-first-receipt": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/1/observations/recover-first-receipt/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only"
+        },
+        "right-buyer-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/1/observations/right-buyer-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only"
+        },
+        "right-buyer-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json#/cases/1/observations/right-buyer-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only"
+        }
+      }
     }
   ]
 }
