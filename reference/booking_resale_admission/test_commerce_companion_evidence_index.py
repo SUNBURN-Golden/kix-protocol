@@ -54,6 +54,12 @@ ISSUANCE_READ_AFTER_LOSS = (
 ISSUANCE_LOST_REPLY = (
     'reference/booking_resale_admission/fixtures/commerce_issuance_lost_reply_v1.json'
 )
+PAYMENT_LOSS_BOOKING_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_payment_loss_booking_reads_v1.json'
+)
+PAYMENT_OBSERVATION_LOST_REPLY = (
+    'reference/booking_resale_admission/fixtures/commerce_payment_observation_lost_reply_v1.json'
+)
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -79,13 +85,13 @@ ADMISSION_LOSS_BINDINGS = {
                                '/x-kix-contract-only/read/get_operation_recovery', 'get_operation_recovery',
                                'local fixture resale reads only'),
 }
-ISSUANCE_LOSS_BINDINGS = {
+RESERVE_B_READ_BINDINGS = {
     'get_booking': (1, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_booking', 'none'),
     'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
 }
 REUSED_SLOT_BINDINGS = {
-    'reserve-1': ISSUANCE_LOSS_BINDINGS['get_booking'],
-    'reserve-2': ISSUANCE_LOSS_BINDINGS['get_booking'],
+    'reserve-1': RESERVE_B_READ_BINDINGS['get_booking'],
+    'reserve-2': RESERVE_B_READ_BINDINGS['get_booking'],
     'show-1': (0, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_show', 'none'),
 }
 REUSED_SLOT_CHECKPOINTS = ((10, 'payment-b'), (11, 'issue-b'), (15, 'consume-b'))
@@ -317,6 +323,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
     _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
     transfer = fixture_path == TRANSFER_RECOVERY_AND_HOLDER
+    reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS)
     if case_index is None:
         _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
                fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
@@ -331,20 +338,27 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ADMISSION_LOSS_BINDINGS
         recovery_statuses = {'get_operation_recovery': 'UNKNOWN'}
-    elif fixture_path == ISSUANCE_READ_AFTER_LOSS:
-        _check(fixture['record_schema_version'] == 'kix-commerce-issuance-read-after-loss/1',
-               'read pair identity')
-        historical = _pin_check(fixture['source_write'], ISSUANCE_LOST_REPLY, read, 'issuance historical write')
-        _check(historical['recovery_lookup'] == 'NOT_BOUND', 'issuance historical write claim')
+    elif reserve_b:
+        if fixture_path == ISSUANCE_READ_AFTER_LOSS:
+            read_schema = 'kix-commerce-issuance-read-after-loss/1'
+            write_path = ISSUANCE_LOST_REPLY
+            write_label = 'issuance'
+        else:
+            read_schema = 'kix-commerce-payment-loss-booking-reads/1'
+            write_path = PAYMENT_OBSERVATION_LOST_REPLY
+            write_label = 'payment'
+        _check(fixture['record_schema_version'] == read_schema, 'read pair identity')
+        historical = _pin_check(fixture['source_write'], write_path, read, f'{write_label} historical write')
+        _check(historical['recovery_lookup'] == 'NOT_BOUND', f'{write_label} historical write claim')
         for document in (fixture, historical):
             _check(tuple((case['id'], case['fault_point']) for case in document['cases']) == LOSS_CASES,
-                   'issuance loss branch identity/order')
+                   f'{write_label} loss branch identity/order')
         case = fixture['cases'][case_index]
-        _check(case['caller_observation_ref'] == f'{ISSUANCE_LOST_REPLY}#/expected_caller' and
-               case['producer_evidence_ref'] == f'{ISSUANCE_LOST_REPLY}#/cases/{case_index}/producer_evidence',
-               'issuance write association')
+        _check(case['caller_observation_ref'] == f'{write_path}#/expected_caller' and
+               case['producer_evidence_ref'] == f'{write_path}#/cases/{case_index}/producer_evidence',
+               f'{write_label} write association')
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
-        expected_bindings = ISSUANCE_LOSS_BINDINGS
+        expected_bindings = RESERVE_B_READ_BINDINGS
         recovery_statuses = {}
     elif fixture_path == REUSED_SLOT_BOOKING_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-reused-slot-booking-reads/1' and
@@ -398,16 +412,17 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         response = _resolve(docs, entry['response_ref'])
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
-        issuance_credential = fixture_path == ISSUANCE_READ_AFTER_LOSS and name == 'get_credential'
+        unknown_credential = reserve_b and name == 'get_credential'
         transfer_point = transfer and query == 'get_right'
         if transfer_point:
             _validate_transfer_point(name, observation, response, binding, transfer_right)
         else:
-            _check(_same(observation['http_status'], 422 if issuance_credential else 200),
+            _check(_same(observation['http_status'], 422 if unknown_credential else 200),
                    'read response HTTP status')
         variants = [row for row in binding['response_envelope'] if set(row['keys']) == set(response)]
-        if issuance_credential:
-            _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}), 'issuance credential rejection')
+        if unknown_credential:
+            _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}),
+                   f'{write_label} credential rejection')
         elif name in recovery_statuses:
             status = recovery_statuses[name]
             expected = {'status': status, 'retry_granted': False}
@@ -442,13 +457,13 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         if fixture_path == REFUND_RECEIPT_RECOVERY:
             subject = 'body.settlement_id' if name == 'get_settlement' else 'subject'
             _check(binding['request_subject'] == subject, 'refund read subject association')
-        if fixture_path == ISSUANCE_READ_AFTER_LOSS:
-            subject = 'body.right_id' if issuance_credential else 'body.reservation_id'
-            _check(binding['request_subject'] == subject, 'issuance read subject association')
+        if reserve_b:
+            subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
+            _check(binding['request_subject'] == subject, f'{write_label} read subject association')
         if fixture_path == REUSED_SLOT_BOOKING_READS:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'reused slot read binding subject')
-        if fixture_path in (ISSUANCE_READ_AFTER_LOSS, REUSED_SLOT_BOOKING_READS):
+        if reserve_b or fixture_path == REUSED_SLOT_BOOKING_READS:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -526,7 +541,7 @@ def _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, rea
 
 
 def _validate_read_pairs(read_pairs, pack, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 12,
+    _check(type(read_pairs) is list and len(read_pairs) == 14,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -540,6 +555,9 @@ def _validate_read_pairs(read_pairs, pack, documents, read):
     for case_index, pair in enumerate(read_pairs[10:12]):
         _validate_read_pair(pair, TRANSFER_RECOVERY_AND_HOLDER,
                             'test_transfer_recovery_and_holder', case_index, read)
+    for case_index, pair in enumerate(read_pairs[12:14]):
+        _validate_read_pair(pair, PAYMENT_LOSS_BOOKING_READS,
+                            'test_payment_loss_booking_reads', case_index, read)
 
 
 def validate_index(document, read=_read):
@@ -814,6 +832,38 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         document['read_pairs'][5]['observations']['get_booking']['grants'] = broad_grant
         with self.assertRaisesRegex(AssertionError, 'read grant association'):
             validate_index(document, read=lambda path: raw if path == READ_TRANSPORT else _read(path))
+
+    def test_payment_loss_read_pair_controls(self):
+        def cross_branches(document, query):
+            before, after = document['read_pairs'][12:14]
+            left = before['observations'][query]
+            right = after['observations'][query]
+            left['response_ref'], right['response_ref'] = right['response_ref'], left['response_ref']
+
+        def exchange_bindings(document):
+            observations = document['read_pairs'][12]['observations']
+            booking, credential = observations['get_booking'], observations['get_credential']
+            booking['binding_ref'], credential['binding_ref'] = credential['binding_ref'], booking['binding_ref']
+
+        def promote_grant(document):
+            document['read_pairs'][13]['observations']['get_booking']['grants'] = 'local fixture resale reads only'
+
+        for query in RESERVE_B_READ_BINDINGS:
+            with self.subTest(query=query):
+                self._reject(lambda d: cross_branches(d, query), 'read response association')
+        self._reject(exchange_bindings, 'read binding association')
+        self._reject(promote_grant, 'read grant association')
+
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(PAYMENT_LOSS_BOOKING_READS))
+        resale = journey._decode(_read(RESALE_ENTRY))
+        credential = fixture['cases'][1]['observations']['get_credential']
+        credential.update(http_status=200, response=resale['observations']['venue_credential']['response'])
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][12:14]:
+            pair['fixture'] = journey._pin(PAYMENT_LOSS_BOOKING_READS, raw)
+        with self.assertRaisesRegex(AssertionError, 'read response HTTP status'):
+            validate_index(document, read=lambda path: raw if path == PAYMENT_LOSS_BOOKING_READS else _read(path))
 
     def test_reused_slot_booking_read_controls(self):
         def exchange_booking_refs(document):

@@ -1803,12 +1803,97 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self._assert_outcome(caller, source['expected_caller'])
                     self.assertEqual(dispatch.call_count, int(after_dispatch))
                     receipt = receipts[vector_id if after_dispatch else payment_id]
-                    self._check_issuance_loss_reads(gate, case, receipt, payment_ref, 5 + int(after_dispatch))
+                    self._check_reserve_b_reads(gate, case, receipt, payment_ref, 5 + int(after_dispatch))
                     actions = [call.args[2] for call in dispatch.call_args_list]
                     self.assertEqual(actions, [envelope['action']] * int(after_dispatch) +
                                      ['get_booking', 'get_credential'])
 
-    def _check_issuance_loss_reads(self, gate, case, receipt, payment_ref, journal_entries):
+    def test_payment_loss_booking_reads(self):
+        from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+
+        fixture_path = COMMERCE_FIXTURES / 'commerce_payment_loss_booking_reads_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-payment-loss-booking-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        source_path = fixture_path.with_name('commerce_payment_observation_lost_reply_v1.json')
+        source_path = source_path.relative_to(ROOT).as_posix()
+        self.assertEqual(fixture['source_write']['path'], source_path)
+        source = self._read_handoff_source(fixture['source_write'])
+        self.assertEqual((source['record_schema_version'], source['recovery_lookup']),
+                         ('kix-commerce-payment-observation-lost-reply/1', 'NOT_BOUND'))
+        payment_id = 'booking-admission/payment-B'
+        order_id = 'booking-admission/order-B'
+        self.assertEqual((source['source_vector']['path'], source['source_vector']['id']),
+                         (commerce.VECTORS, payment_id))
+        self._read_handoff_source(source['source_vector'])
+        booking_pin = source['source_booking_branch_receipts']
+        self.assertEqual(booking_pin['path'], commerce.BOOKING_BRANCH_RECEIPTS)
+        receipts = self._read_handoff_source(booking_pin)['receipts']
+        target = self.targets[payment_id]
+        envelope = target['envelope']
+        self.assertEqual(envelope['action'], 'reservation_observe_payment')
+        self.assertEqual(target['setup'], [
+            'booking-admission/reservation-clock', 'booking-admission/register-show',
+            'booking-admission/reserve-B', order_id,
+        ])
+        expected_caller = {
+            'operationId': 'op-booking-admission-payment-B', 'idempotency_key': 'key-payment-B',
+            'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+        }
+        self._assert_outcome(source['expected_caller'], expected_caller)
+
+        def run_inline(job, _timeout, *, read_only):
+            return job()
+
+        for index, (case, history, fault_point) in enumerate(zip(
+            fixture['cases'], source['cases'], ('before_dispatch', 'after_dispatch'), strict=True,
+        )):
+            with self.subTest(case=case['id']):
+                after_dispatch = fault_point == 'after_dispatch'
+                self.assertEqual((case['id'], case['fault_point']),
+                                 ('loss-' + fault_point.replace('_', '-'), fault_point))
+                self.assertEqual((history['id'], history['fault_point']), (case['id'], fault_point))
+                self.assertEqual(case['caller_observation_ref'], source_path + '#/expected_caller')
+                self.assertEqual(case['producer_evidence_ref'], f'{source_path}#/cases/{index}/producer_evidence')
+                evidence = history['producer_evidence']
+                self.assertEqual(evidence['dispatches'], int(after_dispatch))
+                self.assertEqual(evidence['hidden_receipt_id'], payment_id if after_dispatch else None)
+
+                gate, _ = self._replay_setup(target)
+                gate.browser_origin = None
+                gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+                gate.max_body_bytes = MAX_BODY_BYTES
+                gate.admit = AdmitGate(MAX_IN_FLIGHT)
+                with (patch.object(gate, 'perform', wraps=gate.perform) as dispatch,
+                      patch.object(gate, 'on_core', side_effect=run_inline)):
+                    caller = self._replay_write_loss(gate, target, after_dispatch, evidence)
+                    self._assert_outcome(caller, expected_caller)
+                    self.assertEqual(dispatch.call_count, int(after_dispatch))
+                    receipt = receipts[payment_id if after_dispatch else order_id]
+                    payment_ref = envelope['body']['payment_ref'] if after_dispatch else None
+                    phase = 'PAYMENT_NOTED' if after_dispatch else 'CONFIRMED'
+                    self._assert_outcome(
+                        {field: receipt['reservation'][field] for field in evidence['reservation']},
+                        evidence['reservation'],
+                    )
+                    booking = receipt['reservation']
+                    self.assertEqual((booking['phase'], booking['slot'], booking['slot_state']),
+                                     (phase, 1, 'RESERVED'))
+                    for field in ('issuance_id', 'right', 'slot_right_id', 'admission_id', 'consume_id'):
+                        self.assertIsNone(booking[field], field)
+                    admission, journal = commerce.snapshot(gate.fsm)['admission']
+                    self.assertEqual((json.loads(admission)['credentials'], journal), ([], []))
+                    self._check_reserve_b_reads(
+                        gate, case, receipt, payment_ref, 4 + int(after_dispatch),
+                        route=('POST', '/x-kix-contract-only/local-call'),
+                    )
+                    actions = [call.args[2] for call in dispatch.call_args_list]
+                    self.assertEqual(actions, [envelope['action']] * int(after_dispatch) +
+                                     ['get_booking', 'get_credential'])
+                    self._assert_outcome(caller, expected_caller)
+
+    def _check_reserve_b_reads(self, gate, case, receipt, payment_ref, journal_entries, *, route=None):
         from integration_gate.schema import parse_envelope
 
         booking_body = {'reservation_id': 'reserve-B'}
@@ -1835,8 +1920,11 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     'actor': actor, 'action': query, 'body': body,
                 })
                 before = commerce.snapshot(gate.fsm)
-                args = parse_envelope(deepcopy(request), self.catalogue.commands)
-                status, response, dispatch = gate.perform(*args)
+                if route is None:
+                    args = parse_envelope(deepcopy(request), self.catalogue.commands)
+                    status, response, dispatch = gate.perform(*args)
+                else:
+                    status, response, dispatch = self._route_read(gate, *route, request)
                 after = commerce.snapshot(gate.fsm)
                 self._assert_unchanged({'id': query}, before, after)
                 self._assert_outcome((status, response), (observation['http_status'], observation['response']))
