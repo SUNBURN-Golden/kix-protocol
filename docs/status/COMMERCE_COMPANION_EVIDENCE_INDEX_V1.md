@@ -174,6 +174,42 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_reused_slot_booking_reads
 ```
 
+## Resale transfer receipt recovery and holder reads
+
+Both histories replay the paid `resale-market/market-accept` setup on a fresh
+in-memory gate. The original writer sends the same envelope once and records
+`UNKNOWN` with no receipt. The later observations are indexed by loss point.
+
+| Loss point | Writer's `get_operation_recovery` | `get_right` as `buyer-1` | `get_right` as `buyer-2` |
+|---|---|---|---|
+| Before dispatch | HTTP 200 with bare `UNKNOWN` | HTTP 200 with `issue-1` at version 1 | HTTP 404 `NOT_FOUND` |
+| After dispatch | HTTP 200 with `CUT_AVAILABLE`, then HTTP 200 with `ACCEPTED` and the complete original market-accept receipt | HTTP 404 `NOT_FOUND` | HTTP 200 with `issue-1` at version 2 |
+
+Use the original actor, operation ID and typed `transfer_id` subject to
+request the cut. Pass the entire `CUT_AVAILABLE` watermark verbatim as
+`through` on the same gate. The portable `ACCEPTED` expectation points to the
+full receipt via `receipt_ref`. The replay compares the returned receipt with
+both that golden and the withheld response. Every recovery response has
+`retry_granted=false`, and each read preserves all five accepted journals.
+[Full receipt](../../reference/booking_resale_admission/fixtures/commerce_market_full_receipts_v1.json#/receipts/resale-market~1market-accept)
+
+Both `POST` routes use the `commerce-resale-read-transport-1` grant
+`local fixture resale reads only`. The historical write profile records
+`recovery_lookup: NOT_BOUND`. External Commerce acceptance remains
+`UNVERIFIED`. Product policy, provider facts, legal and accounting effects,
+and economic finality remain `UNDETERMINED`.
+[Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15) ·
+[Holder binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Historical loss fixture](../../reference/booking_resale_admission/fixtures/commerce_transfer_lost_reply_v1.json) ·
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json) ·
+[Builder validation](../../validation/2026-12-01-plan-commerce-transfer-recovery-and-holder/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_transfer_recovery_and_holder
+```
+
 ## Reading the record
 
 `record_schema_version` (`kix-commerce-companion-evidence-index/1`) describes

@@ -30,6 +30,7 @@ import test_commerce_cross_order_issuance_vectors as cross_order_issuance
 import test_commerce_two_gate_admission_vectors as two_gate_admission
 import test_commerce_credential_read_after_resale_vectors as credential_read
 from integration_gate.catalogue import load_catalogue
+from reference.booking_resale_admission import commerce_tuple_assertions as commerce
 from mock_gates import _canonical
 
 ROOT = journey.ROOT
@@ -56,6 +57,13 @@ ISSUANCE_LOST_REPLY = (
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
+TRANSFER_RECOVERY_AND_HOLDER = (
+    'reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json'
+)
+TRANSFER_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_transfer_lost_reply_v1.json'
+TRANSFER_TARGET = 'resale-market/market-accept'
+TRANSFER_PAYMENT = 'resale-market/market-pay'
+TRANSFER_RECEIPT_REF = commerce.MARKET_RECEIPTS + '#/receipts/resale-market~1market-accept'
 REFUND_RECEIPT_REF = (
     'reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt'
 )
@@ -87,6 +95,8 @@ LOSS_CASES = (
 )
 REFUND_POINT_BINDING = (7, 'read-model-reference-1', '/x-kix-contract-only/local-call',
                         'get_settlement', 'none')
+TRANSFER_RIGHT_BINDING = (12, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_right',
+                          'get_right', 'local fixture resale reads only')
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
     ('journey', journey, 'CommerceJourneyReceiptTests', 'test_complete_output_bytes', 44),
@@ -236,6 +246,68 @@ def _check_replay_location(replay, path, class_name, method, read):
                                    for node in classes[0].body) == 1, 'replay symbol absent')
 
 
+def _transfer_read_sources(fixture, case_index, read):
+    _check(fixture['record_schema_version'] == 'kix-commerce-transfer-recovery-and-holder/1',
+           'read pair identity')
+    source = fixture['source_write']
+    historical = _pin_check({key: source[key] for key in ('path', 'sha256', 'gitBlob')},
+                            TRANSFER_LOST_REPLY, read, 'transfer historical write')
+    _check((source['profile_revision'], source['recovery_lookup'], historical['recovery_lookup']) ==
+           ('commerce-fixture-8ba7f6c-1', 'NOT_BOUND', 'NOT_BOUND'), 'transfer historical write claim')
+    for document in (fixture, historical):
+        _check(tuple((case['id'], case['fault_point']) for case in document['cases']) == LOSS_CASES,
+               'transfer loss branch identity/order')
+    case = fixture['cases'][case_index]
+    caller_ref = f'{TRANSFER_LOST_REPLY}#/expected_caller'
+    producer_ref = f'{TRANSFER_LOST_REPLY}#/cases/{case_index}/producer_evidence'
+    _check((case['caller_observation_ref'], case['producer_evidence_ref']) == (caller_ref, producer_ref),
+           'transfer write association')
+    caller = _resolve({TRANSFER_LOST_REPLY: historical}, caller_ref)
+    evidence = _resolve({TRANSFER_LOST_REPLY: historical}, producer_ref)
+    _check(_same(evidence['dispatches'], case_index) and
+           evidence['hidden_receipt_id'] == (TRANSFER_TARGET if case_index else None),
+           'transfer dispatch association')
+    vector_source = historical['source_vector']
+    vector_pin = {key: vector_source[key] for key in ('path', 'sha256', 'gitBlob')}
+    corpus = _pin_check(vector_pin, commerce.VECTORS, read, 'transfer source vector')
+    targets = [row for row in corpus['vectors'] if row['id'] == vector_source['id'] == TRANSFER_TARGET]
+    _check(len(targets) == 1 and targets[0]['setup'][-1] == TRANSFER_PAYMENT, 'transfer source vector association')
+    envelope = targets[0]['envelope']
+    _check(_same(caller, {
+        'operationId': envelope['operationId'], 'idempotency_key': envelope['body']['idempotency_key'],
+        'receipt': None, 'outcome': 'UNKNOWN', 'attempts': 1, 'follow_up_calls': 0,
+    }), 'transfer caller observation association')
+    _check(_same(fixture['recovery_request'], {
+        'actor': envelope['actor'], 'operation_id': envelope['operationId'],
+        'subject': {'action': envelope['action'], 'field': 'transfer_id',
+                    'id': envelope['body']['transfer_id']},
+    }), 'transfer recovery identity association')
+
+    market = _pin_check(historical['source_market_receipts'], commerce.MARKET_RECEIPTS, read,
+                        'transfer market receipts')
+    _check(market['fixture'] == vector_pin, 'transfer market receipt source association')
+    right = market['receipts'][TRANSFER_TARGET if case_index else TRANSFER_PAYMENT]['right']
+    _check(_same(evidence['right'], {key: right[key] for key in ('right_id', 'holder_role', 'version')}),
+           'transfer historical holder association')
+    return market, right
+
+
+def _validate_transfer_point(name, observation, response, binding, right):
+    buyer = name.removeprefix('right-')
+    _check(binding['request_subject'] == 'right_id' and
+           _same(observation['request'], {'actor': buyer, 'right_id': right['right_id']}),
+           'transfer right request association')
+    if buyer == right['holder_role']:
+        _check(_same(observation['http_status'], 200), 'transfer holder HTTP status')
+        envelope, = binding['response_envelope']
+        _check(set(response) == set(envelope['keys']), 'transfer holder response envelope')
+        _check(_same(response.get('body', {}).get('right'), right), 'transfer holder response association')
+    else:
+        _check(_same(observation['http_status'], 404) and
+               _same(response, {'error': 'NOT_FOUND', 'rejected': True}),
+               'transfer nonholder refusal')
+
+
 def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     if fixture_path == REUSED_SLOT_BOOKING_READS:
@@ -244,6 +316,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
     _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
+    transfer = fixture_path == TRANSFER_RECOVERY_AND_HOLDER
     if case_index is None:
         _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
                fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
@@ -281,6 +354,14 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = REUSED_SLOT_BINDINGS
         recovery_statuses = {}
+    elif transfer:
+        market, transfer_right = _transfer_read_sources(fixture, case_index, read)
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        recovery_statuses = ({'request-cut': 'CUT_AVAILABLE', 'recover-first-receipt': 'ACCEPTED'}
+                             if case_index else {'request-cut': 'UNKNOWN'})
+        expected_bindings = {name: ADMISSION_LOSS_BINDINGS['get_operation_recovery']
+                             for name in recovery_statuses}
+        expected_bindings.update({'right-buyer-1': TRANSFER_RIGHT_BINDING, 'right-buyer-2': TRANSFER_RIGHT_BINDING})
     else:
         _check(fixture['record_schema_version'] == 'kix-commerce-refund-receipt-recovery/1',
                'read pair identity')
@@ -318,7 +399,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
         issuance_credential = fixture_path == ISSUANCE_READ_AFTER_LOSS and name == 'get_credential'
-        _check(_same(observation['http_status'], 422 if issuance_credential else 200), 'read response HTTP status')
+        transfer_point = transfer and query == 'get_right'
+        if transfer_point:
+            _validate_transfer_point(name, observation, response, binding, transfer_right)
+        else:
+            _check(_same(observation['http_status'], 422 if issuance_credential else 200),
+                   'read response HTTP status')
         variants = [row for row in binding['response_envelope'] if set(row['keys']) == set(response)]
         if issuance_credential:
             _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}), 'issuance credential rejection')
@@ -328,17 +414,29 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
             body = response if status == 'UNKNOWN' else response.get('body')
             matches = [row for row in variants if _same({k: v for k, v in row.items() if k != 'keys'}, expected)]
             _check(_same(body, expected) and len(matches) == 1, f'read recovery {status} variant')
+            if transfer:
+                request = fixture['recovery_request']
+                if name == 'request-cut':
+                    request = {**request, 'request_cut': True}
+                _check(binding['request_subject'] == 'subject' and _same(observation['request'], request),
+                       'transfer recovery request association')
             if status == 'ACCEPTED':
                 _check(observation.get('through_from') ==
                        {'step': 'request-cut', 'response_pointer': '/accepted_through'},
-                       'refund recovery cut association')
-                _check(observation.get('receipt_ref') == REFUND_RECEIPT_REF, 'refund receipt association')
-                receipt_path = REFUND_RECEIPT_REF.split('#')[0]
-                journey_receipts = _pin_check(historical['source_journey_receipts'], receipt_path, read,
-                                              'refund journey receipts')
-                receipt = _resolve({receipt_path: journey_receipts}, observation['receipt_ref'])
-                _check(receipt['applied'] == 'observe_mock_cancel_acceptance', 'refund receipt association')
-        else:
+                       'recovery cut association')
+                if transfer:
+                    _check(observation.get('receipt_ref') == TRANSFER_RECEIPT_REF, 'transfer receipt association')
+                    receipt = _resolve({commerce.MARKET_RECEIPTS: market}, observation['receipt_ref'])
+                    _check(receipt['applied'] == 'accept_resale' and receipt['right'] == transfer_right,
+                           'transfer receipt association')
+                else:
+                    _check(observation.get('receipt_ref') == REFUND_RECEIPT_REF, 'refund receipt association')
+                    receipt_path = REFUND_RECEIPT_REF.split('#')[0]
+                    journey_receipts = _pin_check(historical['source_journey_receipts'], receipt_path, read,
+                                                  'refund journey receipts')
+                    receipt = _resolve({receipt_path: journey_receipts}, observation['receipt_ref'])
+                    _check(receipt['applied'] == 'observe_mock_cancel_acceptance', 'refund receipt association')
+        elif not transfer_point:
             _check(len(variants) == 1 and variants == binding['response_envelope'],
                    'read response envelope association')
         if fixture_path == REFUND_RECEIPT_RECOVERY:
@@ -428,7 +526,7 @@ def _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, rea
 
 
 def _validate_read_pairs(read_pairs, pack, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 7 + len(REUSED_SLOT_CHECKPOINTS),
+    _check(type(read_pairs) is list and len(read_pairs) == 12,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -437,8 +535,11 @@ def _validate_read_pairs(read_pairs, pack, documents, read):
         _validate_read_pair(pair, REFUND_RECEIPT_RECOVERY, 'test_refund_receipt_recovery', case_index, read)
     for case_index, pair in enumerate(read_pairs[5:7]):
         _validate_read_pair(pair, ISSUANCE_READ_AFTER_LOSS, 'test_issuance_read_after_loss', case_index, read)
-    for checkpoint_index, pair in enumerate(read_pairs[7:]):
+    for checkpoint_index, pair in enumerate(read_pairs[7:10]):
         _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, read)
+    for case_index, pair in enumerate(read_pairs[10:12]):
+        _validate_read_pair(pair, TRANSFER_RECOVERY_AND_HOLDER,
+                            'test_transfer_recovery_and_holder', case_index, read)
 
 
 def validate_index(document, read=_read):
@@ -733,10 +834,45 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         cancelled, replacement = observations['reserve-1'], observations['reserve-2']
         cancelled['response'], replacement['response'] = replacement['response'], cancelled['response']
         raw = _canonical(fixture).encode()
-        for pair in document['read_pairs'][7:]:
+        for pair in document['read_pairs'][7:10]:
             pair['fixture'] = journey._pin(REUSED_SLOT_BOOKING_READS, raw)
         with self.assertRaisesRegex(AssertionError, 'reused slot response subject association'):
             validate_index(document, read=lambda path: raw if path == REUSED_SLOT_BOOKING_READS else _read(path))
+
+    def test_transfer_recovery_and_holder_associations(self):
+        for mutation, diagnostic in (
+            ('crossed holder replies', 'transfer holder response association'),
+            ('swapped buyer responses', 'transfer nonholder refusal'),
+            ('local-call binding', 'read binding association'),
+            ('crossed receipt', 'transfer receipt association'),
+        ):
+            with self.subTest(mutation=mutation):
+                document = copy.deepcopy(self.document)
+                fixture = journey._decode(_read(TRANSFER_RECOVERY_AND_HOLDER))
+                before, after = (case['observations'] for case in fixture['cases'])
+                if mutation == 'crossed holder replies':
+                    left, right = before['right-buyer-1'], after['right-buyer-2']
+                    left['response'], right['response'] = right['response'], left['response']
+                elif mutation == 'swapped buyer responses':
+                    left, right = after['right-buyer-1'], after['right-buyer-2']
+                    left['response'], right['response'] = right['response'], left['response']
+                elif mutation == 'local-call binding':
+                    row = journey._decode(_read(READ_TRANSPORT))['bindings'][2]
+                    point = after['right-buyer-2']
+                    point['binding_key'] = {field: row[field] for field in READ_BINDING_FIELDS}
+                    point['binding_ref'] = READ_TRANSPORT + '#/bindings/2'
+                    entry = document['read_pairs'][11]['observations']['right-buyer-2']
+                    entry.update(binding_ref=point['binding_ref'], grants=row['grants'])
+                else:
+                    after['recover-first-receipt']['receipt_ref'] = (
+                        TRANSFER_RECEIPT_REF.replace('market-accept', 'market-pay')
+                    )
+                raw = _canonical(fixture).encode()
+                for pair in document['read_pairs'][10:12]:
+                    pair['fixture'] = journey._pin(TRANSFER_RECOVERY_AND_HOLDER, raw)
+                with self.assertRaisesRegex(AssertionError, diagnostic):
+                    validate_index(document, read=lambda path: raw if path == TRANSFER_RECOVERY_AND_HOLDER
+                                   else _read(path))
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
         pack = next(p for p in self.document['packs'] if p['id'] == 'credential_read_after_resale')
