@@ -70,6 +70,13 @@ cuts, and same-position cuts from a second gate across the four published point 
 [Point watermark vectors](../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json) ·
 [Point watermark validation](../validation/2026-12-01-plan-producer-point-read-watermarks/README.md)
 
+The open-listings page companion checks that the new listing appears before the
+buyer hold and that the page is empty after transfer. Both replies carry their
+process-local watermarks. Detached replies check the 100-entry boundary and
+the exact summary fields.
+[Open-listings page vectors](../sdk/conformance/vectors/commerce-listing-page-schema.vectors.json) ·
+[Open-listings page validation](../validation/2026-12-01-plan-producer-listing-page-schema/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.

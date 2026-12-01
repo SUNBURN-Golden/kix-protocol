@@ -459,7 +459,7 @@ class _CommerceDispatchCase(unittest.TestCase):
         self.assertLessEqual(schema.keys(), {
             'type', 'properties', 'required', 'additionalProperties', 'allOf', 'oneOf',
             'const', 'minLength', 'maxLength', 'minimum', '$ref', 'enum', 'pattern',
-            'if', 'then', 'else', 'not', 'description', 'items',
+            'if', 'then', 'else', 'not', 'description', 'items', 'maxItems',
         })
 
         def matches(subschema):
@@ -491,8 +491,11 @@ class _CommerceDispatchCase(unittest.TestCase):
                 checks.append(value.keys() <= props.keys())
             checks.extend(self._matches_schema(props[key], value[key], document)
                           for key in props.keys() & value.keys())
-        if isinstance(value, list) and 'items' in schema:
-            checks.extend(self._matches_schema(schema['items'], item, document) for item in value)
+        if isinstance(value, list):
+            if 'maxItems' in schema:
+                checks.append(len(value) <= schema['maxItems'])
+            if 'items' in schema:
+                checks.extend(self._matches_schema(schema['items'], item, document) for item in value)
         if isinstance(value, str):
             checks.append(schema.get('minLength', 0) <= len(value) <= schema.get('maxLength', len(value)))
             if 'pattern' in schema:
@@ -659,18 +662,23 @@ class _BoundResaleReadCase(_CommerceDispatchCase):
         status, result, _ = gate.perform(*parse_envelope(request, self.catalogue.commands))
         return status, result
 
-    def _replay_bound_resale(self, replay, source, *, checkpoint=None):
+    def _replay_resale_setup(self, replay, steps, *, checkpoint=None):
         from integration_gate.catalogue import load_catalogue
 
         self.catalogue = load_catalogue(ROOT)
         gate = self._dispatch_gate(store=None)
-        setup = {row['id']: row for row in source['vectors']}
         for step_id in replay['setup']:
-            step = setup[step_id]
+            step = steps[step_id]
             self.assertEqual(step['expected']['kind'], 'accept', step_id)
             status, result = self._local_call(gate, step['envelope'])
             self.assertEqual(status, 200, (step_id, result))
+            if checkpoint is not None:
+                checkpoint(gate, step_id)
+        return gate
 
+    def _replay_bound_resale(self, replay, source, *, checkpoint=None):
+        steps = {row['id']: row for row in source['vectors']}
+        gate = self._replay_resale_setup(replay, steps)
         for step in replay['bound_companion']:
             status, result = self._local_call(gate, {
                 'operationId': 'bound-' + step['id'],
@@ -818,7 +826,7 @@ class ResalePointResponseTests(_BoundResaleReadCase):
                           for case, reply in genuine.items()}, original)
 
 
-class ResalePointWatermarkTests(_BoundResaleReadCase):
+class _RoutedResaleReadCase(_BoundResaleReadCase):
     def _dispatch_gate(self, store):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate
@@ -836,6 +844,85 @@ class ResalePointWatermarkTests(_BoundResaleReadCase):
         self.enterContext(patch.object(gate, 'on_core', side_effect=run_inline))
         return gate
 
+
+class ListingPageSchemaTests(_RoutedResaleReadCase):
+    def test_published_listing_page_schema(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-listing-page-schema.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        digest, method, path, query = (vector[key] for key in ('manifest_sha256', 'method', 'path', 'query'))
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        binding, = [row for row in index['bindings']
+                    if (row['manifest_sha256'], row['method'], row['path'], row['query'])
+                    == (digest, method, path, query)]
+        artifact, pointer = binding['response_ref'].split('#')
+        self.assertEqual(artifact, openapi_pin['path'])
+        schema = self._pointer_value(openapi, pointer)
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        self.assertIs(schema, operation['responses']['200']['content']['application/json']['schema'])
+
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
+        read, = [row for row in replay['bound_reads'] if row['id'] == vector['read_id']]
+        self.assertEqual(read['query'], query)
+        request = read['request']
+        query_bytes = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+        query_digest = hashlib.sha256(query_bytes).hexdigest()
+        listed, transferred = vector['genuine']
+        self.assertEqual(transferred['after_step'], replay['original_transfer'])
+        genuine = {}
+
+        def capture(gate, row, journal_entries):
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, method, path, request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, 200, reply)
+            self.assertTrue(self._matches_schema(schema, reply, openapi), reply)
+            self.assertEqual(reply['body'], row['expected_body'])
+            self.assertEqual(reply['query_digest'], query_digest)
+            watermark = reply['accepted_through']
+            self.assertEqual(watermark['source'], 'resale')
+            self.assertEqual(watermark['logical_time_ms'], 1000000)
+            self.assertEqual(watermark['journal_entries'], len(before['resale'][1]))
+            self.assertEqual(watermark['journal_entries'], journal_entries)
+            # Authenticate the returned cut on the same live gate.
+            self.assertTrue(gate.resale_reads._covers(watermark, watermark))
+            genuine[row['id']] = reply
+
+        def capture_after_list(gate, step_id):
+            if step_id == listed['after_step']:
+                capture(gate, listed, 3)
+
+        steps = {row['id']: row for row in source['vectors']}
+        gate = self._replay_resale_setup(replay, steps, checkpoint=capture_after_list)
+        self.assertIn(listed['id'], genuine)
+        transfer = steps[replay['original_transfer']]
+        status, receipt = self._local_call(gate, transfer['envelope'])
+        self.assertEqual(status, 200, receipt)
+        self.assertIs(receipt['listing']['ownership_transferred'], True)
+        capture(gate, transferred, 6)
+        self.assertEqual(genuine[listed['id']]['accepted_through']['generation'],
+                         genuine[transferred['id']]['accepted_through']['generation'])
+
+        original = {case: commerce.canonical(reply).encode('utf-8') for case, reply in genuine.items()}
+        for row in vector['variants']:
+            with self.subTest(variant=row['id']):
+                if 'repeat' in row:
+                    entry, = self._pointer_value(genuine[row['base']], row['path'])
+                    row = {**row, 'value': [deepcopy(entry) for _ in range(row['repeat'])]}
+                reply = self._response_variant(row, genuine)
+                self.assertIs(self._matches_schema(schema, reply, openapi), row['expected_valid'])
+        self.assertEqual({case: commerce.canonical(reply).encode('utf-8')
+                          for case, reply in genuine.items()}, original)
+
+
+class ResalePointWatermarkTests(_RoutedResaleReadCase):
     def test_minimum_watermarks_on_bound_point_reads(self):
         vector_path = COMMERCE_VECTORS / 'commerce-resale-point-watermarks.vectors.json'
         vector = json.loads(vector_path.read_bytes())
