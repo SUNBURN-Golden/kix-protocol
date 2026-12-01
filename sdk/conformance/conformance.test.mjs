@@ -55,6 +55,7 @@ const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-quer
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
+const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
@@ -1296,6 +1297,123 @@ test("published resale point response schemas companion binding", () => {
   assert.equal(localRead.request.action, localRead.query);
   assert.equal(localRead.request.actor, actor);
   assert.deepEqual(localRead.request.body, { listing_id });
+});
+
+test("published open-listings page schema companion binding", () => {
+  const { genuine, variants, ...header } = JSON.parse(read(COMMERCE_LISTING_PAGE_SCHEMA_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "list_open_listings";
+  const path = "/x-kix-contract-only/read/list_open_listings";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-listing-page-schema/1",
+    normative: false,
+    profile_revision: RESALE_REVISION,
+    binding_index: COMMERCE_READ_BINDINGS,
+    manifest_sha256: digest,
+    method: "POST",
+    path,
+    query,
+    replay_ref: "reference/read_model/vectors/resale-read-transport.json",
+    read_id: "market-empty-after-transfer",
+  });
+
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const matchingProfiles = profiles.filter((row) => row.profile_revision === RESALE_REVISION);
+  assert.equal(matchingProfiles.length, 1);
+  const [profile] = matchingProfiles;
+  const grant = "local fixture resale reads only";
+  assert.equal(profile.grants, grant);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  const result = runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input);
+  const verdict = readVerifierVerdict(result, 0, RESALE_REVISION);
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifestBytes = read(profile.manifest_path);
+  assert.equal(sha256Hex(manifestBytes), digest);
+  const manifest = parseStrict(manifestBytes);
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_LISTING_PAGE_SCHEMA_VECTORS));
+  }
+
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, LIVE_GATE_PATH);
+  assert.equal(gatePin.sha256, "47bd95d249019adfe6cd04ccb52fd751e3279e5fa0fff658f1b8fd1bb66e3dbc");
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const key = readBindingKey(header);
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const [artifact, pointer] = binding.response_ref.split("#");
+  assert.equal(artifact, gatePin.path);
+  const operation = openapi.paths[path][header.method.toLowerCase()];
+  assert.equal(operation.operationId, query);
+  assert.equal(pointerValue(openapi, `#${pointer}`), operation.responses["200"].content["application/json"].schema);
+
+  const replayPin = manifest.vectors.find(({ name }) => name === "resale-read-transport");
+  assert.equal(replayPin.path, header.replay_ref);
+  const replayBytes = read(replayPin.path);
+  assert.equal(sha256Hex(replayBytes), replayPin.sha256);
+  const replay = JSON.parse(replayBytes);
+  const setupPin = manifest.vectors.find(({ name }) => name === "qualified-market-setup");
+  assert.equal(replay.source, setupPin.path);
+  assert.equal(setupPin.path, COMMERCE_VECTORS);
+  const setupBytes = read(setupPin.path);
+  assert.equal(sha256Hex(setupBytes), setupPin.sha256);
+  const steps = JSON.parse(setupBytes).vectors;
+  const listStep = "resale-market/market-list";
+  const transferStep = "resale-market/market-accept";
+  assert.deepEqual(replay.setup.slice(-3), [listStep, "resale-market/market-hold", "resale-market/market-pay"]);
+  assert.equal(replay.original_transfer, transferStep);
+  for (const [id, action] of [[listStep, "resale_list_resale"], [transferStep, "resale_accept_resale"]]) {
+    const rows = steps.filter((step) => step.id === id);
+    assert.equal(rows.length, 1, id);
+    assert.equal(rows[0].envelope.action, action);
+    assert.equal(rows[0].expected.kind, "accept");
+    assert.deepEqual(rows[0].setup, id === listStep ? replay.setup.slice(0, -3) : replay.setup);
+  }
+  const reads = replay.bound_reads.filter(({ id }) => id === header.read_id);
+  assert.deepEqual(reads, [{
+    id: header.read_id,
+    query,
+    request: { actor: "viewer" },
+    expect: { "body.entries": [], "body.next_cursor": null, "body.truncated": false },
+  }]);
+  assert.deepEqual(genuine, [
+    {
+      id: "listed",
+      after_step: listStep,
+      expected_body: {
+        entries: [{
+          listing_id: "list-1", show_id: "show-1", amount: 8000, currency: "KRW",
+          expires_ms: 1120000, expired: false, phase: "LISTED",
+        }],
+        next_cursor: null,
+        truncated: false,
+      },
+    },
+    {
+      id: "transferred", after_step: transferStep,
+      expected_body: { entries: [], next_cursor: null, truncated: false },
+    },
+  ]);
+  assert.deepEqual(variants, [
+    { id: "100-entries", base: "listed", op: "replace", path: "/body/entries", repeat: 100, expected_valid: true },
+    { id: "101-entries", base: "listed", op: "replace", path: "/body/entries", repeat: 101, expected_valid: false },
+    {
+      id: "extra-seller-role", base: "listed", op: "add", path: "/body/entries/0/seller_role",
+      value: "buyer-1", expected_valid: false,
+    },
+    { id: "missing-amount", base: "listed", op: "remove", path: "/body/entries/0/amount", expected_valid: false },
+  ]);
 });
 
 test("published resale point watermarks companion binding", () => {
