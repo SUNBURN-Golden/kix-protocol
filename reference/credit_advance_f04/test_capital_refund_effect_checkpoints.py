@@ -141,8 +141,8 @@ def _replay(inputs, case_id, observation_order):
             if step_id == 'accept':
                 receipt = session.observe_refund_acceptance(order_id, group_id, **inputs['acceptance'])
             else:
-                receipt = session.observe_effect(
-                    effect_id, phase=step_id, **inputs['cash_effect'], **inputs['observations'][step_id])
+                observation = {'phase': step_id, **inputs['cash_effect'], **inputs['observations'][step_id]}
+                receipt = session.observe_effect(effect_id, **observation)
             record(step_id, receipt)
 
     return {'case_id': case_id, 'observation_order': observation_order,

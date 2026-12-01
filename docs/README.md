@@ -997,3 +997,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-01 Capital fully held statement — 위치 안내만
 
 - Before distribution, both synthetic statements close the receivable, freeze 100,000 KRW of unpaid face and record 10,000 KRW of outstanding mock exposure. Available cash is 100,000 KRW in the cash history and zero in the held history. [Vector pack](../reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json) · [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fully-held-statement) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fully-held-statement) · [Builder validation](../validation/2026-12-01-plan-capital-fully-held-statement/README.md)
+
+## 2026-12-01 Capital split refund movements — 위치 안내만
+
+- After full F03 mock acceptance, cumulative status confirms 10,000 KRW while the cash effect is `OUTCOME_UNKNOWN` with 4,000 KRW applied. The second synthetic movement brings it to `DONE`. F04 retains 10,000 KRW outstanding across both advances. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-refund-movements) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-refund-movements) · [Builder validation](../validation/2026-12-01-plan-capital-split-refund-movements/README.md)

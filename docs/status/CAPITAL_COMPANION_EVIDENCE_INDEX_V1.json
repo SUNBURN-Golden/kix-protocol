@@ -6077,6 +6077,84 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_split_refund_movements",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json",
+        "sha256": "5fcc038e3723778d1f043474d695c405a918a331c419790d7027df66cfd540bd",
+        "gitBlob": "355c0cf1757a8af93604f683820e26c1e53de913"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json",
+        "sha256": "5fcc038e3723778d1f043474d695c405a918a331c419790d7027df66cfd540bd",
+        "gitBlob": "355c0cf1757a8af93604f683820e26c1e53de913"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_split_refund_movements.py",
+        "symbol": "CapitalSplitRefundMovementsTests.test_split_refund_movements"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital split refund movements"
+        }
+      ],
+      "limitations": [
+        "Full cumulative status leaves the effect OUTCOME_UNKNOWN with 4,000 KRW applied. The second synthetic movement completes the effect. F03 external return closure stays false and both F04 advances retain their full outstanding exposure with zero repaid."
+      ],
+      "entries": [
+        {
+          "case_id": "acceptance_first_split",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "drawn",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "refund_intent",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "accept",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "status_4000",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "funds_4000",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "status_10000",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "acceptance_first_split",
+          "step_id": "funds_6000",
+          "kind": "split_refund_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

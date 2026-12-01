@@ -2242,6 +2242,41 @@ Product limits and repayment policy remain `UNDETERMINED` with Astra.
 Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-effect-checkpoints) · [Builder validation](../../validation/2026-11-30-plan-capital-refund-effect-checkpoints/README.md)
 
+## Capital split refund movements
+
+The `acceptance_first_split` history reuses the first three checkpoints of
+`F_full_before_distribution` through full F03 mock acceptance. The four
+observations then use distinct source IDs on `effect-refund-f` under
+`synthetic-provider-refund-f`. The request amount is 10,000 KRW.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json)
+
+| Checkpoint | Input | Cash effect state | Confirmed / observed funds / applied (KRW) |
+| --- | --- | --- | --- |
+| `drawn` | Two F04 draws before distribution | Absent | — |
+| `refund_intent` | Full two-line `CASH_REFUND_FIXTURE` intent | `OUTCOME_UNKNOWN` | 0 / 0 / 0 |
+| `accept` | F03 mock acceptance of 10,000 KRW | `OUTCOME_UNKNOWN` | 0 / 0 / 0 |
+| `status_4000` | Cumulative `SUCCESS` of 4,000 KRW | `OUTCOME_UNKNOWN` | 4,000 / 0 / 0 |
+| `funds_4000` | 4,000 KRW, `synthetic-return-movement-f-1` | `OUTCOME_UNKNOWN` | 4,000 / 4,000 / 4,000 |
+| `status_10000` | Cumulative `SUCCESS` of 10,000 KRW | `OUTCOME_UNKNOWN` | 10,000 / 4,000 / 4,000 |
+| `funds_6000` | 6,000 KRW, `synthetic-return-movement-f-2` | `DONE` | 10,000 / 10,000 / 10,000 |
+
+From `accept` onward, F03 shows 10,000 KRW face, 10,000 accepted, zero
+refund outstanding and 10,000 PG adjustment outstanding. `confirmed_cash`
+stays 10,000 KRW and `external_return_closed=false` at all seven checkpoints.
+F04 preserves the frozen claim, both advance views, the eight-entry credit
+journal, state digest and shared exposure. `advance-f-1` and `advance-f-2`
+hold 6,000 and 4,000 KRW outstanding on one claim, with zero repaid on each.
+The detached control marks `status_10000` as `DONE` with 10,000 KRW applied
+while observed funds remain 4,000 KRW. The checkpoint assertion rejects it.
+
+This source-informed Class B evidence replays synthetic observations.
+The shared exposure mapping and refund component are `NOT_BOUND`,
+with `repair=NONE` and exposure authorization false. External `kix-capital`
+acceptance is `UNVERIFIED`. Product limits and repayment policy remain
+`UNDETERMINED` with Astra. Legal responsibility remains `UNDETERMINED` with
+the User and legal counsel.
+[Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-refund-movements) · [Builder validation](../../validation/2026-12-01-plan-capital-split-refund-movements/README.md)
+
 ## Capital discounted line refund
 
 One synthetic order follows the literal `bundle_order.json` through both
