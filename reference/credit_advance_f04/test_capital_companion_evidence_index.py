@@ -43,6 +43,7 @@ DRAW_RESTORE_CHECKPOINTS = {
     'statement-later': '/history/2',
 }
 FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
+REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
 FREE_ORDER_INPUT = 'reference/economics/fixtures/free_order.json'
 PAID_ORDER_INPUT = 'reference/economics/fixtures/multi_asset_order.json'
 FREE_PAID_SOURCE_PINS = (
@@ -188,6 +189,10 @@ PACKS = (
      'capital_split_refund_movements_vectors_v1.json', 'capital_split_refund_movements_vectors_v1.json',
      'test_capital_split_refund_movements.py', 'CapitalSplitRefundMovementsTests.test_split_refund_movements',
      'Capital split refund movements', ('acceptance_first_split',), ()),
+    (REFUND_MOVEMENT_FAMILY, 'self_contained_comparisons',
+     'capital_refund_movement_identity_vectors_v1.json', 'capital_refund_movement_identity_vectors_v1.json',
+     'test_capital_refund_movement_identity.py', 'CapitalRefundMovementIdentityTests.test_refund_movement_identity',
+     'Capital refund movement identity', ('reused_movement', 'distinct_movement'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -201,6 +206,11 @@ ORDERED_CHECKPOINTS = {
     'capital_split_refund_movements': (
         'split_refund', ['drawn', 'refund_intent'],
         (['accept', 'status_4000', 'funds_4000', 'status_10000', 'funds_6000'],),
+    ),
+    REFUND_MOVEMENT_FAMILY: (
+        'refund_movement_identity', ['drawn', 'refund_intent'],
+        (['accept', 'status_10000', 'funds_first', 'funds_reused'],
+         ['accept', 'status_10000', 'funds_first', 'funds_distinct']),
     ),
 }
 QUALIFICATION = {
@@ -344,6 +354,11 @@ LIMITATIONS = {
         'Full cumulative status leaves the effect OUTCOME_UNKNOWN with 4,000 KRW applied. '
         'The second synthetic movement completes the effect. F03 external return closure stays false '
         'and both F04 advances retain their full outstanding exposure with zero repaid.',
+    ],
+    REFUND_MOVEMENT_FAMILY: [
+        'A fresh source reporting the same synthetic movement leaves 5,000 KRW applied and the effect OUTCOME_UNKNOWN. '
+        'A distinct movement of the same amount brings the effect to DONE. '
+        'Both histories preserve F03 mock acceptance, the frozen F04 claim and 10,000 KRW outstanding with zero repaid.',
     ],
 }
 SUPPORTING = (
@@ -513,10 +528,17 @@ def _expected_associations(spec, source, output):
                 _check(_same([row['step_id'] for row in checkpoints], steps),
                        f'{label} checkpoint identity/order: ' + case['case_id'])
                 for j, step_id in enumerate(steps):
-                    observations.append({
+                    observation = {
                         'case_id': case['case_id'], 'step_id': step_id, 'kind': f'{label}_checkpoint',
                         'ref': f'{prefix}/expected_result/ok/checkpoints/{j}',
-                    })
+                    }
+                    if family == REFUND_MOVEMENT_FAMILY and step_id in order and step_id != 'accept':
+                        observation_ref = f'{ipath}#/inputs/observations/{step_id}'
+                        report = _resolve({ipath: source}, observation_ref)
+                        if report['phase'] == 'FUNDS':
+                            observation.update(source_id=report['source_id'], movement_id=report['movement_id'],
+                                               observation_ref=observation_ref)
+                    observations.append(observation)
             entries.append(entry)
         if family == 'capital_group_sum_boundary':
             views = source['credit_views']
@@ -699,11 +721,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 507)
-        self.assertEqual(len(self.document['packs']), 32)
+        self.assertEqual(validate_index(self.document), 509)
+        self.assertEqual(len(self.document['packs']), 33)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 163)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 175)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1173,6 +1195,28 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, funds['ref'])['step_id'], 'status_10000')
 
         self._reject(mutate, 'supplemental observation association')
+
+    def test_refund_movement_identity_associations(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == REFUND_MOVEMENT_FAMILY)
+
+        def final_reports(document):
+            rows = document['packs'][pack_index]['observations']
+            return [row for row in rows if row.get('source_id') == 'synthetic-refund-funds-f-2']
+
+        def swap_results(document):
+            path = document['packs'][pack_index]['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            reused, distinct = final_reports(document)
+            reused['ref'], distinct['ref'] = distinct['ref'], reused['ref']
+            self.assertEqual(_resolve(documents, reused['ref'])['step_id'], 'funds_distinct')
+            self.assertEqual(_resolve(documents, distinct['ref'])['step_id'], 'funds_reused')
+
+        def mislabel_movement(document):
+            reused, distinct = final_reports(document)
+            reused['movement_id'] = distinct['movement_id']
+
+        self._reject(swap_results, 'supplemental observation association')
+        self._reject(mislabel_movement, 'supplemental observation association')
 
     def test_discounted_line_refund_crossed_result_references(self):
         family = 'capital_discounted_line_refund'

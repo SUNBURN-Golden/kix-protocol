@@ -6155,6 +6155,131 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6"
         }
       ]
+    },
+    {
+      "id": "capital_refund_movement_identity",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json",
+        "sha256": "41eb8250950bd3dd93f198db6ca60653feff6da46777c5358a46c02fcb188144",
+        "gitBlob": "12872cfc955251522fb41e0ec7d530ddb505007f"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json",
+        "sha256": "41eb8250950bd3dd93f198db6ca60653feff6da46777c5358a46c02fcb188144",
+        "gitBlob": "12872cfc955251522fb41e0ec7d530ddb505007f"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_movement_identity.py",
+        "symbol": "CapitalRefundMovementIdentityTests.test_refund_movement_identity"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund movement identity"
+        }
+      ],
+      "limitations": [
+        "A fresh source reporting the same synthetic movement leaves 5,000 KRW applied and the effect OUTCOME_UNKNOWN. A distinct movement of the same amount brings the effect to DONE. Both histories preserve F03 mock acceptance, the frozen F04 claim and 10,000 KRW outstanding with zero repaid."
+      ],
+      "entries": [
+        {
+          "case_id": "reused_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "distinct_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "reused_movement",
+          "step_id": "drawn",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "refund_intent",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "accept",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "status_10000",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "funds_first",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4",
+          "source_id": "synthetic-refund-funds-f-1",
+          "movement_id": "synthetic-return-movement-f-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/inputs/observations/funds_first"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "funds_reused",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5",
+          "source_id": "synthetic-refund-funds-f-2",
+          "movement_id": "synthetic-return-movement-f-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/inputs/observations/funds_reused"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "drawn",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "refund_intent",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "accept",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "status_10000",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "funds_first",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4",
+          "source_id": "synthetic-refund-funds-f-1",
+          "movement_id": "synthetic-return-movement-f-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/inputs/observations/funds_first"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "funds_distinct",
+          "kind": "refund_movement_identity_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5",
+          "source_id": "synthetic-refund-funds-f-2",
+          "movement_id": "synthetic-return-movement-f-2",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/inputs/observations/funds_distinct"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

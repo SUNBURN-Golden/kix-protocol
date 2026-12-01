@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 32
+read-only discovery metadata for `kix-capital`. It associates 33
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -78,7 +78,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_free_paid_claim_boundary | self_contained_comparisons | 4 | 0 |
 | capital_fully_held_statement | self_contained_comparisons | 2 | 0 |
 | capital_split_refund_movements | self_contained_comparisons | 1 | 7 |
-| **Total** | | **507** | **163** |
+| capital_refund_movement_identity | self_contained_comparisons | 2 | 12 |
+| **Total** | | **509** | **175** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -570,6 +571,33 @@ checkpoints and rejects their swapped associations.
 
 Replay symbol `CapitalSplitRefundMovementsTests.test_split_refund_movements`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_split_refund_movements.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-refund-movements)
+
+## Refund movement identity
+
+Both `capital_refund_movement_identity` pins identify the same vector bytes.
+SHA-256 is `41eb8250950bd3dd93f198db6ca60653feff6da46777c5358a46c02fcb188144`
+and Git blob is `12872cfc955251522fb41e0ec7d530ddb505007f`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json)
+
+The two entries pair `#/cases/0` and `#/cases/1` with their respective
+`expected_result` envelopes. Each has six ordered checkpoints. The four
+`FUNDS` rows carry `source_id` and `movement_id` from `observation_ref`.
+Filter the rows by both IDs and use `case_id` to select a history when the
+same first report appears in both. Follow `ref` to read the actual observation
+receipt and the separately read effect.
+
+| Case | Source ID | Movement ID | Input fragment | Checkpoint fragment |
+| --- | --- | --- | --- | --- |
+| `reused_movement` | `synthetic-refund-funds-f-1` | `synthetic-return-movement-f-1` | `#/inputs/observations/funds_first` | `#/cases/0/expected_result/ok/checkpoints/4` |
+| `reused_movement` | `synthetic-refund-funds-f-2` | `synthetic-return-movement-f-1` | `#/inputs/observations/funds_reused` | `#/cases/0/expected_result/ok/checkpoints/5` |
+| `distinct_movement` | `synthetic-refund-funds-f-1` | `synthetic-return-movement-f-1` | `#/inputs/observations/funds_first` | `#/cases/1/expected_result/ok/checkpoints/4` |
+| `distinct_movement` | `synthetic-refund-funds-f-2` | `synthetic-return-movement-f-2` | `#/inputs/observations/funds_distinct` | `#/cases/1/expected_result/ok/checkpoints/5` |
+
+The index validator rejects swapping the two final checkpoint pointers
+or labeling the reused report with the distinct movement ID.
+
+Replay symbol `CapitalRefundMovementIdentityTests.test_refund_movement_identity`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_movement_identity.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-identity)
 
 ## Read-only consumption
 
