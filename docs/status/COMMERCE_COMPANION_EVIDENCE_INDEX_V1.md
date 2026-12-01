@@ -137,6 +137,38 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_issuance_read_after_loss
 ```
 
+## Booking reads after a lost payment-observation reply
+
+Two `read_pairs` entries follow one send of `booking-admission/payment-B`.
+In both branches the caller records `UNKNOWN` after one attempt, with no
+delivered receipt and zero follow-up calls.
+
+| Loss point | `get_booking` for `reserve-B` | `get_credential` for `issue-B`, `buyer-B`, version 1 |
+|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/12) | HTTP 200 · `CONFIRMED`, `payment_ref=null`, 4 reservation journal entries | HTTP 422 · `{"error":"UNKNOWN_RIGHT","rejected":true}` |
+| [After dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/13) | HTTP 200 · `PAYMENT_NOTED`, original `payment_ref`, 5 reservation journal entries | HTTP 422 · `{"error":"UNKNOWN_RIGHT","rejected":true}` |
+
+Both reads use `POST /x-kix-contract-only/local-call` under
+`read-model-reference-1` with `grants=none` and `HOLD_SEMANTIC`. In both
+histories slot 1 is `RESERVED` and no right has been issued. The replay compares
+all four complete responses and verifies zero entries appended by each read
+across all five journals. The only after-dispatch append comes from the payment
+write. Historical payment recovery remains `NOT_BOUND`, and external Commerce
+acceptance remains `UNVERIFIED`.
+
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_payment_loss_booking_reads_v1.json) ·
+[Historical write fixture](../../reference/booking_resale_admission/fixtures/commerce_payment_observation_lost_reply_v1.json) ·
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Credential binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) ·
+[Replay](../../integration_gate/test_offline_limits.py) ·
+[Builder validation](../../validation/2026-12-01-plan-commerce-payment-loss-booking-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_payment_loss_booking_reads
+```
+
 ## Booking reads after cancelled slot reuse
 
 Three `read_pairs` entries link the nine complete reads to the existing
