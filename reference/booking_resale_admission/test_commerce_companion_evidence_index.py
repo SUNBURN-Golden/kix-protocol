@@ -60,6 +60,8 @@ PAYMENT_LOSS_BOOKING_READS = (
 PAYMENT_OBSERVATION_LOST_REPLY = (
     'reference/booking_resale_admission/fixtures/commerce_payment_observation_lost_reply_v1.json'
 )
+CANCEL_LOSS_READS = 'reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json'
+CANCEL_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json'
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -89,10 +91,12 @@ RESERVE_B_READ_BINDINGS = {
     'get_booking': (1, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_booking', 'none'),
     'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
 }
+SHOW_READ_BINDING = (0, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_show', 'none')
+CANCEL_LOSS_BINDINGS = {'get_booking': RESERVE_B_READ_BINDINGS['get_booking'], 'get_show': SHOW_READ_BINDING}
 REUSED_SLOT_BINDINGS = {
     'reserve-1': RESERVE_B_READ_BINDINGS['get_booking'],
     'reserve-2': RESERVE_B_READ_BINDINGS['get_booking'],
-    'show-1': (0, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_show', 'none'),
+    'show-1': SHOW_READ_BINDING,
 }
 REUSED_SLOT_CHECKPOINTS = ((10, 'payment-b'), (11, 'issue-b'), (15, 'consume-b'))
 LOSS_CASES = (
@@ -324,6 +328,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
     transfer = fixture_path == TRANSFER_RECOVERY_AND_HOLDER
     reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS)
+    reserve_c = fixture_path == CANCEL_LOSS_READS
     if case_index is None:
         _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
                fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
@@ -359,6 +364,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
                f'{write_label} write association')
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = RESERVE_B_READ_BINDINGS
+        recovery_statuses = {}
+    elif reserve_c:
+        _check(fixture['record_schema_version'] == 'kix-commerce-cancel-loss-reads/1', 'read pair identity')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        expected_bindings = CANCEL_LOSS_BINDINGS
         recovery_statuses = {}
     elif fixture_path == REUSED_SLOT_BOOKING_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-reused-slot-booking-reads/1' and
@@ -460,10 +470,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         if reserve_b:
             subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, f'{write_label} read subject association')
-        if fixture_path == REUSED_SLOT_BOOKING_READS:
+        if reserve_c or fixture_path == REUSED_SLOT_BOOKING_READS:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
-            _check(binding['request_subject'] == subject, 'reused slot read binding subject')
-        if reserve_b or fixture_path == REUSED_SLOT_BOOKING_READS:
+            _check(binding['request_subject'] == subject, 'booking/show read binding subject')
+        if reserve_b or reserve_c or fixture_path == REUSED_SLOT_BOOKING_READS:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -493,7 +503,48 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
                'read grant association')
         if revision == 'read-model-reference-1':
             _check(source['semanticConsumerStatus'] == 'HOLD_SEMANTIC', 'local-call semantic claim')
+    if reserve_c:
+        _validate_cancel_loss_responses(fixture, case_index, read)
     return fixture
+
+
+def _validate_cancel_loss_responses(fixture, case_index, read):
+    historical = _pin_check(fixture['source_write'], CANCEL_LOST_REPLY, read, 'cancel historical write')
+    cancel_id = 'booking-refund/cancel-C'
+    _check(historical['record_schema_version'] == 'kix-commerce-cancel-lost-reply/1' and
+           historical['source_vector']['id'] == cancel_id and historical['recovery_lookup'] == 'NOT_BOUND',
+           'cancel historical write claim')
+    _check(_same(historical['expected_caller'], {
+        'operationId': 'op-booking-refund-cancel-C', 'idempotency_key': 'key-cancel-C',
+        'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+    }), 'cancel caller observation')
+    for document in (fixture, historical):
+        _check(tuple((case['id'], case['fault_point']) for case in document['cases']) == LOSS_CASES,
+               'cancel loss branch identity/order')
+    case = fixture['cases'][case_index]
+    _check(case['caller_observation_ref'] == f'{CANCEL_LOST_REPLY}#/expected_caller' and
+           case['producer_evidence_ref'] == f'{CANCEL_LOST_REPLY}#/cases/{case_index}/producer_evidence',
+           'cancel historical branch association')
+    receipts = _pin_check(historical['source_booking_branch_receipts'], commerce.BOOKING_BRANCH_RECEIPTS,
+                          read, 'cancel branch receipts')['receipts']
+    receipt = receipts[cancel_id if case_index else 'booking-refund/order-C']
+    show = {key: value for key, value in receipt.items() if key != 'reservation'}
+    show['applied'] = 'view_show'
+    for query, actor, body, result in (
+        ('get_booking', 'buyer-C', {'reservation_id': 'reserve-C'}, receipt['reservation']),
+        ('get_show', 'organizer-1', {'show_id': 'show-journey'}, show),
+    ):
+        observation = case['observations'][query]
+        _check(_same(observation['request'], {
+            'operationId': f'op-{query.replace("_", "-")}-C-{case["id"]}',
+            'actor': actor, 'action': query, 'body': body,
+        }), 'cancel loss request association')
+        digest = hashlib.sha256(_canonical({'action': query, 'body': body}).encode()).hexdigest()
+        _check(_same(observation['response'], {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': query, 'query_digest': digest, 'result': result,
+            'accepted_through': {'journal_entries': 4 + case_index, 'logical_time_ms': 1000000},
+        }), 'cancel loss response branch association')
 
 
 def _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, read):
@@ -541,7 +592,7 @@ def _validate_reused_slot_read_pair(pair, checkpoint_index, pack, documents, rea
 
 
 def _validate_read_pairs(read_pairs, pack, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 14,
+    _check(type(read_pairs) is list and len(read_pairs) == 16,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -558,6 +609,8 @@ def _validate_read_pairs(read_pairs, pack, documents, read):
     for case_index, pair in enumerate(read_pairs[12:14]):
         _validate_read_pair(pair, PAYMENT_LOSS_BOOKING_READS,
                             'test_payment_loss_booking_reads', case_index, read)
+    for case_index, pair in enumerate(read_pairs[14:16]):
+        _validate_read_pair(pair, CANCEL_LOSS_READS, 'test_cancel_loss_reads', case_index, read)
 
 
 def validate_index(document, read=_read):
@@ -864,6 +917,36 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = journey._pin(PAYMENT_LOSS_BOOKING_READS, raw)
         with self.assertRaisesRegex(AssertionError, 'read response HTTP status'):
             validate_index(document, read=lambda path: raw if path == PAYMENT_LOSS_BOOKING_READS else _read(path))
+
+    def test_cancel_loss_read_pair_controls(self):
+        def exchange_refs(document, query):
+            before, after = (pair['observations'][query] for pair in document['read_pairs'][14:16])
+            before['response_ref'], after['response_ref'] = after['response_ref'], before['response_ref']
+
+        def reject_repinned_fixture(mutate, diagnostic):
+            document = copy.deepcopy(self.document)
+            fixture = journey._decode(_read(CANCEL_LOSS_READS))
+            mutate(*fixture['cases'])
+            raw = _canonical(fixture).encode()
+            for pair in document['read_pairs'][14:16]:
+                pair['fixture'] = journey._pin(CANCEL_LOSS_READS, raw)
+            with self.assertRaisesRegex(AssertionError, diagnostic):
+                validate_index(document, read=lambda path: raw if path == CANCEL_LOSS_READS else _read(path))
+
+        def exchange_evidence(before, after):
+            field = 'producer_evidence_ref'
+            before[field], after[field] = after[field], before[field]
+
+        def exchange_responses(before, after, query):
+            left, right = (case['observations'][query] for case in (before, after))
+            left['response'], right['response'] = right['response'], left['response']
+
+        reject_repinned_fixture(exchange_evidence, 'cancel historical branch association')
+        for query in CANCEL_LOSS_BINDINGS:
+            with self.subTest(query=query):
+                self._reject(lambda document: exchange_refs(document, query), 'read response association')
+                reject_repinned_fixture(lambda before, after: exchange_responses(before, after, query),
+                                        'cancel loss response branch association')
 
     def test_reused_slot_booking_read_controls(self):
         def exchange_booking_refs(document):

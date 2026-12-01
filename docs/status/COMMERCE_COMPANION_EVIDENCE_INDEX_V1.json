@@ -5284,6 +5284,62 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json",
+        "sha256": "59ace14e95237847e5a1ded66bf4e39e8d4a9b3a9a4418741d87c7965196a35f",
+        "gitBlob": "baab0bb92d0f2a10b0911135ffdc6926c9717229"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_loss_reads"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json#/cases/0/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_show": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json#/cases/0/observations/get_show/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json",
+        "sha256": "59ace14e95237847e5a1ded66bf4e39e8d4a9b3a9a4418741d87c7965196a35f",
+        "gitBlob": "baab0bb92d0f2a10b0911135ffdc6926c9717229"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_loss_reads"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json#/cases/1/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_show": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json#/cases/1/observations/get_show/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0",
+          "grants": "none"
+        }
+      }
     }
   ]
 }

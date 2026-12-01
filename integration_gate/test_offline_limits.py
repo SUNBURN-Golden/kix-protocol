@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMERCE_FIXTURES = ROOT / 'reference/booking_resale_admission/fixtures'
 COMMERCE_BINDING_INDEX = ROOT / 'docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json'
 COMMERCE_READ_TRANSPORT = 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json'
+READ_MODEL_REFERENCE_MANIFEST_SHA256 = '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8'
 COMMERCE_VECTORS = ROOT / 'sdk/conformance/vectors'
 COMMERCE_REVISION = 'commerce-fixture-8ba7f6c-1'
 SETTLEMENT_READ_ENVELOPE = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
@@ -2025,6 +2026,142 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 if query == 'get_booking':
                     self.assertEqual(response['result']['payment_ref'], payment_ref)
             fsm_call.assert_not_called()
+
+    def test_cancel_loss_reads(self):
+        from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_cancel_loss_reads_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cancel-loss-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        source_path = (COMMERCE_FIXTURES / 'commerce_cancel_lost_reply_v1.json').relative_to(ROOT).as_posix()
+        self.assertEqual(fixture['source_write']['path'], source_path)
+        source = self._read_handoff_source(fixture['source_write'])
+        self.assertEqual((source['record_schema_version'], source['recovery_lookup']),
+                         ('kix-commerce-cancel-lost-reply/1', 'NOT_BOUND'))
+        cancel_id, order_id = 'booking-refund/cancel-C', 'booking-refund/order-C'
+        self.assertEqual((source['source_vector']['path'], source['source_vector']['id']),
+                         (commerce.VECTORS, cancel_id))
+        self._read_handoff_source(source['source_vector'])
+        booking_pin = source['source_booking_branch_receipts']
+        self.assertEqual(booking_pin['path'], commerce.BOOKING_BRANCH_RECEIPTS)
+        receipts = self._read_handoff_source(booking_pin)['receipts']
+        target = self.targets[cancel_id]
+        self.assertEqual(target['envelope']['action'], 'reservation_cancel')
+        self.assertEqual(target['setup'], [
+            'booking-refund/reservation-clock', 'booking-refund/register-show', 'booking-refund/reserve-C', order_id,
+        ])
+        expected_caller = {
+            'operationId': 'op-booking-refund-cancel-C', 'idempotency_key': 'key-cancel-C',
+            'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+        }
+        self._assert_outcome(source['expected_caller'], expected_caller)
+        published = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        profile, = (row for row in published['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+
+        def run_inline(job, _timeout, *, read_only):
+            return job()
+
+        for index, (case, history, fault_point) in enumerate(zip(
+            fixture['cases'], source['cases'], ('before_dispatch', 'after_dispatch'), strict=True,
+        )):
+            with self.subTest(case=case['id']):
+                after_dispatch = fault_point == 'after_dispatch'
+                self.assertEqual((case['id'], case['fault_point']),
+                                 ('loss-' + fault_point.replace('_', '-'), fault_point))
+                self.assertEqual((history['id'], history['fault_point']), (case['id'], fault_point))
+                self.assertEqual(case['caller_observation_ref'], f'{source_path}#/expected_caller')
+                self.assertEqual(case['producer_evidence_ref'], f'{source_path}#/cases/{index}/producer_evidence')
+                evidence = history['producer_evidence']
+                self.assertEqual(evidence['dispatches'], int(after_dispatch))
+                self.assertEqual(evidence['hidden_receipt_id'], cancel_id if after_dispatch else None)
+
+                gate, _ = self._replay_setup(target)
+                gate.browser_origin = None
+                gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+                gate.max_body_bytes = MAX_BODY_BYTES
+                gate.admit = AdmitGate(MAX_IN_FLIGHT)
+                with (patch.object(gate, 'perform', wraps=gate.perform) as dispatch,
+                      patch.object(gate, 'on_core', side_effect=run_inline)):
+                    caller = self._replay_write_loss(gate, target, after_dispatch, evidence)
+                    self._assert_outcome(caller, source['expected_caller'])
+                    self.assertEqual(dispatch.call_count, int(after_dispatch))
+
+                    receipt = receipts[cancel_id if after_dispatch else order_id]
+                    self._check_cancel_loss_reads(gate, case, receipt, evidence, published['bindings'])
+                    self.assertEqual([call.args[2] for call in dispatch.call_args_list],
+                                     ['reservation_cancel'] * int(after_dispatch) + ['get_booking', 'get_show'])
+                    self._assert_outcome(caller, source['expected_caller'])
+
+    def _check_cancel_loss_reads(self, gate, case, receipt, evidence, bindings):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        after_dispatch = case['fault_point'] == 'after_dispatch'
+        booking = receipt['reservation']
+        show = {key: value for key, value in receipt.items() if key != 'reservation'}
+        show['applied'] = 'view_show'
+        observations = case['observations']
+        self.assertEqual(set(observations), {'get_booking', 'get_show'})
+        with patch.object(gate.fsm, 'call', wraps=gate.fsm.call) as fsm_call:
+            for query, actor, field, subject, position, result in (
+                ('get_booking', 'buyer-C', 'reservation_id', 'reserve-C', 1, booking),
+                ('get_show', 'organizer-1', 'show_id', 'show-journey', 0, show),
+            ):
+                observation = observations[query]
+                key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                       'path': LOCAL_CALL_PATH, 'query': query}
+                self.assertEqual(observation['binding_key'], key)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                matches = [i for i, row in enumerate(bindings)
+                           if all(row[k] == value for k, value in key.items())]
+                self.assertEqual(matches, [position])
+                row = bindings[position]
+                self.assertEqual((row['request_subject'], row['grants']), (f'body.{field}', 'none'))
+                body = {field: subject}
+                request = observation['request']
+                self._assert_outcome(request, {
+                    'operationId': f'op-{query.replace("_", "-")}-C-{case["id"]}',
+                    'actor': actor, 'action': query, 'body': body,
+                })
+                before = commerce.snapshot(gate.fsm)
+                status, response, read_dispatch = self._route_read(gate, key['method'], key['path'], request)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': query}, before, after)
+                self.assertEqual(read_dispatch['journalDecision'], 'inactive')
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for name, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                digest_input = {'action': query, 'body': body}
+                self._assert_outcome((status, response), (200, {
+                    **SETTLEMENT_READ_ENVELOPE, 'query': query,
+                    'query_digest': hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest(),
+                    'accepted_through': {'journal_entries': 4 + int(after_dispatch),
+                                         'logical_time_ms': 1000000},
+                    'result': result,
+                }))
+                self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            fsm_call.assert_not_called()
+
+        phase, slot_state, owner = (('CANCELLED', 'FREE', None) if after_dispatch else
+                                    ('CONFIRMED', 'RESERVED', 'reserve-C'))
+        self._assert_outcome(
+            tuple(booking[field] for field in ('reservation_id', 'show_id', 'slot', 'phase', 'terminal',
+                                               'slot_state', 'slot_reservation_id')),
+            ('reserve-C', 'show-journey', 2, phase, after_dispatch, slot_state, owner),
+        )
+        self._assert_outcome({field: booking[field] for field in evidence['reservation']},
+                             evidence['reservation'])
+        for field in ('payment_ref', 'issuance_id', 'slot_right_id', 'right', 'admission_id', 'consume_id'):
+            self.assertIsNone(booking[field], field)
+        self.assertEqual((show['show']['show_id'], show['show']['payment_ref_count']), ('show-journey', 0))
+        self.assertEqual(show['show']['slots'][2], {
+            'slot': 2, 'state': slot_state, 'reservation_id': owner, 'right_id': None,
+        })
 
     def test_reused_slot_booking_reads(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_reused_slot_booking_reads_v1.json'
