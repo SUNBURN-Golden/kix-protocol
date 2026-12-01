@@ -2341,3 +2341,36 @@ This is source-informed Class B in-memory evidence. Product limits and
 repayment terms are `UNDETERMINED` with Astra. Legal responsibility is
 `UNDETERMINED` with the User and legal counsel. External `kix-capital`
 acceptance is `UNVERIFIED`.
+
+## Capital fully held statement
+
+Each independent history starts with 100,000 KRW gross and the same payee
+obligations, 95,000 KRW to `organizer` and 5,000 KRW to `platform`. Before
+distribution, the F04 offer takes the literal `claim` from that history's
+settlement commit receipt. Approval, settlement binding and a 10,000 KRW
+mock draw follow. All receipts and both frozen claims record
+`funds_executed=false`.
+
+Paths are relative to a case in the vector. Values are synthetic KRW.
+
+| Consumer quantity | Field path | `all_cash` | `fully_held` |
+| --- | --- | ---: | ---: |
+| Gross | `prior_results[3].result.ok.settlement.claim.gross` | 100,000 | 100,000 |
+| Open receivable | `prior_results[3].result.ok.settlement.claim.receivable_open` | 0 | 0 |
+| Confirmed cash | `prior_results[3].result.ok.settlement.claim.confirmed_cash` | 100,000 | 0 |
+| Cash available for distribution | `prior_results[3].result.ok.settlement.claim.undistributed_cash` | 100,000 | 0 |
+| Non-cash accounting | `prior_results[3].result.ok.settlement.claim.non_cash_accounted` | 0 | 100,000 |
+| Frozen unpaid face | `frozen_claim.open_face` | 100,000 | 100,000 |
+| Confirmed cash in the frozen snapshot | `frozen_claim.confirmed_cash_on_face` | 100,000 | 0 |
+| Outstanding mock exposure | `expected_result.ok.credit.outstanding_exposure` | 10,000 | 10,000 |
+
+A full hold accounts for the gross while leaving zero cash available for
+distribution. The frozen unpaid face comes from the sum of each payee's
+`outstanding` obligation. The control that reads gross as available cash
+reports 100,000 KRW for the held history and fails the zero-cash assertion.
+
+This is source-informed Class B in-memory evidence. External `kix-capital`
+acceptance is `UNVERIFIED`. Product limits and recalculation remain
+`UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
+with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fully-held-statement) · [Builder validation](../../validation/2026-12-01-plan-capital-fully-held-statement/README.md)

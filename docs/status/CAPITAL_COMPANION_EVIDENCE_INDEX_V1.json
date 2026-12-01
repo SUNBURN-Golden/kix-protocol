@@ -6037,6 +6037,46 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_fully_held_statement",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json",
+        "sha256": "addd7b913c41c9a592cab9529a819977bdda47e309d387116ad6c848badb1af8",
+        "gitBlob": "6c19829d7ec9c3098702d90a2940a9dd8ed015d1"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json",
+        "sha256": "addd7b913c41c9a592cab9529a819977bdda47e309d387116ad6c848badb1af8",
+        "gitBlob": "6c19829d7ec9c3098702d90a2940a9dd8ed015d1"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_fully_held_statement.py",
+        "symbol": "CapitalFullyHeldStatementTests.test_fully_held_statement"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital fully held statement"
+        }
+      ],
+      "limitations": [
+        "Both synthetic statements close the receivable before distribution and support the same mock draw. Only the cash statement contributes confirmed cash. Both draws preserve funds_executed=false."
+      ],
+      "entries": [
+        {
+          "case_id": "all_cash",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "fully_held",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

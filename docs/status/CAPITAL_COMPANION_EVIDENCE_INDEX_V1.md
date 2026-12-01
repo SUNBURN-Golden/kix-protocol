@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 30
+read-only discovery metadata for `kix-capital`. It associates 31
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -76,7 +76,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_discounted_line_refund | self_contained_comparisons | 5 | 0 |
 | capital_draw_restore_checkpoints | self_contained_comparisons | 3 | 0 |
 | capital_free_paid_claim_boundary | self_contained_comparisons | 4 | 0 |
-| **Total** | | **504** | **156** |
+| capital_fully_held_statement | self_contained_comparisons | 2 | 0 |
+| **Total** | | **506** | **156** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -522,6 +523,25 @@ both still resolve.
 
 Replay symbol `CapitalFreePaidClaimBoundaryTests.test_free_paid_claim_boundary`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_free_paid_claim_boundary.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-freepaid-claim-boundary)
+
+## Fully held statement
+
+Both `capital_fully_held_statement` pins identify the same canonical vector.
+Its SHA-256 is `addd7b913c41c9a592cab9529a819977bdda47e309d387116ad6c848badb1af8`
+and its Git blob is `6c19829d7ec9c3098702d90a2940a9dd8ed015d1`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json)
+
+| Case | Input fragment | Commit receipt envelope | Draw receipt envelope | Frozen claim |
+| --- | --- | --- | --- | --- |
+| `all_cash` | `#/cases/0` | `#/cases/0/prior_results/3/result` | `#/cases/0/expected_result` | `#/cases/0/frozen_claim` |
+| `fully_held` | `#/cases/1` | `#/cases/1/prior_results/3/result` | `#/cases/1/expected_result` | `#/cases/1/frozen_claim` |
+
+Each F04 offer copies the claim from its own commit receipt. Both draw receipts
+record 10,000 KRW of mock outstanding exposure. The crossed-pointer control
+resolves two valid `DRAWN` receipts and rejects the swapped case associations.
+
+Replay symbol `CapitalFullyHeldStatementTests.test_fully_held_statement`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_fully_held_statement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fully-held-statement)
 
 ## Read-only consumption
 

@@ -985,3 +985,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-01 Capital free/paid claim boundary — 위치 안내만
 
 - The free group completes at creation. Its settlement and refund requests return `FREE_ORDER_NO_SETTLEMENT` and `FREE_ORDER_NO_REFUND` after the paid group's mock draw. Both refusals preserve the sole 10,000 KRW frozen face, 6,000 KRW outstanding and both accepted journals. [Vector pack](../reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json) · [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-freepaid-claim-boundary) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#freepaid-claim-boundary) · [Builder validation](../validation/2026-12-01-plan-capital-free-paid-claim-boundary/README.md)
+
+## 2026-12-01 Capital fully held statement — 위치 안내만
+
+- Before distribution, both synthetic statements close the receivable, freeze 100,000 KRW of unpaid face and record 10,000 KRW of outstanding mock exposure. Available cash is 100,000 KRW in the cash history and zero in the held history. [Vector pack](../reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json) · [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fully-held-statement) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fully-held-statement) · [Builder validation](../validation/2026-12-01-plan-capital-fully-held-statement/README.md)
