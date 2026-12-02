@@ -61,6 +61,7 @@ const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-rec
 const COMMERCE_RECOVERY_RETENTION_VECTORS = "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json";
 const COMMERCE_RECOVERY_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json";
 const COMMERCE_RECOVERY_SINGLE_ID_CONFLICT_VECTORS = "sdk/conformance/vectors/commerce-recovery-single-id-conflict.vectors.json";
+const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-recovery-generation.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -1437,6 +1438,106 @@ test("published recovery single-id conflict companion binding", () => {
     { identity: "reused-original", request_cut_status: "UNKNOWN", through_status: "UNKNOWN" },
     { identity: "fresh-on-refused-write", request_cut_status: "UNKNOWN", through_status: "UNKNOWN" },
   ]);
+});
+
+test("published recovery generation companion binding", () => {
+  const vector = JSON.parse(read(COMMERCE_RECOVERY_GENERATION_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "get_operation_recovery";
+  const path = `/x-kix-contract-only/read/${query}`;
+  const grant = "local fixture resale reads only";
+  assert.equal(vector.record_schema_version, "kix-commerce-recovery-generation/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
+  assert.equal(vector.profile_revision, RESALE_REVISION);
+  const key = readBindingKey(vector);
+  assert.equal(key, readBindingKey({ manifest_sha256: digest, method: "POST", path, query }));
+
+  const { bindings, profiles } = JSON.parse(read(vector.binding_index));
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const profileMatches = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(profileMatches.length, 1, RESALE_REVISION);
+  const [profile] = profileMatches;
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  assert.equal(profile.grants, grant);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_GENERATION_VECTORS));
+  }
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const operation = openapi.paths[path].post;
+  assert.equal(operation.operationId, query);
+  for (const [ref, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, pointer] = ref.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${pointer}`), schema);
+  }
+
+  const writePin = manifest.vectors.find(({ name }) => name === "resale-read-transport");
+  assert.equal(vector.write_ref, `${writePin.path}#/deadline_recovery/queued_conflict`);
+  const [writePath, pointer] = vector.write_ref.split("#");
+  const writeBytes = read(writePath);
+  assert.equal(sha256Hex(writeBytes), writePin.sha256);
+  const write = pointerValue(JSON.parse(writeBytes), `#${pointer}`);
+  const firstBody = { subject_id: "clock", idempotency_key: "queued-clock", now_ms: 1 };
+  assert.deepEqual(write, {
+    actor: "fixture",
+    subject: { action: "resale_set_clock", field: "subject_id", id: "clock" },
+    operation_id: "queued-clock",
+    trace_id: "queued-clock-trace",
+    first_body: firstBody,
+    conflicting_body: { ...firstBody, now_ms: 2 },
+  });
+  assert.deepEqual(vector.gates, [
+    { id: "a", initial_body_field: "first_body", receipt_id: "first-a" },
+    { id: "b", initial_body_field: "conflicting_body", receipt_id: "first-b" },
+  ]);
+  assert.deepEqual(vector.advance, {
+    operation_id: "generation-advance", trace_id: "generation-advance-trace",
+    idempotency_key: "generation-advance", now_ms: 3,
+  });
+
+  const captures = [];
+  const lookups = [];
+  for (const [gate, other] of [["a", "b"], ["b", "a"]]) {
+    for (const [selector, suffix] of [["operation_id", "operation"], ["trace_id", "trace"]]) {
+      const id = `${gate}-${suffix}`;
+      captures.push({ id, gate, selector });
+      lookups.push({
+        gate, selector, through_from: `${id}#/accepted_through`,
+        expected: {
+          http_status: 200, body: { status: "ACCEPTED", retry_granted: false }, receipt_from: `first-${gate}`,
+        },
+      }, {
+        gate, selector, through_from: `${other}-${suffix}#/accepted_through`,
+        expected: { http_status: 200, body: { status: "UNKNOWN", retry_granted: false } },
+      });
+    }
+  }
+  assert.deepEqual(vector.captures, captures);
+  assert.deepEqual(vector.lookups, lookups);
 });
 
 test("published resale point response schemas companion binding", () => {

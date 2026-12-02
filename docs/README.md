@@ -78,6 +78,12 @@ The single-identifier conflict companion verifies that only the untouched
 original identifier can recover the first receipt after a conflicting write.
 [Single-identifier conflict validation](../validation/2026-12-02-plan-producer-recovery-single-id-conflict/README.md)
 
+The recovery generation companion verifies that matching identifiers on two
+in-memory gates recover each gate's own first receipt with a local cut. An
+exchanged cut returns bare `UNKNOWN` at the same journal position and clock.
+[Recovery generation vectors](../sdk/conformance/vectors/commerce-recovery-generation.vectors.json) ·
+[Recovery generation validation](../validation/2026-12-03-plan-plan-producer-recovery-generation/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
