@@ -84,6 +84,12 @@ exchanged cut returns bare `UNKNOWN` at the same journal position and clock.
 [Recovery generation vectors](../sdk/conformance/vectors/commerce-recovery-generation.vectors.json) ·
 [Recovery generation validation](../validation/2026-12-03-plan-plan-producer-recovery-generation/README.md)
 
+The recovery selector identity companion crosses the same two identifier
+strings in two accepted writes on one gate. Each selector recovers its own
+first receipt when the submitted cut covers that write.
+[Recovery selector identity vectors](../sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json) ·
+[Recovery selector identity validation](../validation/2026-12-03-plan-producer-recovery-selector-identity/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·

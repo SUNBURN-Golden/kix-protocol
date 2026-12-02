@@ -1648,6 +1648,126 @@ class RecoveryGenerationTests(_RoutedResaleReadCase):
                     self.assertEqual(commerce.canonical(reply), commerce.canonical(expected['body']))
 
 
+class RecoverySelectorIdentityTests(_RoutedResaleReadCase):
+    def test_published_recovery_selector_identity(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.schema import parse_envelope
+
+        vector_path = COMMERCE_VECTORS / 'commerce-recovery-selector-identity.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        keys = ('manifest_sha256', 'method', 'path', 'query')
+        digest, method, path, query = key = tuple(vector[field] for field in keys)
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        binding, = [row for row in index['bindings'] if tuple(row[field] for field in keys) == key]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        write_path, write_pointer = vector['write_ref'].split('#')
+        write_pin, = [row for row in manifest['vectors']
+                      if (row['name'], row['path']) == ('resale-read-transport', write_path)]
+        source = self._pinned_json(write_path, write_pin['sha256'])
+        fixture = self._pointer_value(source, write_pointer)
+
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        request_schema = operation['requestBody']['content']['application/json']['schema']
+        response_schema = operation['responses']['200']['content']['application/json']['schema']
+        for ref, schema in (('request_schema_ref', request_schema), ('response_ref', response_schema)):
+            artifact, pointer = binding[ref].split('#')
+            self.assertEqual(artifact, openapi_pin['path'])
+            self.assertIs(self._pointer_value(openapi, pointer), schema)
+
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        actor, subject = fixture['actor'], fixture['subject']
+        self.assertEqual(commerce.snapshot(gate.fsm)['resale'][1], [])
+
+        def recover(selector, value, evidence, expected_status=200):
+            request = {'actor': actor, 'subject': subject, selector: value, **evidence}
+            self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, method, path, request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, expected_status, reply)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+            return reply
+
+        def assert_first_receipt(receipt, receipt_id):
+            self.assertEqual(commerce.canonical(receipt).encode('utf-8'), receipts[receipt_id],
+                             'first receipt mismatch')
+
+        receipts, captures = {}, {}
+        writes = vector['writes']
+        first_write, second_write = writes
+        for position, (write, capture) in enumerate(zip(writes, vector['captures'], strict=True), 1):
+            with self.subTest(write=write['id'], capture=capture['id']):
+                self.assertEqual(capture['after_write'], write['id'])
+                body = {**fixture[write['body_field']], 'idempotency_key': write['idempotency_key']}
+                envelope = {
+                    'operationId': write['operation_id'], 'actor': actor,
+                    'action': subject['action'], 'body': body,
+                }
+                status, receipt, _ = gate.perform(
+                    *parse_envelope(envelope, self.catalogue.commands), trace_id=write['trace_id'],
+                )
+                self.assertEqual(status, 200, receipt)
+                self.assertIs(receipt['duplicate'], False)
+                self.assertEqual(receipt['applied'], 'set_clock')
+                self.assertEqual(receipt['logical_time_ms'], position)
+                receipts[write['receipt_id']] = commerce.canonical(receipt).encode('utf-8')
+                self.assertEqual(len(commerce.snapshot(gate.fsm)['resale'][1]), position)
+
+                selector = capture['selector']
+                self.assertEqual(selector, 'operation_id')
+                reply = recover(selector, write[selector], {'request_cut': True})
+                self.assertEqual(reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+                cut = reply['accepted_through']
+                self.assertEqual(cut['source'], 'resale')
+                self.assertEqual((cut['journal_entries'], cut['logical_time_ms']), (position, position))
+                captures[capture['id']] = reply
+
+        self.assertNotEqual(receipts[first_write['receipt_id']], receipts[second_write['receipt_id']])
+        self.assertEqual(captures['cut1']['accepted_through']['generation'],
+                         captures['cut2']['accepted_through']['generation'])
+
+        cut2_receipts = {}
+        for row in vector['lookups']:
+            selector, value, expected = row['selector'], row['value'], row['expected']
+            capture_id, pointer = row['through_from'].split('#')
+            with self.subTest(selector=selector, value=value, capture=capture_id):
+                self.assertEqual(pointer, '/accepted_through')
+                through = self._pointer_value(captures[capture_id], pointer)
+                reply = recover(selector, value, {'through': through}, expected['http_status'])
+                if 'receipt_from' in expected:
+                    self.assertEqual(reply['accepted_through'], through)
+                    body = dict(reply['body'])
+                    receipt = body.pop('receipt')
+                    self.assertEqual(body, expected['body'])
+                    assert_first_receipt(receipt, expected['receipt_from'])
+                    if capture_id == 'cut2':
+                        cut2_receipts[selector, value] = receipt
+                else:
+                    self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False})
+                    self.assertEqual(reply, expected['body'])
+
+        selectors = ('operation_id', 'trace_id')
+        text_only_receipts = {}
+        for write in writes:
+            for selector in selectors:
+                text_only_receipts.setdefault(write[selector], write['receipt_id'])
+        for selector in selectors:
+            value = second_write[selector]
+            with self.subTest(control='text-only lookup', selector=selector, value=value):
+                predicted = text_only_receipts[value]
+                self.assertEqual(predicted, first_write['receipt_id'])
+                with self.assertRaisesRegex(AssertionError, 'first receipt mismatch'):
+                    assert_first_receipt(cut2_receipts[selector, value], predicted)
+
+
 class CommerceReadinessTests(_CommerceDispatchCase):
     @classmethod
     def setUpClass(cls):
