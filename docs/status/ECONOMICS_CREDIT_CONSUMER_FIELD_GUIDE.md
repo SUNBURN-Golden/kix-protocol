@@ -2467,3 +2467,29 @@ acceptance is `UNVERIFIED`. Product limits and recalculation remain
 `UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fully-held-statement) · [Builder validation](../../validation/2026-12-01-plan-capital-fully-held-statement/README.md)
+
+## Capital cross-payee movement
+
+Each synthetic history starts with the same 10,000 KRW settlement, split
+into 9,700 KRW for `organizer-1` and 300 KRW for `platform`. A 300 KRW
+`BANK_PAYOUT_FIXTURE` effect is prepared and sent against each payee's
+allocation. The effects have separate provider operation IDs and separate
+observation IDs. Both explicit `SUCCESS` reports leave `appliedAmount` at
+zero until the organizer's `FUNDS` report credits 300 KRW using `mv-out-1`.
+
+Only the platform report's movement ID changes between histories. The
+reference binds a movement to its effect. Reusing `mv-out-1` with the
+platform's own observation ID returns `SOURCE_EVIDENCE_CONFLICT`. The
+organizer stays `DONE` with 300 KRW applied, and the platform stays
+`OUTCOME_UNKNOWN` with 300 KRW confirmed and zero observed or applied.
+Reporting `mv-out-2` completes the platform payout, leaving both at 300 KRW applied.
+
+Every checkpoint preserves the F04 claim frozen at the draw, the
+`offer`, `approve`, `bind_settlement` and `draw` journal entries, and
+6,000 KRW outstanding with zero repaid. Both final checkpoints retain the
+distributed settlement view. The 10,000 KRW shared exposure limit is a
+synthetic fixture input. This is source-informed Class B evidence. External
+`kix-capital` acceptance remains `UNVERIFIED`, product limits remain
+`UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
+with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-payee-movement) · [Builder validation](../../validation/2026-12-03-plan-plan-capital-cross-payee-movement/README.md)
