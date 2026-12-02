@@ -473,6 +473,41 @@ and compensation policy remain **UNDETERMINED** with Astra/User and existing
 legal/accounting owners. [Extension coverage and actual local verification](../../validation/2026-11-17-plan-plan-commerce-resale-expiry-vectors/README.md)
 provide builder evidence only; no external consumer acceptance or A2 review is claimed.
 
+### Market page and seller detail after expiry
+
+Each history uses one socket-free gate for its writes and both routed reads.
+Both routes use the `local fixture resale reads only` grant, and all fourteen
+responses return HTTP 200. An empty page has `entries=[]`, `next_cursor=null`
+and `truncated=false`. At all seven checkpoints the seller `buyer-1` holds
+`issue-1` at version 1 with `transfer_id=null`.
+
+| Checkpoint | Viewer's `list_open_listings` | Seller's `get_listing` for `list-1` | Resale journal entries |
+|---|---|---|---:|
+| [Unpaid listing](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/23) | `list-1` | `LISTED`, `expired=false`, `payment_ref=null` | 3 |
+| [Unpaid expiry](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/24) | Empty | `LISTED`, `expired=true`, `payment_ref=null` | 4 |
+| [Unpaid listing replay](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/25) | Empty | `LISTED`, `expired=true`, `payment_ref=null` | 4 |
+| [Paid history at listing](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/26) | `list-1` | `LISTED`, `expired=false`, `payment_ref=null` | 3 |
+| [Paid expiry](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/27) | Empty | `PAYMENT_NOTED`, `expired=true`, original payment reference | 5 |
+| [Paid listing replay](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/28) | Empty | `PAYMENT_NOTED`, `expired=true`, original payment reference | 5 |
+| [Paid payment replay](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/29) | Empty | `PAYMENT_NOTED`, `expired=true`, original payment reference | 5 |
+
+Original-key replays return their first receipts with `duplicate=true`,
+`applied=null` and `listing.expired=false`. The companion-index control
+substitutes the listing from the original payment receipt for the current
+seller body and fails at the checkpoint comparison. Each pair shares the same
+signed `accepted_through` watermark, at fixture time `1000000` ms when listed and
+`1900000` ms from expiry onward. Each read preserves the settlement,
+reservation, resale, admission and credit states and accepted journals.
+
+[Paired fixture](../../reference/booking_resale_admission/fixtures/commerce_expired_listing_reads_v1.json) ·
+[Page binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) ·
+[Seller detail binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Builder validation](../../validation/2026-12-02-plan-commerce-expired-listing-reads/README.md)
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_expired_listing_reads
+```
+
 ## Admission cancellation extension
 
 The eighth family adds three independent histories (26 steps) through unchanged

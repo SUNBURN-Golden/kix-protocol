@@ -68,6 +68,9 @@ REUSED_SLOT_BOOKING_READS = (
 RELEASE_REPLAY_MARKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_release_replay_market_reads_v1.json'
 )
+EXPIRED_LISTING_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_expired_listing_reads_v1.json'
+)
 TRANSFER_RECOVERY_AND_HOLDER = (
     'reference/booking_resale_admission/fixtures/commerce_transfer_recovery_and_holder_v1.json'
 )
@@ -121,7 +124,7 @@ REUSED_SLOT_BINDINGS = {
     'show-1': SHOW_READ_BINDING,
 }
 REUSED_SLOT_CHECKPOINTS = ((10, 'payment-b'), (11, 'issue-b'), (15, 'consume-b'))
-RELEASE_REPLAY_BINDINGS = {
+LISTING_READ_BINDINGS = {
     query: (position, 'commerce-resale-read-transport-1', f'/x-kix-contract-only/read/{query}', query,
             'local fixture resale reads only')
     for position, query in ((10, 'list_open_listings'), (11, 'get_listing'))
@@ -132,6 +135,11 @@ RELEASE_REPLAY_CHECKPOINTS = (
     ('replay-release-hold', 6),
     ('resale-payment', 7),
     ('transfer', 8),
+)
+EXPIRED_LISTING_CHECKPOINTS = (
+    ('unpaid-listing-expiry', ((8, 'list', 3), (9, 'resale-expire', 4), (10, 'replay-list', 4))),
+    ('paid-listing-expiry', ((8, 'list', 3), (10, 'resale-expire', 5), (11, 'replay-list', 5),
+                             (12, 'replay-payment', 5))),
 )
 LOSS_CASES = (
     ('loss-before-dispatch', 'before_dispatch'),
@@ -355,7 +363,7 @@ def _validate_transfer_point(name, observation, response, binding, right):
 def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
-    if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS):
+    if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
@@ -421,7 +429,17 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         _check([checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
                [step_id for step_id, _ in RELEASE_REPLAY_CHECKPOINTS], 'release replay checkpoint order')
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
-        expected_bindings = RELEASE_REPLAY_BINDINGS
+        expected_bindings = LISTING_READ_BINDINGS
+        recovery_statuses = {}
+    elif fixture_path == EXPIRED_LISTING_READS:
+        _check(fixture['record_schema_version'] == 'kix-commerce-expired-listing-reads/1',
+               'expired listing read identity')
+        _check([(case['id'], [row['step_id'] for row in case['checkpoints']]) for case in fixture['cases']] ==
+               [(name, [step_id for _, step_id, _ in rows]) for name, rows in EXPIRED_LISTING_CHECKPOINTS],
+               'expired listing case/checkpoint order')
+        expiry_case, checkpoint_index = case_index
+        observation_ref = f'{fixture_path}#/cases/{expiry_case}/checkpoints/{checkpoint_index}/observations'
+        expected_bindings = LISTING_READ_BINDINGS
         recovery_statuses = {}
     elif transfer:
         market, transfer_right = _transfer_read_sources(fixture, case_index, read)
@@ -753,10 +771,48 @@ def _validate_release_replay_market_read_pair(pair, checkpoint_index, pack, docu
     outcome = _resolve(documents, entry['outcome_ref'])
     _check(_resolve(documents, receipt_ref) is outcome['receipt'], 'release replay source receipt resolution')
 
-    listing = outcome['diagnostic_snapshot']['listing']
+    _validate_listing_read_observations(
+        checkpoint, outcome['diagnostic_snapshot']['listing'], checkpoint_index == 0, journal_entries,
+        1000000, 'release replay',
+    )
+
+
+def _validate_expired_listing_read_pair(pair, case_index, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, EXPIRED_LISTING_READS, 'test_expired_listing_reads',
+                                  (case_index, checkpoint_index), read)
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'expired listing source pin association')
+    case_id, checkpoints = EXPIRED_LISTING_CHECKPOINTS[case_index]
+    step_index, step_id, journal_entries = checkpoints[checkpoint_index]
+    checkpoint = fixture['cases'][case_index]['checkpoints'][checkpoint_index]
+    pointer = f'#/cases/{case_index}/steps/{step_index}'
+    source_ref = pack['input']['path'] + pointer
+    outcome_ref = pack['output']['path'] + pointer
+    input_ref, receipt_ref = source_ref + '/body', outcome_ref + '/receipt'
+    entry, = (row for row in pack['entries'] if (row['case_id'], row['step_id']) == (case_id, step_id))
+    _check((entry['input_ref'], entry['outcome_ref'], entry['outcome_kind']) ==
+           (input_ref, outcome_ref, 'receipt'), 'expired listing source write identity')
+    _check((checkpoint['action'], checkpoint['input_ref']) == (entry['action'], input_ref),
+           'expired listing source input association')
+    _check(pair['source_receipt_ref'] == checkpoint['source_receipt_ref'] == receipt_ref,
+           'expired listing source receipt association')
+    source = _resolve(documents, source_ref)
+    outcome = _resolve(documents, outcome_ref)
+    _check(_resolve(documents, input_ref) is source['body'] and
+           _resolve(documents, receipt_ref) is outcome['receipt'], 'expired listing source resolution')
+
+    listed = step_id == 'list'
+    _validate_listing_read_observations(
+        checkpoint, outcome['diagnostic_snapshot']['listing'], listed, journal_entries,
+        1000000 if listed else 1900000, 'expired listing',
+    )
+
+
+def _validate_listing_read_observations(checkpoint, listing, open_listing, journal_entries, logical_time_ms, label):
     summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
     page = {
-        'entries': [{field: listing[field] for field in summary_fields}] if checkpoint_index == 0 else [],
+        'entries': [{field: listing[field] for field in summary_fields}] if open_listing else [],
         'next_cursor': None,
         'truncated': False,
     }
@@ -766,22 +822,22 @@ def _validate_release_replay_market_read_pair(pair, checkpoint_index, pack, docu
     ):
         observation = checkpoint['observations'][query]
         _check(set(observation) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref'},
-               'release replay observation fields')
-        _check(_same(observation['request'], request), 'release replay request association')
+               f'{label} observation fields')
+        _check(_same(observation['request'], request), f'{label} request association')
         response = observation['response']
         digest = hashlib.sha256(_canonical({'query': query, 'input': request}).encode()).hexdigest()
         _check(_same({key: value for key, value in response.items() if key != 'body'}, {
             'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY', 'query_digest': digest,
             'accepted_through': {
                 'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>',
-                'logical_time_ms': 1000000, 'journal_entries': journal_entries,
+                'logical_time_ms': logical_time_ms, 'journal_entries': journal_entries,
             },
-        }), 'release replay response metadata association')
-        _check(_same(response['body'], body), f'release replay {step_id} {query} checkpoint content')
+        }), f'{label} response metadata association')
+        _check(_same(response['body'], body), f'{label} {checkpoint["step_id"]} {query} checkpoint content')
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 23,
+    _check(type(read_pairs) is list and len(read_pairs) == 30,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -804,6 +860,11 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_refused_transfer_read_pair(pair, case_index, packs['journey'], documents, read)
     for checkpoint_index, pair in enumerate(read_pairs[18:23]):
         _validate_release_replay_market_read_pair(pair, checkpoint_index, packs['resale_buyer_release'], documents, read)
+    expiry_pairs = iter(read_pairs[23:])
+    for case_index, (_, checkpoints) in enumerate(EXPIRED_LISTING_CHECKPOINTS):
+        for checkpoint_index in range(len(checkpoints)):
+            _validate_expired_listing_read_pair(next(expiry_pairs), case_index, checkpoint_index,
+                                                packs['resale_expiry'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1239,6 +1300,28 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = journey._pin(RELEASE_REPLAY_MARKET_READS, raw)
         with self.assertRaisesRegex(AssertionError, 'release replay replay-release-hold get_listing checkpoint content'):
             validate_index(document, read=lambda path: raw if path == RELEASE_REPLAY_MARKET_READS else _read(path))
+
+    def test_expiry_rejects_historical_payment_receipt_as_current_detail(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(EXPIRED_LISTING_READS))
+        checkpoint = fixture['cases'][1]['checkpoints'][3]
+        self.assertEqual(checkpoint['step_id'], 'replay-payment')
+        outcome_path = fixture['sources']['outcome']['path']
+        outcomes = {outcome_path: journey._decode(_read(outcome_path))}
+        historical = _resolve(outcomes, checkpoint['source_receipt_ref'])['listing']
+        detail = checkpoint['observations']['get_listing']['response']
+        current = detail['body']
+        fields = ('phase', 'payment_ref')
+        self.assertEqual([historical[field] for field in fields], [current[field] for field in fields])
+        self.assertIs(historical['expired'], False)
+        self.assertIs(current['expired'], True)
+        detail['body'] = historical
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(EXPIRED_LISTING_READS, raw)
+        for pair in document['read_pairs'][23:]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'expired listing replay-payment get_listing checkpoint content'):
+            validate_index(document, read=lambda path: raw if path == EXPIRED_LISTING_READS else _read(path))
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
         pack = next(p for p in self.document['packs'] if p['id'] == 'credential_read_after_resale')

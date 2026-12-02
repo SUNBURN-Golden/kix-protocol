@@ -2619,13 +2619,128 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 self.assertEqual(observations.keys(), contracts.keys())
                 page_cut, detail_cut = (
                     self._check_release_replay_read(gate, observations[query], request, expected_body,
-                                                    journal_entries, contracts[query], openapi)
+                                                    journal_entries, contracts[query], openapi,
+                                                    logical_time_ms=1000000)
                     for query, request, expected_body in (
                         ('list_open_listings', {'actor': 'viewer'}, page),
                         ('get_listing', {'actor': 'buyer-1', 'listing_id': 'list-1'}, listing),
                     )
                 )
                 self.assertEqual(page_cut, detail_cut)
+
+    def test_expired_listing_reads(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_expired_listing_reads_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-expired-listing-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        self.assertEqual(set(sources), {'input', 'outcome', 'binding_index'})
+        input_pin, outcome_pin = sources['input'], sources['outcome']
+        for pin, suffix in ((input_pin, 'inputs'), (outcome_pin, 'receipts')):
+            path = fixture_path.with_name(f'commerce_resale_expiry_{suffix}_v1.json')
+            self.assertEqual(pin['path'], path.relative_to(ROOT).as_posix())
+        self.assertEqual(sources['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        inputs = self._read_handoff_source(input_pin)
+        outcomes = self._read_handoff_source(outcome_pin)
+        self.assertEqual(outcomes['fixture'], input_pin)
+        openapi, contracts = self._release_replay_read_contracts(self._read_handoff_source(sources['binding_index']))
+
+        cases = (
+            ('unpaid-listing-expiry', 12, (
+                (8, 'list', 'LISTED', False, 3),
+                (9, 'resale-expire', 'LISTED', True, 4),
+                (10, 'replay-list', 'LISTED', True, 4),
+            )),
+            ('paid-listing-expiry', 15, (
+                (8, 'list', 'LISTED', False, 3),
+                (10, 'resale-expire', 'PAYMENT_NOTED', True, 5),
+                (11, 'replay-list', 'PAYMENT_NOTED', True, 5),
+                (12, 'replay-payment', 'PAYMENT_NOTED', True, 5),
+            )),
+        )
+        page_entry = {'listing_id': 'list-1', 'show_id': 'show-1', 'amount': 10001, 'currency': 'KRW',
+                      'expires_ms': 1900000, 'expired': False, 'phase': 'LISTED'}
+        for case_index, (expected, input_case, outcome_case, case) in enumerate(
+            zip(cases, inputs['cases'], outcomes['cases'], fixture['cases'], strict=True)
+        ):
+            case_id, step_count, expected_checkpoints = expected
+            with self.subTest(case=case_id):
+                self.assertEqual((input_case['id'], outcome_case['id'], case['id']), (case_id,) * 3)
+                self.assertEqual((len(input_case['steps']), len(outcome_case['steps'])), (step_count,) * 2)
+                self.assertEqual([row['step_id'] for row in case['checkpoints']],
+                                 [step_id for _, step_id, *_ in expected_checkpoints])
+                checkpoints = {
+                    number: (checkpoint, name, phase, expired, count)
+                    for (number, name, phase, expired, count), checkpoint in
+                    zip(expected_checkpoints, case['checkpoints'], strict=True)
+                }
+                payment_ref = None
+                if case_id == 'paid-listing-expiry':
+                    payment = input_case['steps'][9]
+                    self.assertEqual(payment['id'], 'resale-payment')
+                    payment_ref = payment['body']['payment_ref']
+                    self.assertEqual(payment_ref, 'cd' * 32)
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None))
+                self.assertEqual(set(gate.fsm.machines), {'settlement', 'reservation', 'resale', 'admission', 'credit'})
+                accepted = {}
+                for number, (step, golden) in enumerate(zip(input_case['steps'], outcome_case['steps'], strict=True)):
+                    with self.subTest(step=step['id']):
+                        step_id, action, body = step['id'], step['action'], step['body']
+                        pointer = f'#/cases/{case_index}/steps/{number}'
+                        input_ref = input_pin['path'] + pointer + '/body'
+                        self.assertEqual((golden['id'], golden['action'], golden['input_ref']),
+                                         (step_id, action, input_ref))
+                        replay_of = step.get('replay_of')
+                        envelope = {
+                            'operationId': 'op-expired-listing-' + (replay_of or step_id),
+                            'actor': body.get('buyer_role', 'fixture-actor'), 'action': action, 'body': body,
+                        }
+                        before = commerce.snapshot(gate.fsm)
+                        status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': envelope})
+                        self.assertEqual(dispatch['journalDecision'], 'inactive')
+                        if 'expect_error' in step:
+                            code = step['expect_error']
+                            self.assertEqual(golden['rejection_code'], code)
+                            self._assert_outcome((status, payload), (422, {'error': code, 'rejected': True}))
+                            self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                            continue
+
+                        self._assert_outcome((status, payload), (200, golden['receipt']))
+                        if replay_of:
+                            first_envelope, first_receipt = accepted[replay_of]
+                            self._assert_outcome(envelope, first_envelope)
+                            self._assert_outcome(payload, {**first_receipt, 'duplicate': True, 'applied': None})
+                            self.assertIs(payload['listing']['expired'], False)
+                            self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                        else:
+                            accepted[step_id] = envelope, deepcopy(payload)
+                        if number not in checkpoints:
+                            continue
+
+                        checkpoint, name, phase, expired, journal_entries = checkpoints[number]
+                        self.assertEqual((step_id, checkpoint['step_id'], checkpoint['action']), (name, name, action))
+                        self.assertEqual(checkpoint['input_ref'], input_ref)
+                        self.assertEqual(checkpoint['source_receipt_ref'], outcome_pin['path'] + pointer + '/receipt')
+                        listing = golden['diagnostic_snapshot']['listing']
+                        self.assertEqual(listing['phase'], phase)
+                        self.assertIs(listing['expired'], expired)
+                        self.assertEqual(listing['payment_ref'], payment_ref if expired else None)
+                        self.assertEqual((listing['right_id'], listing['holder_role'], listing['current_version'],
+                                          listing['transfer_id']), ('issue-1', 'buyer-1', 1, None))
+                        page = {'entries': [] if expired else [page_entry], 'next_cursor': None, 'truncated': False}
+                        observations = checkpoint['observations']
+                        self.assertEqual(observations.keys(), contracts.keys())
+                        page_cut, detail_cut = (
+                            self._check_release_replay_read(gate, observations[query], request, expected_body,
+                                                            journal_entries, contracts[query], openapi,
+                                                            logical_time_ms=1900000 if expired else 1000000)
+                            for query, request, expected_body in (
+                                ('list_open_listings', {'actor': 'viewer'}, page),
+                                ('get_listing', {'actor': 'buyer-1', 'listing_id': 'list-1'}, listing),
+                            )
+                        )
+                        self.assertEqual(page_cut, detail_cut)
 
     def _release_replay_read_contracts(self, published):
         manifest_digest = 'a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe'
@@ -2658,7 +2773,8 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             contracts[query] = (key, binding_ref, request_schema, response_schema)
         return openapi, contracts
 
-    def _check_release_replay_read(self, gate, observation, request, expected_body, journal_entries, contract, openapi):
+    def _check_release_replay_read(self, gate, observation, request, expected_body, journal_entries, contract, openapi,
+                                   *, logical_time_ms):
         key, binding_ref, request_schema, response_schema = contract
         self.assertEqual(observation['binding_key'], key)
         self.assertEqual(observation['binding_ref'], binding_ref)
@@ -2675,7 +2791,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         digest_input = {'query': query, 'input': request}
         self.assertEqual(response['query_digest'], hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest())
         cut = response['accepted_through']
-        self.assertEqual((cut['source'], cut['logical_time_ms']), ('resale', 1000000))
+        self.assertEqual((cut['source'], cut['logical_time_ms']), ('resale', logical_time_ms))
         self.assertEqual(cut['journal_entries'], len(before['resale'][1]))
         self.assertEqual(cut['journal_entries'], journal_entries)
         self.assertTrue(gate.resale_reads._covers(cut, cut))
