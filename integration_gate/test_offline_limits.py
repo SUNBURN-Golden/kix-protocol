@@ -1416,6 +1416,118 @@ class RecoveryIdentityLimitTests(_RoutedResaleReadCase):
                     self.assertEqual(commerce.canonical(reply['body']['receipt']), first_receipt)
 
 
+class RecoverySingleIdConflictTests(_RoutedResaleReadCase):
+    def test_published_recovery_single_id_conflict(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.schema import parse_envelope
+
+        vector_path = COMMERCE_VECTORS / 'commerce-recovery-single-id-conflict.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        keys = ('manifest_sha256', 'method', 'path', 'query')
+        digest, method, path, query = key = tuple(vector[field] for field in keys)
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        binding, = [row for row in index['bindings'] if tuple(row[field] for field in keys) == key]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        openapi_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(openapi_pin['path'], openapi_pin['sha256'])
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        schemas = []
+        for ref, route_schema in (
+            ('request_schema_ref', operation['requestBody']['content']['application/json']['schema']),
+            ('response_ref', operation['responses']['200']['content']['application/json']['schema']),
+        ):
+            artifact, pointer = binding[ref].split('#')
+            self.assertEqual(artifact, openapi_pin['path'])
+            schema = self._pointer_value(openapi, pointer)
+            self.assertIs(schema, route_schema)
+            schemas.append(schema)
+        request_schema, response_schema = schemas
+
+        write_path, pointer = vector['write_ref'].split('#')
+        write_pin, = [row for row in manifest['vectors'] if row['path'] == write_path]
+        write = self._pointer_value(self._pinned_json(write_path, write_pin['sha256']), pointer)
+        actor, subject = write['actor'], write['subject']
+        selectors = ('operation_id', 'trace_id')
+        original_ids = {selector: write[selector] for selector in selectors}
+        self.assertCountEqual([case['reused_selector'] for case in vector['cases']], selectors)
+        lookups = vector['lookups']
+        self.assertEqual([row['identity'] for row in lookups],
+                         ['untouched-original', 'reused-original', 'fresh-on-refused-write'])
+        self.catalogue = load_catalogue(ROOT)
+
+        def perform(gate, ids, body):
+            envelope = {
+                'operationId': ids['operation_id'], 'actor': actor,
+                'action': subject['action'], 'body': body,
+            }
+            return gate.perform(*parse_envelope(envelope, self.catalogue.commands), trace_id=ids['trace_id'])
+
+        def recover(gate, selector, evidence, expected):
+            request = {'actor': actor, 'subject': subject, **selector, **evidence}
+            self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, method, path, request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, 200, reply)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+            if expected == 'UNKNOWN':
+                self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False})
+            else:
+                self.assertEqual(reply['body']['status'], expected)
+                self.assertIs(reply['body']['retry_granted'], False)
+            return reply
+
+        for case in vector['cases']:
+            with self.subTest(case=case['id']):
+                reused = case['reused_selector']
+                untouched, = [selector for selector in selectors if selector != reused]
+                self.assertNotIn(case['fresh_id'], original_ids.values())
+                refused_ids = {**original_ids, untouched: case['fresh_id']}
+                lookup_ids = {
+                    'untouched-original': {untouched: original_ids[untouched]},
+                    'reused-original': {reused: original_ids[reused]},
+                    'fresh-on-refused-write': {untouched: refused_ids[untouched]},
+                }
+
+                gate = self._dispatch_gate(store=None)
+                self.assertEqual(commerce.snapshot(gate.fsm)['resale'][1], [])
+                status, receipt, _ = perform(gate, original_ids, write['first_body'])
+                self.assertEqual(status, 200, receipt)
+                self.assertIs(receipt['duplicate'], False)
+                self.assertEqual(receipt['applied'], 'set_clock')
+                first_receipt = commerce.canonical(receipt)
+                accepted = commerce.snapshot(gate.fsm)
+                self.assertEqual(len(accepted['resale'][1]), 1)
+
+                status, reply, _ = perform(gate, refused_ids, write['conflicting_body'])
+                self.assertEqual(status, vector['conflict']['http_status'], reply)
+                self.assertEqual(commerce.canonical(reply), commerce.canonical(vector['conflict']['body']))
+                self.assertEqual(commerce.snapshot(gate.fsm), accepted)
+
+                cut = None
+                for lookup in lookups:
+                    expected = lookup['request_cut_status']
+                    reply = recover(gate, lookup_ids[lookup['identity']], {'request_cut': True}, expected)
+                    if lookup['identity'] == 'untouched-original':
+                        self.assertEqual(reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+                        cut = reply['accepted_through']
+                        self.assertEqual(cut['source'], 'resale')
+                        self.assertEqual(cut['journal_entries'], 1)
+                        self.assertEqual(cut['logical_time_ms'], 1)
+
+                for lookup in lookups:
+                    expected = lookup['through_status']
+                    reply = recover(gate, lookup_ids[lookup['identity']], {'through': cut}, expected)
+                    if lookup['identity'] == 'untouched-original':
+                        self.assertEqual(reply['accepted_through'], cut)
+                        self.assertEqual(commerce.canonical(reply['body']['receipt']), first_receipt)
+
+
 class CommerceReadinessTests(_CommerceDispatchCase):
     @classmethod
     def setUpClass(cls):
