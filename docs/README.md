@@ -910,6 +910,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-17 Commerce resale expiry vectors — 위치 안내만
 
 - [Unpaid and paid resale expiry histories](../reference/booking_resale_admission/README.md#commerce-resale-expiry-vectors) · [inputs](../reference/booking_resale_admission/fixtures/commerce_resale_expiry_inputs_v1.json) · [outcomes](../reference/booking_resale_admission/fixtures/commerce_resale_expiry_receipts_v1.json) · [builder validation](../validation/2026-11-17-plan-plan-commerce-resale-expiry-vectors/README.md) — two source-informed in-process histories (27 steps), original-key historical replay after expiry, retained payment facts, unchanged holder/version and detached diagnostics. Seventh companion family; existing entries/statuses preserved. No refund, compensation, relisting or transfer behavior; product TTL and compensation policy remain UNDETERMINED with Astra/User and legal owners. All 13 reads NOT_BOUND, HOLD_SEMANTIC, SD1 OPEN/User-owned and external acceptance UNVERIFIED remain.
+- Seven routed read pairs show `list-1` on the viewer's page at listing and an empty page from expiry onward. The seller sees expired `LISTED` in the unpaid history and expired `PAYMENT_NOTED` with the original payment reference in the paid history. [Checkpoint lookup](status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md#market-page-and-seller-detail-after-expiry) · [Builder validation](../validation/2026-12-02-plan-commerce-expired-listing-reads/README.md)
 
 ## 2026-11-18 Capital companion evidence index — 위치 안내만
 
