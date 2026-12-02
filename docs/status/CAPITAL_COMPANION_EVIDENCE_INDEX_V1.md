@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 34
+read-only discovery metadata for `kix-capital`. It associates 35
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -80,7 +80,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_split_refund_movements | self_contained_comparisons | 1 | 7 |
 | capital_refund_movement_identity | self_contained_comparisons | 2 | 12 |
 | capital_payout_conflict_exposure | self_contained_comparisons | 2 | 14 |
-| **Total** | | **511** | **189** |
+| capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
+| **Total** | | **513** | **211** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -622,6 +623,25 @@ the validator rejects the mismatched associations.
 
 Replay symbol `CapitalPayoutConflictExposureTests.test_payout_conflict_exposure`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_payout_conflict_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-conflict-exposure)
+
+## Cross-payee movement
+
+The `capital_cross_payee_movement` family pins the same vector bytes for input
+and output. The two cases each contain 11 ordered checkpoints. The four
+`FUNDS` checkpoints link to their input reports through `observation_ref`
+and carry the reports' `source_id` and `movement_id`. The organizer report is
+`fn-1` / `mv-out-1` in both cases. The platform report is `fn-2` in both cases.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json)
+
+| Case | Platform movement | Platform result | Organizer applied | Platform applied | Final checkpoint |
+| --- | --- | --- | ---: | ---: | --- |
+| `reused_movement` | `mv-out-1` | `SOURCE_EVIDENCE_CONFLICT` | 300 KRW | 0 KRW | [`#/cases/0/expected_result/ok/checkpoints/10`](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/10) |
+| `distinct_movement` | `mv-out-2` | `DONE` | 300 KRW | 300 KRW | [`#/cases/1/expected_result/ok/checkpoints/10`](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/10) |
+
+The validator rejects exchanging the two final checkpoint references even
+though both resolve. Each final checkpoint carries the public views of both
+effects, the unchanged settlement and the frozen F04 exposure.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_cross_payee_movement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-cross-payee-movement)
 
 ## Read-only consumption
 

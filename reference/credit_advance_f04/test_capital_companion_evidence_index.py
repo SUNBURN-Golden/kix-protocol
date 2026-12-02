@@ -44,6 +44,7 @@ DRAW_RESTORE_CHECKPOINTS = {
 }
 FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
+CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 FREE_ORDER_INPUT = 'reference/economics/fixtures/free_order.json'
 PAID_ORDER_INPUT = 'reference/economics/fixtures/multi_asset_order.json'
 FREE_PAID_SOURCE_PINS = (
@@ -197,6 +198,10 @@ PACKS = (
      'capital_payout_conflict_exposure_vectors_v1.json', 'capital_payout_conflict_exposure_vectors_v1.json',
      'test_capital_payout_conflict_exposure.py', 'CapitalPayoutConflictExposureTests.test_payout_conflict_exposure',
      'Capital payout conflict exposure', ('funds_first', 'fence_first'), ()),
+    (CROSS_PAYEE_FAMILY, 'self_contained_comparisons',
+     'capital_cross_payee_movement_vectors_v1.json', 'capital_cross_payee_movement_vectors_v1.json',
+     'test_capital_cross_payee_movement.py', 'CapitalCrossPayeeMovementTests.test_cross_payee_movement',
+     'Capital cross-payee movement', ('reused_movement', 'distinct_movement'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -219,6 +224,12 @@ ORDERED_CHECKPOINTS = {
     'capital_payout_conflict_exposure': (
         'payout_conflict', ['drawn', 'distributed', 'completed', 'prepared', 'sent'],
         (['FUNDS', 'FENCED_FAILURE'], ['FENCED_FAILURE', 'FUNDS']),
+    ),
+    CROSS_PAYEE_FAMILY: (
+        'cross_payee_movement', ['drawn', 'distributed', 'completed', 'organizer_prepared',
+                                 'organizer_sent', 'platform_prepared', 'platform_sent'],
+        (['organizer_status', 'platform_status', 'organizer_funds', 'platform_funds_reused'],
+         ['organizer_status', 'platform_status', 'organizer_funds', 'platform_funds_distinct']),
     ),
 }
 QUALIFICATION = {
@@ -372,6 +383,12 @@ LIMITATIONS = {
         'Both synthetic observation orders require review and leave zero applied. '
         'Funds-first retains 9,700 KRW in fundsAmount. Fence-first retains the late movement in conflictingFacts. '
         'The settlement claim, frozen F04 journal and shared exposure match the send checkpoint in both histories.',
+    ],
+    CROSS_PAYEE_FAMILY: [
+        'Reusing the organizer movement for the platform returns SOURCE_EVIDENCE_CONFLICT '
+        'and leaves 300 KRW applied to the organizer and zero to the platform. '
+        'A distinct movement applies 300 KRW to each. Both histories preserve the frozen F04 claim, '
+        'four-entry journal and 6,000 KRW outstanding with zero repaid.',
     ],
 }
 SUPPORTING = (
@@ -545,7 +562,8 @@ def _expected_associations(spec, source, output):
                         'case_id': case['case_id'], 'step_id': step_id, 'kind': f'{label}_checkpoint',
                         'ref': f'{prefix}/expected_result/ok/checkpoints/{j}',
                     }
-                    if family == REFUND_MOVEMENT_FAMILY and step_id in order and step_id != 'accept':
+                    if (family in (REFUND_MOVEMENT_FAMILY, CROSS_PAYEE_FAMILY)
+                            and step_id in order and step_id != 'accept'):
                         observation_ref = f'{ipath}#/inputs/observations/{step_id}'
                         report = _resolve({ipath: source}, observation_ref)
                         if report['phase'] == 'FUNDS':
@@ -734,11 +752,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 511)
-        self.assertEqual(len(self.document['packs']), 34)
+        self.assertEqual(validate_index(self.document), 513)
+        self.assertEqual(len(self.document['packs']), 35)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 189)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 211)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1242,6 +1260,18 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
 
         self._reject(swap_results, 'supplemental observation association')
         self._reject(mislabel_movement, 'supplemental observation association')
+
+    def test_cross_payee_movement_crossed_final_checkpoint_references(self):
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == CROSS_PAYEE_FAMILY)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            reused, distinct = (row for row in pack['observations'] if row.get('source_id') == 'fn-2')
+            reused['ref'], distinct['ref'] = distinct['ref'], reused['ref']
+            self.assertEqual(_resolve(documents, reused['ref'])['step_id'], 'platform_funds_distinct')
+            self.assertEqual(_resolve(documents, distinct['ref'])['step_id'], 'platform_funds_reused')
+
+        self._reject(swap_results, 'supplemental observation association')
 
     def test_discounted_line_refund_crossed_result_references(self):
         family = 'capital_discounted_line_refund'

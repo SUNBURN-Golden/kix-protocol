@@ -6405,6 +6405,191 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
         }
       ]
+    },
+    {
+      "id": "capital_cross_payee_movement",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json",
+        "sha256": "78a800b1fde9e9ba6e6f3c093bb9d609956ba2ae69d0dec29e30975603222a3c",
+        "gitBlob": "2cefd94feb144da198b6f6eecea81519348696d9"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json",
+        "sha256": "78a800b1fde9e9ba6e6f3c093bb9d609956ba2ae69d0dec29e30975603222a3c",
+        "gitBlob": "2cefd94feb144da198b6f6eecea81519348696d9"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_cross_payee_movement.py",
+        "symbol": "CapitalCrossPayeeMovementTests.test_cross_payee_movement"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital cross-payee movement"
+        }
+      ],
+      "limitations": [
+        "Reusing the organizer movement for the platform returns SOURCE_EVIDENCE_CONFLICT and leaves 300 KRW applied to the organizer and zero to the platform. A distinct movement applies 300 KRW to each. Both histories preserve the frozen F04 claim, four-entry journal and 6,000 KRW outstanding with zero repaid."
+      ],
+      "entries": [
+        {
+          "case_id": "reused_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "distinct_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "reused_movement",
+          "step_id": "drawn",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "distributed",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "completed",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "organizer_prepared",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "organizer_sent",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "platform_prepared",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "platform_sent",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "organizer_status",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/7"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "platform_status",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/8"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "organizer_funds",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/9",
+          "source_id": "fn-1",
+          "movement_id": "mv-out-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/organizer_funds"
+        },
+        {
+          "case_id": "reused_movement",
+          "step_id": "platform_funds_reused",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/10",
+          "source_id": "fn-2",
+          "movement_id": "mv-out-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/platform_funds_reused"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "drawn",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "distributed",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "completed",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "organizer_prepared",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "organizer_sent",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "platform_prepared",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "platform_sent",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "organizer_status",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/7"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "platform_status",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/8"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "organizer_funds",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/9",
+          "source_id": "fn-1",
+          "movement_id": "mv-out-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/organizer_funds"
+        },
+        {
+          "case_id": "distinct_movement",
+          "step_id": "platform_funds_distinct",
+          "kind": "cross_payee_movement_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/10",
+          "source_id": "fn-2",
+          "movement_id": "mv-out-2",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/platform_funds_distinct"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
