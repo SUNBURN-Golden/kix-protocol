@@ -1,0 +1,31 @@
+{
+  "record_schema_version": "kix-commerce-recovery-identity-limit/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "cut_path": "/x-kix-contract-only/read/list_open_listings",
+  "cut_query": "list_open_listings",
+  "write_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/queued_conflict",
+  "write_id_prefixes": {
+    "operation_id": "op-identity-",
+    "trace_id": "trace-identity-",
+    "idempotency_key": "key-identity-"
+  },
+  "identity_limit": 2048,
+  "identities_per_write": 2,
+  "filled_writes": 1024,
+  "write_count": 1025,
+  "receipt_retention": 128,
+  "retained_receipt": 1024,
+  "unrecoverable_receipt": 1025,
+  "lookups": [
+    {"receipt_number": 1024, "selector": "operation_id", "expected_status": "ACCEPTED"},
+    {"receipt_number": 1024, "selector": "trace_id", "expected_status": "ACCEPTED"},
+    {"receipt_number": 1025, "selector": "operation_id", "expected_status": "UNKNOWN"},
+    {"receipt_number": 1025, "selector": "trace_id", "expected_status": "UNKNOWN"}
+  ]
+}
