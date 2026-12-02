@@ -2922,6 +2922,157 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         self._assert_outcome(response, expected)
         return cut
 
+    def test_paid_expiry_reads(self):
+        from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_paid_expiry_reads_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-paid-expiry-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': (COMMERCE_FIXTURES / 'commerce_temporal_inputs_v1.json').relative_to(ROOT).as_posix(),
+            'outcome': (COMMERCE_FIXTURES / 'commerce_temporal_receipts_v1.json').relative_to(ROOT).as_posix(),
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs = self._read_handoff_source(sources['input'])['cases'][0]
+        output = self._read_handoff_source(sources['outcome'])
+        self.assertEqual(output['fixture'], sources['input'])
+        outcomes = output['cases'][0]
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('paid-reservation-expiry',) * 3)
+        self.assertEqual([step['id'] for step in inputs['steps']], [
+            'reservation-clock', 'show', 'hold', 'confirm', 'payment', 'cancel-paid',
+            'reservation-expire', 'issue-late', 'cancel-late',
+        ])
+        checkpoints = {
+            'payment': (False, 5, 1000000),
+            'reservation-expire': (True, 6, 1900000),
+            'issue-late': (True, 6, 1900000),
+            'cancel-late': (True, 6, 1900000),
+        }
+        refusals = {
+            'cancel-paid': 'COMPENSATION_UNDEFINED',
+            'issue-late': 'RESERVATION_EXPIRED',
+            'cancel-late': 'COMPENSATION_UNDEFINED',
+        }
+        self.assertEqual([item['step_id'] for item in fixture['checkpoints']], list(checkpoints))
+        fixture_checkpoints = iter(fixture['checkpoints'])
+        published = self._read_handoff_source(sources['binding_index'])
+        gate = self._dispatch_gate(store=None)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+
+        def run_inline(job, _timeout, *, read_only):
+            return job()
+
+        paid = outcomes['steps'][4]['receipt']
+        self.assertEqual(inputs['steps'][6]['body']['now_ms'], paid['reservation']['expires_ms'])
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        observed_reads = {}
+        with patch.object(gate, 'on_core', side_effect=run_inline):
+            for number, (step, golden) in enumerate(zip(inputs['steps'], outcomes['steps'], strict=True)):
+                step_id, action = step['id'], step['action']
+                with self.subTest(step=step_id):
+                    pointer = f'#/cases/0/steps/{number}'
+                    input_ref = sources['input']['path'] + pointer + '/body'
+                    self.assertEqual((golden['id'], golden['action'], golden['input_ref']),
+                                     (step_id, action, input_ref))
+                    before = commerce.snapshot(gate.fsm)
+                    status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                        'operationId': 'op-paid-expiry-' + step_id, 'actor': 'fixture-actor',
+                        'action': action, 'body': step['body'],
+                    }})
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    refusal = refusals.get(step_id)
+                    self.assertEqual(step.get('expect_error'), refusal)
+                    if refusal is None:
+                        self._assert_outcome((status, payload), (200, golden['receipt']))
+                    else:
+                        self.assertEqual(golden['rejection_code'], refusal)
+                        self._assert_outcome((status, payload), (422, {'error': refusal, 'rejected': True}))
+                        self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                    if step_id not in checkpoints:
+                        continue
+
+                    checkpoint = next(fixture_checkpoints)
+                    self.assertEqual((checkpoint['step_id'], checkpoint['action'], checkpoint['input_ref'],
+                                      checkpoint['outcome_ref']),
+                                     (step_id, action, input_ref, sources['outcome']['path'] + pointer))
+                    expired, journal_entries, logical_time_ms = checkpoints[step_id]
+                    watermark = {'journal_entries': journal_entries, 'logical_time_ms': logical_time_ms}
+                    observed_reads[step_id] = self._check_paid_expiry_read_pair(
+                        gate, checkpoint, published['bindings'], paid, expired, watermark,
+                    )
+                    if refusal is not None:
+                        self._assert_outcome(observed_reads[step_id], observed_reads['reservation-expire'])
+
+    def _check_paid_expiry_read_pair(self, gate, checkpoint, bindings, paid, expired, watermark):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        booking = {**paid['reservation'], 'expired': expired}
+        show = {field: value for field, value in paid.items() if field != 'reservation'}
+        show.update(applied='view_show', logical_time_ms=watermark['logical_time_ms'])
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'get_booking', 'get_show'})
+        results = {}
+        for query, actor, body, position, result in (
+            ('get_booking', 'buyer-1', {'reservation_id': 'reserve-1'}, 1, booking),
+            ('get_show', 'organizer', {'show_id': 'show-1'}, 0, show),
+        ):
+            observation = observations[query]
+            key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                   'path': LOCAL_CALL_PATH, 'query': query}
+            self.assertEqual(observation['binding_key'], key)
+            self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+            self.assertEqual([i for i, row in enumerate(bindings)
+                              if all(row[field] == value for field, value in key.items())], [position])
+            self.assertEqual((bindings[position]['request_subject'], bindings[position]['grants']),
+                             (f'body.{next(iter(body))}', 'none'))
+            request = observation['request']
+            self._assert_outcome(request, {
+                'operationId': f'op-paid-expiry-{checkpoint["step_id"]}-{query.replace("_", "-")}',
+                'actor': actor, 'action': query, 'body': body,
+            })
+            before = commerce.snapshot(gate.fsm)
+            status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+            after = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': query}, before, after)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(len(before['reservation'][1]), watermark['journal_entries'])
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in state.items()}
+                for label, state in (('before', before), ('after', after))
+            })
+            digest_input = {'action': query, 'body': body}
+            self._assert_outcome((status, response), (200, {
+                **SETTLEMENT_READ_ENVELOPE, 'query': query,
+                'query_digest': hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest(),
+                'accepted_through': watermark, 'result': result,
+            }))
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            results[query] = response
+
+        booking = results['get_booking']['result']
+        show = results['get_show']['result']['show']
+        self.assertIs(booking['expired'], expired)
+        self.assertEqual((booking['phase'], booking['order_id'], booking['payment_ref'],
+                          booking['amount'], booking['currency']),
+                         ('PAYMENT_NOTED', 'order-1', 'ab' * 32, 10001, 'KRW'))
+        self.assertEqual((booking['show_id'], show['show_id'], show['payment_ref_count']), ('show-1', 'show-1', 1))
+        self.assertEqual((booking['reservation_id'], booking['slot'], booking['slot_state'],
+                          booking['slot_reservation_id']), ('reserve-1', 0, 'RESERVED', 'reserve-1'))
+        for field in ('issuance_id', 'right', 'slot_right_id'):
+            self.assertIsNone(booking[field], field)
+        self.assertEqual(show['slots'], [
+            {'slot': booking['slot'], 'state': booking['slot_state'],
+             'reservation_id': booking['slot_reservation_id'], 'right_id': booking['slot_right_id']},
+            {'slot': 1, 'state': 'FREE', 'reservation_id': None, 'right_id': None},
+        ])
+        return results
+
     def test_reused_slot_booking_reads(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_reused_slot_booking_reads_v1.json'
         fixture = json.loads(fixture_path.read_bytes())

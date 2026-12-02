@@ -241,6 +241,50 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_reused_slot_booking_reads
 ```
 
+## Booking and show reads at paid reservation expiry
+
+Four read pairs follow the existing `temporal` pack's
+`paid-reservation-expiry` case on one in-memory gate. The replay runs all nine
+writes in source order, including the `cancel-paid` refusal before the clock
+advances. Each checkpoint links to the complete source write outcome.
+
+| Checkpoint | Write outcome | Booking `expired` | Reservation watermark |
+|---|---|---|---|
+| [Payment](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/30) | Payment observation accepted | `false` | 5 journal entries at `1000000` ms |
+| [Expiry](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/31) | Clock advance to `expires_ms` accepted | `true` | 6 journal entries at `1900000` ms |
+| [Late issuance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/32) | HTTP 422 `RESERVATION_EXPIRED` | `true` | 6 journal entries at `1900000` ms |
+| [Late cancellation](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/33) | HTTP 422 `COMPENSATION_UNDEFINED` | `true` | 6 journal entries at `1900000` ms |
+
+`get_booking` as `buyer-1` reports `reserve-1` in `PAYMENT_NOTED` with
+`order-1`, the original payment reference and 10,001 KRW at every checkpoint.
+`get_show` as `organizer` reports slot 0 on `show-1` as `RESERVED` for
+`reserve-1` with `right_id=null` and `payment_ref_count=1`. The booking's
+`issuance_id`, `right` and `slot_right_id` are null. Slot 1 is `FREE`.
+Both late refusals preserve the state and accepted journals of all five
+machines. Their complete read responses equal the expiry responses. The
+index test rejects a detached fixture that marks slot 0 `FREE` at expiry
+even when all four entries carry the updated fixture pins.
+
+All eight replies return HTTP 200 through `POST /x-kix-contract-only/local-call`
+under `read-model-reference-1` with `grants=none` and `HOLD_SEMANTIC`.
+The timestamp and payment observation are synthetic. Product TTL remains
+`UNDETERMINED` with Astra and compensation with Astra and JunTae. Refund
+liability remains `UNDETERMINED` with JunTae and legal counsel, and accounting
+treatment with JunTae and the accounting owner. External Commerce acceptance
+remains `UNVERIFIED` and SD1 remains `OPEN` and User-owned.
+[Read fixture](../../reference/booking_resale_admission/fixtures/commerce_paid_expiry_reads_v1.json) ·
+[Temporal inputs](../../reference/booking_resale_admission/fixtures/commerce_temporal_inputs_v1.json) ·
+[Temporal outcomes](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json) ·
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Show binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0) ·
+[Builder validation](../../validation/2026-12-03-plan-plan-commerce-paid-expiry-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_paid_expiry_reads
+```
+
 ## Resale transfer receipt recovery and holder reads
 
 Both histories replay the paid `resale-market/market-accept` setup on a fresh
