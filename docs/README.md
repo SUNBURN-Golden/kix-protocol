@@ -66,6 +66,14 @@ socket-free gate. After write 129, both selectors for receipt 1 return bare
 [Recovery retention vectors](../sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json) ·
 [Recovery retention validation](../validation/2026-12-01-plan-producer-recovery-retention-boundary/README.md)
 
+The recovery identity companion checks the published 2,048-identity index limit
+on one socket-free gate. Write 1,025 is accepted with its own receipt and a
+covering `list_open_listings` cut, yet both selectors return bare `UNKNOWN`
+because the full index has no entries for its identities. The same cut recovers
+the exact first receipt of write 1,024 through either selector.
+[Recovery identity-limit vectors](../sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json) ·
+[Recovery identity-limit validation](../validation/2026-12-02-plan-plan-producer-recovery-identity-limit/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
