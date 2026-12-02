@@ -74,6 +74,10 @@ the exact first receipt of write 1,024 through either selector.
 [Recovery identity-limit vectors](../sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json) ·
 [Recovery identity-limit validation](../validation/2026-12-02-plan-plan-producer-recovery-identity-limit/README.md)
 
+The single-identifier conflict companion verifies that only the untouched
+original identifier can recover the first receipt after a conflicting write.
+[Single-identifier conflict validation](../validation/2026-12-02-plan-producer-recovery-single-id-conflict/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
