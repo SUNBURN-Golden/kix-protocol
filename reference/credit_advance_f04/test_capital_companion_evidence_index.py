@@ -193,6 +193,10 @@ PACKS = (
      'capital_refund_movement_identity_vectors_v1.json', 'capital_refund_movement_identity_vectors_v1.json',
      'test_capital_refund_movement_identity.py', 'CapitalRefundMovementIdentityTests.test_refund_movement_identity',
      'Capital refund movement identity', ('reused_movement', 'distinct_movement'), ()),
+    ('capital_payout_conflict_exposure', 'self_contained_comparisons',
+     'capital_payout_conflict_exposure_vectors_v1.json', 'capital_payout_conflict_exposure_vectors_v1.json',
+     'test_capital_payout_conflict_exposure.py', 'CapitalPayoutConflictExposureTests.test_payout_conflict_exposure',
+     'Capital payout conflict exposure', ('funds_first', 'fence_first'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -211,6 +215,10 @@ ORDERED_CHECKPOINTS = {
         'refund_movement_identity', ['drawn', 'refund_intent'],
         (['accept', 'status_10000', 'funds_first', 'funds_reused'],
          ['accept', 'status_10000', 'funds_first', 'funds_distinct']),
+    ),
+    'capital_payout_conflict_exposure': (
+        'payout_conflict', ['drawn', 'distributed', 'completed', 'prepared', 'sent'],
+        (['FUNDS', 'FENCED_FAILURE'], ['FENCED_FAILURE', 'FUNDS']),
     ),
 }
 QUALIFICATION = {
@@ -359,6 +367,11 @@ LIMITATIONS = {
         'A fresh source reporting the same synthetic movement leaves 5,000 KRW applied and the effect OUTCOME_UNKNOWN. '
         'A distinct movement of the same amount brings the effect to DONE. '
         'Both histories preserve F03 mock acceptance, the frozen F04 claim and 10,000 KRW outstanding with zero repaid.',
+    ],
+    'capital_payout_conflict_exposure': [
+        'Both synthetic observation orders require review and leave zero applied. '
+        'Funds-first retains 9,700 KRW in fundsAmount. Fence-first retains the late movement in conflictingFacts. '
+        'The settlement claim, frozen F04 journal and shared exposure match the send checkpoint in both histories.',
     ],
 }
 SUPPORTING = (
@@ -721,11 +734,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 509)
-        self.assertEqual(len(self.document['packs']), 33)
+        self.assertEqual(validate_index(self.document), 511)
+        self.assertEqual(len(self.document['packs']), 34)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 175)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 189)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1124,6 +1137,18 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(pack_index, 'output',
                        lambda d: d['cases'][0]['expected_result']['ok']['checkpoints'].reverse(),
                        'payout checkpoint identity/order')
+
+    def test_payout_conflict_crossed_final_checkpoint_references(self):
+        def swap_final_checkpoints(document):
+            pack = next(p for p in document['packs'] if p['id'] == 'capital_payout_conflict_exposure')
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            funds, fence = (row for row in pack['observations'] if row['ref'].endswith('/checkpoints/6'))
+            funds['ref'], fence['ref'] = fence['ref'], funds['ref']
+            self.assertEqual(_resolve(documents, funds['ref'])['step_id'], 'FUNDS')
+            self.assertEqual(_resolve(documents, fence['ref'])['step_id'], 'FENCED_FAILURE')
+
+        self._reject(swap_final_checkpoints, 'supplemental observation association')
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'

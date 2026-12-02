@@ -2182,6 +2182,36 @@ remain `UNDETERMINED` with Astra and legal responsibility remains
 `UNDETERMINED` with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../../validation/2026-11-29-plan-capital-payout-exposure/README.md)
 
+## Capital payout conflict exposure
+
+Both histories match the [parent payout replay](#capital-payout-exposure)
+through `FIRST_SEND_INTENT` for the 9,700 KRW organizer payout `eff-1`.
+They submit the same two reports for `provider-eff-1`. The `FUNDS` report
+`fn-1` identifies movement `mv-out-1`. The `FENCED_FAILURE` report `fence-1`
+identifies `provider-final-record` as a synthetic final-provider fence.
+
+| Case | First observation and effect state | Final checkpoint and receipt | Final `fundsAmount` / `appliedAmount` |
+| --- | --- | --- | --- |
+| `funds_first` | `FUNDS` → `OUTCOME_UNKNOWN`, 9,700 KRW observed | `#/cases/0/expected_result/ok/checkpoints/6` · `{"state":"EVIDENCE_CONFLICT","review":true,"reservationReleased":false}` | 9,700 / 0 KRW |
+| `fence_first` | `FENCED_FAILURE` → `FAILED_FENCED` | `#/cases/1/expected_result/ok/checkpoints/6` · `{"state":"EVIDENCE_CONFLICT","review":true,"financialApplication":false}` | 0 / 0 KRW |
+
+In `effect.conflictingFacts[0]`, funds-first retains the fence body with
+reason `FINAL_FAILURE_CONTRADICTS_POSITIVE_FACT`. Fence-first retains the
+movement body, including `sourceId`, `movementId`, `providerOperationId` and
+`amount`, with reason `POSITIVE_FACT_AFTER_FINAL_FAILURE`.
+
+Both observation checkpoints preserve the complete `settlement`, `credit`
+and `shared_exposure` values at `sent`. The live settlement already records
+distribution of 9,700 KRW to the organizer and 300 KRW to the platform. The
+F04 offer still holds the frozen 10,000 KRW claim. Its journal contains
+`offer`, `approve`, `bind_settlement` and `draw`. Shared exposure stays
+6,000 KRW outstanding, zero repaid and 4,000 KRW residual.
+
+Source-informed Class B evidence. External `kix-capital` acceptance remains
+`UNVERIFIED`. Product limits remain `UNDETERMINED` with Astra and legal
+responsibility remains `UNDETERMINED` with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-conflict-exposure) · [Builder validation](../../validation/2026-12-02-plan-plan-capital-payout-conflict-exposure/README.md)
+
 ## Capital asset claim isolation
 
 The Stage 6 replay confirms both captures in `order-multi`. Both groups

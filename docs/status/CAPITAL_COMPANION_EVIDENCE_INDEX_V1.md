@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 33
+read-only discovery metadata for `kix-capital`. It associates 34
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -79,7 +79,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_fully_held_statement | self_contained_comparisons | 2 | 0 |
 | capital_split_refund_movements | self_contained_comparisons | 1 | 7 |
 | capital_refund_movement_identity | self_contained_comparisons | 2 | 12 |
-| **Total** | | **509** | **175** |
+| capital_payout_conflict_exposure | self_contained_comparisons | 2 | 14 |
+| **Total** | | **511** | **189** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -598,6 +599,29 @@ or labeling the reused report with the distinct movement ID.
 
 Replay symbol `CapitalRefundMovementIdentityTests.test_refund_movement_identity`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_movement_identity.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-identity)
+
+## Payout conflict exposure
+
+Both `capital_payout_conflict_exposure` pins identify the same vector pack.
+SHA-256 is `2afb867091ab817f64d7a2e8051f4dd5414b7928aa7bea6a716a2ec75cf70172`
+and Git blob is `c1984b1601a361ee090cf96a031bcc5ea26e5ff4`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json)
+
+Checkpoints 0–4 are `drawn`, `distributed`, `completed`, `prepared` and
+`sent` in both cases. Each final checkpoint contains the receipt, effect,
+settlement claim, F04 journal and shared exposure.
+
+| Case | Steps 5–6 | Final checkpoint | Final receipt |
+| --- | --- | --- | --- |
+| `funds_first` | `FUNDS`, `FENCED_FAILURE` | `#/cases/0/expected_result/ok/checkpoints/6` | `{"state":"EVIDENCE_CONFLICT","review":true,"reservationReleased":false}` |
+| `fence_first` | `FENCED_FAILURE`, `FUNDS` | `#/cases/1/expected_result/ok/checkpoints/6` | `{"state":"EVIDENCE_CONFLICT","review":true,"financialApplication":false}` |
+
+The 14 `payout_conflict_checkpoint` references are bound to their case,
+step and position. Both final references still resolve when exchanged, and
+the validator rejects the mismatched associations.
+
+Replay symbol `CapitalPayoutConflictExposureTests.test_payout_conflict_exposure`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_payout_conflict_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-conflict-exposure)
 
 ## Read-only consumption
 
