@@ -609,6 +609,37 @@ release calls retain `BOOTSTRAP_SCHEMA_BOUND`. The exact replay symbol is
 [Replay suite](../../reference/booking_resale_admission/test_commerce_resale_buyer_release_vectors.py) ·
 [Coverage and local verification](../../validation/2026-11-20-plan-commerce-resale-buyer-release/README.md)
 
+The five read pairs link each write receipt to a fresh market page for
+`viewer` and a fresh `get_listing` for seller `buyer-1`. Both routes return
+HTTP 200 on the same in-memory gate.
+
+| Checkpoint | `list_open_listings` | Seller's `get_listing` for `list-1` | Resale journal entries |
+|---|---|---|---:|
+| [First release](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/18) | `list-1` | `LISTED`, no buyer hold. `buyer-1` holds `issue-1` at version 1. | 5 |
+| [Fresh buyer hold](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/19) | Empty | `BUY_HELD` under `hold-2` for `buyer-2`. | 6 |
+| [Replay of first release](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/20) | Empty | `BUY_HELD` under `hold-2` for `buyer-2`. The duplicate write receipt still reports `LISTED`. | 6 |
+| [Resale payment observation](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/21) | Empty | `PAYMENT_NOTED` with the resale payment reference. `buyer-1` still holds the right at version 1. | 7 |
+| [Explicit transfer](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/22) | Empty | `TRANSFERRED` via `transfer-1`. `buyer-2` holds the right at version 2. | 8 |
+
+Use the fresh open page for market availability and the fresh seller detail for
+the current phase. The duplicate receipt records what the first release applied.
+The replay checks both full read responses at each checkpoint, with zero
+entries appended to any of the five accepted journals. The index validator
+rejects a detached fixture that substitutes the first release's listing for
+the detail at replay. The published `commerce-resale-read-transport-1` grant
+is `local fixture resale reads only`. Unlisted write contexts retain
+`HOLD_SEMANTIC`. The seven pending product reads retain `NOT_BOUND`.
+[Consumer vectors](../../reference/booking_resale_admission/fixtures/commerce_release_replay_market_reads_v1.json) ·
+[Page binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) ·
+[Seller detail binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Builder validation](../../validation/2026-12-02-plan-plan-commerce-release-replay-market-read/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_release_replay_market_reads
+```
+
 ## Admission replay after resale
 
 The authorization for `buyer-1` at version 1 expires before the resale
