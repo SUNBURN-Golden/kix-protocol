@@ -6280,6 +6280,131 @@
           "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/inputs/observations/funds_distinct"
         }
       ]
+    },
+    {
+      "id": "capital_payout_conflict_exposure",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json",
+        "sha256": "2afb867091ab817f64d7a2e8051f4dd5414b7928aa7bea6a716a2ec75cf70172",
+        "gitBlob": "c1984b1601a361ee090cf96a031bcc5ea26e5ff4"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json",
+        "sha256": "2afb867091ab817f64d7a2e8051f4dd5414b7928aa7bea6a716a2ec75cf70172",
+        "gitBlob": "c1984b1601a361ee090cf96a031bcc5ea26e5ff4"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_payout_conflict_exposure.py",
+        "symbol": "CapitalPayoutConflictExposureTests.test_payout_conflict_exposure"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital payout conflict exposure"
+        }
+      ],
+      "limitations": [
+        "Both synthetic observation orders require review and leave zero applied. Funds-first retains 9,700 KRW in fundsAmount. Fence-first retains the late movement in conflictingFacts. The settlement claim, frozen F04 journal and shared exposure match the send checkpoint in both histories."
+      ],
+      "entries": [
+        {
+          "case_id": "funds_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "fence_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "funds_first",
+          "step_id": "drawn",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "distributed",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "completed",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "prepared",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "sent",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "FUNDS",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "funds_first",
+          "step_id": "FENCED_FAILURE",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "drawn",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "distributed",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "completed",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "prepared",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "sent",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "FENCED_FAILURE",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5"
+        },
+        {
+          "case_id": "fence_first",
+          "step_id": "FUNDS",
+          "kind": "payout_conflict_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
