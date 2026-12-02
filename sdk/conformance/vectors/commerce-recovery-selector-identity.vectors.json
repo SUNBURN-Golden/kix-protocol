@@ -1,0 +1,67 @@
+{
+  "record_schema_version": "kix-commerce-recovery-selector-identity/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "write_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/queued_conflict",
+  "writes": [
+    {
+      "id": "w1",
+      "body_field": "first_body",
+      "operation_id": "A",
+      "trace_id": "B",
+      "idempotency_key": "selector-clock-1",
+      "receipt_id": "r1"
+    },
+    {
+      "id": "w2",
+      "body_field": "conflicting_body",
+      "operation_id": "B",
+      "trace_id": "A",
+      "idempotency_key": "selector-clock-2",
+      "receipt_id": "r2"
+    }
+  ],
+  "captures": [
+    {"id": "cut1", "after_write": "w1", "selector": "operation_id"},
+    {"id": "cut2", "after_write": "w2", "selector": "operation_id"}
+  ],
+  "lookups": [
+    {
+      "selector": "operation_id", "value": "A", "through_from": "cut1#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r1"}
+    },
+    {
+      "selector": "trace_id", "value": "B", "through_from": "cut1#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r1"}
+    },
+    {
+      "selector": "operation_id", "value": "B", "through_from": "cut1#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "selector": "trace_id", "value": "A", "through_from": "cut1#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "selector": "operation_id", "value": "A", "through_from": "cut2#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r1"}
+    },
+    {
+      "selector": "trace_id", "value": "B", "through_from": "cut2#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r1"}
+    },
+    {
+      "selector": "operation_id", "value": "B", "through_from": "cut2#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r2"}
+    },
+    {
+      "selector": "trace_id", "value": "A", "through_from": "cut2#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r2"}
+    }
+  ]
+}
