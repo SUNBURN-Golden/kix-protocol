@@ -6405,6 +6405,46 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/6"
         }
       ]
+    },
+    {
+      "id": "capital_failed_capture_claim",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json",
+        "sha256": "4942a499ff9b4fccf11ab0f109f176ebb5cf33d60b83f9ad805d20687de3ed9e",
+        "gitBlob": "bdb53d13ea52db1e1a8ea8112d06e3675ea48dc5"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json",
+        "sha256": "4942a499ff9b4fccf11ab0f109f176ebb5cf33d60b83f9ad805d20687de3ed9e",
+        "gitBlob": "bdb53d13ea52db1e1a8ea8112d06e3675ea48dc5"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_failed_capture_claim.py",
+        "symbol": "CapitalFailedCaptureClaimTests.test_failed_capture_claim"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital failed capture claim"
+        }
+      ],
+      "limitations": [
+        "FAILED releases capture capacity and the pinned UNKNOWN checkpoint retains it. The explicit replacement preserves the original FAILED record and enables synthetic settlement. The bound draw freezes the mock claim and records fixture exposure only."
+      ],
+      "entries": [
+        {
+          "case_id": "second_failed",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "replacement_confirmed",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

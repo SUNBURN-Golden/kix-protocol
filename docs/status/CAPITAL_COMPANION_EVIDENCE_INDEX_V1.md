@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 34
+read-only discovery metadata for `kix-capital`. It associates 35
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -80,7 +80,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_split_refund_movements | self_contained_comparisons | 1 | 7 |
 | capital_refund_movement_identity | self_contained_comparisons | 2 | 12 |
 | capital_payout_conflict_exposure | self_contained_comparisons | 2 | 14 |
-| **Total** | | **511** | **189** |
+| capital_failed_capture_claim | self_contained_comparisons | 2 | 0 |
+| **Total** | | **513** | **189** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -398,6 +399,25 @@ fails index validation. Each case stores its F04 receipts and journal under
 
 Replay symbol `CapitalSplitCaptureClaimTests.test_split_capture_claim`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_split_capture_claim.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-split-capture-claim)
+
+### Failed capture claim
+
+Both `capital_failed_capture_claim` pins identify the same vector pack. Its
+SHA-256 is `4942a499ff9b4fccf11ab0f109f176ebb5cf33d60b83f9ad805d20687de3ed9e`
+and its Git blob is `bdb53d13ea52db1e1a8ea8112d06e3675ea48dc5`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json)
+
+| Checkpoint | Input fragment | Complete settlement result fragment | Result |
+| --- | --- | --- | --- |
+| `second_failed` | `#/cases/0` | `#/cases/0/expected_result` | `CAPTURES_INCOMPLETE` |
+| `replacement_confirmed` | `#/cases/1` | `#/cases/1/expected_result` | `COMMITTED`, 10,000 KRW claim |
+
+`unknown_ref` points to the published `second_unknown` case in the pinned
+split-capture vector. The two indexed checkpoints continue the same FAILED
+history. The companion index rejects an exchange of their valid result pointers.
+
+Replay symbol `CapitalFailedCaptureClaimTests.test_failed_capture_claim`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_failed_capture_claim.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-failed-capture-claim)
 
 ## Payout exposure
 
