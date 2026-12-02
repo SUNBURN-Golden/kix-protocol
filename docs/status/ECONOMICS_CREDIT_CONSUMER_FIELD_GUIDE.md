@@ -2143,6 +2143,38 @@ External `kix-capital` acceptance is `UNVERIFIED`. Product limits remain
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#split-capture-claim) · [Builder validation](../../validation/2026-11-29-plan-plan-capital-split-capture-claim/README.md)
 
+## Capital failed capture claim
+
+The replay confirms `cap-1` for 4,000 KRW and records `cap-2` as `FAILED`
+for the remaining 6,000 KRW. It compares the public leg with the published
+`second_unknown` checkpoint resolved from the pinned split-capture vector.
+[Published UNKNOWN checkpoint](../../reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/0)
+
+| Checkpoint | Confirmed KRW | Reserved KRW (`open`) | Remaining KRW | Explicit `settle_group` result |
+| --- | ---: | ---: | ---: | --- |
+| `second_failed` | 4,000 | 0 | 6,000 | `CAPTURES_INCOMPLETE` |
+| Pinned `second_unknown` | 4,000 | 6,000 | 0 | `CAPTURES_INCOMPLETE` |
+| `replacement_confirmed` | 10,000 | 0 | 0 | `COMMITTED`, 10,000 KRW claim |
+
+Each refusal preserves the public economics snapshot. Settlement stays
+`AUTHORIZED` with a null claim, and the F04 journal stays empty.
+The FAILED history then explicitly submits and confirms `cap-2-replacement`
+under a fresh nonce. The original `cap-2` first-result bytes and its full
+FAILED completion, including `src-cap-2`, survive replacement and settlement.
+The verifier independently sums amounts from confirmed admissions and rejects
+a control that adds the FAILED amount to the confirmed total.
+
+Explicit settlement creates one 10,000 KRW claim. The F04 offer copies that
+claim, and the advance binds to the matching committed settlement. The
+`draw-p-1` receipt shows `MOCK_COMMIT_OBSERVED`, a frozen face of 10,000 KRW
+and 6,000 KRW outstanding, with `funds_executed=false`.
+[F04 settlement gate](../contracts/CREDIT_ADVANCE_F04.md#75-정산-게이트)
+
+External `kix-capital` acceptance is `UNVERIFIED`. Product limits remain
+`UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED`
+with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_failed_capture_claim_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#failed-capture-claim) · [Builder validation](../../validation/2026-12-02-plan-capital-failed-capture-claim/README.md)
+
 ## Capital payout exposure
 
 Both replays start with the same 10,000 KRW synthetic primary settlement.

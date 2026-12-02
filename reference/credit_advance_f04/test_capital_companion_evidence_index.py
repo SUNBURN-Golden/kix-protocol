@@ -197,6 +197,10 @@ PACKS = (
      'capital_payout_conflict_exposure_vectors_v1.json', 'capital_payout_conflict_exposure_vectors_v1.json',
      'test_capital_payout_conflict_exposure.py', 'CapitalPayoutConflictExposureTests.test_payout_conflict_exposure',
      'Capital payout conflict exposure', ('funds_first', 'fence_first'), ()),
+    ('capital_failed_capture_claim', 'self_contained_comparisons',
+     'capital_failed_capture_claim_vectors_v1.json', 'capital_failed_capture_claim_vectors_v1.json',
+     'test_capital_failed_capture_claim.py', 'CapitalFailedCaptureClaimTests.test_failed_capture_claim',
+     'Capital failed capture claim', ('second_failed', 'replacement_confirmed'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -372,6 +376,11 @@ LIMITATIONS = {
         'Both synthetic observation orders require review and leave zero applied. '
         'Funds-first retains 9,700 KRW in fundsAmount. Fence-first retains the late movement in conflictingFacts. '
         'The settlement claim, frozen F04 journal and shared exposure match the send checkpoint in both histories.',
+    ],
+    'capital_failed_capture_claim': [
+        'FAILED releases capture capacity and the pinned UNKNOWN checkpoint retains it. '
+        'The explicit replacement preserves the original FAILED record and enables synthetic settlement. '
+        'The bound draw freezes the mock claim and records fixture exposure only.',
     ],
 }
 SUPPORTING = (
@@ -734,10 +743,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 511)
-        self.assertEqual(len(self.document['packs']), 34)
+        self.assertEqual(validate_index(self.document), 513)
+        self.assertEqual(len(self.document['packs']), 35)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2,
+                          2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 189)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -992,6 +1002,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             unknown['result_ref'], confirmed['result_ref'] = confirmed['result_ref'], unknown['result_ref']
             self.assertIn('ok', _resolve(source, unknown['result_ref']))
             self.assertIn('error', _resolve(source, confirmed['result_ref']))
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_failed_capture_claim_crossed_result_references(self):
+        family = 'capital_failed_capture_claim'
+
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            failed, replacement = pack['entries']
+            failed['result_ref'], replacement['result_ref'] = replacement['result_ref'], failed['result_ref']
+            self.assertIn('ok', _resolve(documents, failed['result_ref']))
+            self.assertIn('error', _resolve(documents, replacement['result_ref']))
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
