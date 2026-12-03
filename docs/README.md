@@ -948,6 +948,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-11-20 Commerce linked purchase and partial refund — 위치 안내만
 
 - One 18-step in-process history follows the same settlement through binding, issuance, a partial mock cancellation acceptance and separate admission authorization and consumption. The reservation cancellation returns `CANCEL_AFTER_ISSUE`. Compensation policy remains `UNDETERMINED` with Astra and JunTae. Legal refund liability remains `UNDETERMINED` with JunTae and legal counsel. [Replay guide](../reference/booking_resale_admission/README.md#commerce-linked-purchase-and-partial-refund-vectors) · [Inputs](../reference/booking_resale_admission/fixtures/commerce_linked_refund_inputs_v1.json) · [Complete outcomes](../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json) · [Builder validation](../validation/2026-11-20-plan-commerce-linked-refund-vectors/README.md)
+- Five socket-free checkpoints pair the complete booking, settlement and admission replies with the write outcomes. Mock acceptance leaves 2,500 fixture KRW outstanding through explicit authorization and consumption. [Checkpoint lookup](status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md#booking-refund-balance-and-admission-checkpoints) · [Admission during refund validation](../validation/2026-12-03-plan-commerce-admission-during-refund/README.md)
 
 ## 2026-11-20 Capital reconcile freshness vectors — 위치 안내만
 
