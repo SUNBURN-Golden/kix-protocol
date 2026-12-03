@@ -2557,3 +2557,27 @@ synthetic fixture input. This is source-informed Class B evidence. External
 `UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-payee-movement) · [Builder validation](../../validation/2026-12-03-plan-plan-capital-cross-payee-movement/README.md)
+
+## Capital same-payee payout capacity
+
+Two independent synthetic histories replay the settlement, draw, distribution
+and completion from the payout-exposure fixture. Each prepares `eff-1` for
+6,000 KRW against the 9,700 KRW allocation to `organizer-1`. The send receipt
+records `FIRST_SEND_INTENT` and `requiresWorkerClaim=true`. The effect remains
+`OUTCOME_UNKNOWN` with zero dispatch attempts and zero confirmed, observed or
+applied payout.
+[Parent payout-exposure fixture](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json)
+
+The first effect reserves 6,000 KRW, leaving 3,700 KRW of payout capacity.
+The exact 3,700 KRW request prepares `eff-2` on the same allocation. The
+3,701 KRW request returns `PAYOUT_EXCEEDS_DISTRIBUTED` with zero new effects
+or bindings. A control that frees the UNKNOWN reservation predicts the
+3,701 KRW request would prepare and fails against the recorded refusal.
+
+F04 separately retains a 4,000 KRW unreserved residual on its 10,000 KRW
+frozen claim. Both cases preserve the four-entry credit journal, state digest,
+6,000 KRW outstanding and zero repaid. This is source-informed Class B
+in-memory evidence. Product limits remain `UNDETERMINED` with Astra, legal
+responsibility remains `UNDETERMINED` with the User and legal counsel, and
+external `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#same-payee-payout-capacity) · [Builder validation](../../validation/2026-12-04-plan-capital-same-payee-payout-capacity/README.md)

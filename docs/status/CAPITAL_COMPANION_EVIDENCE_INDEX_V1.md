@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 37
+read-only discovery metadata for `kix-capital`. It associates 38
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -83,7 +83,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
 | capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
 | capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
-| **Total** | | **517** | **231** |
+| capital_same_payee_payout_capacity | self_contained_comparisons | 2 | 8 |
+| **Total** | | **519** | **239** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -702,6 +703,25 @@ Each case publishes five observations under `after`.
 The replay symbol is `CapitalRefundByAssetGroupTests.test_refund_by_asset_group`.
 The index check rejects exchanged source-group references even when both
 resolve. [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_by_asset_group.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group)
+
+## Same-payee payout capacity
+
+The `capital_same_payee_payout_capacity` family uses one vector for input and
+output. Its raw SHA-256 is `e98c454b834c44d403195a380b114dbbbdc08c8ef0b7cb1c9c63b38a3a6c97fb`
+and its Git blob is `cab322330b40e8453f4484294bb0205fc2c90596`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json)
+
+| Case | Second request | Outcome | F04 credit snapshot |
+| --- | --- | --- | --- |
+| `exact_remaining` | [3,700 KRW](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/request/arguments) | [`eff-2` prepared](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/expected_result) | [Before](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/before/credit) · [After](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/after/credit) |
+| `one_over_remaining` | [3,701 KRW](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/request/arguments) | [`PAYOUT_EXCEEDS_DISTRIBUTED`](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/expected_result) | [Before](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/before/credit) · [After](../../reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/after/credit) |
+
+Each case also indexes its complete `first_prepare` and `first_send` evidence.
+The 6,000 KRW effect `eff-1` stays `OUTCOME_UNKNOWN` in both histories.
+Both credit snapshots preserve the frozen claim, the four-entry F04 journal
+and 6,000 KRW outstanding with zero repaid. The validator rejects exchanged
+request or result references even when both pointers resolve.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_same_payee_payout_capacity.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-same-payee-payout-capacity)
 
 ## Read-only consumption
 

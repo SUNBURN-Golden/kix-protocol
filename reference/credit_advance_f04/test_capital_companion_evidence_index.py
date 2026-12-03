@@ -46,6 +46,7 @@ FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
 CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
+SAME_PAYEE_PAYOUT_FAMILY = 'capital_same_payee_payout_capacity'
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -226,6 +227,10 @@ PACKS = (
      'capital_refund_by_asset_group_vectors_v1.json', 'capital_refund_by_asset_group_vectors_v1.json',
      'test_capital_refund_by_asset_group.py', 'CapitalRefundByAssetGroupTests.test_refund_by_asset_group',
      'Capital refund by asset group', ('token_refund_refused', 'krw_refund_bound'), ()),
+    (SAME_PAYEE_PAYOUT_FAMILY, 'self_contained_comparisons',
+     'capital_same_payee_payout_capacity_vectors_v1.json', 'capital_same_payee_payout_capacity_vectors_v1.json',
+     'test_capital_same_payee_payout_capacity.py', 'CapitalSamePayeePayoutCapacityTests.test_same_payee_payout_capacity',
+     'Capital same-payee payout capacity', ('exact_remaining', 'one_over_remaining'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -428,6 +433,13 @@ LIMITATIONS = {
         'Product limits remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User '
         'and legal counsel. External Capital acceptance remains UNVERIFIED.',
     ],
+    SAME_PAYEE_PAYOUT_FAMILY: [
+        'The 6,000 KRW OUTCOME_UNKNOWN payout keeps its reservation on the 9,700 KRW organizer allocation. '
+        'A second request for 3,700 KRW prepares. A request for 3,701 KRW leaves effects and bindings untouched. '
+        'Both cases preserve the frozen 10,000 KRW claim and F04 journal, with 6,000 KRW outstanding and zero repaid.',
+        'Product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User '
+        'and legal counsel. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -613,6 +625,15 @@ def _expected_associations(spec, source, output):
                     ('shared_exposure', 'shared_exposure'),
                 ):
                     observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
+            if family == SAME_PAYEE_PAYOUT_FAMILY:
+                entry['arguments_ref'] = prefix + '/request/arguments'
+                for kind, pointer in (
+                    ('first_prepare', 'first_prepare'),
+                    ('first_send', 'first_send'),
+                    ('credit_before', 'before/credit'),
+                    ('credit_after', 'after/credit'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == 'capital_statement_component_identity':
                 after_ref = prefix + '/after'
                 # The L1 checkpoint has six accepted settlement entries in both branches.
@@ -837,11 +858,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 517)
-        self.assertEqual(len(self.document['packs']), 37)
+        self.assertEqual(validate_index(self.document), 519)
+        self.assertEqual(len(self.document['packs']), 38)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 231)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3,
+                          2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 239)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1397,6 +1419,25 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, bound['result_ref'])['error']['code'], 'LINE_ALREADY_REFUNDED:line-a')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + OVERLAPPING_REFUNDS_FAMILY)
+
+    def test_same_payee_payout_capacity_crossed_references(self):
+        for ref in ('arguments_ref', 'result_ref'):
+            with self.subTest(ref=ref):
+                def swap(document):
+                    pack = next(p for p in document['packs'] if p['id'] == SAME_PAYEE_PAYOUT_FAMILY)
+                    path = pack['output']['path']
+                    documents = {path: decode_json(_read(path).decode('utf-8'))}
+                    exact, over = pack['entries']
+                    exact[ref], over[ref] = over[ref], exact[ref]
+                    exact_ref = _resolve(documents, exact[ref])
+                    over_ref = _resolve(documents, over[ref])
+                    if ref == 'arguments_ref':
+                        self.assertEqual((exact_ref['amount'], over_ref['amount']), (3701, 3700))
+                    else:
+                        self.assertEqual(exact_ref['error']['code'], 'PAYOUT_EXCEEDS_DISTRIBUTED')
+                        self.assertEqual(over_ref['ok']['effectId'], 'eff-2')
+
+                self._reject(swap, 'entry membership/association/order/type: ' + SAME_PAYEE_PAYOUT_FAMILY)
 
     def test_draw_restore_checkpoints_crossed_references(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == DRAW_RESTORE_FAMILY)

@@ -6782,6 +6782,90 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_same_payee_payout_capacity",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json",
+        "sha256": "e98c454b834c44d403195a380b114dbbbdc08c8ef0b7cb1c9c63b38a3a6c97fb",
+        "gitBlob": "cab322330b40e8453f4484294bb0205fc2c90596"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json",
+        "sha256": "e98c454b834c44d403195a380b114dbbbdc08c8ef0b7cb1c9c63b38a3a6c97fb",
+        "gitBlob": "cab322330b40e8453f4484294bb0205fc2c90596"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_same_payee_payout_capacity.py",
+        "symbol": "CapitalSamePayeePayoutCapacityTests.test_same_payee_payout_capacity"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital same-payee payout capacity"
+        }
+      ],
+      "limitations": [
+        "The 6,000 KRW OUTCOME_UNKNOWN payout keeps its reservation on the 9,700 KRW organizer allocation. A second request for 3,700 KRW prepares. A request for 3,701 KRW leaves effects and bindings untouched. Both cases preserve the frozen 10,000 KRW claim and F04 journal, with 6,000 KRW outstanding and zero repaid.",
+        "Product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "exact_remaining",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/request/arguments",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "one_over_remaining",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/request/arguments",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "exact_remaining",
+          "kind": "first_prepare",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/first_prepare"
+        },
+        {
+          "case_id": "exact_remaining",
+          "kind": "first_send",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/first_send"
+        },
+        {
+          "case_id": "exact_remaining",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/before/credit"
+        },
+        {
+          "case_id": "exact_remaining",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/0/after/credit"
+        },
+        {
+          "case_id": "one_over_remaining",
+          "kind": "first_prepare",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/first_prepare"
+        },
+        {
+          "case_id": "one_over_remaining",
+          "kind": "first_send",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/first_send"
+        },
+        {
+          "case_id": "one_over_remaining",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/before/credit"
+        },
+        {
+          "case_id": "one_over_remaining",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_same_payee_payout_capacity_vectors_v1.json#/cases/1/after/credit"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
