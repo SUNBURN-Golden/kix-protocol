@@ -1,0 +1,1093 @@
+{
+  "record_schema_version": "kix-commerce-bound-issuance-reads/1",
+  "normative": false,
+  "consumer": "kix-commerce-apps",
+  "sources": {
+    "input": {
+      "path": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json",
+      "sha256": "b5fb0ceb2c58a65d134e672225e62f7bea0260d542398b109362dc6ef35eebf3",
+      "gitBlob": "10c6b74b5085e82e896edff2980d72d419860c6a"
+    },
+    "outcome": {
+      "path": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json",
+      "sha256": "8027a35e59c94eca0ac127c42033c9e3b78da498222d043b389bab5c3a5c28fa",
+      "gitBlob": "8e8c2cf10d5ea1a08a838a7b7ccd7f39f9da7e0e"
+    },
+    "binding_index": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    }
+  },
+  "cases": [
+    {
+      "id": "bound-issuance-after-commit",
+      "checkpoints": [
+        {
+          "step_id": "issue-early",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json#/cases/0/steps/8/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/8",
+          "observations": {
+            "get_booking": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-early-get-booking",
+                "actor": "buyer-1",
+                "action": "get_booking",
+                "body": {
+                  "reservation_id": "reserve-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_booking",
+                "query_digest": "9c9b4f71b7cc7676cfe02b87beb5e739dd69a31b741252c17421f23eefd7b998",
+                "accepted_through": {
+                  "journal_entries": 6,
+                  "logical_time_ms": 1000000
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_expired": false,
+                  "admission_id": null,
+                  "admission_routing_production": false,
+                  "amount": 10001,
+                  "buyer_evidence_available": false,
+                  "buyer_role": "buyer-1",
+                  "chain_grant_current": false,
+                  "chain_issued": false,
+                  "chain_owner_current": false,
+                  "compensation_defined": false,
+                  "consume_id": null,
+                  "cross_channel_exclusive": false,
+                  "currency": "KRW",
+                  "discount_applied": false,
+                  "durable": false,
+                  "economic_finality_claimed": false,
+                  "expired": false,
+                  "expires_ms": 1900000,
+                  "external_admission": "UNSUPPORTED",
+                  "external_payment": "UNSUPPORTED",
+                  "funds_executed": false,
+                  "issuance_id": null,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_settlement_commit_observed": false,
+                  "order_id": "order-1",
+                  "organizer_authenticated": false,
+                  "payment_ref": "abababababababababababababababababababababababababababababababab",
+                  "phase": "PAYMENT_NOTED",
+                  "private_proof_verified": false,
+                  "provenance": "MOCK_GATE_ONLY",
+                  "provider_fact_live": false,
+                  "quote_policy_approved": false,
+                  "quote_ref": "quote-1",
+                  "reservation_id": "reserve-1",
+                  "right": null,
+                  "role_authenticated": false,
+                  "settlement_gate": "BOUND",
+                  "settlement_id": "claim-1",
+                  "show_id": "show-1",
+                  "slot": 0,
+                  "slot_reservation_id": "reserve-1",
+                  "slot_right_id": null,
+                  "slot_state": "RESERVED",
+                  "terminal": false
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_booking"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "c160e3990cf1caf1a087cac51e8c29201688ba6e79b608548101f7fef49a2bd7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "c160e3990cf1caf1a087cac51e8c29201688ba6e79b608548101f7fef49a2bd7"
+                }
+              }
+            },
+            "get_settlement": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-early-get-settlement",
+                "actor": "fixture-merchant",
+                "action": "get_settlement",
+                "body": {
+                  "settlement_id": "claim-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_settlement",
+                "query_digest": "bdc7a9b6c4f467c351b6b54b4492fbf20b0ca239153a61f4304bcfd6b6f5f5d1",
+                "accepted_through": {
+                  "journal_entries": 2
+                },
+                "result": {
+                  "accepted_entries": 2,
+                  "admission_granted": false,
+                  "bank_debit_observed": false,
+                  "cancel_reason": null,
+                  "claim": null,
+                  "commit_movement_id": null,
+                  "currency": "KRW",
+                  "debtor_role": "fixture-merchant",
+                  "durable": false,
+                  "external_payment": "UNSUPPORTED",
+                  "external_return_closed": false,
+                  "failure_reason": null,
+                  "funds_executed": false,
+                  "gross": 10001,
+                  "legal_debtor_bound": false,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_authorized": true,
+                  "phase": "AUTHORIZED",
+                  "policy": {
+                    "fee_bps": 0,
+                    "fee_payee": "platform",
+                    "kind": "PRIMARY_FEE_BPS",
+                    "residual_payee": "organizer"
+                  },
+                  "provenance": "MOCK_SETTLEMENT_ONLY",
+                  "provider_authorization_executed": false,
+                  "right_cancelled": false,
+                  "settlement_id": "claim-1",
+                  "terminal": false,
+                  "trade_id": "trade-claim-1"
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_settlement"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "c160e3990cf1caf1a087cac51e8c29201688ba6e79b608548101f7fef49a2bd7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "c160e3990cf1caf1a087cac51e8c29201688ba6e79b608548101f7fef49a2bd7"
+                }
+              }
+            }
+          }
+        },
+        {
+          "step_id": "issue-captured",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json#/cases/0/steps/10/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/10",
+          "observations": {
+            "get_booking": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-captured-get-booking",
+                "actor": "buyer-1",
+                "action": "get_booking",
+                "body": {
+                  "reservation_id": "reserve-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_booking",
+                "query_digest": "9c9b4f71b7cc7676cfe02b87beb5e739dd69a31b741252c17421f23eefd7b998",
+                "accepted_through": {
+                  "journal_entries": 6,
+                  "logical_time_ms": 1000000
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_expired": false,
+                  "admission_id": null,
+                  "admission_routing_production": false,
+                  "amount": 10001,
+                  "buyer_evidence_available": false,
+                  "buyer_role": "buyer-1",
+                  "chain_grant_current": false,
+                  "chain_issued": false,
+                  "chain_owner_current": false,
+                  "compensation_defined": false,
+                  "consume_id": null,
+                  "cross_channel_exclusive": false,
+                  "currency": "KRW",
+                  "discount_applied": false,
+                  "durable": false,
+                  "economic_finality_claimed": false,
+                  "expired": false,
+                  "expires_ms": 1900000,
+                  "external_admission": "UNSUPPORTED",
+                  "external_payment": "UNSUPPORTED",
+                  "funds_executed": false,
+                  "issuance_id": null,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_settlement_commit_observed": false,
+                  "order_id": "order-1",
+                  "organizer_authenticated": false,
+                  "payment_ref": "abababababababababababababababababababababababababababababababab",
+                  "phase": "PAYMENT_NOTED",
+                  "private_proof_verified": false,
+                  "provenance": "MOCK_GATE_ONLY",
+                  "provider_fact_live": false,
+                  "quote_policy_approved": false,
+                  "quote_ref": "quote-1",
+                  "reservation_id": "reserve-1",
+                  "right": null,
+                  "role_authenticated": false,
+                  "settlement_gate": "BOUND",
+                  "settlement_id": "claim-1",
+                  "show_id": "show-1",
+                  "slot": 0,
+                  "slot_reservation_id": "reserve-1",
+                  "slot_right_id": null,
+                  "slot_state": "RESERVED",
+                  "terminal": false
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_booking"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "afc86fe2d79d3eb99b4342e7466f24348ca089d8b58acfc4dac647abed73249f"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "afc86fe2d79d3eb99b4342e7466f24348ca089d8b58acfc4dac647abed73249f"
+                }
+              }
+            },
+            "get_settlement": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-captured-get-settlement",
+                "actor": "fixture-merchant",
+                "action": "get_settlement",
+                "body": {
+                  "settlement_id": "claim-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_settlement",
+                "query_digest": "bdc7a9b6c4f467c351b6b54b4492fbf20b0ca239153a61f4304bcfd6b6f5f5d1",
+                "accepted_through": {
+                  "journal_entries": 3
+                },
+                "result": {
+                  "accepted_entries": 3,
+                  "admission_granted": false,
+                  "bank_debit_observed": false,
+                  "cancel_reason": null,
+                  "claim": {
+                    "admission_granted": false,
+                    "bank_debit_observed": false,
+                    "claim_id": "claim-1",
+                    "confirmed_cash": 0,
+                    "currency": "KRW",
+                    "debtor_role": "fixture-merchant",
+                    "distributed_cash": 0,
+                    "distribution_blocked": false,
+                    "distribution_order": null,
+                    "external_return_closed": false,
+                    "fixture_reclassified": false,
+                    "funds_executed": false,
+                    "gross": 10001,
+                    "legal_debtor_bound": false,
+                    "non_cash_accounted": 0,
+                    "obligations": [
+                      {
+                        "cancelled_unpaid": 0,
+                        "distributed": 0,
+                        "face": 10001,
+                        "outstanding": 10001,
+                        "payee": "organizer",
+                        "recovery_due": 0
+                      }
+                    ],
+                    "pg_adjustment_outstanding": 0,
+                    "policy": {
+                      "fee_bps": 0,
+                      "fee_payee": "platform",
+                      "kind": "PRIMARY_FEE_BPS",
+                      "residual_payee": "organizer"
+                    },
+                    "provenance": "MOCK_SETTLEMENT_ONLY",
+                    "receivable_open": 10001,
+                    "recovery_due": 0,
+                    "refund_accepted": 0,
+                    "refund_bearer_policy": "NONE",
+                    "refund_beneficiary": null,
+                    "refund_face": 0,
+                    "refund_outstanding": 0,
+                    "right_cancelled": false,
+                    "trade_id": "trade-claim-1",
+                    "undistributed_cash": 0
+                  },
+                  "commit_movement_id": null,
+                  "currency": "KRW",
+                  "debtor_role": "fixture-merchant",
+                  "durable": false,
+                  "external_payment": "UNSUPPORTED",
+                  "external_return_closed": false,
+                  "failure_reason": null,
+                  "funds_executed": false,
+                  "gross": 10001,
+                  "legal_debtor_bound": false,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_authorized": true,
+                  "phase": "CAPTURED",
+                  "policy": {
+                    "fee_bps": 0,
+                    "fee_payee": "platform",
+                    "kind": "PRIMARY_FEE_BPS",
+                    "residual_payee": "organizer"
+                  },
+                  "provenance": "MOCK_SETTLEMENT_ONLY",
+                  "provider_authorization_executed": false,
+                  "right_cancelled": false,
+                  "settlement_id": "claim-1",
+                  "terminal": false,
+                  "trade_id": "trade-claim-1"
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_settlement"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "afc86fe2d79d3eb99b4342e7466f24348ca089d8b58acfc4dac647abed73249f"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "afc86fe2d79d3eb99b4342e7466f24348ca089d8b58acfc4dac647abed73249f"
+                }
+              }
+            }
+          }
+        },
+        {
+          "step_id": "replay-issue-early",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json#/cases/0/steps/12/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/12",
+          "observations": {
+            "get_booking": {
+              "request": {
+                "operationId": "op-bound-issuance-replay-issue-early-get-booking",
+                "actor": "buyer-1",
+                "action": "get_booking",
+                "body": {
+                  "reservation_id": "reserve-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_booking",
+                "query_digest": "9c9b4f71b7cc7676cfe02b87beb5e739dd69a31b741252c17421f23eefd7b998",
+                "accepted_through": {
+                  "journal_entries": 6,
+                  "logical_time_ms": 1000000
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_expired": false,
+                  "admission_id": null,
+                  "admission_routing_production": false,
+                  "amount": 10001,
+                  "buyer_evidence_available": false,
+                  "buyer_role": "buyer-1",
+                  "chain_grant_current": false,
+                  "chain_issued": false,
+                  "chain_owner_current": false,
+                  "compensation_defined": false,
+                  "consume_id": null,
+                  "cross_channel_exclusive": false,
+                  "currency": "KRW",
+                  "discount_applied": false,
+                  "durable": false,
+                  "economic_finality_claimed": false,
+                  "expired": false,
+                  "expires_ms": 1900000,
+                  "external_admission": "UNSUPPORTED",
+                  "external_payment": "UNSUPPORTED",
+                  "funds_executed": false,
+                  "issuance_id": null,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_settlement_commit_observed": false,
+                  "order_id": "order-1",
+                  "organizer_authenticated": false,
+                  "payment_ref": "abababababababababababababababababababababababababababababababab",
+                  "phase": "PAYMENT_NOTED",
+                  "private_proof_verified": false,
+                  "provenance": "MOCK_GATE_ONLY",
+                  "provider_fact_live": false,
+                  "quote_policy_approved": false,
+                  "quote_ref": "quote-1",
+                  "reservation_id": "reserve-1",
+                  "right": null,
+                  "role_authenticated": false,
+                  "settlement_gate": "BOUND",
+                  "settlement_id": "claim-1",
+                  "show_id": "show-1",
+                  "slot": 0,
+                  "slot_reservation_id": "reserve-1",
+                  "slot_right_id": null,
+                  "slot_state": "RESERVED",
+                  "terminal": false
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_booking"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                }
+              }
+            },
+            "get_settlement": {
+              "request": {
+                "operationId": "op-bound-issuance-replay-issue-early-get-settlement",
+                "actor": "fixture-merchant",
+                "action": "get_settlement",
+                "body": {
+                  "settlement_id": "claim-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_settlement",
+                "query_digest": "bdc7a9b6c4f467c351b6b54b4492fbf20b0ca239153a61f4304bcfd6b6f5f5d1",
+                "accepted_through": {
+                  "journal_entries": 4
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_granted": false,
+                  "bank_debit_observed": false,
+                  "cancel_reason": null,
+                  "claim": {
+                    "admission_granted": false,
+                    "bank_debit_observed": false,
+                    "claim_id": "claim-1",
+                    "confirmed_cash": 10001,
+                    "currency": "KRW",
+                    "debtor_role": "fixture-merchant",
+                    "distributed_cash": 0,
+                    "distribution_blocked": false,
+                    "distribution_order": null,
+                    "external_return_closed": false,
+                    "fixture_reclassified": false,
+                    "funds_executed": false,
+                    "gross": 10001,
+                    "legal_debtor_bound": false,
+                    "non_cash_accounted": 0,
+                    "obligations": [
+                      {
+                        "cancelled_unpaid": 0,
+                        "distributed": 0,
+                        "face": 10001,
+                        "outstanding": 10001,
+                        "payee": "organizer",
+                        "recovery_due": 0
+                      }
+                    ],
+                    "pg_adjustment_outstanding": 0,
+                    "policy": {
+                      "fee_bps": 0,
+                      "fee_payee": "platform",
+                      "kind": "PRIMARY_FEE_BPS",
+                      "residual_payee": "organizer"
+                    },
+                    "provenance": "MOCK_SETTLEMENT_ONLY",
+                    "receivable_open": 0,
+                    "recovery_due": 0,
+                    "refund_accepted": 0,
+                    "refund_bearer_policy": "NONE",
+                    "refund_beneficiary": null,
+                    "refund_face": 0,
+                    "refund_outstanding": 0,
+                    "right_cancelled": false,
+                    "trade_id": "trade-claim-1",
+                    "undistributed_cash": 10001
+                  },
+                  "commit_movement_id": "move-claim-1",
+                  "currency": "KRW",
+                  "debtor_role": "fixture-merchant",
+                  "durable": false,
+                  "external_payment": "UNSUPPORTED",
+                  "external_return_closed": false,
+                  "failure_reason": null,
+                  "funds_executed": false,
+                  "gross": 10001,
+                  "legal_debtor_bound": false,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_authorized": true,
+                  "phase": "COMMITTED",
+                  "policy": {
+                    "fee_bps": 0,
+                    "fee_payee": "platform",
+                    "kind": "PRIMARY_FEE_BPS",
+                    "residual_payee": "organizer"
+                  },
+                  "provenance": "MOCK_SETTLEMENT_ONLY",
+                  "provider_authorization_executed": false,
+                  "right_cancelled": false,
+                  "settlement_id": "claim-1",
+                  "terminal": false,
+                  "trade_id": "trade-claim-1"
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_settlement"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                }
+              }
+            }
+          }
+        },
+        {
+          "step_id": "issue-committed",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json#/cases/0/steps/13/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/13",
+          "observations": {
+            "get_booking": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-committed-get-booking",
+                "actor": "buyer-1",
+                "action": "get_booking",
+                "body": {
+                  "reservation_id": "reserve-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_booking",
+                "query_digest": "9c9b4f71b7cc7676cfe02b87beb5e739dd69a31b741252c17421f23eefd7b998",
+                "accepted_through": {
+                  "journal_entries": 7,
+                  "logical_time_ms": 1000000
+                },
+                "result": {
+                  "accepted_entries": 5,
+                  "admission_expired": false,
+                  "admission_id": null,
+                  "admission_routing_production": false,
+                  "amount": 10001,
+                  "buyer_evidence_available": false,
+                  "buyer_role": "buyer-1",
+                  "chain_grant_current": false,
+                  "chain_issued": false,
+                  "chain_owner_current": false,
+                  "compensation_defined": false,
+                  "consume_id": null,
+                  "cross_channel_exclusive": false,
+                  "currency": "KRW",
+                  "discount_applied": false,
+                  "durable": false,
+                  "economic_finality_claimed": false,
+                  "expired": false,
+                  "expires_ms": 1900000,
+                  "external_admission": "UNSUPPORTED",
+                  "external_payment": "UNSUPPORTED",
+                  "funds_executed": false,
+                  "issuance_id": "issue-1",
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_settlement_commit_observed": true,
+                  "order_id": "order-1",
+                  "organizer_authenticated": false,
+                  "payment_ref": "abababababababababababababababababababababababababababababababab",
+                  "phase": "ISSUED",
+                  "private_proof_verified": false,
+                  "provenance": "MOCK_GATE_ONLY",
+                  "provider_fact_live": false,
+                  "quote_policy_approved": false,
+                  "quote_ref": "quote-1",
+                  "reservation_id": "reserve-1",
+                  "right": {
+                    "admission_id": null,
+                    "generation": 1,
+                    "holder_role": "buyer-1",
+                    "last_amount": 10001,
+                    "last_payer": "buyer-1",
+                    "last_payment": "abababababababababababababababababababababababababababababababab",
+                    "listing_id": null,
+                    "right_id": "issue-1",
+                    "show_id": "show-1",
+                    "slot": 0,
+                    "state": "ACTIVE",
+                    "version": 1
+                  },
+                  "role_authenticated": false,
+                  "settlement_gate": "MOCK_COMMIT_OBSERVED",
+                  "settlement_id": "claim-1",
+                  "show_id": "show-1",
+                  "slot": 0,
+                  "slot_reservation_id": "reserve-1",
+                  "slot_right_id": "issue-1",
+                  "slot_state": "ISSUED",
+                  "terminal": false
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_booking"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "7d75e3c3163509d19f2668e88158dd744a881aa4731e6cba3f227d78bd07dc75",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "7d75e3c3163509d19f2668e88158dd744a881aa4731e6cba3f227d78bd07dc75",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                }
+              }
+            },
+            "get_settlement": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-committed-get-settlement",
+                "actor": "fixture-merchant",
+                "action": "get_settlement",
+                "body": {
+                  "settlement_id": "claim-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_settlement",
+                "query_digest": "bdc7a9b6c4f467c351b6b54b4492fbf20b0ca239153a61f4304bcfd6b6f5f5d1",
+                "accepted_through": {
+                  "journal_entries": 4
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_granted": false,
+                  "bank_debit_observed": false,
+                  "cancel_reason": null,
+                  "claim": {
+                    "admission_granted": false,
+                    "bank_debit_observed": false,
+                    "claim_id": "claim-1",
+                    "confirmed_cash": 10001,
+                    "currency": "KRW",
+                    "debtor_role": "fixture-merchant",
+                    "distributed_cash": 0,
+                    "distribution_blocked": false,
+                    "distribution_order": null,
+                    "external_return_closed": false,
+                    "fixture_reclassified": false,
+                    "funds_executed": false,
+                    "gross": 10001,
+                    "legal_debtor_bound": false,
+                    "non_cash_accounted": 0,
+                    "obligations": [
+                      {
+                        "cancelled_unpaid": 0,
+                        "distributed": 0,
+                        "face": 10001,
+                        "outstanding": 10001,
+                        "payee": "organizer",
+                        "recovery_due": 0
+                      }
+                    ],
+                    "pg_adjustment_outstanding": 0,
+                    "policy": {
+                      "fee_bps": 0,
+                      "fee_payee": "platform",
+                      "kind": "PRIMARY_FEE_BPS",
+                      "residual_payee": "organizer"
+                    },
+                    "provenance": "MOCK_SETTLEMENT_ONLY",
+                    "receivable_open": 0,
+                    "recovery_due": 0,
+                    "refund_accepted": 0,
+                    "refund_bearer_policy": "NONE",
+                    "refund_beneficiary": null,
+                    "refund_face": 0,
+                    "refund_outstanding": 0,
+                    "right_cancelled": false,
+                    "trade_id": "trade-claim-1",
+                    "undistributed_cash": 10001
+                  },
+                  "commit_movement_id": "move-claim-1",
+                  "currency": "KRW",
+                  "debtor_role": "fixture-merchant",
+                  "durable": false,
+                  "external_payment": "UNSUPPORTED",
+                  "external_return_closed": false,
+                  "failure_reason": null,
+                  "funds_executed": false,
+                  "gross": 10001,
+                  "legal_debtor_bound": false,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_authorized": true,
+                  "phase": "COMMITTED",
+                  "policy": {
+                    "fee_bps": 0,
+                    "fee_payee": "platform",
+                    "kind": "PRIMARY_FEE_BPS",
+                    "residual_payee": "organizer"
+                  },
+                  "provenance": "MOCK_SETTLEMENT_ONLY",
+                  "provider_authorization_executed": false,
+                  "right_cancelled": false,
+                  "settlement_id": "claim-1",
+                  "terminal": false,
+                  "trade_id": "trade-claim-1"
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_settlement"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "7d75e3c3163509d19f2668e88158dd744a881aa4731e6cba3f227d78bd07dc75",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "7d75e3c3163509d19f2668e88158dd744a881aa4731e6cba3f227d78bd07dc75",
+                  "settlement": "8b2557119e691cb74f1c17dfe7194a57de0053b750f940428082f4eb4e5962f7"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "committed-settlement-amount-mismatch",
+      "checkpoints": [
+        {
+          "step_id": "issue-mismatch",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_inputs_v1.json#/cases/1/steps/10/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/1/steps/10",
+          "observations": {
+            "get_booking": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-mismatch-get-booking",
+                "actor": "buyer-1",
+                "action": "get_booking",
+                "body": {
+                  "reservation_id": "reserve-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_booking",
+                "query_digest": "9c9b4f71b7cc7676cfe02b87beb5e739dd69a31b741252c17421f23eefd7b998",
+                "accepted_through": {
+                  "journal_entries": 6,
+                  "logical_time_ms": 1000000
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_expired": false,
+                  "admission_id": null,
+                  "admission_routing_production": false,
+                  "amount": 10001,
+                  "buyer_evidence_available": false,
+                  "buyer_role": "buyer-1",
+                  "chain_grant_current": false,
+                  "chain_issued": false,
+                  "chain_owner_current": false,
+                  "compensation_defined": false,
+                  "consume_id": null,
+                  "cross_channel_exclusive": false,
+                  "currency": "KRW",
+                  "discount_applied": false,
+                  "durable": false,
+                  "economic_finality_claimed": false,
+                  "expired": false,
+                  "expires_ms": 1900000,
+                  "external_admission": "UNSUPPORTED",
+                  "external_payment": "UNSUPPORTED",
+                  "funds_executed": false,
+                  "issuance_id": null,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_settlement_commit_observed": false,
+                  "order_id": "order-1",
+                  "organizer_authenticated": false,
+                  "payment_ref": "abababababababababababababababababababababababababababababababab",
+                  "phase": "PAYMENT_NOTED",
+                  "private_proof_verified": false,
+                  "provenance": "MOCK_GATE_ONLY",
+                  "provider_fact_live": false,
+                  "quote_policy_approved": false,
+                  "quote_ref": "quote-1",
+                  "reservation_id": "reserve-1",
+                  "right": null,
+                  "role_authenticated": false,
+                  "settlement_gate": "BOUND",
+                  "settlement_id": "claim-1",
+                  "show_id": "show-1",
+                  "slot": 0,
+                  "slot_reservation_id": "reserve-1",
+                  "slot_right_id": null,
+                  "slot_state": "RESERVED",
+                  "terminal": false
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_booking"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8a808b37cbab460969bc96aaf4d1bf3914e00024d27a7d393cf30cfe748b0a23"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8a808b37cbab460969bc96aaf4d1bf3914e00024d27a7d393cf30cfe748b0a23"
+                }
+              }
+            },
+            "get_settlement": {
+              "request": {
+                "operationId": "op-bound-issuance-issue-mismatch-get-settlement",
+                "actor": "fixture-merchant",
+                "action": "get_settlement",
+                "body": {
+                  "settlement_id": "claim-1"
+                }
+              },
+              "http_status": 200,
+              "response": {
+                "read_schema_version": "0.1",
+                "fixture_mode": "REFERENCE_IN_MEMORY",
+                "query": "get_settlement",
+                "query_digest": "bdc7a9b6c4f467c351b6b54b4492fbf20b0ca239153a61f4304bcfd6b6f5f5d1",
+                "accepted_through": {
+                  "journal_entries": 4
+                },
+                "result": {
+                  "accepted_entries": 4,
+                  "admission_granted": false,
+                  "bank_debit_observed": false,
+                  "cancel_reason": null,
+                  "claim": {
+                    "admission_granted": false,
+                    "bank_debit_observed": false,
+                    "claim_id": "claim-1",
+                    "confirmed_cash": 10000,
+                    "currency": "KRW",
+                    "debtor_role": "fixture-merchant",
+                    "distributed_cash": 0,
+                    "distribution_blocked": false,
+                    "distribution_order": null,
+                    "external_return_closed": false,
+                    "fixture_reclassified": false,
+                    "funds_executed": false,
+                    "gross": 10000,
+                    "legal_debtor_bound": false,
+                    "non_cash_accounted": 0,
+                    "obligations": [
+                      {
+                        "cancelled_unpaid": 0,
+                        "distributed": 0,
+                        "face": 10000,
+                        "outstanding": 10000,
+                        "payee": "organizer",
+                        "recovery_due": 0
+                      }
+                    ],
+                    "pg_adjustment_outstanding": 0,
+                    "policy": {
+                      "fee_bps": 0,
+                      "fee_payee": "platform",
+                      "kind": "PRIMARY_FEE_BPS",
+                      "residual_payee": "organizer"
+                    },
+                    "provenance": "MOCK_SETTLEMENT_ONLY",
+                    "receivable_open": 0,
+                    "recovery_due": 0,
+                    "refund_accepted": 0,
+                    "refund_bearer_policy": "NONE",
+                    "refund_beneficiary": null,
+                    "refund_face": 0,
+                    "refund_outstanding": 0,
+                    "right_cancelled": false,
+                    "trade_id": "trade-claim-1",
+                    "undistributed_cash": 10000
+                  },
+                  "commit_movement_id": "move-claim-1",
+                  "currency": "KRW",
+                  "debtor_role": "fixture-merchant",
+                  "durable": false,
+                  "external_payment": "UNSUPPORTED",
+                  "external_return_closed": false,
+                  "failure_reason": null,
+                  "funds_executed": false,
+                  "gross": 10000,
+                  "legal_debtor_bound": false,
+                  "lifecycle_authority": "IN_MEMORY_FSM",
+                  "mock_authorized": true,
+                  "phase": "COMMITTED",
+                  "policy": {
+                    "fee_bps": 0,
+                    "fee_payee": "platform",
+                    "kind": "PRIMARY_FEE_BPS",
+                    "residual_payee": "organizer"
+                  },
+                  "provenance": "MOCK_SETTLEMENT_ONLY",
+                  "provider_authorization_executed": false,
+                  "right_cancelled": false,
+                  "settlement_id": "claim-1",
+                  "terminal": false,
+                  "trade_id": "trade-claim-1"
+                }
+              },
+              "binding_key": {
+                "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+                "method": "POST",
+                "path": "/x-kix-contract-only/local-call",
+                "query": "get_settlement"
+              },
+              "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+              "journal_sha256": {
+                "before": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8a808b37cbab460969bc96aaf4d1bf3914e00024d27a7d393cf30cfe748b0a23"
+                },
+                "after": {
+                  "admission": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "credit": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "resale": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+                  "reservation": "3244b067e4ab7a71c79b9163033b24a41953afb5a344b2aff836ab3360bfe85d",
+                  "settlement": "8a808b37cbab460969bc96aaf4d1bf3914e00024d27a7d393cf30cfe748b0a23"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

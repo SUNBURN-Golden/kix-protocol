@@ -78,6 +78,7 @@ REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
 PAID_EXPIRY_READS = 'reference/booking_resale_admission/fixtures/commerce_paid_expiry_reads_v1.json'
+BOUND_ISSUANCE_READS = 'reference/booking_resale_admission/fixtures/commerce_bound_issuance_reads_v1.json'
 RELEASE_REPLAY_MARKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_release_replay_market_reads_v1.json'
 )
@@ -177,6 +178,10 @@ LOSS_CASES = (
 )
 REFUND_POINT_BINDING = (7, 'read-model-reference-1', '/x-kix-contract-only/local-call',
                         'get_settlement', 'none')
+BOUND_ISSUANCE_READ_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'get_settlement': REFUND_POINT_BINDING,
+}
 TRANSFER_RIGHT_BINDING = (12, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_right',
                           'get_right', 'local fixture resale reads only')
 ISSUANCE_COLLISION_BINDINGS = {
@@ -403,18 +408,22 @@ def _validate_transfer_point(name, observation, response, binding, right):
                'transfer nonholder refusal')
 
 
-def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, checkpoint_right=None):
+def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *,
+                        checkpoint_right=None, checkpoint_index=None):
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
+    bound_issuance = fixture_path == BOUND_ISSUANCE_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     booking_and_holder = issuance_collision or original_booking
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
-    if fixture_path == PAID_EXPIRY_READS or issuance_collision:
+    if fixture_path == PAID_EXPIRY_READS or issuance_collision or bound_issuance:
         fields.add('outcome_ref')
+    if bound_issuance:
+        fields.add('input_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if original_booking or replacement_admission or after_consume:
@@ -538,6 +547,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         expiry_case, checkpoint_index = case_index
         observation_ref = f'{fixture_path}#/cases/{expiry_case}/checkpoints/{checkpoint_index}/observations'
         expected_bindings = LISTING_READ_BINDINGS
+        recovery_statuses = {}
+    elif bound_issuance:
+        _check(fixture['record_schema_version'] == 'kix-commerce-bound-issuance-reads/1',
+               'bound issuance read identity')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/checkpoints/{checkpoint_index}/observations'
+        expected_bindings = BOUND_ISSUANCE_READ_BINDINGS
         recovery_statuses = {}
     elif transfer:
         market, transfer_right = _transfer_read_sources(fixture, case_index, read)
@@ -663,7 +678,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if replacement_admission:
             subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
             _check(binding['request_subject'] == subject, 'replacement admission read subject')
-        if reserve_b or booking_show or local_booking or replacement_admission:
+        if bound_issuance:
+            subject = 'body.reservation_id' if query == 'get_booking' else 'body.settlement_id'
+            _check(binding['request_subject'] == subject, 'bound issuance read subject association')
+        if reserve_b or booking_show or local_booking or replacement_admission or bound_issuance:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -1049,6 +1067,68 @@ def _validate_paid_expiry_read_pair(pair, checkpoint_index, pack, documents, rea
         }), f'paid expiry {step_id} {query} checkpoint content')
 
 
+def _validate_bound_issuance_read_pair(pair, case_index, checkpoint_index, step_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, BOUND_ISSUANCE_READS, 'test_bound_issuance_reads',
+                                  case_index, read, checkpoint_index=checkpoint_index)
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'bound issuance source pin association')
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    source_cases = documents[input_path]['cases']
+    _check([(case['id'], [c['step_id'] for c in case['checkpoints']]) for case in fixture['cases']] == [
+        (case['id'], [step['id'] for step in case['steps'] if step['action'] == 'reservation_issue'])
+        for case in source_cases
+    ], 'bound issuance checkpoint coverage/order')
+    case = fixture['cases'][case_index]
+    checkpoint = case['checkpoints'][checkpoint_index]
+    pointer = f'#/cases/{case_index}/steps/{step_index}'
+    step = _resolve(documents, input_path + pointer)
+    input_ref, outcome_ref = input_path + pointer + '/body', outcome_path + pointer
+    entry, = (entry for entry in pack['entries']
+              if (entry['case_id'], entry['step_id']) == (case['id'], step['id']))
+    _check((checkpoint['step_id'], checkpoint['action'], entry['action'], step['action']) ==
+           (step['id'], 'reservation_issue', 'reservation_issue', 'reservation_issue'),
+           'bound issuance source write association')
+    _check(pair['input_ref'] == checkpoint['input_ref'] == entry['input_ref'] == input_ref,
+           'bound issuance source input association')
+    _check(pair['outcome_ref'] == checkpoint['outcome_ref'] == entry['outcome_ref'] == outcome_ref,
+           'bound issuance source outcome association')
+    outcome = _resolve(documents, pair['outcome_ref'])
+    if 'expect_error' in step:
+        _check(entry['outcome_kind'] == 'rejection_code' and outcome['rejection_code'] == step['expect_error'],
+               'bound issuance refused write association')
+    else:
+        _check(entry['outcome_kind'] == 'receipt' and outcome['receipt']['applied'] == 'issue' and
+               outcome['receipt']['duplicate'] is False, 'bound issuance accepted write association')
+
+    snapshot = outcome['diagnostic_snapshot']
+    machines = snapshot['machines']
+    journals = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for name, machine in machines.items()}
+    for query, actor, body, name in (
+        ('get_booking', 'buyer-1', {'reservation_id': 'reserve-1'}, 'reservation'),
+        ('get_settlement', 'fixture-merchant', {'settlement_id': 'claim-1'}, 'settlement'),
+    ):
+        observation = checkpoint['observations'][query]
+        _check(set(observation) == {
+            'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256',
+        }, 'bound issuance observation fields')
+        _check(_same(observation['request'], {
+            'operationId': f'op-bound-issuance-{step["id"]}-{query.replace("_", "-")}',
+            'actor': actor, 'action': query, 'body': body,
+        }), 'bound issuance read request association')
+        watermark = {'journal_entries': len(machines[name]['journal'])}
+        if name == 'reservation':
+            watermark['logical_time_ms'] = journey._decode(machines[name]['state'].encode())['logical_time_ms']
+        digest = hashlib.sha256(_canonical({'action': query, 'body': body}).encode()).hexdigest()
+        _check(_same(observation['response'], {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY', 'query': query,
+            'query_digest': digest, 'accepted_through': watermark, 'result': snapshot['views'][name],
+        }), f'bound issuance {step["id"]} {query} response association')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'bound issuance journal digest association')
+
+
 def _validate_issuance_collision_read_pair(pair, case_index, pack, documents, read):
     input_path, outcome_path = pack['input']['path'], pack['output']['path']
     pointer = f'#/cases/{case_index}/steps/0'
@@ -1312,7 +1392,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 45,
+    _check(type(read_pairs) is list and len(read_pairs) == 50,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1350,6 +1430,11 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_replacement_admission_read_pair(pair, checkpoint_index, packs['replaced_admission_binding'],
                                                   documents, read)
     _validate_presentation_after_consume(read_pairs[44], packs['entry_resale_order'], documents, read)
+    bound_issuance_pairs = iter(read_pairs[45:50])
+    for case_index, step_indices in enumerate(((8, 10, 12, 13), (10,))):
+        for checkpoint_index, step_index in enumerate(step_indices):
+            _validate_bound_issuance_read_pair(next(bound_issuance_pairs), case_index, checkpoint_index,
+                                               step_index, packs['bound_issuance'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1466,6 +1551,19 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_bound_issuance_rejects_swapped_checkpoint(self):
+        def swap(document):
+            early, replay = (document['read_pairs'][i] for i in (45, 47))
+            early_ref, replay_ref = early['outcome_ref'], replay['outcome_ref']
+            sources = journey._decode(_read(BOUND_ISSUANCE_READS))['sources']
+            path = sources['outcome']['path']
+            outcomes = {path: journey._decode(_read(path))}
+            self.assertEqual([_resolve(outcomes, ref)['rejection_code'] for ref in (early_ref, replay_ref)],
+                             ['SETTLEMENT_NOT_COMMITTED'] * 2)
+            early['outcome_ref'], replay['outcome_ref'] = replay_ref, early_ref
+
+        self._reject(swap, 'bound issuance source outcome association')
 
     def test_presentation_after_consume_rejects_resale_match_as_venue_freshness(self):
         document = copy.deepcopy(self.document)
