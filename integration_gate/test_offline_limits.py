@@ -3641,6 +3641,172 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         ])
         return results
 
+    def test_bound_issuance_reads(self):
+        path = COMMERCE_FIXTURES / 'commerce_bound_issuance_reads_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-bound-issuance-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': path.with_name('commerce_bound_issuance_inputs_v1.json').relative_to(ROOT).as_posix(),
+            'outcome': path.with_name('commerce_bound_issuance_receipts_v1.json').relative_to(ROOT).as_posix(),
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs, outcomes, transport = (self._read_handoff_source(sources[name])
+                                       for name in ('input', 'outcome', 'binding_index'))
+        self.assertEqual(outcomes['fixture'], sources['input'])
+        profile, = (row for row in transport['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        revision = 'read-model-reference-1'
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         (revision, 'none', 'HOLD_SEMANTIC'))
+        self.assertEqual(profile['manifest_path'], f'sdk/compat/manifests/manifest.{revision}.json')
+        self.assertEqual(profile['profile_path'], f'sdk/compat/profiles/{revision}.profile.json')
+        manifest_raw = (ROOT / profile['manifest_path']).read_bytes()
+        profile_raw = (ROOT / profile['profile_path']).read_bytes()
+        self.assertEqual(hashlib.sha256(manifest_raw).hexdigest(), profile['manifest_sha256'])
+        self.assertEqual(hashlib.sha256(profile_raw).hexdigest(), json.loads(manifest_raw)['profile_sha256'])
+        self.assertEqual(json.loads(profile_raw)['grants'], 'none')
+
+        checkpoints = {
+            # Refusal, settlement phase, reservation journal length, settlement journal length, gross.
+            'issue-early': ('SETTLEMENT_NOT_COMMITTED', 'AUTHORIZED', 6, 2, 10001),
+            'issue-captured': ('SETTLEMENT_NOT_COMMITTED', 'CAPTURED', 6, 3, 10001),
+            'replay-issue-early': ('SETTLEMENT_NOT_COMMITTED', 'COMMITTED', 6, 4, 10001),
+            'issue-committed': (None, 'COMMITTED', 7, 4, 10001),
+            'issue-mismatch': ('SETTLEMENT_AMOUNT_MISMATCH', 'COMMITTED', 6, 4, 10000),
+        }
+        self.assertEqual([item['step_id'] for case in fixture['cases'] for item in case['checkpoints']],
+                         list(checkpoints))
+        for i, (case, history, results, case_id, step_count) in enumerate(zip(
+            fixture['cases'], inputs['cases'], outcomes['cases'],
+            ('bound-issuance-after-commit', 'committed-settlement-amount-mismatch'), (14, 11), strict=True,
+        )):
+            self.assertEqual((case['id'], history['id'], results['id']), (case_id,) * 3)
+            steps = history['steps']
+            self.assertEqual(len(steps), step_count)
+            self.assertEqual([step['id'] for step in steps if step['action'] == 'reservation_issue'],
+                             [item['step_id'] for item in case['checkpoints']])
+            if i == 0:
+                early, replay, fresh = (steps[index] for index in (8, 12, 13))
+                self._assert_outcome((replay['action'], replay['body']), (early['action'], early['body']))
+                self.assertNotEqual(fresh['body']['idempotency_key'], early['body']['idempotency_key'])
+                self._assert_outcome((fresh['action'], fresh['body']), (early['action'], {
+                    **early['body'], 'idempotency_key': fresh['body']['idempotency_key'],
+                }))
+
+            gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+            published = iter(case['checkpoints'])
+            for j, (step, outcome) in enumerate(zip(steps, results['steps'], strict=True)):
+                step_id = step['id']
+                with self.subTest(case=case_id, step=step_id):
+                    pointer = f'#/cases/{i}/steps/{j}'
+                    input_ref = sources['input']['path'] + pointer + '/body'
+                    self._dispatch_issuance_history_step(gate, step, outcome, input_ref)
+                    snapshot = outcome['diagnostic_snapshot']
+                    views = snapshot['views']
+                    self._assert_outcome(commerce.snapshot(gate.fsm), {
+                        name: (machine['state'], machine['journal'])
+                        for name, machine in snapshot['machines'].items()
+                    })
+                    if 'reservation' in views:
+                        self.assertIsNone(views['reservation']['admission_id'])
+                    if i == 0 and step_id == 'commit':
+                        self.assertEqual(outcome['receipt']['applied'], 'commit')
+                        self.assertIs(outcome['receipt']['duplicate'], False)
+                        self.assertEqual(outcome['receipt']['settlement']['phase'], 'COMMITTED')
+                        self._assert_bound_booking(views['reservation'], issued=False)
+                    if step['action'] != 'reservation_issue':
+                        continue
+
+                    checkpoint = next(published)
+                    self.assertEqual((checkpoint['step_id'], checkpoint['action'], checkpoint['input_ref'],
+                                      checkpoint['outcome_ref']),
+                                     (step_id, step['action'], input_ref, sources['outcome']['path'] + pointer))
+                    refusal, phase, booking_count, settlement_count, gross = checkpoints[step_id]
+                    self.assertEqual(outcome.get('rejection_code'), refusal)
+                    if refusal is None:
+                        self.assertEqual(outcome['receipt']['applied'], 'issue')
+                        self.assertIs(outcome['receipt']['duplicate'], False)
+                    booking, settlement = self._check_bound_issuance_read_pair(
+                        gate, checkpoint, transport['bindings'], views, booking_count, settlement_count,
+                    )
+                    self._assert_bound_booking(booking, issued=refusal is None)
+                    self.assertEqual((settlement['phase'], settlement['gross'], settlement['currency']),
+                                     (phase, gross, 'KRW'))
+                    self.assertIs(settlement['admission_granted'], False)
+
+    def _assert_bound_booking(self, booking, *, issued):
+        self.assertEqual((booking['amount'], booking['currency'], booking['payment_ref']),
+                         (10001, 'KRW', 'ab' * 32))
+        self.assertIsNone(booking['admission_id'])
+        self.assertEqual(booking['settlement_id'], 'claim-1')
+        self.assertIs(booking['mock_settlement_commit_observed'], issued)
+        if issued:
+            self.assertEqual((booking['phase'], booking['slot_state'], booking['settlement_gate'],
+                              booking['issuance_id'], booking['slot_right_id']),
+                             ('ISSUED', 'ISSUED', 'MOCK_COMMIT_OBSERVED', 'issue-1', 'issue-1'))
+            right = booking['right']
+            self._assert_outcome((right['right_id'], right['state'], right['version'], right['admission_id']),
+                                 ('issue-1', 'ACTIVE', 1, None))
+        else:
+            self.assertEqual((booking['phase'], booking['slot_state'], booking['settlement_gate']),
+                             ('PAYMENT_NOTED', 'RESERVED', 'BOUND'))
+            for field in ('issuance_id', 'right', 'slot_right_id'):
+                self.assertIsNone(booking[field], field)
+
+    def _check_bound_issuance_read_pair(self, gate, checkpoint, bindings, views, booking_count, settlement_count):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'get_booking', 'get_settlement'})
+        results = []
+        for query, actor, subject, value, index, machine, count in (
+            ('get_booking', 'buyer-1', 'reservation_id', 'reserve-1', 1, 'reservation', booking_count),
+            ('get_settlement', 'fixture-merchant', 'settlement_id', 'claim-1', 7, 'settlement', settlement_count),
+        ):
+            observation = observations[query]
+            key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                   'path': LOCAL_CALL_PATH, 'query': query}
+            self.assertEqual(observation['binding_key'], key)
+            self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{index}')
+            self.assertEqual([i for i, row in enumerate(bindings)
+                              if all(row[field] == value for field, value in key.items())], [index])
+            self.assertEqual((bindings[index]['request_subject'], bindings[index]['grants']),
+                             (f'body.{subject}', 'none'))
+            body = {subject: value}
+            request = observation['request']
+            self._assert_outcome(request, {
+                'operationId': f'op-bound-issuance-{checkpoint["step_id"]}-{query.replace("_", "-")}',
+                'actor': actor, 'action': query, 'body': body,
+            })
+            before = commerce.snapshot(gate.fsm)
+            self.assertEqual(set(before), {'reservation', 'settlement', 'resale', 'admission', 'credit'})
+            status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+            after = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': query}, before, after)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in snapshot.items()}
+                for label, snapshot in (('before', before), ('after', after))
+            })
+            state, journal = before[machine]
+            self.assertEqual(len(journal), count)
+            watermark = {'journal_entries': len(journal)}
+            if machine == 'reservation':
+                watermark['logical_time_ms'] = json.loads(state)['logical_time_ms']
+                self.assertEqual(watermark['logical_time_ms'], 1000000)
+            digest = hashlib.sha256(commerce.canonical({'action': query, 'body': body}).encode()).hexdigest()
+            self._assert_outcome((status, response), (200, {
+                **SETTLEMENT_READ_ENVELOPE, 'query': query, 'query_digest': digest,
+                'accepted_through': watermark, 'result': views[machine],
+            }))
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            results.append(response['result'])
+        return results
+
     def test_issuance_collision_reads(self):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate

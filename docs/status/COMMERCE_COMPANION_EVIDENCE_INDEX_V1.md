@@ -97,6 +97,41 @@ python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispa
 
 [Builder validation](../../validation/2026-12-03-plan-commerce-presentation-after-consume/README.md)
 
+## Booking and settlement reads at bound issuance
+
+Each of the five issuance attempts in the two `bound_issuance` histories has
+one indexed pair. `get_booking` reads `reserve-1` by `reservation_id` as
+`buyer-1`. `get_settlement` reads `claim-1` by `settlement_id` as
+`fixture-merchant`. Both return HTTP 200 through `POST /x-kix-contract-only/local-call`
+under `read-model-reference-1`, with grant `none` and `HOLD_SEMANTIC`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Settlement binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7)
+
+| Issuance checkpoint | Exact write outcome | Booking read | Settlement read | Reservation / settlement journal entries |
+|---|---|---|---|---|
+| [`issue-early`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/45) | [422 `SETTLEMENT_NOT_COMMITTED`](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/8/rejection_code) | `PAYMENT_NOTED`, no issuance or right | `AUTHORIZED` | 6 / 2 |
+| [`issue-captured`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/46) | [422 `SETTLEMENT_NOT_COMMITTED`](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/10/rejection_code) | `PAYMENT_NOTED`, no issuance or right | `CAPTURED` | 6 / 3 |
+| [`replay-issue-early`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/47) | [422 `SETTLEMENT_NOT_COMMITTED`](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/12/rejection_code) | `PAYMENT_NOTED`, no issuance or right | `COMMITTED` | 6 / 4 |
+| [`issue-committed`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/48) | [200 `applied="issue"`, `duplicate=false`](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/0/steps/13/receipt) | `ISSUED`, `issuance_id="issue-1"`, `ACTIVE` right at version 1, `MOCK_COMMIT_OBSERVED` | `COMMITTED` | 7 / 4 |
+| [`issue-mismatch`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/49) | [422 `SETTLEMENT_AMOUNT_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_receipts_v1.json#/cases/1/steps/10/rejection_code) | `PAYMENT_NOTED`, 10001 KRW, `RESERVED`, no issuance or right | `COMMITTED`, gross 10000 KRW | 6 / 4 |
+
+The original rejected key retains its refusal after commit. The matching
+issuance with the fixture's fresh key is the only write that issues a right.
+`admission_id` stays `null` and all settlement reads report
+`admission_granted=false`. Each read appends zero entries across the five
+journals. The booking watermark carries its reservation journal length and
+logical time `1000000` ms. The settlement watermark carries its settlement
+journal length. The index rejects swapping the pre-commit and post-commit
+refusal references even though their refusal codes match.
+[Complete read fixture](../../reference/booking_resale_admission/fixtures/commerce_bound_issuance_reads_v1.json) ·
+[Builder validation](../../validation/2026-12-04-plan-commerce-bound-issuance-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_bound_issuance_reads
+```
+
 ## Admission read after a lost consume reply
 
 Two `read_pairs` entries follow the single `booking-admission/consume-B`
