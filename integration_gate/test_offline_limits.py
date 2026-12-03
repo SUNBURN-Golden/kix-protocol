@@ -4317,6 +4317,150 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 self._assert_outcome((status, result), (observation['http_status'], expected))
                 responses[name] = result
 
+    def test_original_booking_after_resale(self):
+        fixture_path = COMMERCE_FIXTURES / 'commerce_original_booking_after_resale_v1.json'
+        fixture = json.loads(fixture_path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-original-booking-after-resale/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        source_paths = {
+            'vectors': commerce.VECTORS, 'input': commerce.INPUTS, 'outcome': commerce.RECEIPTS,
+            'booking_receipts': commerce.BOOKING_BRANCH_RECEIPTS, 'binding_index': COMMERCE_READ_TRANSPORT,
+        }
+        self.assertEqual({key: pin['path'] for key, pin in fixture['sources'].items()}, source_paths)
+        sources = {key: self._read_handoff_source(pin) for key, pin in fixture['sources'].items()}
+        self.assertEqual(sources['booking_receipts']['fixture'], fixture['sources']['vectors'])
+        branch = sources['booking_receipts']['receipts']
+        payment = branch['booking-resale/payment-A']['reservation']['payment_ref']
+        booking = branch['booking-resale/issue-A']['reservation']
+        self.assertEqual(tuple(booking[key] for key in (
+            'reservation_id', 'order_id', 'buyer_role', 'payment_ref', 'issuance_id',
+        )), ('reserve-A', 'order-A', 'buyer-A', payment, 'issue-A'))
+        self.assertEqual(payment, 'a1' * 32)
+
+        prefix = 'booking-resale/'
+        refused = self.targets[prefix + 'accept-A-before-commit']
+        self.assertEqual(len(refused['setup']), 15)
+        gate, setup = self._replay_setup(refused)
+        for step_id in ('payment-A', 'issue-A'):
+            self._assert_outcome(setup[prefix + step_id], (200, branch[prefix + step_id]))
+        self._enable_inline_reads(gate, resale_only=False)
+        checkpoints = (
+            (22, 'accept-A-before-commit', 'buyer-A', 1, (6, 6, 3, 0, 0)),
+            (23, 'settle-resale-commit', 'buyer-A', 1, (6, 6, 4, 0, 0)),
+            (24, 'accept-A', 'buyer-B', 2, (6, 7, 4, 0, 0)),
+        )
+        executed = list(refused['setup'])
+        for checkpoint, (index, step_id, holder, version, counts) in zip(
+            fixture['checkpoints'], checkpoints, strict=True,
+        ):
+            with self.subTest(checkpoint=step_id):
+                vector = self.targets[prefix + step_id]
+                source_step = sources['input']['steps'][index]
+                outcome = sources['outcome']['steps'][index]
+                right_index = 24 if step_id == 'accept-A' else 21
+                right = sources['outcome']['steps'][right_index]['receipt']['right']
+                field = 'rejection_code' if step_id == 'accept-A-before-commit' else 'receipt'
+                self.assertEqual(vector['setup'], executed)
+                self.assertEqual((checkpoint['step_id'], source_step['id'], outcome['id']), (step_id,) * 3)
+                self.assertEqual(vector['input_index'], index)
+                self.assertEqual(checkpoint['input_ref'], outcome['input_ref'])
+                self.assertEqual(checkpoint['input_ref'], f'{commerce.INPUTS}#/steps/{index}/body')
+                self._assert_outcome(vector['envelope']['body'], source_step['body'])
+                self.assertEqual(checkpoint['write_outcome_refs'], {
+                    'checkpoint': f'{commerce.RECEIPTS}#/steps/{index}/{field}',
+                    'primary_payment': f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1payment-A',
+                    'issuance': f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1issue-A',
+                    'current_right': f'{commerce.RECEIPTS}#/steps/{right_index}/receipt/right',
+                })
+                if step_id == 'settle-resale-commit':
+                    self.assertEqual(outcome['receipt']['settlement']['phase'], 'COMMITTED')
+                else:
+                    transfer_number = 2 if step_id == 'accept-A' else 1
+                    self.assertEqual((source_step['body']['transfer_id'], source_step['body']['idempotency_key']),
+                                     (f'transfer-A-{transfer_number}', f'key-accept-{transfer_number}'))
+                if field == 'rejection_code':
+                    self.assertEqual(outcome[field], 'SETTLEMENT_NOT_COMMITTED')
+                    expected = (422, {'error': outcome[field], 'rejected': True})
+                else:
+                    expected = (200, outcome[field])
+                self._assert_outcome(self._check_dispatch(gate, vector), expected)
+                executed.append(vector['id'])
+                state = commerce.snapshot(gate.fsm)
+                machines = ('reservation', 'resale', 'settlement', 'admission', 'credit')
+                self.assertEqual(set(state), set(machines))
+                self.assertEqual(tuple(len(state[machine][1]) for machine in machines), counts)
+                self.assertEqual((right['right_id'], right['holder_role'], right['version']),
+                                 ('issue-A', holder, version))
+                payment_ref = 'c3' * 32 if version == 2 else payment
+                self.assertEqual(right['last_payment'], payment_ref)
+                self._check_original_booking_reads(gate, checkpoint, sources['binding_index'], booking, right)
+
+    def _check_original_booking_reads(self, gate, checkpoint, transport, booking, right):
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'get_booking', 'right-buyer-A', 'right-buyer-B'})
+        for name, observation in observations.items():
+            with self.subTest(read=name):
+                if name == 'get_booking':
+                    position, query, path, machine = (1, 'get_booking', '/x-kix-contract-only/local-call', 'reservation')
+                    body = {'reservation_id': 'reserve-A'}
+                    request = {
+                        'operationId': 'op-original-booking-' + checkpoint['step_id'],
+                        'actor': 'buyer-A', 'action': query, 'body': body,
+                    }
+                    status = 200
+                    digest_input = {'action': query, 'body': body}
+                else:
+                    position, query, path, machine = (12, 'get_right', '/x-kix-contract-only/read/get_right', 'resale')
+                    buyer = name.removeprefix('right-')
+                    request = {'actor': buyer, 'right_id': 'issue-A'}
+                    status = 200 if buyer == right['holder_role'] else 404
+                    digest_input = {'query': query, 'input': request}
+                key = observation['binding_key']
+                self.assertEqual(set(key), {'manifest_sha256', 'method', 'path', 'query'})
+                self.assertEqual((key['method'], key['path'], key['query']), ('POST', path, query))
+                binding, = (row for row in transport['bindings'] if all(row[k] == v for k, v in key.items()))
+                self.assertIs(binding, transport['bindings'][position])
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                self._assert_outcome(observation['request'], request)
+
+                before = commerce.snapshot(gate.fsm)
+                observed_status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': name}, before, after)
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {source: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for source, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                self.assertEqual(dispatch['journalDecision'], 'inactive' if machine == 'reservation' else 'read_only')
+                expected = deepcopy(observation['response'])
+                if status == 200:
+                    self.assertEqual(response['query_digest'],
+                                     hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest())
+                    cut = response['accepted_through']
+                    state, journal = before[machine]
+                    self.assertEqual(cut['journal_entries'], len(journal))
+                    self.assertEqual(cut['logical_time_ms'], json.loads(state)['logical_time_ms'])
+                    if machine == 'reservation':
+                        self._assert_outcome(response['result'], booking)
+                    else:
+                        self._assert_outcome(response['body']['right'], right)
+                        ticket = response['body']['ticket']
+                        self.assertEqual(ticket['reservation_id'], booking['reservation_id'])
+                        self.assertEqual(tuple(ticket[field] for field in ('right_id', 'holder_role', 'version')),
+                                         tuple(right[field] for field in ('right_id', 'holder_role', 'version')))
+                        self.assertEqual(cut['source'], machine)
+                        self.assertRegex(cut['generation'], r'^[0-9a-f]{32}$')
+                        self.assertTrue(gate.resale_reads._covers(cut, cut))
+                        for field in ('generation', 'token'):
+                            self.assertEqual(expected['accepted_through'][field], '<process-local>')
+                            expected['accepted_through'][field] = cut[field]
+                else:
+                    self._assert_outcome(response, {'error': 'NOT_FOUND', 'rejected': True})
+                self._assert_outcome((observed_status, response), (status, expected))
+                self._assert_outcome(observation['http_status'], status)
+
     def test_refused_transfer_recovery(self):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate
