@@ -67,6 +67,36 @@ token are process-local. The nineteen write packs still account for 438 steps.
 [Transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
 [Builder validation](../../validation/2026-11-29-plan-commerce-resale-entry-evidence/README.md)
 
+## Resale presentation and venue credential after consumption
+
+Both requests present `issue-1` for `buyer-1` at version 1 immediately
+after `admission_consume` accepts `consume-1` in
+`entry-consumption-before-resale`. The preceding listing attempt returns
+`ADMISSION_LOCKED`, and the following one returns `ALREADY_CONSUMED`.
+[Paired index entry](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/44)
+
+| Published route | HTTP 200 result | Profile and grant |
+|---|---|---|
+| `POST /x-kix-contract-only/read/get_presentation` | `matches_current_right=true`, current holder `buyer-1`, version 1 | `commerce-resale-read-transport-1` · `local fixture resale reads only` · [binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/13) |
+| `POST /x-kix-contract-only/local-call` with `get_credential` | `fresh=false` and `RIGHT_NOT_ACTIVE`, with a `CONSUMED` credential at version 2 and `consume_id="consume-1"` | `read-model-reference-1` · `none` · `HOLD_SEMANTIC` · [binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) |
+
+Each read appends zero entries across all five journals. At `1000000` ms,
+the resale watermark covers two entries and the venue watermark covers four.
+The index checks venue freshness against the pinned consume snapshot and rejects
+a substituted resale match. Missing read bindings retain `NOT_BOUND`.
+[Complete read fixture](../../reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json) ·
+[Payment receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/4/receipt) ·
+[Issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/5/receipt) ·
+[Consume receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/12/receipt)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_presentation_after_consume
+```
+
+[Builder validation](../../validation/2026-12-03-plan-commerce-presentation-after-consume/README.md)
+
 ## Admission read after a lost consume reply
 
 Two `read_pairs` entries follow the single `booking-admission/consume-B`

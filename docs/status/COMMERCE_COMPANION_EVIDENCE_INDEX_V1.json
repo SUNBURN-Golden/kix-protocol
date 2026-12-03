@@ -6415,6 +6415,40 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json",
+        "sha256": "32cc9a970ffb00e9dbae00d5ea6d6805ae31c1de80b8363f1d829e20a080d999",
+        "gitBlob": "cdf24153739b24259470c18da1b8a7b78f4d7703"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_presentation_after_consume"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_inputs_v1.json#/cases/1/steps/12/body",
+      "write_outcome_refs": {
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/4/receipt",
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/5/receipt",
+        "consume_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/1/steps/12/receipt"
+      },
+      "observations": {
+        "resale_presentation": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json#/observations/resale_presentation/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/13",
+          "grants": "local fixture resale reads only"
+        },
+        "venue_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json#/observations/venue_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
     }
   ]
 }
