@@ -1,6 +1,7 @@
 """Replay one mixed-asset order through the settlement and F04 fixture APIs."""
 
 import copy
+from contextlib import contextmanager
 import hashlib
 from pathlib import Path
 import unittest
@@ -27,10 +28,12 @@ SETTLEMENT_ATTEMPTS = {
 }
 
 
-def _replay():
+@contextmanager
+def _mixed_asset_draw():
+    """Open a fresh mixed-asset session through the committed KRW draw."""
     # Economics prepends sibling reference paths. Import it after F04 discovery.
-    from reference.economics import EconomicsLocalError, support
-    from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
+    from reference.economics import support
+    from test_economics_credit_consumer_vectors import _CapturedSettlementReader
 
     fixture = support.load_fixture(Path(ORDER_FIXTURE).name)
     source = load(ROOT / CREDIT_INPUT)['scenarios'][0]['inputs']
@@ -49,7 +52,8 @@ def _replay():
     }
 
     capture_steps = []
-    with support.make_session(assets=support.make_assets(*fixture['assets'])) as session:
+    assets = support.make_assets(*fixture['assets'])
+    with support.make_session(assets=assets) as session:
         session.create_order(
             order_id, order_version=fixture['orderVersion'], scope=fixture['scope'],
             groups=fixture['groups'], now_ms=now_ms)
@@ -83,9 +87,24 @@ def _replay():
         bind = credit.bind_settlement(advance_id, idempotency_key=advance_id + ':bind',
                                       settlement_id=settlement_id)
         draw = credit.draw(advance_id, idempotency_key=advance_id + ':draw', draw_id=advance['draw_id'])
+        yield session, assets, credit, {
+            'inputs': inputs,
+            'capture_steps': capture_steps,
+            'settlement': settlement,
+            'credit_receipts': {'offer': offer, 'approve': approve, 'bind_settlement': bind, 'draw': draw},
+        }
+
+
+def _replay():
+    from reference.economics import EconomicsLocalError
+    from test_economics_credit_consumer_vectors import _credit_snapshot
+
+    with _mixed_asset_draw() as (session, _assets, credit, checkpoint):
+        inputs, settlement = checkpoint['inputs'], checkpoint['settlement']
+        order_id, advance_id = inputs['order_id'], inputs['advance']['advance_id']
+        claim = settlement['claim']
         exposure = observe_shared_exposure(
             inputs['exposure_group_id'], [credit.view(advance_id)], limit=inputs['limit'])
-
         before = {'economics': session.view(order_id),
                   'credit': _credit_snapshot(credit, [advance_id], claim['claim_id'])}
         try:
@@ -103,11 +122,11 @@ def _replay():
         'synthetic_only': True,
         'source_pins': SOURCE_PINS,
         'inputs': inputs,
-        'capture_steps': capture_steps,
+        'capture_steps': checkpoint['capture_steps'],
         'cases': [
             {'case_id': 'krw_drawn', 'expected_result': {'ok': {
                 'settlement': settlement,
-                'credit_receipts': {'offer': offer, 'approve': approve, 'bind_settlement': bind, 'draw': draw},
+                'credit_receipts': checkpoint['credit_receipts'],
                 'credit': before['credit'], 'shared_exposure': exposure,
             }}},
             {'case_id': 'token_settlement_refused', 'expected_result': {'error': refusal},

@@ -2413,6 +2413,31 @@ Legal debtor identity is `UNDETERMINED` with the User and legal counsel.
 External Capital acceptance is `UNVERIFIED`.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#overlapping-line-refunds) · [Builder validation](../../validation/2026-12-03-plan-capital-overlapping-line-refunds/README.md)
 
+## Capital refund by asset group
+
+Each replay starts at the same committed KRW draw on `order-multi` and submits
+one `refund_lines` request for `line-1`. Both groups quote `line-1` and capture
+`leg-1`. Use `(order_id, group_id, line_id)` for quoted lines and
+`(order_id, group_id, leg_id)` for capture legs. The request arguments and
+`source_group_ref` identify the selected group. A lookup keyed by `line_id`
+alone can attach the genuine KRW refund to the token line, which the replay
+check rejects. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-by-asset-group)
+
+| Group | Request result | Cash effect |
+| --- | --- | --- |
+| `group-token` | `FIXTURE_MONEY_KRW_ONLY`. The entire checkpoint is preserved. | Both effect maps remain empty. |
+| `group-krw` | F03 binds a `FULL` 10,000 KRW obligation with `FIXTURE_FULL_GROSS_RECLASS`, zero accepted and `external_return_closed=false`. | `CASH_REFUND_FIXTURE` records `FIRST_SEND_INTENT` for `group-krw`. The state is `OUTCOME_UNKNOWN` with zero confirmed, observed and applied cash. |
+
+Both after views retain the 500 `synthetic/fixture-token` atoms in `cap-tok`.
+F04 preserves the 10,000 KRW frozen face, four-entry journal and shared exposure
+with 6,000 KRW outstanding and zero repaid. Each replay ends at the refund
+request before mock acceptance, provider status, funds observations or
+repayment. [Builder validation](../../validation/2026-12-03-plan-capital-refund-by-asset-group/README.md)
+
+The replay is source-informed Class B evidence. External Capital acceptance is
+`UNVERIFIED`. Product limits remain `UNDETERMINED` with Astra. Legal liability
+remains `UNDETERMINED` with the User and legal counsel.
+
 ## Capital draw restore checkpoints
 
 Replay the same four accepted F04 commands from

@@ -1064,3 +1064,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-03 Capital overlapping line refunds — 위치 안내만
 
 - Selecting `line-a` with `line-b` returns `LINE_ALREADY_REFUNDED:line-a` and preserves the 4,375 KRW obligation. A fresh request for `line-b` binds another 2,625 KRW. Both histories preserve the 8,900 KRW frozen F04 face and 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-overlapping-line-refunds) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#overlapping-line-refunds) · [Builder validation](../validation/2026-12-03-plan-capital-overlapping-line-refunds/README.md)
+
+## 2026-12-03 Capital refund by asset group — 위치 안내만
+
+- On the same mixed order, `group-token/line-1` returns `FIXTURE_MONEY_KRW_ONLY` and `group-krw/line-1` binds a 10,000 KRW F03 obligation with a local refund intent and zero observed cash return. Both replays retain 500 token atoms in `group-token`, a 10,000 KRW frozen F04 face, 6,000 KRW outstanding and zero repaid. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-by-asset-group) · [Builder validation](../validation/2026-12-03-plan-capital-refund-by-asset-group/README.md)

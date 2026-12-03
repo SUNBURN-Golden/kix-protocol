@@ -6684,6 +6684,104 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/credit"
         }
       ]
+    },
+    {
+      "id": "capital_refund_by_asset_group",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json",
+        "sha256": "8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a",
+        "gitBlob": "44d3c521e901c0a9ae61f6c15eac84d0b7b604e0"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json",
+        "sha256": "8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a",
+        "gitBlob": "44d3c521e901c0a9ae61f6c15eac84d0b7b604e0"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_by_asset_group.py",
+        "symbol": "CapitalRefundByAssetGroupTests.test_refund_by_asset_group"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund by asset group"
+        }
+      ],
+      "limitations": [
+        "The token refund is refused and preserves the mixed order. The KRW refund binds a 10,000 KRW F03 obligation and records a local intent with zero observed cash return. Both replays preserve the 500 synthetic-token atoms, the 10,000 KRW frozen face and 6,000 KRW outstanding with zero repaid.",
+        "Product limits remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "token_refund_refused",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/expected_result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/request/arguments",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+          "source_group_ref": "reference/economics/fixtures/multi_asset_order.json#/groups/1"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/expected_result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/request/arguments",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+          "source_group_ref": "reference/economics/fixtures/multi_asset_order.json#/groups/0"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "token_refund_refused",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim"
+        },
+        {
+          "case_id": "token_refund_refused",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effectBindings"
+        },
+        {
+          "case_id": "token_refund_refused",
+          "kind": "effects",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effects"
+        },
+        {
+          "case_id": "token_refund_refused",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/credit"
+        },
+        {
+          "case_id": "token_refund_refused",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/orders/order-multi/groups/group-krw/settlement/claim"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effectBindings"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "kind": "effects",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effects"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/credit"
+        },
+        {
+          "case_id": "krw_refund_bound",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

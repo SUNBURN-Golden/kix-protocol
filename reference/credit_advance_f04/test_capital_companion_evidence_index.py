@@ -65,6 +65,15 @@ FREE_PAID_GROUPS = {
     'free_settlement_refused': (FREE_ORDER_INPUT, 'group-1'),
     'free_refund_refused': (FREE_ORDER_INPUT, 'group-1'),
 }
+ASSET_GROUP_REFUND_FAMILY = 'capital_refund_by_asset_group'
+ASSET_CLAIM_VECTORS = FIXTURES + 'capital_asset_claim_isolation_vectors_v1.json'
+ASSET_GROUP_REFUND_SOURCE_PINS = (
+    (PAID_ORDER_INPUT, '8e153cee07c18ba497c4dae2787e3868b6977295c77e38ab6eb429c3c3e54fc2'),
+    (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
+    (ASSET_CLAIM_VECTORS, 'feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2'),
+    (FIXTURES + 'capital_refund_effect_checkpoints_vectors_v1.json',
+     '35a8fc1433ee69ecef2e37aee8798772adc8f794600b492c99b362eece8c6ca2'),
+)
 SELF_CONTAINED_SHAPES = {'self_contained_refusals', 'self_contained_comparisons'}
 # Independent fixed family/path, scenario/case identity and section-count inventory.
 PACKS = (
@@ -213,6 +222,10 @@ PACKS = (
      'capital_overlapping_line_refunds_vectors_v1.json', 'capital_overlapping_line_refunds_vectors_v1.json',
      'test_capital_overlapping_line_refunds.py', 'CapitalOverlappingLineRefundTests.test_overlapping_line_refunds',
      'Capital overlapping line refunds', ('overlap_refused', 'line_b_bound'), ()),
+    (ASSET_GROUP_REFUND_FAMILY, 'self_contained_comparisons',
+     'capital_refund_by_asset_group_vectors_v1.json', 'capital_refund_by_asset_group_vectors_v1.json',
+     'test_capital_refund_by_asset_group.py', 'CapitalRefundByAssetGroupTests.test_refund_by_asset_group',
+     'Capital refund by asset group', ('token_refund_refused', 'krw_refund_bound'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -408,6 +421,13 @@ LIMITATIONS = {
         'Product netting and limit recalculation remain UNDETERMINED with Astra. Legal debtor identity remains '
         'UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED.',
     ],
+    ASSET_GROUP_REFUND_FAMILY: [
+        'The token refund is refused and preserves the mixed order. The KRW refund binds a 10,000 KRW F03 '
+        'obligation and records a local intent with zero observed cash return. Both replays preserve the '
+        '500 synthetic-token atoms, the 10,000 KRW frozen face and 6,000 KRW outstanding with zero repaid.',
+        'Product limits remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User '
+        'and legal counsel. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -571,6 +591,28 @@ def _expected_associations(spec, source, output):
                     ('credit', 'credit'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
+            if family == ASSET_GROUP_REFUND_FAMILY:
+                case_id = case['case_id']
+                checkpoint_ref = ASSET_CLAIM_VECTORS + '#/cases/0/expected_result/ok'
+                source_group_ref = f'{PAID_ORDER_INPUT}#/groups/{(1, 0)[i]}'
+                _check(case['checkpoint_ref'] == checkpoint_ref, 'asset refund checkpoint association: ' + case_id)
+                _check(case['source_group_ref'] == source_group_ref, 'asset refund source group association: ' + case_id)
+                request = case['request']
+                arguments = request['arguments']
+                group_id = ('group-token', 'group-krw')[i]
+                _check(_same([request['operation'], arguments['order_id'], arguments['group_id'], arguments['line_ids']],
+                             ['refund_lines', 'order-multi', group_id, ['line-1']]),
+                       'asset refund request association: ' + case_id)
+                entry.update(arguments_ref=prefix + '/request/arguments', checkpoint_ref=checkpoint_ref,
+                             source_group_ref=source_group_ref)
+                for kind, pointer in (
+                    ('settlement_claim', 'economics/orders/order-multi/groups/group-krw/settlement/claim'),
+                    ('effect_bindings', 'economics/effectBindings'),
+                    ('effects', 'economics/effects'),
+                    ('credit', 'credit'),
+                    ('shared_exposure', 'shared_exposure'),
+                ):
+                    observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
             if family == 'capital_statement_component_identity':
                 after_ref = prefix + '/after'
                 # The L1 checkpoint has six accepted settlement entries in both branches.
@@ -703,6 +745,16 @@ def validate_index(document, read=_read):
         if family == OVERLAPPING_REFUNDS_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
                                              'overlapping refund', read))
+        if family == ASSET_GROUP_REFUND_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], ASSET_GROUP_REFUND_SOURCE_PINS,
+                                             'asset refund', read))
+            for entry in pack['entries']:
+                arguments = _resolve(documents, entry['arguments_ref'])
+                group = _resolve(documents, entry['source_group_ref'])
+                _check(documents[PAID_ORDER_INPUT]['orderId'] == arguments['order_id']
+                       and group['groupId'] == arguments['group_id']
+                       and set(arguments['line_ids']) <= {line['lineId'] for line in group['lines']},
+                       'asset refund qualified source group: ' + entry['case_id'])
         if family == DRAW_RESTORE_FAMILY:
             pins = [{'path': path, 'sha256': digest} for path, digest in L1_SOURCE_PINS]
             _check(_same(source['source_pins'], pins), 'draw restore L1 source pins')
@@ -785,11 +837,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 515)
-        self.assertEqual(len(self.document['packs']), 36)
+        self.assertEqual(validate_index(self.document), 517)
+        self.assertEqual(len(self.document['packs']), 37)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 221)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 231)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1228,6 +1280,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, paid['source_group_ref'])['groupId'], 'group-1')
 
         self._reject(swap_groups, 'entry membership/association/order/type: ' + FREE_PAID_FAMILY)
+
+    def test_asset_group_refund_crossed_source_group_references(self):
+        documents = {PAID_ORDER_INPUT: decode_json(_read(PAID_ORDER_INPUT).decode('utf-8'))}
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == ASSET_GROUP_REFUND_FAMILY)
+
+        def swap_groups(rows):
+            token, krw = rows
+            token['source_group_ref'], krw['source_group_ref'] = krw['source_group_ref'], token['source_group_ref']
+            self.assertEqual([_resolve(documents, row['source_group_ref'])['groupId'] for row in rows],
+                             ['group-krw', 'group-token'])
+
+        self._reject(lambda d: swap_groups(d['packs'][pack_index]['entries']),
+                     'entry membership/association/order/type: ' + ASSET_GROUP_REFUND_FAMILY)
+        self._detached(pack_index, 'input', lambda d: swap_groups(d['cases']), 'asset refund source group association')
 
     def test_refund_effect_crossed_case_and_checkpoint_references(self):
         family = 'capital_refund_effect_checkpoints'
