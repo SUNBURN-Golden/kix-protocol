@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 35
+read-only discovery metadata for `kix-capital`. It associates 36
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -81,7 +81,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_movement_identity | self_contained_comparisons | 2 | 12 |
 | capital_payout_conflict_exposure | self_contained_comparisons | 2 | 14 |
 | capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
-| **Total** | | **513** | **211** |
+| capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
+| **Total** | | **515** | **221** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -642,6 +643,34 @@ The validator rejects exchanging the two final checkpoint references even
 though both resolve. Each final checkpoint carries the public views of both
 effects, the unchanged settlement and the frozen F04 exposure.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_cross_payee_movement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-cross-payee-movement)
+
+## Overlapping line refunds
+
+The `capital_overlapping_line_refunds` family uses one `self_contained_comparisons`
+vector for both input and output. Its SHA-256 is
+`b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09` and its Git blob is
+`f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json)
+
+Both cases link to `#/cases/4/expected_result/ok` in the predecessor vector.
+Its raw SHA-256 is `230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8`.
+[Pinned `refund_bound` checkpoint](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok)
+
+| Case | `input_ref` fragment | `result_ref` fragment |
+| --- | --- | --- |
+| `overlap_refused` | `#/cases/0` | `#/cases/0/expected_result` |
+| `line_b_bound` | `#/cases/1` | `#/cases/1/expected_result` |
+
+Each case indexes `after/settlement/claim`, `after/refundedLines`,
+`after/refundReserved/leg-1`, `after/refundReserved/leg-2` and `after/credit`.
+The validator rejects exchanged result references even though both resolve.
+The replay symbol is `CapitalOverlappingLineRefundTests.test_overlapping_line_refunds`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_overlapping_line_refunds.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-overlapping-line-refunds)
+
+The trace ends at synthetic obligation binding. Product netting and limit
+recalculation are `UNDETERMINED` with Astra. Legal debtor identity is
+`UNDETERMINED` with the User and legal counsel. External Capital acceptance
+is `UNVERIFIED`.
 
 ## Read-only consumption
 

@@ -1,5 +1,6 @@
 """Trace one synthetic discounted bundle from quote to refund and frozen F04 exposure."""
 
+from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
 from pathlib import Path
@@ -21,7 +22,9 @@ SOURCE_PINS = [
 REFUND_CONSERVATION = 'customerRefund + sponsor reversal must equal grossReversed'
 
 
-def _replay():
+@contextmanager
+def _refund_bound_session():
+    """Keep the discounted bundle session open at the first refund binding."""
     # Economics prepends sibling reference paths. Import it after F04 discovery.
     from reference.economics import quotes, support
     from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
@@ -78,11 +81,16 @@ def _replay():
             'refundedLines': group['refundedLines'], 'refundReserved': group['refundReserved'],
             'credit': _credit_snapshot(credit, [advance_id], claim_id),
         }
+        cases = [{'case_id': case_id, 'expected_result': {'ok': result}} for case_id, result in (
+            ('quoted', quoted), ('captures_confirmed', confirmed), ('committed', committed),
+            ('drawn', drawn), ('refund_bound', refund_bound),
+        )]
+        yield session, assets, credit, cases
 
-    return [{'case_id': case_id, 'expected_result': {'ok': result}} for case_id, result in (
-        ('quoted', quoted), ('captures_confirmed', confirmed), ('committed', committed),
-        ('drawn', drawn), ('refund_bound', refund_bound),
-    )]
+
+def _replay():
+    with _refund_bound_session() as (_, _, _, cases):
+        return cases
 
 
 class CapitalDiscountedLineRefundTests(unittest.TestCase):

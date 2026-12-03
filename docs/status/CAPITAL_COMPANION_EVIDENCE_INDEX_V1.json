@@ -6590,6 +6590,100 @@
           "observation_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/platform_funds_distinct"
         }
       ]
+    },
+    {
+      "id": "capital_overlapping_line_refunds",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json",
+        "sha256": "b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09",
+        "gitBlob": "f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json",
+        "sha256": "b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09",
+        "gitBlob": "f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_overlapping_line_refunds.py",
+        "symbol": "CapitalOverlappingLineRefundTests.test_overlapping_line_refunds"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital overlapping line refunds"
+        }
+      ],
+      "limitations": [
+        "The overlapping selection is refused as a whole. The line-b-only selection binds a separate requester obligation and raises cumulative refund face to 7,000 KRW. Both histories preserve the frozen 8,900 KRW F04 face and original journal. The trace ends at obligation binding.",
+        "Product netting and limit recalculation remain UNDETERMINED with Astra. Legal debtor identity remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "overlap_refused",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/expected_result",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok"
+        },
+        {
+          "case_id": "line_b_bound",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/expected_result",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "overlap_refused",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/settlement/claim"
+        },
+        {
+          "case_id": "overlap_refused",
+          "kind": "refunded_lines",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundedLines"
+        },
+        {
+          "case_id": "overlap_refused",
+          "kind": "refund_reserved_leg_1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-1"
+        },
+        {
+          "case_id": "overlap_refused",
+          "kind": "refund_reserved_leg_2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-2"
+        },
+        {
+          "case_id": "overlap_refused",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/credit"
+        },
+        {
+          "case_id": "line_b_bound",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/settlement/claim"
+        },
+        {
+          "case_id": "line_b_bound",
+          "kind": "refunded_lines",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundedLines"
+        },
+        {
+          "case_id": "line_b_bound",
+          "kind": "refund_reserved_leg_1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-1"
+        },
+        {
+          "case_id": "line_b_bound",
+          "kind": "refund_reserved_leg_2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-2"
+        },
+        {
+          "case_id": "line_b_bound",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/credit"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

@@ -2374,6 +2374,45 @@ Refund–credit netting order, limit recalculation and product terms remain
 with the User and legal counsel. External Capital acceptance is `UNVERIFIED`.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#discounted-line-refund) · [Builder validation](../../validation/2026-11-30-plan-capital-discounted-line-refund/README.md)
 
+## Capital overlapping line refunds
+
+Each synthetic history reconstructs the discounted bundle through the same
+`refund_bound` checkpoint and submits one `refund_lines` request with its own
+refund ID, idempotency key and proposal authorization.
+[Pinned checkpoint](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok) · [Vector pack](../../reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json)
+
+All amounts are KRW.
+
+| Case | Selected lines | Result | Requester refund face and outstanding | Reserved on `leg-1` / `leg-2` | Refunded lines |
+| --- | --- | --- | ---: | ---: | --- |
+| `overlap_refused` | `line-a`, `line-b` | `LINE_ALREADY_REFUNDED:line-a` | 4,375 | 2,409 / 1,966 | `line-a` |
+| `line_b_bound` | `line-b` | `PARTIAL`, `REQUESTER`, `effectId=null` | 7,000 | 3,854 / 3,146 | `line-a`, `line-b` |
+
+`request.arguments` carries the full call. `expected_result.error` contains
+the local refusal and `expected_result.ok` contains the complete binding receipt.
+In the receipt, `proposal.grossReversed.atoms` is `"3000"`,
+`proposal.discountBurdenReversal["sponsor-1"]` is `"375"` and
+`proposal.customerRefund.atoms` is `"2625"`. `proposal.originalRoutes`
+records 1,445 and 1,180 KRW added to the two original payment legs.
+
+`before` and `after` expose `settlement.claim`, `refundedLines`,
+`refundReserved` and `credit`. The refusal preserves the full snapshot and
+leaves `line-b` available. The binding preserves the original payee
+obligations and keeps `after.settlement.claim.refund_accepted=0`.
+In both cases `after.credit.views[0]` records `open_face=8900`,
+`outstanding_exposure=6000` and `repaid_exposure=0`. The claim view, state
+digest and complete `after.credit.journal` match the pinned checkpoint.
+Restoring `offer`, `approve`, `bind_settlement` and `draw` against the original
+committed settlement reproduces the snapshot. The detached control fails the
+refusal atomicity check when it books `line-b` under the refusal.
+
+This source-informed Class B trace ends at obligation binding. Provider
+acceptance, funds movement, distribution and repayment are outside the trace.
+Product netting and limit recalculation are `UNDETERMINED` with Astra.
+Legal debtor identity is `UNDETERMINED` with the User and legal counsel.
+External Capital acceptance is `UNVERIFIED`.
+[Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#overlapping-line-refunds) · [Builder validation](../../validation/2026-12-03-plan-capital-overlapping-line-refunds/README.md)
+
 ## Capital draw restore checkpoints
 
 Replay the same four accepted F04 commands from

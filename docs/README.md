@@ -1048,3 +1048,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-03 Capital cross-payee movement — 위치 안내만
 
 - When the platform reports the organizer's synthetic movement, the payout returns `SOURCE_EVIDENCE_CONFLICT` and applied amounts stay 300 KRW for the organizer and zero for the platform. A distinct movement applies 300 KRW to each. Both histories preserve the F04 frozen claim, four-entry journal and 6,000 KRW outstanding with zero repaid. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-cross-payee-movement) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-payee-movement) · [Builder validation](../validation/2026-12-03-plan-plan-capital-cross-payee-movement/README.md)
+
+## 2026-12-03 Capital overlapping line refunds — 위치 안내만
+
+- Selecting `line-a` with `line-b` returns `LINE_ALREADY_REFUNDED:line-a` and preserves the 4,375 KRW obligation. A fresh request for `line-b` binds another 2,625 KRW. Both histories preserve the 8,900 KRW frozen F04 face and 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-overlapping-line-refunds) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#overlapping-line-refunds) · [Builder validation](../validation/2026-12-03-plan-capital-overlapping-line-refunds/README.md)
