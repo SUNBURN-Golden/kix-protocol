@@ -62,6 +62,7 @@ const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-rec
 const COMMERCE_RECOVERY_RETENTION_VECTORS = "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json";
 const COMMERCE_RECOVERY_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json";
 const COMMERCE_RECOVERY_SINGLE_ID_CONFLICT_VECTORS = "sdk/conformance/vectors/commerce-recovery-single-id-conflict.vectors.json";
+const COMMERCE_RECOVERY_DUPLICATE_IDS_VECTORS = "sdk/conformance/vectors/commerce-recovery-duplicate-ids.vectors.json";
 const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-recovery-generation.vectors.json";
 const COMMERCE_RECOVERY_SELECTOR_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json";
 const COMMERCE_RECOVERY_SOURCE_CUTS_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json";
@@ -1440,6 +1441,107 @@ test("published recovery single-id conflict companion binding", () => {
     { identity: "untouched-original", request_cut_status: "CUT_AVAILABLE", through_status: "ACCEPTED" },
     { identity: "reused-original", request_cut_status: "UNKNOWN", through_status: "UNKNOWN" },
     { identity: "fresh-on-refused-write", request_cut_status: "UNKNOWN", through_status: "UNKNOWN" },
+  ]);
+});
+
+test("published recovery duplicate ids companion binding", () => {
+  const vector = JSON.parse(read(COMMERCE_RECOVERY_DUPLICATE_IDS_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const profileDigest = "cef261993fa1371a74d12afb9266bc179839f9cb0eb3201b86a3846f0ceb1517";
+  const query = "get_operation_recovery";
+  const path = `/x-kix-contract-only/read/${query}`;
+  const grant = "local fixture resale reads only";
+  assert.equal(vector.record_schema_version, "kix-commerce-recovery-duplicate-ids/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
+  assert.equal(vector.profile_revision, RESALE_REVISION);
+  const key = readBindingKey(vector);
+  assert.equal(key, readBindingKey({ manifest_sha256: digest, method: "POST", path, query }));
+
+  const { bindings, profiles } = JSON.parse(read(vector.binding_index));
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const matchingProfiles = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(matchingProfiles.length, 1, RESALE_REVISION);
+  const [profile] = matchingProfiles;
+  assert.equal(profile.grants, grant);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  const profileBytes = read(profile.profile_path);
+  assert.equal(manifest.profile_sha256, profileDigest);
+  assert.equal(sha256Hex(profileBytes), profileDigest);
+  const publishedProfile = parseStrict(profileBytes);
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_DUPLICATE_IDS_VECTORS));
+  }
+
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const openapi = JSON.parse(read(gatePin.path));
+  const operation = openapi.paths[path][vector.method.toLowerCase()];
+  assert.equal(operation.operationId, query);
+  for (const [ref, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, fragment] = ref.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${fragment}`), schema);
+  }
+
+  const writePins = manifest.vectors.filter(({ name }) => name === "resale-read-transport");
+  assert.equal(writePins.length, 1);
+  const [writePin] = writePins;
+  assert.equal(vector.write_ref, `${writePin.path}#/deadline_recovery/queued_conflict`);
+  const [writePath, fragment] = vector.write_ref.split("#");
+  const writeBytes = read(writePath);
+  assert.equal(sha256Hex(writeBytes), writePin.sha256);
+  const { actor, subject, operation_id, trace_id, first_body } = pointerValue(JSON.parse(writeBytes), `#${fragment}`);
+  assert.equal(actor, "fixture");
+  assert.deepEqual(subject, { action: "resale_set_clock", field: "subject_id", id: "clock" });
+  assert.equal(operation_id, "queued-clock");
+  assert.equal(trace_id, "queued-clock-trace");
+  assert.deepEqual(first_body, { subject_id: "clock", idempotency_key: "queued-clock", now_ms: 1 });
+
+  const capture = {
+    id: "after-duplicate", selector: "operation_id", identifier_source: "original",
+    request_cut: true, expected_status: "CUT_AVAILABLE",
+  };
+  const through_from = "after-duplicate#/accepted_through";
+  const firstReceipt = {
+    selector: "operation_id", identifier_source: "original", through_from,
+    expected_status: "ACCEPTED", receipt_from: "first-write",
+  };
+  assert.deepEqual(vector.cases, [
+    {
+      id: "duplicate-new-trace", changed_selector: "trace_id", fresh_id: "duplicate-new-trace", capture,
+      lookups: [
+        firstReceipt,
+        { ...firstReceipt, selector: "trace_id" },
+        { selector: "trace_id", identifier_source: "fresh", through_from, expected_status: "UNKNOWN" },
+      ],
+    },
+    {
+      id: "duplicate-new-op", changed_selector: "operation_id", fresh_id: "duplicate-new-op", capture,
+      lookups: [
+        firstReceipt,
+        { selector: "trace_id", identifier_source: "original", through_from, expected_status: "UNKNOWN" },
+        { selector: "operation_id", identifier_source: "fresh", through_from, expected_status: "UNKNOWN" },
+      ],
+    },
   ]);
 });
 

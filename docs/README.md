@@ -82,6 +82,12 @@ The single-identifier conflict companion verifies that only the untouched
 original identifier can recover the first receipt after a conflicting write.
 [Single-identifier conflict validation](../validation/2026-12-02-plan-producer-recovery-single-id-conflict/README.md)
 
+The duplicate-identifiers companion checks two accepted FSM replays. Changing
+the trace ID preserves both original recovery selectors. Changing the operation
+ID leaves only the original operation ID able to recover the first receipt.
+[Duplicate-identifiers vectors](../sdk/conformance/vectors/commerce-recovery-duplicate-ids.vectors.json) ·
+[Duplicate-identifiers validation](../validation/2026-12-04-plan-producer-duplicate-recovery-ids/README.md)
+
 The recovery generation companion verifies that matching identifiers on two
 in-memory gates recover each gate's own first receipt with a local cut. An
 exchanged cut returns bare `UNKNOWN` at the same journal position and clock.
