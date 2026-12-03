@@ -594,11 +594,11 @@ class _CommerceDispatchCase(unittest.TestCase):
         status, reply = send.call_args.args
         return status, reply, handler._observation
 
-
-class ReadRefusalTests(_CommerceDispatchCase):
     def _assert_reply(self, observed, expected):
         self.assertEqual(commerce.canonical(observed), commerce.canonical(expected), 'reply mismatch')
 
+
+class ReadRefusalTests(_CommerceDispatchCase):
     def test_paired_read_refusals_by_transport(self):
         from integration_gate.catalogue import load_catalogue
         from integration_gate.constants import (
@@ -863,6 +863,107 @@ class ReadQueryDigestTests(_BoundResaleReadCase):
                 self.assertIsInstance(result[result_field], dict)
                 if query == 'get_settlement':
                     self.assertEqual(result[result_field]['settlement_id'], 'settle-read-1')
+
+
+class ReadVisibilityPairTests(_BoundResaleReadCase):
+    def _replay_observation(self, gate, row, binding, *, scoped):
+        self.assertEqual(row['request_subject'], binding['request_subject'])
+        request = row['request']
+        self.assertEqual(row['actor'], request['actor'])
+        selector = '/' + row['request_subject'].replace('.', '/')
+        self.assertEqual(row['subject_value'], self._pointer_value(request, selector))
+        before = commerce.snapshot(gate.fsm)
+        self.assertEqual(set(before), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        status, reply, _ = self._route_read(gate, binding['method'], binding['path'], request)
+        self.assertEqual(commerce.snapshot(gate.fsm), before)
+
+        observed = {'http_status': status, 'body': reply}
+        expected = deepcopy(row['expected'])
+        if scoped and status == 200:
+            for field, length in (('generation', 32), ('token', 64)):
+                value = reply['accepted_through'][field]
+                self.assertIsNotNone(re.fullmatch(rf'[0-9a-f]{{{length}}}', value), field)
+                self.assertEqual(expected['body']['accepted_through'][field], '<process-local>')
+                expected['body']['accepted_through'][field] = value
+        self._assert_reply(observed, expected)
+        return observed
+
+    def test_paired_read_visibility_on_existing_subjects(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        vector_path = COMMERCE_VECTORS / 'commerce-read-visibility-pairs.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        profiles = {row['profile_revision']: row for row in index['profiles']}
+        resale = profiles['commerce-resale-read-transport-1']
+        local = profiles['read-model-reference-1']
+        self.assertEqual(local['manifest_sha256'], READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self._pinned_json(local['manifest_path'], local['manifest_sha256'])
+        manifest = self._pinned_json(resale['manifest_path'], resale['manifest_sha256'])
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
+        gate = self._replay_bound_resale(replay, source)
+        self._enable_inline_reads(gate, resale_only=False)
+
+        def binding_key(row):
+            return (row['manifest_sha256'], row['method'], row['path'], row['query'])
+
+        bindings = {binding_key(row): row for row in index['bindings']}
+        reads = {row['id']: row for row in replay['bound_reads']}
+        pairs = {pair['read_id']: pair for pair in vector['pairs']}
+        permitted_and_denied = (
+            ('holder-listing', 'listing-unauthorized'),
+            ('right-holder', 'right-former-holder'),
+            ('presentation-current', 'presentation-unauthorized'),
+            ('settlement-organizer', 'settlement-seller-denied'),
+        )
+        self.assertEqual(len(vector['pairs']), 8)
+        self.assertEqual(set(pairs), {read_id for ids in permitted_and_denied for read_id in ids})
+        for permitted, denied in permitted_and_denied:
+            witness = reads[permitted]
+            query = witness['query']
+            denied_read = reads[denied]
+            self.assertEqual(denied_read['query'], query)
+            self.assertNotEqual(witness['request']['actor'], denied_read['request']['actor'])
+            request_body = {field: value for field, value in witness['request'].items() if field != 'actor'}
+            self.assertEqual(denied_read['request'], {**request_body, 'actor': denied_read['request']['actor']})
+            local_body = request_body
+            if query == 'get_settlement':
+                local_body = {'settlement_id': witness['expect']['body.settlement_id']}
+
+            for read_id in (permitted, denied):
+                with self.subTest(query=query, read_id=read_id):
+                    read = reads[read_id]
+                    scoped, local_call = (pairs[read_id][name] for name in ('scoped', 'local_call'))
+                    scoped_key = binding_key(scoped)
+                    local_key = binding_key(local_call)
+                    self.assertEqual(scoped_key, (
+                        resale['manifest_sha256'], 'POST', f'/x-kix-contract-only/read/{query}', query,
+                    ))
+                    self.assertEqual(local_key, (local['manifest_sha256'], 'POST', LOCAL_CALL_PATH, query))
+                    self.assertEqual(scoped['request'], read['request'])
+                    self.assertEqual(local_call['request'], {
+                        'operationId': f'visibility-{read_id}',
+                        'actor': read['request']['actor'],
+                        'action': query,
+                        'body': local_body,
+                    })
+
+                    scoped_reply = self._replay_observation(gate, scoped, bindings[scoped_key], scoped=True)
+                    self.assertEqual(scoped_reply['http_status'], 200 if read_id == permitted else 404)
+                    if read_id == permitted:
+                        self.assertTrue(witness['expect'])
+                        for field, value in witness['expect'].items():
+                            pointer = '/' + field.replace('.', '/')
+                            self.assertEqual(self._pointer_value(scoped_reply['body'], pointer), value, field)
+                    else:
+                        self._assert_reply(scoped_reply['body'], {'error': 'NOT_FOUND', 'rejected': True})
+
+                    local_reply = self._replay_observation(gate, local_call, bindings[local_key], scoped=False)
+                    self.assertEqual(local_reply['http_status'], 200)
+                    if read_id == denied:
+                        with self.assertRaisesRegex(AssertionError, 'reply mismatch'):
+                            self._assert_reply(local_reply, scoped['expected'])
 
 
 class ResalePointResponseTests(_BoundResaleReadCase):
