@@ -45,6 +45,13 @@ DRAW_RESTORE_CHECKPOINTS = {
 FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
 CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
+OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
+DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
+OVERLAPPING_REFUNDS_SOURCE_PINS = (
+    ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
+    (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
+    (DISCOUNTED_LINE_VECTORS, '230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8'),
+)
 FREE_ORDER_INPUT = 'reference/economics/fixtures/free_order.json'
 PAID_ORDER_INPUT = 'reference/economics/fixtures/multi_asset_order.json'
 FREE_PAID_SOURCE_PINS = (
@@ -202,6 +209,10 @@ PACKS = (
      'capital_cross_payee_movement_vectors_v1.json', 'capital_cross_payee_movement_vectors_v1.json',
      'test_capital_cross_payee_movement.py', 'CapitalCrossPayeeMovementTests.test_cross_payee_movement',
      'Capital cross-payee movement', ('reused_movement', 'distinct_movement'), ()),
+    (OVERLAPPING_REFUNDS_FAMILY, 'self_contained_comparisons',
+     'capital_overlapping_line_refunds_vectors_v1.json', 'capital_overlapping_line_refunds_vectors_v1.json',
+     'test_capital_overlapping_line_refunds.py', 'CapitalOverlappingLineRefundTests.test_overlapping_line_refunds',
+     'Capital overlapping line refunds', ('overlap_refused', 'line_b_bound'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -390,6 +401,13 @@ LIMITATIONS = {
         'A distinct movement applies 300 KRW to each. Both histories preserve the frozen F04 claim, '
         'four-entry journal and 6,000 KRW outstanding with zero repaid.',
     ],
+    OVERLAPPING_REFUNDS_FAMILY: [
+        'The overlapping selection is refused as a whole. The line-b-only selection binds a separate requester '
+        'obligation and raises cumulative refund face to 7,000 KRW. Both histories preserve the frozen '
+        '8,900 KRW F04 face and original journal. The trace ends at obligation binding.',
+        'Product netting and limit recalculation remain UNDETERMINED with Astra. Legal debtor identity remains '
+        'UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -541,6 +559,18 @@ def _expected_associations(spec, source, output):
                 ref = path + '#/groups/0'
                 _check(case['source_group_ref'] == ref, 'free/paid case source group association: ' + case_id)
                 entry['source_group_ref'] = ref
+            if family == OVERLAPPING_REFUNDS_FAMILY:
+                ref = DISCOUNTED_LINE_VECTORS + '#/cases/4/expected_result/ok'
+                _check(case['checkpoint_ref'] == ref, 'overlapping refund checkpoint association: ' + case['case_id'])
+                entry['checkpoint_ref'] = ref
+                for kind, pointer in (
+                    ('settlement_claim', 'settlement/claim'),
+                    ('refunded_lines', 'refundedLines'),
+                    ('refund_reserved_leg_1', 'refundReserved/leg-1'),
+                    ('refund_reserved_leg_2', 'refundReserved/leg-2'),
+                    ('credit', 'credit'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
             if family == 'capital_statement_component_identity':
                 after_ref = prefix + '/after'
                 # The L1 checkpoint has six accepted settlement entries in both branches.
@@ -670,6 +700,9 @@ def validate_index(document, read=_read):
         if family == FREE_PAID_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], FREE_PAID_SOURCE_PINS, 'free/paid group', read))
             _check_free_paid_groups(source, pack['entries'], documents)
+        if family == OVERLAPPING_REFUNDS_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
+                                             'overlapping refund', read))
         if family == DRAW_RESTORE_FAMILY:
             pins = [{'path': path, 'sha256': digest} for path, digest in L1_SOURCE_PINS]
             _check(_same(source['source_pins'], pins), 'draw restore L1 source pins')
@@ -752,11 +785,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 513)
-        self.assertEqual(len(self.document['packs']), 35)
+        self.assertEqual(validate_index(self.document), 515)
+        self.assertEqual(len(self.document['packs']), 36)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 211)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 221)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1286,6 +1319,18 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, bound['result_ref'])['ok']['receipt']['applied'], 'draw')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + family)
+
+    def test_overlapping_line_refunds_crossed_result_references(self):
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == OVERLAPPING_REFUNDS_FAMILY)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            refused, bound = pack['entries']
+            refused['result_ref'], bound['result_ref'] = bound['result_ref'], refused['result_ref']
+            self.assertEqual(_resolve(documents, refused['result_ref'])['ok']['refundId'], 'refund-line-b')
+            self.assertEqual(_resolve(documents, bound['result_ref'])['error']['code'], 'LINE_ALREADY_REFUNDED:line-a')
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + OVERLAPPING_REFUNDS_FAMILY)
 
     def test_draw_restore_checkpoints_crossed_references(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == DRAW_RESTORE_FAMILY)
