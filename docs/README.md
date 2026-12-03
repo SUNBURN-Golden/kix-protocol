@@ -90,6 +90,13 @@ first receipt when the submitted cut covers that write.
 [Recovery selector identity vectors](../sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json) ·
 [Recovery selector identity validation](../validation/2026-12-03-plan-producer-recovery-selector-identity/README.md)
 
+The recovery source cuts companion checks first-receipt recovery on one gate
+with resale and settlement watermarks at position 1 in the same generation.
+Both selectors recover the first receipt with its source's cut and return
+bare `UNKNOWN` with the other source's cut.
+[Recovery source cuts vectors](../sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json) ·
+[Recovery source cuts validation](../validation/2026-12-03-plan-producer-recovery-source-cuts/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
