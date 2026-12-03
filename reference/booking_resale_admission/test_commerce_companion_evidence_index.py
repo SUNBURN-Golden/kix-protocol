@@ -62,6 +62,8 @@ PAYMENT_OBSERVATION_LOST_REPLY = (
 )
 CANCEL_LOSS_READS = 'reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json'
 CANCEL_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json'
+ISSUANCE_COLLISION_READS = 'reference/booking_resale_admission/fixtures/commerce_issuance_collision_reads_v1.json'
+ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -156,6 +158,11 @@ REFUND_POINT_BINDING = (7, 'read-model-reference-1', '/x-kix-contract-only/local
                         'get_settlement', 'none')
 TRANSFER_RIGHT_BINDING = (12, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_right',
                           'get_right', 'local fixture resale reads only')
+ISSUANCE_COLLISION_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'right-buyer-2': TRANSFER_RIGHT_BINDING,
+    'right-buyer-3': TRANSFER_RIGHT_BINDING,
+}
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
     ('journey', journey, 'CommerceJourneyReceiptTests', 'test_complete_output_bytes', 44),
@@ -367,12 +374,13 @@ def _validate_transfer_point(name, observation, response, binding, right):
                'transfer nonholder refusal')
 
 
-def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
+def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, issuance_right=None):
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
+    issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
-    if fixture_path == PAID_EXPIRY_READS:
+    if fixture_path == PAID_EXPIRY_READS or issuance_collision:
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
@@ -440,6 +448,16 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
                [name for _, name, *_ in PAID_EXPIRY_CHECKPOINTS], 'paid expiry checkpoint order')
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = BOOKING_SHOW_BINDINGS
+        recovery_statuses = {}
+    elif issuance_collision:
+        _check(fixture['record_schema_version'] == 'kix-commerce-issuance-collision-reads/1' and
+               tuple(case['id'] for case in fixture['cases']) == ISSUANCE_COLLISION_CASES,
+               'issuance collision branch identity/order')
+        _check(transport['pending_product_reads'] and
+               all(item['status'] == 'NOT_BOUND' for item in transport['pending_product_reads']),
+               'issuance collision pending read claim')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        expected_bindings = ISSUANCE_COLLISION_BINDINGS
         recovery_statuses = {}
     elif fixture_path == RELEASE_REPLAY_MARKET_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-release-replay-market-reads/1' and
@@ -509,8 +527,13 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
     for name, (position, revision, path, query, grant) in expected_bindings.items():
         observation = observations[name]
         entry = pair['observations'][name]
-        _check(type(entry) is dict and set(entry) == {'response_ref', 'binding_ref', 'grants'},
-               'read observation fields')
+        entry_fields = {'response_ref', 'binding_ref', 'grants'}
+        if issuance_collision:
+            entry_fields.update({'binding_key', 'request'})
+        _check(type(entry) is dict and set(entry) == entry_fields, 'read observation fields')
+        if issuance_collision:
+            for field in ('binding_key', 'request'):
+                _check(_same(entry[field], observation[field]), f'issuance collision indexed {field} association')
         response_ref = f'{observation_ref}/{name}/response'
         binding_ref = f'{READ_TRANSPORT}#/bindings/{position}'
         _check(entry['response_ref'] == response_ref, 'read response association')
@@ -519,9 +542,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
         unknown_credential = reserve_b and name == 'get_credential'
-        transfer_point = transfer and query == 'get_right'
+        transfer_point = (transfer or issuance_collision) and query == 'get_right'
         if transfer_point:
-            _validate_transfer_point(name, observation, response, binding, transfer_right)
+            _validate_transfer_point(name, observation, response, binding,
+                                     issuance_right if issuance_collision else transfer_right)
         else:
             _check(_same(observation['http_status'], 422 if unknown_credential else 200),
                    'read response HTTP status')
@@ -570,10 +594,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read):
         if reserve_b:
             subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, f'{write_label} read subject association')
-        if booking_show:
+        local_booking = issuance_collision and query == 'get_booking'
+        if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
-        if reserve_b or booking_show:
+        if reserve_b or booking_show or local_booking:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -880,6 +905,67 @@ def _validate_paid_expiry_read_pair(pair, checkpoint_index, pack, documents, rea
         }), f'paid expiry {step_id} {query} checkpoint content')
 
 
+def _validate_issuance_collision_read_pair(pair, case_index, pack, documents, read):
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    pointer = f'#/cases/{case_index}/steps/0'
+    input_ref, outcome_ref = input_path + pointer + '/body', outcome_path + pointer
+    entry = pack['entries'][case_index]
+    outcome = _resolve(documents, outcome_ref)
+    snapshot = outcome['diagnostic_snapshot']
+    views, machines = snapshot['views'], snapshot['machines']
+    resale = views['resale_right']
+    fixture = _validate_read_pair(pair, ISSUANCE_COLLISION_READS, 'test_issuance_collision_reads',
+                                  case_index, read, issuance_right=resale['right'])
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'issuance collision source pin association')
+    case = fixture['cases'][case_index]
+    _check((case['id'], case['step_id'], case['action']) ==
+           (entry['case_id'], entry['step_id'], entry['action']), 'issuance collision source write identity')
+    _check(case['input_ref'] == entry['input_ref'] == outcome['input_ref'] == input_ref,
+           'issuance collision source input association')
+    _check(case['outcome_ref'] == entry['outcome_ref'] == pair['outcome_ref'] == outcome_ref,
+           'issuance collision source outcome association')
+
+    observations = case['observations']
+    booking = observations['get_booking']
+    booking_body = {'reservation_id': 'reserve-2'}
+    _check(_same(booking['request'], {
+        'operationId': f"op-issuance-{case['id']}-get-booking",
+        'actor': 'buyer-3', 'action': 'get_booking', 'body': booking_body,
+    }), 'issuance collision booking request association')
+    envelope = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
+    booking_digest = hashlib.sha256(_canonical({'action': 'get_booking', 'body': booking_body}).encode()).hexdigest()
+    reservation = machines['reservation']
+    _check(_same(booking['response'], {
+        **envelope, 'query': 'get_booking', 'query_digest': booking_digest,
+        'accepted_through': {'journal_entries': len(reservation['journal']),
+                             'logical_time_ms': journey._decode(reservation['state'].encode())['logical_time_ms']},
+        'result': views['reservation_2'],
+    }), 'issuance collision booking response association')
+    holder = observations['right-buyer-2']
+    body = holder['response']['body']
+    _check(body.get('ticket', {}).get('reservation_id') == resale['ticket']['reservation_id'] ==
+           views['reservation']['reservation_id'] == 'reserve-1',
+           'issuance collision right ownership differs from pinned branch outcome')
+    resale_digest = hashlib.sha256(_canonical({'query': 'get_right', 'input': holder['request']}).encode()).hexdigest()
+    _check(_same(holder['response'], {
+        **envelope, 'query_digest': resale_digest,
+        'accepted_through': {'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>',
+                             'journal_entries': len(machines['resale']['journal']),
+                             'logical_time_ms': resale['logical_time_ms']},
+        'body': resale,
+    }), 'issuance collision holder response association')
+    journals = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for name, machine in machines.items()}
+    for observation in observations.values():
+        _check(set(observation) == {
+            'binding_key', 'binding_ref', 'request', 'http_status', 'response', 'journal_sha256',
+        }, 'issuance collision observation fields')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'issuance collision journal digest association')
+
+
 def _validate_listing_read_observations(checkpoint, listing, open_listing, journal_entries, logical_time_ms, label):
     summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
     page = {
@@ -908,7 +994,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 34,
+    _check(type(read_pairs) is list and len(read_pairs) == 36,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -936,8 +1022,10 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         for checkpoint_index in range(len(checkpoints)):
             _validate_expired_listing_read_pair(next(expiry_pairs), case_index, checkpoint_index,
                                                 packs['resale_expiry'], documents, read)
-    for checkpoint_index, pair in enumerate(read_pairs[30:]):
+    for checkpoint_index, pair in enumerate(read_pairs[30:34]):
         _validate_paid_expiry_read_pair(pair, checkpoint_index, packs['temporal'], documents, read)
+    for case_index, pair in enumerate(read_pairs[34:36]):
+        _validate_issuance_collision_read_pair(pair, case_index, packs['cross_order_issuance'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1406,10 +1494,24 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         slot['state'] = 'FREE'
         raw = _canonical(fixture).encode()
         pin = journey._pin(PAID_EXPIRY_READS, raw)
-        for pair in document['read_pairs'][30:]:
+        for pair in document['read_pairs'][30:34]:
             pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'paid expiry reservation-expire get_show checkpoint content'):
             validate_index(document, read=lambda path: raw if path == PAID_EXPIRY_READS else _read(path))
+
+    def test_issuance_collision_rejects_wrong_booking(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(ISSUANCE_COLLISION_READS))
+        ticket = fixture['cases'][1]['observations']['right-buyer-2']['response']['body']['ticket']
+        self.assertEqual(ticket['reservation_id'], 'reserve-1')
+        ticket['reservation_id'] = 'reserve-2'
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(ISSUANCE_COLLISION_READS, raw)
+        for pair in document['read_pairs'][34:36]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'right ownership differs from pinned branch outcome'):
+            validate_index(document, read=lambda path: raw if path == ISSUANCE_COLLISION_READS else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
         pack = next(p for p in self.document['packs'] if p['id'] == 'credential_read_after_resale')

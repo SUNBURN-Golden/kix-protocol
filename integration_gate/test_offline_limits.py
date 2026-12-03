@@ -3193,6 +3193,186 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         ])
         return results
 
+    def test_issuance_collision_reads(self):
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from readiness.policy import AdmitGate
+
+        path = COMMERCE_FIXTURES / 'commerce_issuance_collision_reads_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-issuance-collision-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        for key, suffix in (('input', 'inputs'), ('outcome', 'receipts')):
+            expected_path = path.with_name(f'commerce_cross_order_issuance_{suffix}_v1.json')
+            self.assertEqual(sources[key]['path'], expected_path.relative_to(ROOT).as_posix())
+        self.assertEqual(sources['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        inputs, outcomes, transport = (
+            self._read_handoff_source(sources[key]) for key in ('input', 'outcome', 'binding_index')
+        )
+        self.assertEqual(outcomes['fixture'], sources['input'])
+        self.assertEqual(outcomes['sources'], inputs['sources'])
+        history_input, history_output = inputs['sources']
+        for pin, suffix in ((history_input, 'inputs'), (history_output, 'receipts')):
+            expected_path = path.with_name(f'commerce_payment_ref_scope_{suffix}_v1.json')
+            self.assertEqual(pin['path'], expected_path.relative_to(ROOT).as_posix())
+        history, = self._read_handoff_source(history_input)['cases']
+        history_receipts = self._read_handoff_source(history_output)
+        self.assertEqual(history_receipts['fixture'], history_input)
+        history_outcomes, = history_receipts['cases']
+        self.assertEqual((history['id'], history_outcomes['id']), ('payment-ref-scope',) * 2)
+        steps, receipts = history['steps'], history_outcomes['steps']
+        self.assertEqual((len(steps), len(receipts)), (16, 16))
+        self.assertEqual((steps[9]['id'], receipts[9]['rejection_code']),
+                         ('reuse-primary', 'PAYMENT_BINDING_CONFLICT'))
+        payment = steps[-1]
+        self.assertEqual((payment['id'], payment['action']), ('payment-2', 'reservation_observe_payment'))
+        checkpoint = {
+            'case_id': history['id'], 'step_id': payment['id'], 'action': payment['action'],
+            'input_ref': history_input['path'] + '#/cases/0/steps/15/body',
+            'outcome_ref': history_output['path'] + '#/cases/0/steps/15',
+        }
+        self.assertEqual(inputs['checkpoint'], checkpoint)
+        self.assertEqual(outcomes['checkpoint'], checkpoint)
+
+        for i, (case, branch_input, branch_outcome, branch) in enumerate(zip(
+            fixture['cases'], inputs['cases'], outcomes['cases'],
+            ('distinct-issuance', 'issuance-collision'), strict=True,
+        )):
+            with self.subTest(branch=branch):
+                self.assertEqual((case['id'], branch_input['id'], branch_outcome['id']), (branch,) * 3)
+                step, = branch_input['steps']
+                outcome, = branch_outcome['steps']
+                self.assertEqual((step['id'], step['action']), ('issue-order-2', 'reservation_issue'))
+                input_ref = sources['input']['path'] + f'#/cases/{i}/steps/0/body'
+                self.assertEqual((case['step_id'], case['action'], case['input_ref'], case['outcome_ref']), (
+                    step['id'], step['action'], input_ref, sources['outcome']['path'] + f'#/cases/{i}/steps/0',
+                ))
+                collision = branch == 'issuance-collision'
+                self.assertEqual(outcome.get('rejection_code'), 'ISSUANCE_BINDING_CONFLICT' if collision else None)
+                gate = self._dispatch_gate(store=None)
+                for j, (prior, receipt) in enumerate(zip(steps, receipts, strict=True)):
+                    self._dispatch_issuance_history_step(
+                        gate, prior, receipt, history_input['path'] + f'#/cases/0/steps/{j}/body',
+                    )
+                self._dispatch_issuance_history_step(gate, step, outcome, input_ref)
+
+                # Local-call uses the ordinary dispatch lane. The resale route uses the read-only lane.
+                gate.browser_origin = None
+                gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+                gate.max_body_bytes = MAX_BODY_BYTES
+                gate.admit = AdmitGate(MAX_IN_FLIGHT)
+                with patch.object(gate, 'on_core', side_effect=lambda job, _timeout, *, read_only: job()):
+                    booking, right = self._check_issuance_collision_reads(gate, case, transport, collision)
+
+                views = outcome['diagnostic_snapshot']['views']
+                self._assert_outcome(booking, views['reservation_2'])
+                self._assert_outcome(right, views['resale_right'])
+                self.assertEqual(
+                    (booking['reservation_id'], booking['order_id'], booking['buyer_role'], booking['payment_ref'],
+                     booking['show_id'], booking['slot'], booking['slot_reservation_id'], booking['consume_id']),
+                    ('reserve-2', 'order-2', 'buyer-3', payment['body']['payment_ref'], 'show-2', 0, 'reserve-2', None),
+                )
+                self.assertEqual((booking['phase'], booking['slot_state'], booking['issuance_id'],
+                                  booking['slot_right_id']),
+                                 ('PAYMENT_NOTED', 'RESERVED', None, None) if collision else
+                                 ('ISSUED', 'ISSUED', 'issue-2', 'issue-2'))
+                if collision:
+                    self.assertIsNone(booking['right'])
+                else:
+                    issued = booking['right']
+                    self.assertEqual(tuple(issued[key] for key in ('right_id', 'holder_role', 'show_id',
+                                                                   'state', 'version')),
+                                     ('issue-2', 'buyer-3', 'show-2', 'ACTIVE', 1))
+                ticket = right['ticket']
+                self.assertEqual(tuple(ticket[key] for key in ('reservation_id', 'right_id', 'holder_role',
+                                                               'show_id', 'version')),
+                                 ('reserve-1', 'issue-1', 'buyer-2', 'show-1', 2))
+                self.assertIsNone(views['reservation']['consume_id'])
+                self.assertIsNone(views['reservation_2']['consume_id'])
+                for machine in ('reservation', 'admission'):
+                    self.assertNotIn('consume', [entry['op'] for entry in gate.fsm.machines[machine].export_journal()])
+
+    def _dispatch_issuance_history_step(self, gate, step, outcome, input_ref):
+        step_id, action = step['id'], step['action']
+        self.assertEqual((outcome['id'], outcome['action'], outcome['input_ref']), (step_id, action, input_ref))
+        refusal = step.get('expect_error')
+        self.assertEqual(outcome.get('rejection_code'), refusal)
+        expected = (422, {'error': refusal, 'rejected': True}) if refusal else (200, outcome['receipt'])
+        before = commerce.snapshot(gate.fsm)
+        with self.subTest(step=step_id):
+            status, response, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                'operationId': 'op-issuance-history-' + step_id, 'actor': 'fixture-actor',
+                'action': action, 'body': step['body'],
+            }})
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self._assert_outcome((status, response), expected)
+            if refusal:
+                self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+
+    def _check_issuance_collision_reads(self, gate, case, transport, collision):
+        observations = case['observations']
+        self.assertEqual(set(observations), {'get_booking', 'right-buyer-2', 'right-buyer-3'})
+        results = {}
+        for name, position, actor, status in (
+            ('get_booking', 1, 'buyer-3', 200),
+            ('right-buyer-2', 12, 'buyer-2', 200),
+            ('right-buyer-3', 12, 'buyer-3', 404),
+        ):
+            with self.subTest(read=name):
+                observation = observations[name]
+                binding = transport['bindings'][position]
+                key = {field: binding[field] for field in ('manifest_sha256', 'method', 'path', 'query')}
+                self.assertEqual(observation['binding_key'], key)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                self.assertEqual(sum(all(row[k] == v for k, v in key.items()) for row in transport['bindings']), 1)
+                query = key['query']
+                if name == 'get_booking':
+                    request = {
+                        'operationId': f"op-issuance-{case['id']}-get-booking",
+                        'actor': actor, 'action': 'get_booking', 'body': {'reservation_id': 'reserve-2'},
+                    }
+                    digest_input = {'action': query, 'body': request['body']}
+                    machine, count = 'reservation', 10 if collision else 11
+                else:
+                    request = {'actor': actor, 'right_id': 'issue-1'}
+                    digest_input = {'query': query, 'input': request}
+                    machine, count = 'resale', 5
+                self._assert_outcome(observation['request'], request)
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual(set(before), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+                observed_status, response, dispatch = self._route_read(
+                    gate, key['method'], key['path'], observation['request'],
+                )
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': name}, before, after)
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {source: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for source, (_, journal) in state.items()}
+                    for label, state in (('before', before), ('after', after))
+                })
+                self.assertEqual(dispatch['journalDecision'], 'inactive' if machine == 'reservation' else 'read_only')
+                self.assertEqual((observed_status, observation['http_status']), (status, status))
+                expected = deepcopy(observation['response'])
+                if status == 200:
+                    self.assertEqual(response['query_digest'], hashlib.sha256(
+                        commerce.canonical(digest_input).encode()).hexdigest())
+                    cut = response['accepted_through']
+                    self.assertEqual((cut['journal_entries'], len(before[machine][1])), (count, count))
+                    self.assertEqual(cut['logical_time_ms'], json.loads(before[machine][0])['logical_time_ms'])
+                    if machine == 'resale':
+                        self.assertEqual(cut['source'], machine)
+                        self.assertRegex(cut['generation'], r'^[0-9a-f]{32}$')
+                        self.assertTrue(gate.resale_reads._covers(cut, cut))
+                        for field in ('generation', 'token'):
+                            self.assertEqual(expected['accepted_through'][field], '<process-local>')
+                            expected['accepted_through'][field] = cut[field]
+                else:
+                    self._assert_outcome(response, {'error': 'NOT_FOUND', 'rejected': True})
+                self._assert_outcome(response, expected)
+                results[name] = response
+        return results['get_booking']['result'], results['right-buyer-2']['body']
+
     def test_reused_slot_booking_reads(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_reused_slot_booking_reads_v1.json'
         fixture = json.loads(fixture_path.read_bytes())
