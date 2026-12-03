@@ -53,6 +53,7 @@ const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.j
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
+const COMMERCE_READ_VISIBILITY_PAIRS = "sdk/conformance/vectors/commerce-read-visibility-pairs.vectors.json";
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
@@ -2195,6 +2196,91 @@ test("paired read refusals by transport", () => {
   }
   const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
   assert.ok(handoff.includes(`](../../${COMMERCE_READ_REFUSAL_VECTORS})`));
+});
+
+test("paired read visibility on existing subjects", () => {
+  const replayRef = "reference/read_model/vectors/resale-read-transport.json";
+  const { pairs, ...header } = JSON.parse(read(COMMERCE_READ_VISIBILITY_PAIRS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-read-visibility-pairs/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    replay_ref: replayRef,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const local = profiles.find(({ profile_revision }) => profile_revision === READ_MODEL_REVISION);
+  const resale = profiles.find(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(local.grants, "none");
+  assert.equal(local.semanticConsumerStatus, "HOLD_SEMANTIC");
+  assert.equal(resale.grants, "local fixture resale reads only");
+  const [, resaleManifest] = [local, resale].map((pin) => {
+    const manifestBytes = read(pin.manifest_path);
+    assert.equal(sha256Hex(manifestBytes), pin.manifest_sha256);
+    const manifest = JSON.parse(manifestBytes);
+    const profileBytes = read(pin.profile_path);
+    assert.equal(sha256Hex(profileBytes), manifest.profile_sha256);
+    const profile = JSON.parse(profileBytes);
+    assert.equal(profile.grants, pin.grants);
+    for (const publication of [manifest, profile]) {
+      assert.ok(publication.vectors.every(({ path }) => path !== COMMERCE_READ_VISIBILITY_PAIRS));
+    }
+    return manifest;
+  });
+
+  const replayBytes = read(replayRef);
+  const fixture = resaleManifest.vectors.find(({ name }) => name === "resale-read-transport");
+  assert.equal(fixture.path, replayRef);
+  assert.equal(sha256Hex(replayBytes), fixture.sha256);
+  const replay = JSON.parse(replayBytes);
+  const fixtureReads = new Map(replay.bound_reads.map((row) => [row.id, row]));
+  const { settlement_id } = replay.bound_companion.find(({ id }) => id === "bind").body;
+  assert.deepEqual(pairs.map(({ read_id }) => read_id).sort(), [
+    "holder-listing", "listing-unauthorized", "presentation-current", "presentation-unauthorized",
+    "right-former-holder", "right-holder", "settlement-organizer", "settlement-seller-denied",
+  ]);
+
+  const byKey = new Map(bindings.map((binding) => [readBindingKey(binding), binding]));
+  assert.equal(byKey.size, bindings.length);
+  const identities = new Set();
+  const operationIds = new Set();
+  for (const { read_id, scoped, local_call } of pairs) {
+    const { query, request, status = 200 } = fixtureReads.get(read_id);
+    const { actor, ...subject } = request;
+    for (const [observation, pin, path, httpStatus] of [
+      [scoped, resale, `/x-kix-contract-only/read/${query}`, status],
+      [local_call, local, "/x-kix-contract-only/local-call", 200],
+    ]) {
+      const key = readBindingKey(observation);
+      assert.equal(key, readBindingKey({ manifest_sha256: pin.manifest_sha256, method: "POST", path, query }));
+      const binding = byKey.get(key);
+      assert.ok(binding, key);
+      assert.equal(observation.request_subject, binding.request_subject, key);
+      assert.equal(observation.actor, actor, key);
+      assert.equal(observation.request.actor, actor, key);
+      const selector = binding.request_subject.replaceAll(".", "/");
+      assert.equal(observation.subject_value, pointerValue(observation.request, `#/${selector}`), key);
+      assert.equal(observation.expected.http_status, httpStatus, read_id);
+      if (httpStatus === 200) {
+        assert.deepEqual(Object.keys(observation.expected.body).sort(), [...binding.response_envelope[0].keys].sort());
+      } else {
+        assert.deepEqual(observation.expected.body, { error: "NOT_FOUND", rejected: true });
+      }
+      identities.add(JSON.stringify([key, actor, binding.request_subject, observation.subject_value]));
+    }
+
+    assert.deepEqual(scoped.request, request, read_id);
+    const { body, action, operationId } = local_call.request;
+    assert.equal(action, query, read_id);
+    const localSubject = query === "get_settlement" ? { settlement_id } : subject;
+    assert.deepEqual(body, localSubject, read_id);
+    assert.ok(typeof operationId === "string" && operationId.length > 0, read_id);
+    operationIds.add(operationId);
+  }
+  assert.equal(identities.size, 16);
+  assert.equal(operationIds.size, 8);
+  const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
+  assert.ok(handoff.includes(`](../../${COMMERCE_READ_VISIBILITY_PAIRS})`));
 });
 
 test("published read readiness refusals by transport", () => {

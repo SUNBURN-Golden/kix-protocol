@@ -51,6 +51,10 @@ The missing-subject requests pin the complete refusal replies and verify zero
 journal appends across both transports.
 [Read refusal validation](../validation/2026-12-01-plan-producer-read-refusals-by-transport/README.md)
 
+The existing-subject visibility companion pairs allowed and denied fixture
+actors across both read transports after resale transfer.
+[Read visibility validation](../validation/2026-12-03-plan-producer-read-visibility-pairs/README.md)
+
 The readiness refusal companion covers all 16 published read bindings and
 checks the journal bytes after each refusal.
 [Readiness refusal validation](../validation/2026-12-03-plan-producer-read-readiness-refusals/README.md)
