@@ -795,6 +795,42 @@ two outcome references.
 [Replay command](../../reference/booking_resale_admission/README.md#commerce-cross-order-issuance-vectors) ·
 [Coverage and local verification](../../validation/2026-11-28-plan-commerce-cross-order-issuance/README.md)
 
+### Reads after a cross-order issuance ID collision
+
+Each branch replays the 16 steps through `payment-2` in a fresh in-process gate,
+then dispatches its own `issue-order-2` request and reads the resulting state.
+
+| Branch | `buyer-3` reads booking `reserve-2` | `buyer-2` reads right `issue-1` | `buyer-3` reads right `issue-1` |
+|---|---|---|---|
+| `distinct-issuance` | 200 · `ISSUED`, slot `ISSUED`, active version-1 `issue-2` for `buyer-3` on `show-2` | 200 · version 2 on `show-1`, owned by `buyer-2` and linked to `reserve-1` | 404 · `NOT_FOUND` |
+| `issuance-collision` | 200 · `PAYMENT_NOTED` after `ISSUANCE_BINDING_CONFLICT`, with the payment reference retained, slot 0 `RESERVED` by `reserve-2` and no issued right | 200 · same holder, version, show and booking | 404 · `NOT_FOUND` |
+
+In both branches, `body.ticket.reservation_id` identifies `reserve-1` as the
+booking attached to `issue-1`. The two orders share the same payment-reference
+bytes. The validator rejects a control that attaches the ticket to `reserve-2`.
+All six reads preserve reservation, resale, admission, settlement and credit
+state and journals. Both histories have zero consumption.
+
+The booking request uses `read-model-reference-1` and
+`POST /x-kix-contract-only/local-call` with grant `none` and status
+`HOLD_SEMANTIC`. The holder check uses `commerce-resale-read-transport-1` and
+`POST /x-kix-contract-only/read/get_right` with grant
+`local fixture resale reads only`. The 404 is a response on that published
+route. Missing read bindings remain `NOT_BOUND`. External Commerce acceptance
+remains `UNVERIFIED`. Product policy, provider facts, privacy, legal and
+accounting treatment, and economic finality remain `UNDETERMINED`.
+
+Run the socket-free replay from the repository root.
+
+```sh
+PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_issuance_collision_reads
+```
+
+[JSON · `read_pairs[34]` and `read_pairs[35]`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) ·
+[Six complete requests and replies](../../reference/booking_resale_admission/fixtures/commerce_issuance_collision_reads_v1.json) ·
+[Published transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
+[Builder validation](../../validation/2026-12-03-plan-commerce-issuance-collision-reads/README.md)
+
 ## Two-gate admission
 
 `gate-1-first` and `gate-2-first` each replay the pinned
