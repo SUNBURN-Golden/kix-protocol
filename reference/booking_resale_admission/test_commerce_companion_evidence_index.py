@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import copy
 import hashlib
+import re
 import unittest
 
 import test_commerce_journey_receipts as journey
@@ -64,6 +65,9 @@ CANCEL_LOSS_READS = 'reference/booking_resale_admission/fixtures/commerce_cancel
 CANCEL_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json'
 ISSUANCE_COLLISION_READS = 'reference/booking_resale_admission/fixtures/commerce_issuance_collision_reads_v1.json'
 ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
+ORIGINAL_BOOKING_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_original_booking_after_resale_v1.json'
+)
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -162,6 +166,11 @@ ISSUANCE_COLLISION_BINDINGS = {
     'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
     'right-buyer-2': TRANSFER_RIGHT_BINDING,
     'right-buyer-3': TRANSFER_RIGHT_BINDING,
+}
+ORIGINAL_BOOKING_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'right-buyer-A': TRANSFER_RIGHT_BINDING,
+    'right-buyer-B': TRANSFER_RIGHT_BINDING,
 }
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
@@ -367,23 +376,30 @@ def _validate_transfer_point(name, observation, response, binding, right):
         _check(_same(observation['http_status'], 200), 'transfer holder HTTP status')
         envelope, = binding['response_envelope']
         _check(set(response) == set(envelope['keys']), 'transfer holder response envelope')
-        _check(_same(response.get('body', {}).get('right'), right), 'transfer holder response association')
+        observed_right = response.get('body', {}).get('right')
+        _check(isinstance(observed_right, dict) and observed_right.get('holder_role') == right['holder_role'],
+               'transfer holder response association: holder role differs from pinned receipt')
+        _check(_same(observed_right, right), 'transfer holder response association')
     else:
         _check(_same(observation['http_status'], 404) and
                _same(response, {'error': 'NOT_FOUND', 'rejected': True}),
                'transfer nonholder refusal')
 
 
-def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, issuance_right=None):
+def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, checkpoint_right=None):
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
+    original_booking = fixture_path == ORIGINAL_BOOKING_READS
+    booking_and_holder = issuance_collision or original_booking
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
+    if original_booking:
+        fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
@@ -459,6 +475,17 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ISSUANCE_COLLISION_BINDINGS
         recovery_statuses = {}
+    elif original_booking:
+        _check(fixture['record_schema_version'] == 'kix-commerce-original-booking-after-resale/1' and
+               [checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
+               [step_id.split('/')[1] for _, step_id, _ in REFUSED_TRANSFER_WRITES],
+               'original booking checkpoint identity/order')
+        _check(len(transport['pending_product_reads']) == 7 and
+               all(item['status'] == 'NOT_BOUND' for item in transport['pending_product_reads']),
+               'original booking pending read claim')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = ORIGINAL_BOOKING_BINDINGS
+        recovery_statuses = {}
     elif fixture_path == RELEASE_REPLAY_MARKET_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-release-replay-market-reads/1' and
                fixture['case_id'] == resale_buyer_release.CASE_ID, 'release replay read identity')
@@ -528,12 +555,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation = observations[name]
         entry = pair['observations'][name]
         entry_fields = {'response_ref', 'binding_ref', 'grants'}
-        if issuance_collision:
+        if booking_and_holder:
             entry_fields.update({'binding_key', 'request'})
         _check(type(entry) is dict and set(entry) == entry_fields, 'read observation fields')
-        if issuance_collision:
+        if booking_and_holder:
             for field in ('binding_key', 'request'):
-                _check(_same(entry[field], observation[field]), f'issuance collision indexed {field} association')
+                _check(_same(entry[field], observation[field]), f'indexed read {field} association')
         response_ref = f'{observation_ref}/{name}/response'
         binding_ref = f'{READ_TRANSPORT}#/bindings/{position}'
         _check(entry['response_ref'] == response_ref, 'read response association')
@@ -542,10 +569,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
         unknown_credential = reserve_b and name == 'get_credential'
-        transfer_point = (transfer or issuance_collision) and query == 'get_right'
+        transfer_point = (transfer or booking_and_holder) and query == 'get_right'
         if transfer_point:
             _validate_transfer_point(name, observation, response, binding,
-                                     issuance_right if issuance_collision else transfer_right)
+                                     checkpoint_right if booking_and_holder else transfer_right)
         else:
             _check(_same(observation['http_status'], 422 if unknown_credential else 200),
                    'read response HTTP status')
@@ -594,7 +621,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if reserve_b:
             subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, f'{write_label} read subject association')
-        local_booking = issuance_collision and query == 'get_booking'
+        local_booking = booking_and_holder and query == 'get_booking'
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
@@ -915,7 +942,7 @@ def _validate_issuance_collision_read_pair(pair, case_index, pack, documents, re
     views, machines = snapshot['views'], snapshot['machines']
     resale = views['resale_right']
     fixture = _validate_read_pair(pair, ISSUANCE_COLLISION_READS, 'test_issuance_collision_reads',
-                                  case_index, read, issuance_right=resale['right'])
+                                  case_index, read, checkpoint_right=resale['right'])
     _check(_same(fixture['sources'], {
         'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
     }), 'issuance collision source pin association')
@@ -966,6 +993,99 @@ def _validate_issuance_collision_read_pair(pair, case_index, pack, documents, re
                'issuance collision journal digest association')
 
 
+def _validate_original_booking_read_pair(pair, checkpoint_index, pack, documents, read):
+    index, vector_id, field = REFUSED_TRANSFER_WRITES[checkpoint_index]
+    step_id = vector_id.split('/')[1]
+    transferred = step_id == 'accept-A'
+    right_index = 24 if transferred else 21
+    right_ref = f'{commerce.RECEIPTS}#/steps/{right_index}/receipt/right'
+    right = _resolve(documents, right_ref)
+    holder, version = ('buyer-B', 2) if transferred else ('buyer-A', 1)
+    _check(_same([right['right_id'], right['holder_role'], right['version']], ['issue-A', holder, version]),
+           'original booking pinned right identity')
+    fixture = _validate_read_pair(pair, ORIGINAL_BOOKING_READS, 'test_original_booking_after_resale',
+                                  checkpoint_index, read, checkpoint_right=right)
+    sources = fixture['sources']
+    _check(set(sources) == {'vectors', 'input', 'outcome', 'booking_receipts', 'binding_index'} and
+           _same(sources['input'], pack['input']) and _same(sources['outcome'], pack['output']) and
+           _same(sources['binding_index'], pair['binding_index']), 'original booking source pins')
+    branch = _pin_check(sources['booking_receipts'], commerce.BOOKING_BRANCH_RECEIPTS, read,
+                        'original booking branch receipts')
+    vectors = _pin_check(sources['vectors'], commerce.VECTORS, read, 'original booking source vectors')
+    _check(_same(branch['fixture'], sources['vectors']), 'original booking branch vector pin')
+
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    input_ref = f'{commerce.INPUTS}#/steps/{index}/body'
+    outcome_ref = f'{commerce.RECEIPTS}#/steps/{index}'
+    entry = pack['entries'][index]
+    vector, = (row for row in vectors['vectors'] if row['id'] == vector_id)
+    outcome = _resolve(documents, outcome_ref)
+    _check((entry['step_id'], entry['input_ref'], entry['outcome_ref']) == (step_id, input_ref, outcome_ref) and
+           checkpoint['input_ref'] == pair['input_ref'] == outcome['input_ref'] == input_ref and
+           vector['input_index'] == index and vector['envelope']['action'] == entry['action'] and
+           _same(_resolve(documents, input_ref), vector['envelope']['body']),
+           'original booking checkpoint input association')
+    expected_refs = {
+        'checkpoint': outcome_ref + '/' + field,
+        'primary_payment': f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1payment-A',
+        'issuance': f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1issue-A',
+        'current_right': right_ref,
+    }
+    _check(_same(pair['write_outcome_refs'], expected_refs) and
+           _same(checkpoint['write_outcome_refs'], expected_refs), 'original booking source outcome association')
+    _check(_resolve(documents, expected_refs['checkpoint']) == outcome[field], 'original booking outcome resolution')
+    branch_docs = {commerce.BOOKING_BRANCH_RECEIPTS: branch}
+    primary = _resolve(branch_docs, expected_refs['primary_payment'])['reservation']['payment_ref']
+    issue = _resolve(branch_docs, expected_refs['issuance'])
+    booking = issue['reservation']
+    _check([booking[key] for key in ('reservation_id', 'order_id', 'buyer_role', 'payment_ref', 'issuance_id')] ==
+           ['reserve-A', 'order-A', 'buyer-A', primary, 'issue-A'] and primary == 'a1' * 32,
+           'original booking purchase identity')
+    _check(right['last_payment'] == ('c3' * 32 if transferred else primary),
+           'original booking and resale payment association')
+
+    observations = checkpoint['observations']
+    booking_read = observations['get_booking']
+    request_body = {'reservation_id': 'reserve-A'}
+    _check(_same(booking_read['request'], {
+        'operationId': 'op-original-booking-' + step_id, 'actor': 'buyer-A',
+        'action': 'get_booking', 'body': request_body,
+    }), 'original booking request association')
+    envelope = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
+    fingerprint = hashlib.sha256(_canonical({'action': 'get_booking', 'body': request_body}).encode()).hexdigest()
+    _check(_same(booking_read['response'], {
+        **envelope, 'query': 'get_booking', 'query_digest': fingerprint,
+        'accepted_through': {'journal_entries': 6, 'logical_time_ms': issue['logical_time_ms']},
+        'result': booking,
+    }), 'original booking response differs from pinned issuance receipt')
+
+    holder_read = observations['right-' + holder]
+    response = holder_read['response']
+    ticket = response['body']['ticket']
+    _check(ticket['reservation_id'] == booking['reservation_id'] and
+           _same([ticket[key] for key in ('right_id', 'holder_role', 'version', 'show_id', 'slot')],
+                 [right[key] for key in ('right_id', 'holder_role', 'version', 'show_id', 'slot')]),
+           'original booking ticket association with pinned right')
+    fingerprint = hashlib.sha256(_canonical({'query': 'get_right', 'input': holder_read['request']}).encode()).hexdigest()
+    _check(_same({key: value for key, value in response.items() if key != 'body'}, {
+        **envelope, 'query_digest': fingerprint, 'accepted_through': {
+            'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>',
+            'journal_entries': 7 if transferred else 6,
+            'logical_time_ms': documents[commerce.RECEIPTS]['steps'][right_index]['receipt']['logical_time_ms'],
+        },
+    }), 'original booking holder response metadata')
+    journals = booking_read['journal_sha256']['before']
+    _check(set(journals) == {'reservation', 'resale', 'settlement', 'admission', 'credit'} and
+           all(isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest) for digest in journals.values()),
+           'original booking journal digest fields')
+    for observation in observations.values():
+        _check(set(observation) == {
+            'binding_key', 'binding_ref', 'request', 'http_status', 'response', 'journal_sha256',
+        }, 'original booking observation fields')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'original booking read journal digest association')
+
+
 def _validate_listing_read_observations(checkpoint, listing, open_listing, journal_entries, logical_time_ms, label):
     summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
     page = {
@@ -994,7 +1114,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 36,
+    _check(type(read_pairs) is list and len(read_pairs) == 39,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1026,6 +1146,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_paid_expiry_read_pair(pair, checkpoint_index, packs['temporal'], documents, read)
     for case_index, pair in enumerate(read_pairs[34:36]):
         _validate_issuance_collision_read_pair(pair, case_index, packs['cross_order_issuance'], documents, read)
+    for checkpoint_index, pair in enumerate(read_pairs[36:39]):
+        _validate_original_booking_read_pair(pair, checkpoint_index, packs['journey'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1511,6 +1633,22 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'right ownership differs from pinned branch outcome'):
             validate_index(document, read=lambda path: raw if path == ISSUANCE_COLLISION_READS else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_original_booking_after_resale_rejects_booking_buyer_as_holder(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(ORIGINAL_BOOKING_READS))
+        observations = fixture['checkpoints'][2]['observations']
+        buyer = observations['get_booking']['response']['result']['buyer_role']
+        right = observations['right-buyer-B']['response']['body']['right']
+        self.assertEqual((buyer, right['holder_role']), ('buyer-A', 'buyer-B'))
+        right['holder_role'] = buyer
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(ORIGINAL_BOOKING_READS, raw)
+        for pair in document['read_pairs'][36:39]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'holder role differs from pinned receipt'):
+            validate_index(document, read=lambda path: raw if path == ORIGINAL_BOOKING_READS else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):

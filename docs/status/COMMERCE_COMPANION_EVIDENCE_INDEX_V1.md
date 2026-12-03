@@ -831,6 +831,49 @@ PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.Comm
 [Published transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
 [Builder validation](../../validation/2026-12-03-plan-commerce-issuance-collision-reads/README.md)
 
+## Original booking and current holder after resale
+
+One socket-free replay follows `booking-resale` through the pre-commit
+refusal, the separate settlement commit and the explicit resale acceptance.
+At each checkpoint, `buyer-A` reads `reserve-A` and both buyers request
+`issue-A`. The booking always returns HTTP 200 with `order-A`, purchaser
+`buyer-A`, the original primary payment reference and issuance ID `issue-A`.
+
+| Checkpoint | `get_right` as `buyer-A` | `get_right` as `buyer-B` |
+|---|---|---|
+| [`accept-A-before-commit`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/36) returns 422 `SETTLEMENT_NOT_COMMITTED` | 200 · version 1 | 404 · `NOT_FOUND` |
+| [`settle-resale-commit`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/37) records `COMMITTED` | 200 · version 1 | 404 · `NOT_FOUND` |
+| [`accept-A`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/38) records `transfer-A-2` | 404 · `NOT_FOUND` | 200 · version 2 |
+
+The index links each complete reply to its manifest and route binding and
+to the checkpoint outcome, current right, original payment and issuance.
+The booking result matches the reservation in the branch-specific issuance
+receipt. The current holder and resale payment come from the resale receipt
+after transfer. Every read preserves all five machines' state and accepted
+journals. The index rejects a detached fixture that substitutes the booking
+buyer for the holder in the post-transfer reply.
+[Payment receipt](../../reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-resale~1payment-A) ·
+[Issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-resale~1issue-A) ·
+[Transfer receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/24/receipt)
+
+The booking uses `read-model-reference-1` with grant `none` and
+`HOLD_SEMANTIC`. The holder reads use `commerce-resale-read-transport-1`
+with grant `local fixture resale reads only`. A 404 is a holder visibility
+result on the bound route. Missing bindings retain `NOT_BOUND`, and external
+Commerce acceptance remains `UNVERIFIED`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Holder binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12)
+
+Run the socket-free replay from the repository root.
+
+```sh
+PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_original_booking_after_resale
+```
+
+[Nine complete reads](../../reference/booking_resale_admission/fixtures/commerce_original_booking_after_resale_v1.json) ·
+[Replay suite](../../integration_gate/test_offline_limits.py) ·
+[Builder validation](../../validation/2026-12-03-plan-commerce-original-booking-after-resale/README.md)
+
 ## Two-gate admission
 
 `gate-1-first` and `gate-2-first` each replay the pinned
