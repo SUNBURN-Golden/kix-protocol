@@ -68,6 +68,7 @@ REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
 PAID_EXPIRY_READS = 'reference/booking_resale_admission/fixtures/commerce_paid_expiry_reads_v1.json'
+ADMISSION_DURING_REFUND = 'reference/booking_resale_admission/fixtures/commerce_admission_during_refund_v1.json'
 RELEASE_REPLAY_MARKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_release_replay_market_reads_v1.json'
 )
@@ -156,6 +157,16 @@ LOSS_CASES = (
 )
 REFUND_POINT_BINDING = (7, 'read-model-reference-1', '/x-kix-contract-only/local-call',
                         'get_settlement', 'none')
+ADMISSION_DURING_REFUND_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'get_settlement': REFUND_POINT_BINDING,
+    'get_admission': ADMISSION_LOSS_BINDINGS['get_admission'],
+}
+ADMISSION_DURING_REFUND_QUERIES = {
+    'get_booking': ('reservation', 'reservation', 'buyer-1', {'reservation_id': 'reserve-1'}),
+    'get_settlement': ('settlement', 'settlement', 'organizer', {'settlement_id': 'claim-1'}),
+    'get_admission': ('admission', 'credential', 'gate-a', {'right_id': 'issue-1'}),
+}
 TRANSFER_RIGHT_BINDING = (12, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_right',
                           'get_right', 'local fixture resale reads only')
 ISSUANCE_COLLISION_BINDINGS = {
@@ -378,9 +389,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
+    admission_during_refund = fixture_path == ADMISSION_DURING_REFUND
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
-    if fixture_path == PAID_EXPIRY_READS or issuance_collision:
+    if fixture_path in (PAID_EXPIRY_READS, ISSUANCE_COLLISION_READS, ADMISSION_DURING_REFUND):
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
@@ -448,6 +460,19 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                [name for _, name, *_ in PAID_EXPIRY_CHECKPOINTS], 'paid expiry checkpoint order')
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = BOOKING_SHOW_BINDINGS
+        recovery_statuses = {}
+    elif admission_during_refund:
+        _check(set(fixture) == {
+            'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'checkpoints',
+        } and fixture['record_schema_version'] == 'kix-commerce-admission-during-refund/1' and
+            fixture['case_id'] == linked_refund.CASE, 'admission during refund read identity')
+        _check([row['step_id'] for row in fixture['checkpoints']] ==
+               [name for name, _ in linked_refund.ORDER[13:]], 'admission during refund checkpoint order')
+        pending = transport['pending_product_reads']
+        _check(len(pending) == 7 and all(item['status'] == 'NOT_BOUND' for item in pending),
+               'admission during refund pending read claim')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = ADMISSION_DURING_REFUND_BINDINGS
         recovery_statuses = {}
     elif issuance_collision:
         _check(fixture['record_schema_version'] == 'kix-commerce-issuance-collision-reads/1' and
@@ -598,7 +623,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
-        if reserve_b or booking_show or local_booking:
+        if admission_during_refund:
+            body = ADMISSION_DURING_REFUND_QUERIES[query][3]
+            _check(binding['request_subject'] == f'body.{next(iter(body))}', 'admission during refund read subject')
+        if reserve_b or booking_show or local_booking or admission_during_refund:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -905,6 +933,62 @@ def _validate_paid_expiry_read_pair(pair, checkpoint_index, pack, documents, rea
         }), f'paid expiry {step_id} {query} checkpoint content')
 
 
+def _validate_admission_during_refund_read_pair(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, ADMISSION_DURING_REFUND, 'test_admission_during_refund',
+                                  checkpoint_index, read)
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'admission during refund source pin association')
+    step_index = 13 + checkpoint_index
+    step_id, action = linked_refund.ORDER[step_index]
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    entry = pack['entries'][step_index]
+    pointer = f'#/cases/0/steps/{step_index}'
+    input_ref = pack['input']['path'] + pointer + '/body'
+    outcome_ref = pack['output']['path'] + pointer
+    _check(set(checkpoint) == {'step_id', 'action', 'input_ref', 'outcome_ref', 'observations'},
+           'admission during refund checkpoint fields')
+    _check((checkpoint['step_id'], checkpoint['action']) == (entry['step_id'], entry['action']) == (step_id, action)
+           and entry['case_id'] == fixture['case_id'], 'admission during refund source write identity')
+    _check(checkpoint['input_ref'] == entry['input_ref'] == input_ref, 'admission during refund input association')
+    _check(checkpoint['outcome_ref'] == entry['outcome_ref'] == pair['outcome_ref'] == outcome_ref,
+           'admission during refund outcome association')
+    outcome = _resolve(documents, pair['outcome_ref'])
+    if step_id == 'cancel-issued':
+        _check(entry['outcome_kind'] == 'rejection_code' and outcome['rejection_code'] == 'CANCEL_AFTER_ISSUE',
+               'admission during refund refused write association')
+    else:
+        _check(entry['outcome_kind'] == 'receipt', 'admission during refund accepted write association')
+
+    snapshot = outcome['diagnostic_snapshot']
+    machines = snapshot['machines']
+    journals = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for name, machine in machines.items()}
+    fixture_documents = {ADMISSION_DURING_REFUND: fixture}
+    for query, (machine, view, actor, body) in ADMISSION_DURING_REFUND_QUERIES.items():
+        observation = checkpoint['observations'][query]
+        _check(set(observation) == {
+            'binding_key', 'binding_ref', 'request', 'http_status', 'response', 'journal_sha256',
+        }, 'admission during refund observation fields')
+        _check(_same(observation['request'], {
+            'operationId': f'op-admission-refund-{step_id}-{query.replace("_", "-")}',
+            'actor': actor, 'action': query, 'body': body,
+        }), 'admission during refund request association')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'admission during refund journal digest association')
+        source = machines[machine]
+        watermark = {'journal_entries': len(source['journal'])}
+        if machine != 'settlement':
+            watermark['logical_time_ms'] = journey._decode(source['state'].encode())['logical_time_ms']
+        digest = hashlib.sha256(_canonical({'action': query, 'body': body}).encode()).hexdigest()
+        response = _resolve(fixture_documents, pair['observations'][query]['response_ref'])
+        _check(_same(response, {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': query, 'query_digest': digest, 'accepted_through': watermark,
+            'result': snapshot['views'][view],
+        }), f'admission during refund {step_id} {query} checkpoint content')
+
+
 def _validate_issuance_collision_read_pair(pair, case_index, pack, documents, read):
     input_path, outcome_path = pack['input']['path'], pack['output']['path']
     pointer = f'#/cases/{case_index}/steps/0'
@@ -994,7 +1078,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 36,
+    _check(type(read_pairs) is list and len(read_pairs) == 41,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1026,6 +1110,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_paid_expiry_read_pair(pair, checkpoint_index, packs['temporal'], documents, read)
     for case_index, pair in enumerate(read_pairs[34:36]):
         _validate_issuance_collision_read_pair(pair, case_index, packs['cross_order_issuance'], documents, read)
+    for checkpoint_index, pair in enumerate(read_pairs[36:41]):
+        _validate_admission_during_refund_read_pair(pair, checkpoint_index, packs['linked_refund'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1141,6 +1227,17 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_complete_index(self):
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_admission_during_refund_rejects_swapped_response_refs(self):
+        document = copy.deepcopy(self.document)
+        authorize, consume = (row['observations']['get_admission'] for row in document['read_pairs'][39:41])
+        authorize['response_ref'], consume['response_ref'] = consume['response_ref'], authorize['response_ref']
+        fixture_documents = {ADMISSION_DURING_REFUND: journey._decode(_read(ADMISSION_DURING_REFUND))}
+        self.assertEqual(_resolve(fixture_documents, authorize['response_ref'])['result']['phase'], 'CONSUMED')
+        self.assertEqual(_resolve(fixture_documents, consume['response_ref'])['result']['phase'], 'AUTHORIZED')
+        with self.assertRaisesRegex(AssertionError, 'read response association'):
+            validate_index(document)
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_resale_entry_read_pair_controls(self):

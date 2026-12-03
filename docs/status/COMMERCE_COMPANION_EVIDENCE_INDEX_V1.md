@@ -632,6 +632,46 @@ acceptance `UNVERIFIED`.
 [Replay](../../reference/booking_resale_admission/test_commerce_linked_refund_vectors.py) ·
 [Coverage and local verification](../../validation/2026-11-20-plan-commerce-linked-refund-vectors/README.md)
 
+### Booking, refund balance and admission checkpoints
+
+One socket-free replay captures all three replies immediately after each
+checkpoint. The payment and issuance receipts remain separately addressable.
+Payment records `PAYMENT_NOTED` with no right. Issuance records `ISSUED` with
+`issue-1`. [Payment receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/4/receipt) ·
+[Issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/10/receipt)
+
+| Companion index checkpoint | Write outcome | Booking `reserve-1` | Refund face / accepted / outstanding, fixture KRW | Admission `issue-1` |
+|---|---|---|---:|---|
+| [Cancel issued booking](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/36) | [422 `CANCEL_AFTER_ISSUE`](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/13/rejection_code) | `ISSUED` | 0 / 0 / 0 | `ELIGIBLE`, v1 |
+| [Bind refund](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/37) | [Refund binding receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/14/receipt) | `ISSUED` | 4,000 / 0 / 4,000 | `ELIGIBLE`, v1 |
+| [Observe mock acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/38) | [Mock acceptance receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/15/receipt) | `ISSUED` | 4,000 / 1,500 / 2,500 | `ELIGIBLE`, v1 |
+| [Authorize](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/39) | [Admission authorization receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/16/receipt) | `ADMISSION_AUTHORIZED` | 4,000 / 1,500 / 2,500 | `AUTHORIZED`, v1, `admit-1` |
+| [Consume](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/40) | [Consumption receipt](../../reference/booking_resale_admission/fixtures/commerce_linked_refund_receipts_v1.json#/cases/0/steps/17/receipt) | `CONSUMED` | 4,000 / 1,500 / 2,500 | `CONSUMED`, v2, `consume-1` |
+
+Each of the 15 observations records the complete HTTP 200 reply from
+`POST /x-kix-contract-only/local-call`. Confirmed cash in `claim-1` is 10,001
+fixture KRW throughout. The mock acceptance raises `pg_adjustment_outstanding`
+to 1,500 fixture KRW while admission remains `ELIGIBLE`. Both
+`external_return_closed` and `right_cancelled` are false in the settlement
+and claim views at all five checkpoints. Every read preserves the states and
+journals of reservation, settlement, admission, resale and credit.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Settlement binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5)
+
+The `read-model-reference-1` profile has `grants="none"` and
+`HOLD_SEMANTIC`. The historical consumer index lists 13 `NOT_BOUND` reads
+and the transport index lists seven pending product reads as `NOT_BOUND`.
+External Commerce acceptance remains `UNVERIFIED`. Compensation policy,
+legal refund liability, provider facts and accounting treatment remain
+`UNDETERMINED`.
+[Complete routed observations](../../reference/booking_resale_admission/fixtures/commerce_admission_during_refund_v1.json) ·
+[Builder validation](../../validation/2026-12-03-plan-commerce-admission-during-refund/README.md)
+
+```bash
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_admission_during_refund
+```
+
 ## Late payment after booking cancellation
 
 `late_payment_after_cancel` appends 16 associations. A confirmed unpaid

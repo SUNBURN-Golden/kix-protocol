@@ -3304,6 +3304,152 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         ])
         return results
 
+    def test_admission_during_refund(self):
+        from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
+        from readiness.policy import AdmitGate
+
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_admission_during_refund_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-admission-during-refund/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        fixture_dir = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': f'{fixture_dir}/commerce_linked_refund_inputs_v1.json',
+            'outcome': f'{fixture_dir}/commerce_linked_refund_receipts_v1.json',
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs, = self._read_handoff_source(sources['input'])['cases']
+        output = self._read_handoff_source(sources['outcome'])
+        self.assertEqual(output['fixture'], sources['input'])
+        outcomes, = output['cases']
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('linked-purchase-partial-refund',) * 3)
+        self.assertEqual(len(inputs['steps']), 18)
+        bindings = self._read_handoff_source(sources['binding_index'])['bindings']
+        checkpoints = {
+            'cancel-issued': ('ISSUED', (0, 0, 0), 'ELIGIBLE', 1, None, None),
+            'bind-refund': ('ISSUED', (4000, 0, 4000), 'ELIGIBLE', 1, None, None),
+            'observe-mock-acceptance': ('ISSUED', (4000, 1500, 2500), 'ELIGIBLE', 1, None, None),
+            'authorize': ('ADMISSION_AUTHORIZED', (4000, 1500, 2500), 'AUTHORIZED', 1, 'admit-1', None),
+            'consume': ('CONSUMED', (4000, 1500, 2500), 'CONSUMED', 2, None, 'consume-1'),
+        }
+        self.assertEqual([row['step_id'] for row in fixture['checkpoints']], list(checkpoints))
+        self.assertEqual([step['id'] for step in inputs['steps'][13:]], list(checkpoints))
+        captured = {row['step_id']: row for row in fixture['checkpoints']}
+
+        gate = self._dispatch_gate(store=None)
+        gate.browser_origin = None
+        gate.request_timeout_seconds = DEFAULT_TIMEOUT_SECONDS
+        gate.max_body_bytes = MAX_BODY_BYTES
+        gate.admit = AdmitGate(MAX_IN_FLIGHT)
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'settlement', 'admission', 'resale', 'credit'})
+
+        # The local-call handler shares the command scheduler. Run it inline as in the paid expiry replay.
+        def run_inline(job, _timeout, *, read_only):
+            return job()
+
+        with patch.object(gate, 'on_core', side_effect=run_inline):
+            for number, (step, golden) in enumerate(zip(inputs['steps'], outcomes['steps'], strict=True)):
+                step_id, action = step['id'], step['action']
+                with self.subTest(step=step_id):
+                    pointer = f'#/cases/0/steps/{number}'
+                    input_ref = sources['input']['path'] + pointer + '/body'
+                    self.assertEqual((golden['id'], golden['action'], golden['input_ref']), (step_id, action, input_ref))
+                    before = commerce.snapshot(gate.fsm)
+                    status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                        'operationId': f'op-admission-refund-{step_id}', 'actor': 'fixture-actor',
+                        'action': action, 'body': step['body'],
+                    }})
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    if step_id == 'cancel-issued':
+                        self.assertEqual(step['expect_error'], golden['rejection_code'])
+                        self.assertEqual(golden['rejection_code'], 'CANCEL_AFTER_ISSUE')
+                        self._assert_outcome((status, payload), (422, {'error': 'CANCEL_AFTER_ISSUE', 'rejected': True}))
+                        self._assert_unchanged(step, before, commerce.snapshot(gate.fsm))
+                    else:
+                        self._assert_outcome((status, payload), (200, golden['receipt']))
+                    if number == 4:
+                        self.assertEqual(step_id, 'payment')
+                        self.assertEqual(payload['reservation']['phase'], 'PAYMENT_NOTED')
+                        self.assertIsNone(payload['reservation']['right'])
+                    if number == 10:
+                        self.assertEqual(step_id, 'issue-committed')
+                        self.assertEqual(payload['reservation']['phase'], 'ISSUED')
+                        self.assertEqual(payload['reservation']['right']['right_id'], 'issue-1')
+                    if step_id not in checkpoints:
+                        continue
+
+                    checkpoint = captured[step_id]
+                    self.assertEqual((checkpoint['action'], checkpoint['input_ref'], checkpoint['outcome_ref']),
+                                     (action, input_ref, sources['outcome']['path'] + pointer))
+                    results = self._check_refund_checkpoint_reads(
+                        gate, checkpoint, bindings, golden['diagnostic_snapshot']['views'],
+                    )
+                    booking_phase, balances, admission_phase, version, admission_id, consume_id = checkpoints[step_id]
+                    booking, settlement, admission = (results[query] for query in
+                                                      ('get_booking', 'get_settlement', 'get_admission'))
+                    self.assertEqual((booking['phase'], booking['settlement_id'], booking['right']['right_id']),
+                                     (booking_phase, 'claim-1', 'issue-1'))
+                    self.assertEqual((admission['phase'], admission['version'], admission['admission_id'],
+                                      admission['consume_id']), (admission_phase, version, admission_id, consume_id))
+                    claim = settlement['claim']
+                    self.assertEqual(claim['confirmed_cash'], 10001)
+                    self.assertEqual(claim['pg_adjustment_outstanding'], balances[1])
+                    self.assertEqual((claim['refund_face'], claim['refund_accepted'], claim['refund_outstanding']),
+                                     balances)
+                    for view in (settlement, claim):
+                        self.assertIs(view['external_return_closed'], False)
+                        self.assertIs(view['right_cancelled'], False)
+
+    def _check_refund_checkpoint_reads(self, gate, checkpoint, bindings, views):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        reads = (
+            ('get_booking', 'buyer-1', {'reservation_id': 'reserve-1'}, 1, 'reservation', 'reservation'),
+            ('get_settlement', 'organizer', {'settlement_id': 'claim-1'}, 7, 'settlement', 'settlement'),
+            ('get_admission', 'gate-a', {'right_id': 'issue-1'}, 5, 'admission', 'credential'),
+        )
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {query for query, *_ in reads})
+        results = {}
+        for query, actor, body, position, machine, view in reads:
+            observation = observations[query]
+            key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                   'path': LOCAL_CALL_PATH, 'query': query}
+            self.assertEqual(observation['binding_key'], key)
+            self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+            self.assertEqual([i for i, binding in enumerate(bindings)
+                              if all(binding[field] == value for field, value in key.items())], [position])
+            self.assertEqual((bindings[position]['request_subject'], bindings[position]['grants']),
+                             (f'body.{next(iter(body))}', 'none'))
+            request = observation['request']
+            self._assert_outcome(request, {
+                'operationId': f'op-admission-refund-{checkpoint["step_id"]}-{query.replace("_", "-")}',
+                'actor': actor, 'action': query, 'body': body,
+            })
+            before = commerce.snapshot(gate.fsm)
+            status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+            after = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': query}, before, after)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in snapshot.items()}
+                for label, snapshot in (('before', before), ('after', after))
+            })
+            state, journal = before[machine]
+            watermark = {'journal_entries': len(journal)}
+            if machine != 'settlement':
+                watermark['logical_time_ms'] = json.loads(state)['logical_time_ms']
+            digest = hashlib.sha256(commerce.canonical({'action': query, 'body': body}).encode()).hexdigest()
+            self._assert_outcome((status, response), (200, {
+                **SETTLEMENT_READ_ENVELOPE, 'query': query, 'query_digest': digest,
+                'accepted_through': watermark, 'result': views[view],
+            }))
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            results[query] = response['result']
+        return results
+
     def test_issuance_collision_reads(self):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate
