@@ -1,0 +1,356 @@
+{
+  "record_schema_version": "kix-commerce-read-readiness-refusals/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "vectors": [
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_show",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_show",
+        "actor": "fixture-public",
+        "action": "get_show",
+        "body": {
+          "show_id": "show-a"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_booking",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_booking",
+        "actor": "buyer-1",
+        "action": "get_booking",
+        "body": {
+          "reservation_id": "resv-a1"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_right",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "query-digest-get_right",
+        "actor": "buyer-2",
+        "action": "get_right",
+        "body": {
+          "right_id": "issue-1"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "query-digest-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "issue-1",
+          "version": 2,
+          "holder_role": "buyer-2"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_listing",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "query-digest-get_listing",
+        "actor": "buyer-2",
+        "action": "get_listing",
+        "body": {
+          "listing_id": "list-1"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_admission",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_admission",
+        "actor": "gate-a",
+        "action": "get_admission",
+        "body": {
+          "right_id": "right-a2"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credential",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_credential",
+        "actor": "buyer-6",
+        "action": "get_credential",
+        "body": {
+          "right_id": "right-a6",
+          "holder_role": "buyer-6",
+          "version": 1
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "query-digest-get_settlement",
+        "actor": "organizer",
+        "action": "get_settlement",
+        "body": {
+          "settlement_id": "settle-read-1"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credit_advance",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_credit_advance",
+        "actor": "buyer-1",
+        "action": "get_credit_advance",
+        "body": {
+          "advance_id": "adv-1"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credit_claim",
+      "grants": "none",
+      "semanticConsumerStatus": "HOLD_SEMANTIC",
+      "request": {
+        "operationId": "readiness-get_credit_claim",
+        "actor": "buyer-1",
+        "action": "get_credit_claim",
+        "body": {
+          "claim_id": "settle-credit"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/list_open_listings",
+      "query": "list_open_listings",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "viewer"
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "buyer-2",
+        "listing_id": "list-1"
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1"
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1",
+        "version": 2,
+        "holder_role": "buyer-2"
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "organizer",
+        "listing_id": "list-1"
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "query": "get_operation_recovery",
+      "grants": "local fixture resale reads only",
+      "request": {
+        "actor": "commerce-journey-fixture",
+        "subject": {
+          "action": "resale_accept_resale",
+          "field": "transfer_id",
+          "id": "transfer-1"
+        },
+        "trace_id": "read-transfer-lost",
+        "request_cut": true
+      },
+      "expected": {
+        "http_status": 422,
+        "body": {
+          "error": "READINESS_FSM_REFUSED",
+          "rejected": true
+        }
+      }
+    }
+  ]
+}

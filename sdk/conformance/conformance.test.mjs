@@ -53,6 +53,7 @@ const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.j
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
+const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
@@ -2194,6 +2195,69 @@ test("paired read refusals by transport", () => {
   }
   const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
   assert.ok(handoff.includes(`](../../${COMMERCE_READ_REFUSAL_VECTORS})`));
+});
+
+test("published read readiness refusals by transport", () => {
+  const { vectors, ...header } = JSON.parse(read(COMMERCE_READ_READINESS_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-read-readiness-refusals/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const bindingsByKey = new Map(bindings.map((binding) => [readBindingKey(binding), binding]));
+  const keys = new Set(vectors.map(readBindingKey));
+  assert.equal(keys.size, vectors.length, "duplicate readiness refusal key");
+  assert.equal(vectors.length, 16);
+  assert.deepEqual(keys, new Set(bindingsByKey.keys()));
+
+  for (const [revision, count, grant, semanticStatus] of [
+    [READ_MODEL_REVISION, 10, "none", "HOLD_SEMANTIC"],
+    [RESALE_REVISION, 6, "local fixture resale reads only", undefined],
+  ]) {
+    const profile = profiles.find(({ profile_revision }) => profile_revision === revision);
+    assert.ok(profile, revision);
+    const manifest = read(profile.manifest_path);
+    const publishedProfile = parseStrict(read(profile.profile_path));
+    assert.equal(sha256Hex(manifest), profile.manifest_sha256, revision);
+    assert.equal(publishedProfile.grants, grant, revision);
+    assert.equal(profile.grants, grant, revision);
+    assert.equal(profile.semanticConsumerStatus, semanticStatus, revision);
+    for (const record of [parseStrict(manifest), publishedProfile]) {
+      assert.ok(record.vectors.every(({ path }) => path !== COMMERCE_READ_READINESS_VECTORS), revision);
+    }
+    const rows = vectors.filter(({ manifest_sha256 }) => manifest_sha256 === profile.manifest_sha256);
+    assert.equal(rows.length, count, revision);
+    assert.equal(new Set(rows.map(({ query }) => query)).size, count, revision);
+    for (const row of rows) {
+      assert.equal(row.grants, grant, readBindingKey(row));
+      assert.equal(row.semanticConsumerStatus, semanticStatus, readBindingKey(row));
+    }
+  }
+
+  const digestVectors = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS)).vectors;
+  const queryCounts = new Map();
+  for (const row of vectors) {
+    const key = readBindingKey(row);
+    assert.equal(row.grants, bindingsByKey.get(key).grants, key);
+    assert.deepEqual(row.expected, {
+      http_status: 422,
+      body: { error: "READINESS_FSM_REFUSED", rejected: true },
+    }, key);
+    queryCounts.set(row.query, (queryCounts.get(row.query) ?? 0) + 1);
+    if (row.query === "get_listing") {
+      const control = digestVectors.find((vector) => readBindingKey(vector) === key);
+      assert.ok(control, key);
+      assert.deepEqual(row.request, control.request, key);
+    }
+  }
+  assert.equal(queryCounts.size, 12);
+  assert.deepEqual(new Map([...queryCounts].filter(([, count]) => count > 1)), new Map([
+    ["get_listing", 2], ["get_right", 2], ["get_presentation", 2], ["get_settlement", 2],
+  ]));
+  const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
+  assert.ok(handoff.includes(`](../../${COMMERCE_READ_READINESS_VECTORS})`));
 });
 
 const BOOTSTRAP_MANIFEST_SHA256 = "eec1750532d319ea06d8ae61bafa77316067088a84a9b70d20a1f6966dfba1e0";
