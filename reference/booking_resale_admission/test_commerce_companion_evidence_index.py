@@ -40,6 +40,9 @@ BINDING = 'docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json'
 PRODUCER = 'docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json'
 READ_TRANSPORT = 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json'
 RESALE_ENTRY = 'reference/booking_resale_admission/fixtures/commerce_resale_entry_evidence_v1.json'
+PRESENTATION_AFTER_CONSUME = (
+    'reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json'
+)
 ADMISSION_READ_AFTER_LOSS = (
     'reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json'
 )
@@ -406,6 +409,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
+    after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     booking_and_holder = issuance_collision or original_booking
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
@@ -413,7 +417,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if original_booking or replacement_admission:
+    if original_booking or replacement_admission or after_consume:
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -423,9 +427,16 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS)
     reserve_c = fixture_path == CANCEL_LOSS_READS
     booking_show = fixture_path in (CANCEL_LOSS_READS, REUSED_SLOT_BOOKING_READS, PAID_EXPIRY_READS)
-    if case_index is None:
-        _check(fixture['record_schema_version'] == 'kix-commerce-resale-entry-evidence/1' and
-               fixture['case_id'] == 'transfer-stale-presentations', 'read pair identity')
+    if fixture_path in (RESALE_ENTRY, PRESENTATION_AFTER_CONSUME):
+        schema, case_id = (
+            ('kix-commerce-presentation-after-consume/1', 'entry-consumption-before-resale')
+            if after_consume else ('kix-commerce-resale-entry-evidence/1', 'transfer-stale-presentations')
+        )
+        _check(fixture['record_schema_version'] == schema and fixture['case_id'] == case_id, 'read pair identity')
+        if after_consume:
+            _check(len(transport['pending_product_reads']) == 7 and
+                   all(item['status'] == 'NOT_BOUND' for item in transport['pending_product_reads']),
+                   'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
         recovery_statuses = {}
@@ -685,6 +696,85 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if reserve_c:
         _validate_cancel_loss_responses(fixture, case_index, read)
     return fixture
+
+
+def _validate_presentation_after_consume(pair, pack, documents, read):
+    fixture = _validate_read_pair(pair, PRESENTATION_AFTER_CONSUME, 'test_presentation_after_consume', None, read)
+    _check(set(fixture) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'input_ref',
+        'write_outcome_refs', 'observations',
+    }, 'post-consume fixture fields')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'post-consume source pins')
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    case_pointer = '#/cases/1'
+    _check(all(_resolve(documents, path + case_pointer)['id'] == fixture['case_id']
+               for path in (input_path, outcome_path)), 'post-consume source case')
+
+    refs, receipts = {}, {}
+    for field, position, step_id, action in (
+        ('payment_receipt', 4, 'payment', 'reservation_observe_payment'),
+        ('issuance_receipt', 5, 'issue', 'reservation_issue'),
+        ('consume_receipt', 12, 'consume', 'admission_consume'),
+    ):
+        pointer = f'{case_pointer}/steps/{position}'
+        step = _resolve(documents, outcome_path + pointer)
+        _check((step['id'], step['action'], step['input_ref']) ==
+               (step_id, action, input_path + pointer + '/body'), 'post-consume source step')
+        refs[field] = outcome_path + pointer + '/receipt'
+        receipts[field] = _resolve(documents, refs[field])
+    _check(_same(pair['write_outcome_refs'], refs) and _same(fixture['write_outcome_refs'], refs),
+           'post-consume receipt association')
+    input_ref = f'{input_path}{case_pointer}/steps/12/body'
+    _check(pair['input_ref'] == fixture['input_ref'] == input_ref, 'post-consume input association')
+
+    snapshot = _resolve(documents, f'{outcome_path}{case_pointer}/steps/12/diagnostic_snapshot')
+    payment = receipts['payment_receipt']['reservation']
+    issuance = receipts['issuance_receipt']['evidence']
+    consume = receipts['consume_receipt']['credential']
+    resale_right = snapshot['views']['resale_right']['right']
+    comparison = {'right_id': 'issue-1', 'version': 1, 'holder_role': 'buyer-1'}
+    _check(_same({key: issuance[key] for key in comparison}, comparison) and
+           payment['reservation_id'] == consume['reservation_id'] and
+           payment['payment_ref'] == issuance['payment_ref'] == resale_right['last_payment'],
+           'post-consume payment and issuance association')
+
+    observations = fixture['observations']
+    resale_read = observations['resale_presentation']
+    venue_read = observations['venue_credential']
+    resale, venue = resale_read['response'], venue_read['response']
+    _check(_same(resale_read['request'], {'actor': comparison['holder_role'], **comparison}) and
+           _same(venue_read['request'], {
+               'operationId': 'op-after-consume-credential', 'actor': consume['gate_role'],
+               'action': 'get_credential', 'body': comparison,
+           }), 'post-consume request association')
+    _check(_same(resale['body']['right'], resale_right) and
+           _same(resale['body']['presentation'], {
+               **comparison, 'matches_current_right': True, 'current_version': resale_right['version'],
+               'current_holder_role': resale_right['holder_role'], 'venue_credential_reissued': False,
+               'admission_routing_production': False,
+           }), 'resale result differs from pinned consume snapshot')
+    _check(_same(venue['result'], snapshot['views']['presentation']) and
+           _same(venue['result']['credential'], consume), 'venue result differs from pinned consume snapshot')
+
+    machines = snapshot['machines']
+    journals = {source: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for source, machine in machines.items()}
+    resale_cut_fields = {'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>'}
+    for observation, source, cut_fields, digest_input in (
+        (resale_read, 'resale', resale_cut_fields, {'query': 'get_presentation', 'input': resale_read['request']}),
+        (venue_read, 'admission', {}, {'action': 'get_credential', 'body': comparison}),
+    ):
+        response = observation['response']
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'post-consume journal association')
+        _check(_same(response['accepted_through'], {
+            **cut_fields, 'journal_entries': len(machines[source]['journal']),
+            'logical_time_ms': snapshot['views']['presentation']['logical_time_ms'],
+        }), 'post-consume read cut association')
+        _check(response['query_digest'] == hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+               'post-consume query digest')
 
 
 def _validate_cancel_loss_responses(fixture, case_index, read):
@@ -1222,7 +1312,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 44,
+    _check(type(read_pairs) is list and len(read_pairs) == 45,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1259,6 +1349,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     for checkpoint_index, pair in enumerate(read_pairs[39:44]):
         _validate_replacement_admission_read_pair(pair, checkpoint_index, packs['replaced_admission_binding'],
                                                   documents, read)
+    _validate_presentation_after_consume(read_pairs[44], packs['entry_resale_order'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1375,6 +1466,38 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_presentation_after_consume_rejects_resale_match_as_venue_freshness(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(PRESENTATION_AFTER_CONSUME))
+        observations = fixture['observations']
+        resale = observations['resale_presentation']['response']['body']['presentation']
+        venue = observations['venue_credential']['response']['result']['presentation']
+        venue['fresh'] = resale['matches_current_right']
+        raw = _canonical(fixture).encode()
+        document['read_pairs'][44]['fixture'] = journey._pin(PRESENTATION_AFTER_CONSUME, raw)
+        with self.assertRaisesRegex(AssertionError, 'venue result differs from pinned consume snapshot'):
+            validate_index(document, read=lambda path: raw if path == PRESENTATION_AFTER_CONSUME else _read(path))
+
+    def test_presentation_after_consume_rejects_crossed_references(self):
+        def swap(document, field):
+            observations = document['read_pairs'][44]['observations']
+            resale, venue = observations['resale_presentation'], observations['venue_credential']
+            resale[field], venue[field] = venue[field], resale[field]
+
+        self._reject(lambda d: swap(d, 'response_ref'), 'read response association')
+        self._reject(lambda d: swap(d, 'binding_ref'), 'read binding association')
+
+        document = copy.deepcopy(self.document)
+        pair = document['read_pairs'][44]
+        fixture = journey._decode(_read(PRESENTATION_AFTER_CONSUME))
+        refs = fixture['write_outcome_refs']
+        refs['consume_receipt'] = refs['issuance_receipt']
+        pair['write_outcome_refs'] = refs
+        raw = _canonical(fixture).encode()
+        pair['fixture'] = journey._pin(PRESENTATION_AFTER_CONSUME, raw)
+        with self.assertRaisesRegex(AssertionError, 'post-consume receipt association'):
+            validate_index(document, read=lambda path: raw if path == PRESENTATION_AFTER_CONSUME else _read(path))
 
     def test_resale_entry_read_pair_controls(self):
         def swap(d, field):
