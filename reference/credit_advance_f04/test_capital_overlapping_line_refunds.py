@@ -41,12 +41,29 @@ def _state(group, credit, advance_id, claim_id):
     }
 
 
-def _replay_case(case_id, checkpoint):
-    # Keep economics imports out of F04 test discovery.
-    from reference.economics import EconomicsLocalError, quotes, support
-    from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
+def _refund_arguments(assets, group, order_id, group_id, case_id):
+    from reference.economics import quotes, support
 
     line_ids, refund_id, idempotency_key = REQUESTS[case_id]
+    proposal = quotes.propose_line_refund(
+        assets, group['quote'], group['plan'], line_ids, group['plan']['planHash'])
+    return {
+        'order_id': order_id,
+        'group_id': group_id,
+        'line_ids': list(line_ids),
+        'refund_id': refund_id,
+        'authorization': support.authorization(proposal),
+        'refund_policy_ref': 'refund-1',
+        'reason': 'synthetic overlapping line refund comparison',
+        'idempotency_key': idempotency_key,
+    }
+
+
+def _replay_case(case_id, checkpoint):
+    # Keep economics imports out of F04 test discovery.
+    from reference.economics import EconomicsLocalError
+    from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
+
     order_id, group_id = 'order-bundle', 'group-1'
     with _refund_bound_session() as (session, assets, credit, cases):
         same('refund_bound', cases[4]['case_id'])
@@ -58,18 +75,7 @@ def _replay_case(case_id, checkpoint):
         before = _state(group, credit, advance_id, claim_id)
         same({key: checkpoint[key] for key in before}, before)
 
-        proposal = quotes.propose_line_refund(
-            assets, group['quote'], group['plan'], line_ids, group['plan']['planHash'])
-        arguments = {
-            'order_id': order_id,
-            'group_id': group_id,
-            'line_ids': list(line_ids),
-            'refund_id': refund_id,
-            'authorization': support.authorization(proposal),
-            'refund_policy_ref': 'refund-1',
-            'reason': 'synthetic overlapping line refund comparison',
-            'idempotency_key': idempotency_key,
-        }
+        arguments = _refund_arguments(assets, group, order_id, group_id, case_id)
         try:
             receipt = session.refund_lines(**arguments)
         except EconomicsLocalError as error:
@@ -84,6 +90,15 @@ def _replay_case(case_id, checkpoint):
             settlement_source=_CapturedSettlementReader({committed['settlement_id']: committed}),
         )
         same(after['credit'], _credit_snapshot(restored, [advance_id], claim_id))
+
+        if case_id == 'overlap_refused' and 'error' in result:
+            # Exercise eligibility in this session after capturing the refusal snapshot.
+            follow_up = session.refund_lines(
+                **_refund_arguments(assets, group, order_id, group_id, 'line_b_bound'))
+            proposal = follow_up['proposal']
+            same(['refund-line-b', 'PARTIAL', 'REQUESTER', ['line-b'], '2625'],
+                 [follow_up['refundId'], follow_up['kind'], follow_up['bearer'],
+                  proposal['lineIds'], proposal['customerRefund']['atoms']])
 
     return {
         'case_id': case_id,

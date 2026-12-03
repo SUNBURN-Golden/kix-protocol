@@ -98,8 +98,40 @@ netting and limit recalculation are `UNDETERMINED` with Astra. Legal debtor
 identity is `UNDETERMINED` with the User and legal counsel. External Capital
 acceptance is `UNVERIFIED`.
 
-The worktree remains at the observed base. The supervisor owns the
-implementation and final commits. A2 non-author review and exact-head KTX
-kernel and KIX protocol verification remain pending. Run IDs, statuses and
-conclusions are unavailable at this uncommitted handoff. Merge SHA and
-post-merge CI are inapplicable.
+At the original uncommitted handoff, the worktree was at the observed base.
+The supervisor owned the implementation and final commits. A2 non-author
+review and exact-head KTX kernel and KIX protocol verification were pending.
+Run IDs, statuses and conclusions were unavailable. Merge SHA and post-merge
+CI were inapplicable.
+
+## PR fix round 1
+
+The replay previously established that `line-b` was unbooked after the overlap
+refusal. The independent review identified a gap in eligibility coverage. The
+replay now captures the refusal snapshot and submits a freshly authorized
+`line-b`-only request in the same session. It requires a 2,625 KRW requester-borne
+partial refund receipt. The two indexed histories still end at their original
+snapshot boundaries.
+
+An in-memory negative control set the group phase to `REFUNDED` immediately
+after the overlap returned `LINE_ALREADY_REFUNDED:line-a`. The original replay
+passed with that mutation. The updated replay hit `GROUP_NOT_REFUNDABLE` on the
+follow-up. The detached false-booking control passes by rejecting the altered
+snapshot.
+
+The focused replay, predecessor and companion-index suites passed with 2, 2
+and 36 tests, respectively. `python3.12 -m unittest discover` passed all 99
+economics, 379 F04 and 225 settlement tests. The broader reference run was
+stopped during the booking suite after settlement passed. The docs index,
+CI test discovery, credit and settlement evidence maps, and OpenAPI checks
+passed with their self-tests. `verify_commerce.py` returned `PASS` with zero
+external calls. The two vector files, companion JSON index, two locked kernel
+blobs and 108-file archive matched their pre-fix digests.
+
+This round used the local `origin/main` ref at
+`045be6e7ee236c49daf5ac6835ced0fe95581917` and started at PR head
+`121ac6201791b39799bc3a675d6fe0d5702c7e6f`. The review fix is uncommitted.
+Exact-head KTX and KIX workflow run IDs, statuses and conclusions for the
+reviewed head were unavailable in this offline session. The supervisor owns
+the commit and exact-head verification. Explicit User merge authorization and
+merge status are unverified.
