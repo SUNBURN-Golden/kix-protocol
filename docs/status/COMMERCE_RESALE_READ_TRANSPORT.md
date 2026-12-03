@@ -60,6 +60,24 @@ Run all eight lookups after both writes. Send the same actor and typed subject w
 
 Every lookup returns HTTP 200. Each `ACCEPTED` reply echoes the submitted cut and carries the exact first receipt bytes in canonical UTF-8. Each `UNKNOWN` reply is exactly `{"status":"UNKNOWN","retry_granted":false}`. Both cut requests and all eight lookups append zero journal entries and grant zero retry authority. A first-write-wins lookup keyed by identifier text predicts `r1` for both selectors for `w2` at `cut2` and fails both receipt comparisons. The companion sits outside the published manifest and profile. The grant is `local fixture resale reads only`. Unsupported surfaces retain `HOLD_SEMANTIC`, and pending product reads retain `NOT_BOUND`. [Builder validation](../../validation/2026-12-03-plan-producer-recovery-selector-identity/README.md)
 
+The recovery source cuts companion resolves `get_operation_recovery` by manifest digest, method, path and query. Verify the manifest, integration OpenAPI and `resale-read-transport` fixture hashes before resolving the pointers below. On one fresh socket-free gate, use the actor, operation ID, trace ID and typed subject from each identity pointer. Submit each body once in table order before market setup or listing binding. Each HTTP 200 acceptance appends the first entry in its own journal. Save each complete first receipt as canonical UTF-8. [Recovery source cuts vectors](../../sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json)
+
+| Write | Identity pointer in `resale-read-transport.json` | Body pointer | Saved receipt |
+| --- | --- | --- | --- |
+| `resale_set_clock` | `#/deadline_recovery/queued_conflict` | `#/deadline_recovery/queued_conflict/first_body` | `r_resale` |
+| `settlement_initiate` | `#/deadline_recovery/unbound_settlement` | `#/bound_companion/0/body` | `r_settlement` |
+
+After both writes, request a cut for each using its original actor, typed subject, `operation_id` and `request_cut: true`. Both replies return HTTP 200 and `CUT_AVAILABLE`. The `cut_resale` and `cut_settlement` watermarks share a gate generation and `journal_entries: 1`. The resale cut has `logical_time_ms: 1`. The settlement cut omits `logical_time_ms`.
+
+| Write and selector | `cut_resale` | `cut_settlement` |
+| --- | --- | --- |
+| `resale_set_clock` by `operation_id` | `ACCEPTED`, `r_resale` | Bare `UNKNOWN` |
+| `resale_set_clock` by `trace_id` | `ACCEPTED`, `r_resale` | Bare `UNKNOWN` |
+| `settlement_initiate` by `operation_id` | Bare `UNKNOWN` | `ACCEPTED`, `r_settlement` |
+| `settlement_initiate` by `trace_id` | Bare `UNKNOWN` | `ACCEPTED`, `r_settlement` |
+
+For each pair, keep the actor, typed subject and selector fixed. Copy the complete `accepted_through` from `through_from` verbatim into `through` and omit `request_cut`. All eight lookups return HTTP 200. Each `ACCEPTED` reply echoes the submitted cut and carries the exact first receipt. Each crossed lookup returns exactly `{"status":"UNKNOWN","retry_granted":false}`. Both captures and all eight lookups preserve both journals and grant zero retry authority. The companion sits outside the published manifest and profile. The grant is `local fixture resale reads only`. Unsupported surfaces retain `HOLD_SEMANTIC`, and the seven pending product reads retain `NOT_BOUND`. [Builder validation](../../validation/2026-12-03-plan-producer-recovery-source-cuts/README.md)
+
 The historical `resale-market/market-accept` receives `settlement_id: null` and `settlement_gate: UNBOUND`. The bound companion replays the qualified setup, initiates, authorizes, captures, and binds `settle-read-1`, then commits the mock settlement before transfer. Its settlement `trade_id` is `list-1`, the listing subject. It checks refusal for a conflicting binding, acceptance before commit, and reads whose binding points to an unrelated trade. The successful transfer receipt, listing read and settlement read agree on the same non-null ID. [Transport vectors](../../reference/read_model/vectors/resale-read-transport.json)
 
 The point response companion replays that bound setup on one in-process gate and checks the complete HTTP 200 replies for `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each row's response schema by manifest digest, method, path, and query. Validate the fresh reply with its process-local `accepted_through` generation and token. Apply each variant to a detached copy. For the listing control, dispatch the request at `value_from.request_ref` on the same gate and use the full local-call reply, selected by the empty JSON Pointer. The companion sits outside the published manifest and profile and carries no grant. [Point response vectors](../../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) · [Published read bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json)
