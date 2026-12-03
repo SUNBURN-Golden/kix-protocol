@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 36
+read-only discovery metadata for `kix-capital`. It associates 37
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -82,7 +82,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_payout_conflict_exposure | self_contained_comparisons | 2 | 14 |
 | capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
 | capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
-| **Total** | | **515** | **221** |
+| capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
+| **Total** | | **517** | **231** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -671,6 +672,36 @@ The trace ends at synthetic obligation binding. Product netting and limit
 recalculation are `UNDETERMINED` with Astra. Legal debtor identity is
 `UNDETERMINED` with the User and legal counsel. External Capital acceptance
 is `UNVERIFIED`.
+
+## Refund by asset group
+
+The `capital_refund_by_asset_group` family uses the same self-contained vector
+for input and output. Its raw SHA-256 is
+`8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a` and its
+Git blob is `44d3c521e901c0a9ae61f6c15eac84d0b7b604e0`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json)
+
+| Case | `input_ref` fragment | `arguments_ref` fragment | `result_ref` fragment | `source_group_ref` fragment in the mixed order |
+| --- | --- | --- | --- | --- |
+| `token_refund_refused` | `#/cases/0` | `#/cases/0/request/arguments` | `#/cases/0/expected_result` | `#/groups/1` (`group-token`) |
+| `krw_refund_bound` | `#/cases/1` | `#/cases/1/request/arguments` | `#/cases/1/expected_result` | `#/groups/0` (`group-krw`) |
+
+Both cases use `#/cases/0/expected_result/ok` in the asset-claim-isolation
+vector as `checkpoint_ref`. The pack pins raw bytes for the mixed order, the
+credit input, the draw vector and the refund-effect checkpoint vector. The
+last supplies the cash-route intent predicates. [Mixed order](../../reference/economics/fixtures/multi_asset_order.json) · [Credit input](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json) · [Draw checkpoint](../../reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok) · [Refund-effect checkpoints](../../reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json)
+
+Each case publishes five observations under `after`.
+
+- `economics/orders/order-multi/groups/group-krw/settlement/claim`
+- `economics/effectBindings`
+- `economics/effects`
+- `credit`
+- `shared_exposure`
+
+The replay symbol is `CapitalRefundByAssetGroupTests.test_refund_by_asset_group`.
+The index check rejects exchanged source-group references even when both
+resolve. [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_by_asset_group.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group)
 
 ## Read-only consumption
 
