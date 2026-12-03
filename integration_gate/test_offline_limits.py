@@ -23,6 +23,7 @@ COMMERCE_BINDING_INDEX = ROOT / 'docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.
 COMMERCE_READ_TRANSPORT = 'docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json'
 READ_MODEL_REFERENCE_MANIFEST_SHA256 = '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8'
 COMMERCE_VECTORS = ROOT / 'sdk/conformance/vectors'
+RECOVERY_RETENTION_VECTOR = 'sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json'
 COMMERCE_REVISION = 'commerce-fixture-8ba7f6c-1'
 SETTLEMENT_READ_ENVELOPE = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
 _SOCKET_ORIGINALS = {}
@@ -1267,13 +1268,8 @@ class RecoveryRequestShapeTests(_CommerceDispatchCase):
         self.assertEqual(outcomes, {'CUT_AVAILABLE': 2, 'ACCEPTED': 2, 'READ_REQUEST_INVALID': 13})
 
 
-class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
-    def test_published_recovery_retention_boundary(self):
-        from integration_gate.catalogue import load_catalogue
-        from integration_gate.schema import parse_envelope
-
-        vector_path = COMMERCE_VECTORS / 'commerce-recovery-retention-boundary.vectors.json'
-        vector = json.loads(vector_path.read_bytes())
+class _NumberedRecoveryClockCase(_RoutedResaleReadCase):
+    def _recovery_binding(self, vector):
         self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
         index = json.loads((ROOT / vector['binding_index']).read_bytes())
         keys = ('manifest_sha256', 'method', 'path', 'query')
@@ -1296,16 +1292,64 @@ class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
             schema = self._pointer_value(openapi, pointer)
             self.assertIs(schema, route_schema)
             schemas.append(schema)
-        request_schema, response_schema = schemas
+        return manifest, (openapi, *schemas)
 
-        write_path, pointer = vector['write_ref'].split('#')
+    def _clock_fixture(self, manifest, retention):
+        from integration_gate.resale_reads import RECOVERY_RECEIPTS
+
+        self.assertEqual(retention['receipt_limit'], RECOVERY_RECEIPTS)
+        self.assertEqual(retention['write_count'], retention['receipt_limit'] + 1)
+        write_path, pointer = retention['write_ref'].split('#')
         write_pin, = [row for row in manifest['vectors'] if row['path'] == write_path]
         write = self._pointer_value(self._pinned_json(write_path, write_pin['sha256']), pointer)
         actor, subject = write['actor'], write['subject']
         self.assertEqual(actor, 'fixture')
         self.assertEqual(subject, {'action': 'resale_set_clock', 'field': 'subject_id', 'id': 'clock'})
         self.assertEqual(write['first_body'][subject['field']], subject['id'])
+        return write
 
+    def _accept_numbered_clock(self, gate, write, prefixes, number, identifiers=None):
+        from integration_gate.schema import parse_envelope
+
+        if identifiers is None:
+            identifiers = {selector: f'{prefixes[selector]}{number}' for selector in ('operation_id', 'trace_id')}
+        body = {
+            **write['first_body'],
+            'idempotency_key': f"{prefixes['idempotency_key']}{number}",
+            'now_ms': number,
+        }
+        envelope = {
+            'operationId': identifiers['operation_id'], 'actor': write['actor'],
+            'action': write['subject']['action'], 'body': body,
+        }
+        status, receipt, _ = gate.perform(
+            *parse_envelope(envelope, self.catalogue.commands), trace_id=identifiers['trace_id'],
+        )
+        self.assertEqual(status, 200, receipt)
+        self.assertIs(receipt['duplicate'], False)
+        self.assertEqual(receipt['applied'], 'set_clock')
+        self.assertEqual(receipt['logical_time_ms'], number)
+        return receipt, body
+
+    def _read_recovery(self, gate, vector, schemas, request):
+        openapi, request_schema, response_schema = schemas
+        self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
+        before = commerce.snapshot(gate.fsm)
+        status, reply, observation = self._route_read(gate, vector['method'], vector['path'], request)
+        self.assertEqual(commerce.snapshot(gate.fsm), before)
+        self.assertEqual(observation['journalDecision'], 'read_only')
+        self.assertEqual(status, 200, reply)
+        self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+        return reply
+
+
+class RecoveryRetentionBoundaryTests(_NumberedRecoveryClockCase):
+    def test_published_recovery_retention_boundary(self):
+        from integration_gate.catalogue import load_catalogue
+
+        vector = json.loads((ROOT / RECOVERY_RETENTION_VECTOR).read_bytes())
+        manifest, schemas = self._recovery_binding(vector)
+        write = self._clock_fixture(manifest, vector)
         limit, write_count = vector['receipt_limit'], vector['write_count']
         self.assertEqual((limit, write_count), (128, 129))
         checkpoints = vector['checkpoints']
@@ -1316,15 +1360,8 @@ class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
         self.assertEqual(commerce.snapshot(gate.fsm)['resale'][1], [])
 
         def recover(request):
-            request = {'actor': actor, 'subject': subject, **request}
-            self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
-            before = commerce.snapshot(gate.fsm)
-            status, reply, observation = self._route_read(gate, method, path, request)
-            self.assertEqual(commerce.snapshot(gate.fsm), before)
-            self.assertEqual(observation['journalDecision'], 'read_only')
-            self.assertEqual(status, 200, reply)
-            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
-            return reply
+            request = {'actor': write['actor'], 'subject': write['subject'], **request}
+            return self._read_recovery(gate, vector, schemas, request)
 
         receipts = {}
         cuts = []
@@ -1332,23 +1369,7 @@ class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
         for checkpoint in checkpoints:
             position = checkpoint['after_acceptances']
             for number in range(accepted + 1, position + 1):
-                envelope = {
-                    'operationId': f"{prefixes['operation_id']}{number}",
-                    'actor': actor,
-                    'action': subject['action'],
-                    'body': {
-                        **write['first_body'],
-                        'idempotency_key': f"{prefixes['idempotency_key']}{number}",
-                        'now_ms': number,
-                    },
-                }
-                status, receipt, _ = gate.perform(
-                    *parse_envelope(envelope, self.catalogue.commands),
-                    trace_id=f"{prefixes['trace_id']}{number}",
-                )
-                self.assertEqual(status, 200, receipt)
-                self.assertIs(receipt['duplicate'], False)
-                self.assertEqual(receipt['applied'], 'set_clock')
+                receipt, _ = self._accept_numbered_clock(gate, write, prefixes, number)
                 self.assertEqual(len(commerce.snapshot(gate.fsm)['resale'][1]), number)
                 if number in (1, 2, write_count):
                     receipts[number] = commerce.canonical(receipt)
@@ -1378,6 +1399,100 @@ class RecoveryRetentionBoundaryTests(_RoutedResaleReadCase):
                         self.assertEqual(commerce.canonical(reply['body']['receipt']), receipts[number])
 
         self.assertEqual(cuts[0]['generation'], cuts[1]['generation'])
+
+
+class RecoveryEvictedReceiptIdentityTests(_NumberedRecoveryClockCase):
+    def test_published_recovery_evicted_receipt_identity(self):
+        from integration_gate.catalogue import load_catalogue
+
+        path = COMMERCE_VECTORS / 'commerce-recovery-evicted-receipt-identity.vectors.json'
+        vector = json.loads(path.read_bytes())
+        self.assertEqual(vector['retention_ref'], RECOVERY_RETENTION_VECTOR)
+        retention = json.loads((ROOT / vector['retention_ref']).read_bytes())
+        manifest, schemas = self._recovery_binding(vector)
+        openapi, _, response_schema = schemas
+        write = self._clock_fixture(manifest, retention)
+        prefixes = retention['write_id_prefixes']
+        position = retention['write_count'] + 1
+        self.assertEqual(position, 130)
+        self.catalogue = load_catalogue(ROOT)
+        spec = self.catalogue.fsm['commands'][write['subject']['action']]
+        request_base = {'actor': write['actor'], 'subject': write['subject']}
+        selectors = ('operation_id', 'trace_id')
+        original_ids = {selector: f'{prefixes[selector]}1' for selector in selectors}
+        control = vector['negative_control']
+
+        def assert_lookup(reply, lookup, through, receipts):
+            expected = lookup['expected_status']
+            if expected == 'UNKNOWN':
+                self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False}, 'expected bare UNKNOWN')
+            else:
+                self.assertEqual(expected, 'ACCEPTED')
+                self.assertEqual(reply['accepted_through'], through)
+                self.assertEqual(reply['body']['status'], expected)
+                self.assertIs(reply['body']['retry_granted'], False)
+                self.assertEqual(commerce.canonical(reply['body']['receipt']).encode('utf-8'),
+                                 receipts[lookup['receipt_from']])
+
+        self.assertCountEqual([case['fresh_selector'] for case in vector['cases']], selectors)
+        for case in vector['cases']:
+            with self.subTest(case=case['id']):
+                gate = self._dispatch_gate(store=None)
+                initial = commerce.snapshot(gate.fsm)
+                self.assertCountEqual(initial, ('settlement', 'reservation', 'resale', 'admission', 'credit'))
+                self.assertTrue(all(not journal for _, journal in initial.values()))
+                for number in range(1, position):
+                    self._accept_numbered_clock(gate, write, prefixes, number)
+
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual(len(before['resale'][1]), retention['write_count'])
+                later_ids = case['write_130']
+                receipt, body = self._accept_numbered_clock(gate, write, prefixes, position, later_ids)
+                receipts = {case['receipt_capture']: commerce.canonical(receipt).encode('utf-8')}
+                self.assertEqual(body['idempotency_key'], 'key-clock-130')
+                commerce.check_journal(self, spec, body, before, commerce.snapshot(gate.fsm), {'resale': 1})
+
+                fresh = case['fresh_selector']
+                reused, = [selector for selector in selectors if selector != fresh]
+                self.assertEqual(later_ids, {**original_ids, fresh: f'{prefixes[fresh]}{position}'})
+                cut_request = {**request_base, fresh: later_ids[fresh], 'request_cut': True}
+                cut_reply = self._read_recovery(gate, vector, schemas, cut_request)
+                self.assertEqual(cut_reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+                cut = cut_reply['accepted_through']
+                self.assertEqual(cut['source'], 'resale')
+                self.assertEqual(cut['journal_entries'], position)
+                self.assertEqual(cut['logical_time_ms'], position)
+                captures = {case['cut_capture']: cut_reply}
+
+                lookups = case['lookups']
+                self.assertCountEqual(
+                    [(row['id'], row['selector'], row['write_number'], row['expected_status']) for row in lookups],
+                    [('fresh-selector', fresh, position, 'ACCEPTED'), ('reused-selector', reused, 1, 'UNKNOWN'),
+                     ('other-evicted-selector', fresh, 1, 'UNKNOWN')],
+                )
+                identities = {1: original_ids, position: later_ids}
+                for lookup in lookups:
+                    with self.subTest(lookup=lookup['id']):
+                        selector = lookup['selector']
+                        capture, pointer = lookup['through_from'].split('#')
+                        self.assertEqual(pointer, '/accepted_through')
+                        through = self._pointer_value(captures[capture], pointer)
+                        request = {**request_base, selector: identities[lookup['write_number']][selector],
+                                   'through': through}
+                        reply = self._read_recovery(gate, vector, schemas, request)
+                        assert_lookup(reply, lookup, through, receipts)
+
+                        if lookup['id'] == control['lookup_id']:
+                            query_bytes = commerce.canonical({'query': vector['query'], 'input': request}).encode('utf-8')
+                            wrong_reply = {
+                                **deepcopy(cut_reply),
+                                'query_digest': hashlib.sha256(query_bytes).hexdigest(),
+                                'body': {'status': 'ACCEPTED', 'retry_granted': False,
+                                         'receipt': json.loads(receipts[control['assign_receipt_from']])},
+                            }
+                            self.assertTrue(self._matches_schema(response_schema, wrong_reply, openapi), wrong_reply)
+                            with self.assertRaisesRegex(AssertionError, 'expected bare UNKNOWN'):
+                                assert_lookup(wrong_reply, lookup, through, receipts)
 
 
 class RecoveryIdentityLimitTests(_RoutedResaleReadCase):
