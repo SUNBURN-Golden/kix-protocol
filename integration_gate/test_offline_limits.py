@@ -557,7 +557,7 @@ class _CommerceDispatchCase(unittest.TestCase):
         self.addCleanup(gate.core.db.close)
         return gate
 
-    def _enable_inline_reads(self, gate):
+    def _enable_inline_reads(self, gate, *, resale_only=True):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate
 
@@ -567,7 +567,8 @@ class _CommerceDispatchCase(unittest.TestCase):
         gate.admit = AdmitGate(MAX_IN_FLIGHT)
 
         def run_inline(job, _timeout, *, read_only):
-            self.assertTrue(read_only)
+            if resale_only:
+                self.assertTrue(read_only)
             return job()
 
         self.enterContext(patch.object(gate, 'on_core', side_effect=run_inline))
@@ -713,6 +714,112 @@ class _BoundResaleReadCase(_CommerceDispatchCase):
                     checkpoint(gate, step['id'])
 
         return gate
+
+
+class ReadReadinessRefusalTests(_BoundResaleReadCase):
+    @classmethod
+    def setUpClass(cls):
+        vector_path = COMMERCE_VECTORS / 'commerce-read-readiness-refusals.vectors.json'
+        cls.record = json.loads(vector_path.read_bytes())
+
+    def _dispatch_gate(self, store):
+        return self._enable_inline_reads(super()._dispatch_gate(store), resale_only=False)
+
+    def test_all_published_reads_refused(self):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import LOCAL_CALL_PATH
+        from readiness.store import JOURNAL_NAME, ReadinessStore
+
+        self.assertEqual(self.record['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        rows, bindings = self.record['vectors'], index['bindings']
+        key_fields = ('manifest_sha256', 'method', 'path', 'query')
+        self.assertEqual(len(rows), 16)
+        self.assertEqual(
+            [tuple(row[field] for field in key_fields) for row in rows],
+            [tuple(binding[field] for field in key_fields) for binding in bindings],
+        )
+        schema_paths = {binding['request_schema_ref'].split('#')[0] for binding in bindings}
+        schemas = {path: json.loads((ROOT / path).read_bytes()) for path in schema_paths}
+        self.catalogue = load_catalogue(ROOT)
+        directory = self.enterContext(TemporaryDirectory())
+        store = ReadinessStore.open(directory)
+        self.addCleanup(store.close)
+        journal = store.directory / JOURNAL_NAME
+        baseline = journal.read_bytes()
+        gate = self._dispatch_gate(store)
+        refusal = {'http_status': 422, 'body': {'error': 'READINESS_FSM_REFUSED', 'rejected': True}}
+
+        with (
+            patch.object(gate.fsm, 'read', wraps=gate.fsm.read) as local_read,
+            patch.object(gate.resale_reads, 'read', wraps=gate.resale_reads.read) as resale_read,
+            patch.object(store, 'append', wraps=store.append) as append,
+            patch.object(gate, 'perform', wraps=gate.perform) as local_dispatch,
+            patch.object(gate, 'perform_read', wraps=gate.perform_read) as resale_dispatch,
+        ):
+            for row, binding in zip(rows, bindings, strict=True):
+                digest, method, path, query = (row[field] for field in key_fields)
+                with self.subTest(binding=(digest, method, path, query)):
+                    request = row['request']
+                    is_local = path == LOCAL_CALL_PATH
+                    schema_path, pointer = binding['request_schema_ref'].split('#')
+                    document = schemas[schema_path]
+                    schema = self._pointer_value(document, pointer)
+                    self.assertTrue(self._matches_schema(
+                        schema, request['body'] if is_local else request, document,
+                    ), request)
+
+                    local_dispatch.reset_mock()
+                    resale_dispatch.reset_mock()
+                    status, body, observation = self._route_read(gate, method, path, request)
+                    if is_local:
+                        local_dispatch.assert_called_once()
+                        self.assertEqual(local_dispatch.call_args.args[:4], (
+                            request['operationId'], request['actor'], query, request['body'],
+                        ))
+                        resale_dispatch.assert_not_called()
+                    else:
+                        resale_dispatch.assert_called_once_with(query, request)
+                        local_dispatch.assert_not_called()
+                    observed = commerce.canonical({'http_status': status, 'body': body})
+                    self.assertEqual(observed, commerce.canonical(row['expected']))
+                    self.assertEqual(observed, commerce.canonical(refusal))
+                    self.assertEqual(observation['journalDecision'], 'not_attempted')
+                    local_read.assert_not_called()
+                    resale_read.assert_not_called()
+                    append.assert_not_called()
+                    self.assertEqual(journal.read_bytes(), baseline)
+
+    def test_in_memory_controls_reach_read_handlers(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        replay_path = 'reference/read_model/vectors/resale-read-transport.json'
+        replay = json.loads((ROOT / replay_path).read_bytes())
+        source = json.loads((ROOT / replay['source']).read_bytes())
+        gate = self._replay_bound_resale(replay, source)
+        controls = [row for row in self.record['vectors'] if row['query'] == 'get_listing']
+        self.assertCountEqual(
+            [row['path'] for row in controls],
+            [LOCAL_CALL_PATH, '/x-kix-contract-only/read/get_listing'],
+        )
+        for row in controls:
+            path, query, request = (row[field] for field in ('path', 'query', 'request'))
+            with (
+                self.subTest(path=path),
+                patch.object(gate.fsm, 'read', wraps=gate.fsm.read) as local_read,
+                patch.object(gate.resale_reads, 'read', wraps=gate.resale_reads.read) as resale_read,
+            ):
+                status, body, _ = self._route_read(gate, row['method'], path, request)
+                self.assertEqual(status, 200, body)
+                self.assertEqual(body['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                if path == LOCAL_CALL_PATH:
+                    local_read.assert_called_once_with(query, request['body'])
+                    resale_read.assert_not_called()
+                    self.assertIsInstance(body['result'], dict)
+                else:
+                    resale_read.assert_called_once_with(query, request)
+                    local_read.assert_not_called()
+                    self.assertIsInstance(body['body'], dict)
 
 
 class ReadQueryDigestTests(_BoundResaleReadCase):

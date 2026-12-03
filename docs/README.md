@@ -51,6 +51,10 @@ The missing-subject requests pin the complete refusal replies and verify zero
 journal appends across both transports.
 [Read refusal validation](../validation/2026-12-01-plan-producer-read-refusals-by-transport/README.md)
 
+The readiness refusal companion covers all 16 published read bindings and
+checks the journal bytes after each refusal.
+[Readiness refusal validation](../validation/2026-12-03-plan-producer-read-readiness-refusals/README.md)
+
 The recovery companion checks all 16 identity and watermark combinations and an
 explicit false cut request against the pinned OpenAPI and socket-free resale gate.
 [Recovery request-shape vectors](../sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json) ·
