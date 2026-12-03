@@ -756,6 +756,35 @@ payment and issuance receipts separately. The replay symbol is
 [Replay command](../../reference/booking_resale_admission/README.md#commerce-replacement-admission-binding-vectors) ·
 [Coverage and local verification](../../validation/2026-11-27-plan-commerce-replaced-admission-binding/README.md)
 
+The companion index pairs `get_booking` and `get_admission` immediately
+after each checkpoint. Both requests use `buyer-1` and keep the same
+operation ID for their respective query across the replay. Each observation
+records the full request and HTTP 200 envelope, the query digest, its
+machine's journal watermark and the five journal digests before and after
+the read. Each read preserves all five machine states and journals.
+
+| Checkpoint and write outcome | Booking read | Admission read | Current authorization, right version, consume |
+|---|---|---|---|
+| [Original authorization](../../reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/8/receipt) | [`get_booking`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/0/observations/get_booking/response) | [`get_admission`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/0/observations/get_admission/response) | `admit-1` at `gate-a`, version 1, zero consumes |
+| [Replacement authorization](../../reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt) | [`get_booking`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/1/observations/get_booking/response) | [`get_admission`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/1/observations/get_admission/response) | `admit-2` at `gate-b`, version 1, zero consumes |
+| [`GATE_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/12/rejection_code) | [`get_booking`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/2/observations/get_booking/response) | [`get_admission`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/2/observations/get_admission/response) | `admit-2` at `gate-b`, version 1, zero consumes |
+| [`ADMISSION_REQUEST_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/13/rejection_code) | [`get_booking`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/3/observations/get_booking/response) | [`get_admission`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/3/observations/get_admission/response) | `admit-2` at `gate-b`, version 1, zero consumes |
+| [`CONSUMED_ONCE`](../../reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/14/receipt) | [`get_booking`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/4/observations/get_booking/response) | [`get_admission`](../../reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/4/observations/get_admission/response) | Authorization detached, version 2, `consume-2` in both bound journals |
+
+The read pairs resolve to the same [payment receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt)
+and [issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt).
+Both local-call bindings retain `grants: "none"` and `HOLD_SEMANTIC`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5) ·
+[Read pairs in the companion JSON index](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/39) ·
+[Builder validation](../../validation/2026-12-03-plan-commerce-replacement-admission-reads/README.md)
+
+Run the socket-free replay from the repository root.
+
+```bash
+PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_replacement_admission_reads
+```
+
 ## Admission journal after transfer
 
 Both cases pin the same accepted four-entry admission journal. The entry for

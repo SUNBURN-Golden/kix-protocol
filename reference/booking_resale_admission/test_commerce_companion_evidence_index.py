@@ -68,6 +68,9 @@ ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
 ORIGINAL_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_original_booking_after_resale_v1.json'
 )
+REPLACEMENT_ADMISSION_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json'
+)
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -125,6 +128,17 @@ RESERVE_B_READ_BINDINGS = {
 }
 SHOW_READ_BINDING = (0, 'read-model-reference-1', '/x-kix-contract-only/local-call', 'get_show', 'none')
 BOOKING_SHOW_BINDINGS = {'get_booking': RESERVE_B_READ_BINDINGS['get_booking'], 'get_show': SHOW_READ_BINDING}
+REPLACEMENT_ADMISSION_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'get_admission': ADMISSION_LOSS_BINDINGS['get_admission'],
+}
+REPLACEMENT_ADMISSION_CHECKPOINTS = (
+    (8, 'authorize', 'receipt'),
+    (11, 'replace', 'receipt'),
+    (12, 'consume-old-gate', 'rejection_code'),
+    (13, 'consume-old-request', 'rejection_code'),
+    (14, 'consume', 'receipt'),
+)
 REUSED_SLOT_BINDINGS = {
     'reserve-1': RESERVE_B_READ_BINDINGS['get_booking'],
     'reserve-2': RESERVE_B_READ_BINDINGS['get_booking'],
@@ -391,6 +405,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
+    replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     booking_and_holder = issuance_collision or original_booking
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
@@ -398,7 +413,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if original_booking:
+    if original_booking or replacement_admission:
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -485,6 +500,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                'original booking pending read claim')
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = ORIGINAL_BOOKING_BINDINGS
+        recovery_statuses = {}
+    elif replacement_admission:
+        _check(fixture['record_schema_version'] == 'kix-commerce-replacement-admission-reads/1' and
+               fixture['case_id'] == replaced_admission.CASE and
+               [checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
+               [step_id for _, step_id, _ in REPLACEMENT_ADMISSION_CHECKPOINTS],
+               'replacement admission checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = REPLACEMENT_ADMISSION_BINDINGS
         recovery_statuses = {}
     elif fixture_path == RELEASE_REPLAY_MARKET_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-release-replay-market-reads/1' and
@@ -625,7 +649,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
-        if reserve_b or booking_show or local_booking:
+        if replacement_admission:
+            subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
+            _check(binding['request_subject'] == subject, 'replacement admission read subject')
+        if reserve_b or booking_show or local_booking or replacement_admission:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -1086,6 +1113,87 @@ def _validate_original_booking_read_pair(pair, checkpoint_index, pack, documents
                'original booking read journal digest association')
 
 
+def _validate_replacement_admission_read_pair(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, REPLACEMENT_ADMISSION_READS, 'test_replacement_admission_reads',
+                                  checkpoint_index, read)
+    sources = fixture['sources']
+    temporal_path = replaced_admission.TEMPORAL_RECEIPTS
+    _check(set(sources) == {'input', 'outcome', 'temporal_receipts', 'binding_index'} and
+           _same(sources['input'], pack['input']) and _same(sources['outcome'], pack['output']) and
+           _same(sources['binding_index'], pair['binding_index']) and
+           _same(sources['temporal_receipts'], journey._pin(temporal_path, read(temporal_path))),
+           'replacement admission source pins')
+
+    step_index, step_id, outcome_field = REPLACEMENT_ADMISSION_CHECKPOINTS[checkpoint_index]
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    _check(set(checkpoint) == {'step_id', 'action', 'input_ref', 'write_outcome_refs', 'observations'},
+           'replacement admission checkpoint fields')
+    entry = pack['entries'][step_index]
+    _check((entry['case_id'], entry['step_id'], entry['outcome_kind']) ==
+           (fixture['case_id'], step_id, outcome_field), 'replacement admission source write identity')
+    outcome = _resolve(documents, entry['outcome_ref'])
+    _check(checkpoint['action'] == entry['action'] == outcome['action'] and
+           pair['input_ref'] == checkpoint['input_ref'] == entry['input_ref'] == outcome['input_ref'],
+           'replacement admission source input association')
+
+    output_steps = pack['output']['path'] + '#/cases/0/steps'
+    case = documents[pack['input']['path']]['cases'][0]
+    receipt_refs = {}
+    for name, position in (('payment_receipt', 4), ('issuance_receipt', 5)):
+        ref = f'{temporal_path}#/cases/2/steps/{position}/receipt'
+        receipt_refs[name] = ref
+        _check(_same(_resolve(documents, ref), _resolve(documents, f'{output_steps}/{position}/receipt')),
+               'replacement admission ' + name + ' association')
+    _check(_same(case['evidence_refs'], receipt_refs), 'replacement admission source receipt references')
+    authorization_index = 8 if step_id == 'authorize' else 11
+    expected_refs = {
+        **receipt_refs,
+        'authorization_receipt': f'{output_steps}/{authorization_index}/receipt',
+        'checkpoint': entry['outcome_ref'] + '/' + outcome_field,
+    }
+    _check(_same(pair['write_outcome_refs'], expected_refs) and
+           _same(checkpoint['write_outcome_refs'], expected_refs), 'replacement admission outcome references')
+    _check(_same(_resolve(documents, expected_refs['checkpoint']), outcome[outcome_field]),
+           'replacement admission checkpoint outcome resolution')
+    authorization = _resolve(documents, expected_refs['authorization_receipt'])
+    admission_id = 'admit-1' if step_id == 'authorize' else 'admit-2'
+    _check(authorization['admission']['admission_id'] == admission_id,
+           'replacement admission authorization receipt resolution')
+
+    snapshot = outcome['diagnostic_snapshot']
+    machines = snapshot['machines']
+    _check(set(machines) == {'reservation', 'resale', 'admission', 'settlement', 'credit'},
+           'replacement admission journal coverage')
+    journals = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for name, machine in machines.items()}
+    for query, body, machine, view in (
+        ('get_booking', {'reservation_id': 'reserve-1'}, 'reservation', 'reservation'),
+        ('get_admission', {'right_id': 'issue-1'}, 'admission', 'credential'),
+    ):
+        observation = checkpoint['observations'][query]
+        _check(set(observation) == {
+            'binding_key', 'binding_ref', 'request', 'http_status', 'response', 'journal_sha256',
+        }, 'replacement admission observation fields')
+        digest_input = {'action': query, 'body': body}
+        _check(_same(observation['request'], {
+            'operationId': f'op-replacement-admission-{query.replace("_", "-")}',
+            'actor': 'buyer-1', **digest_input,
+        }), 'replacement admission request association')
+        response = observation['response']
+        result = snapshot['views'][view]
+        _check(_same(response['result'], result), f'replacement admission {step_id} {query} checkpoint result')
+        state = journey._decode(machines[machine]['state'].encode())
+        _check(_same(response, {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': query, 'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+            'accepted_through': {'journal_entries': len(machines[machine]['journal']),
+                                 'logical_time_ms': state['logical_time_ms']},
+            'result': result,
+        }), f'replacement admission {step_id} {query} checkpoint envelope')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               f'replacement admission {step_id} {query} journal digests')
+
+
 def _validate_listing_read_observations(checkpoint, listing, open_listing, journal_entries, logical_time_ms, label):
     summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
     page = {
@@ -1114,7 +1222,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 39,
+    _check(type(read_pairs) is list and len(read_pairs) == 44,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1148,6 +1256,9 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_issuance_collision_read_pair(pair, case_index, packs['cross_order_issuance'], documents, read)
     for checkpoint_index, pair in enumerate(read_pairs[36:39]):
         _validate_original_booking_read_pair(pair, checkpoint_index, packs['journey'], documents, read)
+    for checkpoint_index, pair in enumerate(read_pairs[39:44]):
+        _validate_replacement_admission_read_pair(pair, checkpoint_index, packs['replaced_admission_binding'],
+                                                  documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1649,6 +1760,19 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'holder role differs from pinned receipt'):
             validate_index(document, read=lambda path: raw if path == ORIGINAL_BOOKING_READS else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_replacement_admission_reads_reject_swapped_observations(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(REPLACEMENT_ADMISSION_READS))
+        original, replacement = fixture['checkpoints'][:2]
+        original['observations'], replacement['observations'] = replacement['observations'], original['observations']
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(REPLACEMENT_ADMISSION_READS, raw)
+        for pair in document['read_pairs'][39:44]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'replacement admission authorize get_booking checkpoint result'):
+            validate_index(document, read=lambda path: raw if path == REPLACEMENT_ADMISSION_READS else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):

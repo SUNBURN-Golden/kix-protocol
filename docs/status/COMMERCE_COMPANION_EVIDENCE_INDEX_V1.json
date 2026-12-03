@@ -6240,6 +6240,181 @@
           "grants": "local fixture resale reads only"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json",
+        "sha256": "4e34bcd57ea95a6fffbe728ada5d5d931413ceb4a7831e26bb1148bf17f41961",
+        "gitBlob": "1e23dc3b146c7bb01d093087359f4df8187256c4"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_replacement_admission_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_inputs_v1.json#/cases/0/steps/8/body",
+      "write_outcome_refs": {
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt",
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt",
+        "authorization_receipt": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/8/receipt",
+        "checkpoint": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/8/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/0/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/0/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json",
+        "sha256": "4e34bcd57ea95a6fffbe728ada5d5d931413ceb4a7831e26bb1148bf17f41961",
+        "gitBlob": "1e23dc3b146c7bb01d093087359f4df8187256c4"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_replacement_admission_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_inputs_v1.json#/cases/0/steps/11/body",
+      "write_outcome_refs": {
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt",
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt",
+        "authorization_receipt": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt",
+        "checkpoint": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/1/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/1/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json",
+        "sha256": "4e34bcd57ea95a6fffbe728ada5d5d931413ceb4a7831e26bb1148bf17f41961",
+        "gitBlob": "1e23dc3b146c7bb01d093087359f4df8187256c4"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_replacement_admission_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_inputs_v1.json#/cases/0/steps/12/body",
+      "write_outcome_refs": {
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt",
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt",
+        "authorization_receipt": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt",
+        "checkpoint": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/12/rejection_code"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/2/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/2/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json",
+        "sha256": "4e34bcd57ea95a6fffbe728ada5d5d931413ceb4a7831e26bb1148bf17f41961",
+        "gitBlob": "1e23dc3b146c7bb01d093087359f4df8187256c4"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_replacement_admission_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_inputs_v1.json#/cases/0/steps/13/body",
+      "write_outcome_refs": {
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt",
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt",
+        "authorization_receipt": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt",
+        "checkpoint": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/13/rejection_code"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/3/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/3/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json",
+        "sha256": "4e34bcd57ea95a6fffbe728ada5d5d931413ceb4a7831e26bb1148bf17f41961",
+        "gitBlob": "1e23dc3b146c7bb01d093087359f4df8187256c4"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_replacement_admission_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_inputs_v1.json#/cases/0/steps/14/body",
+      "write_outcome_refs": {
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt",
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt",
+        "authorization_receipt": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/11/receipt",
+        "checkpoint": "reference/booking_resale_admission/fixtures/commerce_replaced_admission_binding_receipts_v1.json#/cases/0/steps/14/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/4/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json#/checkpoints/4/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
     }
   ]
 }

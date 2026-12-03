@@ -3260,6 +3260,176 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         self._assert_outcome(response, expected)
         return cut
 
+    def test_replacement_admission_reads(self):
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_replacement_admission_reads_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-replacement-admission-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': f'{base}/commerce_replaced_admission_binding_inputs_v1.json',
+            'outcome': f'{base}/commerce_replaced_admission_binding_receipts_v1.json',
+            'temporal_receipts': f'{base}/commerce_temporal_receipts_v1.json',
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs, = self._read_handoff_source(sources['input'])['cases']
+        output = self._read_handoff_source(sources['outcome'])
+        self.assertEqual(output['fixture'], sources['input'])
+        outcomes, = output['cases']
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('replaced-admission-binding',) * 3)
+        self.assertEqual(len(inputs['steps']), 15)
+        self.assertEqual([step['id'] for step in inputs['steps'][8:]], [
+            'authorize', 'admission-expire', 'consume-late', 'replace',
+            'consume-old-gate', 'consume-old-request', 'consume',
+        ])
+        temporal = self._read_handoff_source(sources['temporal_receipts'])
+        receipt_refs = {}
+        for name, index in (('payment_receipt', 4), ('issuance_receipt', 5)):
+            receipt_refs[name] = f'{sources["temporal_receipts"]["path"]}#/cases/2/steps/{index}/receipt'
+            self._assert_outcome(outcomes['steps'][index]['receipt'], temporal['cases'][2]['steps'][index]['receipt'])
+        self.assertEqual(inputs['evidence_refs'], receipt_refs)
+
+        published = self._read_handoff_source(sources['binding_index'])
+        profile, = (row for row in published['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        checkpoints = {row['step_id']: row for row in fixture['checkpoints']}
+        self.assertEqual([row['step_id'] for row in fixture['checkpoints']],
+                         ['authorize', 'replace', 'consume-old-gate', 'consume-old-request', 'consume'])
+        refusals = {
+            'consume-late': 'ADMISSION_EXPIRED',
+            'consume-old-gate': 'GATE_MISMATCH',
+            'consume-old-request': 'ADMISSION_REQUEST_MISMATCH',
+        }
+        for index, gate_role, request in ((12, 'gate-a', '22' * 32), (13, 'gate-b', '11' * 32)):
+            body = inputs['steps'][index]['body']
+            self.assertEqual((body['gate_role'], body['request']), (gate_role, request))
+
+        observed_reads = {}
+        for index, (step, golden) in enumerate(zip(inputs['steps'], outcomes['steps'], strict=True)):
+            step_id, action = step['id'], step['action']
+            with self.subTest(step=step_id):
+                pointer = f'#/cases/0/steps/{index}'
+                input_ref = sources['input']['path'] + pointer + '/body'
+                self.assertEqual((golden['id'], golden['action'], golden['input_ref']), (step_id, action, input_ref))
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                    'operationId': f'op-replacement-admission-{step_id}', 'actor': 'fixture-actor',
+                    'action': action, 'body': step['body'],
+                }})
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                refusal = refusals.get(step_id)
+                self.assertEqual(step.get('expect_error'), refusal)
+                after = commerce.snapshot(gate.fsm)
+                if refusal is None:
+                    self._assert_outcome((status, payload), (200, golden['receipt']))
+                else:
+                    self.assertEqual(golden['rejection_code'], refusal)
+                    self._assert_outcome((status, payload), (422, {'error': refusal, 'rejected': True}))
+                    self._assert_unchanged(step, before, after)
+                if step_id not in checkpoints:
+                    continue
+
+                original, consumed = step_id == 'authorize', step_id == 'consume'
+                checkpoint = checkpoints[step_id]
+                outcome_path = sources['outcome']['path']
+                outcome_field = 'rejection_code' if refusal else 'receipt'
+                authorization_index = 8 if original else 11
+                self.assertEqual((checkpoint['action'], checkpoint['input_ref'], checkpoint['write_outcome_refs']),
+                                 (action, input_ref, {
+                                     **receipt_refs,
+                                     'authorization_receipt': f'{outcome_path}#/cases/0/steps/{authorization_index}/receipt',
+                                     'checkpoint': f'{outcome_path}{pointer}/{outcome_field}',
+                                 }))
+                if consumed:
+                    self.assertEqual(payload['evidence']['decision'], 'CONSUMED_ONCE')
+                counts = (8, 3) if original else (11, 6) if consumed else (10, 5)
+                for machine, count in zip(('reservation', 'admission'), counts, strict=True):
+                    journal = after[machine][1]
+                    self.assertEqual(len(journal), count, machine)
+                    self.assertEqual(sum(entry['op'] == 'consume' for entry in journal), int(consumed), machine)
+                    if consumed:
+                        body = step['body']
+                        binding = {key: body[key] for key in ('right_id', 'version', 'gate_role', 'request')}
+                        if machine == 'admission':
+                            binding['external_dependency'] = None
+                        self._assert_outcome(journal, before[machine][1] + [{
+                            'op': 'consume', 'subject_id': 'consume-2',
+                            'idempotency_key': body['idempotency_key'], 'body': binding,
+                        }])
+
+                responses = self._check_replacement_admission_read_pair(
+                    gate, checkpoint, published['bindings'], golden['diagnostic_snapshot']['views'],
+                    1000000 if original else 1120000,
+                )
+                observed_reads[step_id] = responses
+                if refusal is not None:
+                    self._assert_outcome(responses, observed_reads['replace'])
+                booking, admission = (responses[query]['result'] for query in ('get_booking', 'get_admission'))
+                admission_id = None if consumed else 'admit-1' if original else 'admit-2'
+                consume_id, version = ('consume-2', 2) if consumed else (None, 1)
+                self._assert_outcome(
+                    (booking['admission_id'], booking['right']['admission_id'], booking['right']['version'],
+                     booking['consume_id'], booking['phase'], booking['slot_state']),
+                    (admission_id, admission_id, version, consume_id,
+                     'CONSUMED' if consumed else 'ADMISSION_AUTHORIZED', 'ISSUED'),
+                )
+                self._assert_outcome(
+                    (admission['admission_id'], admission['version'], admission['consume_id'],
+                     admission['phase'], admission['gate_role'], admission['slot_state']),
+                    (admission_id, version, consume_id, 'CONSUMED' if consumed else 'AUTHORIZED',
+                     'gate-a' if original else 'gate-b', 'ISSUED'),
+                )
+
+    def _check_replacement_admission_read_pair(self, gate, checkpoint, bindings, views, logical_time_ms):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'get_booking', 'get_admission'})
+        responses = {}
+        for query, subject, value, position, machine, view in (
+            ('get_booking', 'reservation_id', 'reserve-1', 1, 'reservation', 'reservation'),
+            ('get_admission', 'right_id', 'issue-1', 5, 'admission', 'credential'),
+        ):
+            observation = observations[query]
+            key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                   'path': LOCAL_CALL_PATH, 'query': query}
+            self.assertEqual(observation['binding_key'], key)
+            self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+            self.assertEqual([i for i, row in enumerate(bindings)
+                              if all(row[field] == value for field, value in key.items())], [position])
+            binding = bindings[position]
+            self.assertEqual((binding['request_subject'], binding['grants']), (f'body.{subject}', 'none'))
+            digest_input = {'action': query, 'body': {subject: value}}
+            request = observation['request']
+            self._assert_outcome(request, {
+                'operationId': f'op-replacement-admission-{query.replace("_", "-")}',
+                'actor': 'buyer-1', **digest_input,
+            })
+            before = commerce.snapshot(gate.fsm)
+            status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+            after = commerce.snapshot(gate.fsm)
+            self._assert_unchanged({'id': query}, before, after)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in state.items()}
+                for label, state in (('before', before), ('after', after))
+            })
+            self._assert_outcome((status, response), (200, {
+                'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY', 'query': query,
+                'query_digest': hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest(),
+                'accepted_through': {'journal_entries': len(before[machine][1]), 'logical_time_ms': logical_time_ms},
+                'result': views[view],
+            }))
+            self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+            responses[query] = response
+        return responses
+
     def test_paid_expiry_reads(self):
         from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
 
