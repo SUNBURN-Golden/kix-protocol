@@ -70,6 +70,13 @@ socket-free gate. After write 129, both selectors for receipt 1 return bare
 [Recovery retention vectors](../sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json) ·
 [Recovery retention validation](../validation/2026-12-01-plan-producer-recovery-retention-boundary/README.md)
 
+The evicted-receipt identity companion replays the retention fixture twice.
+Write 130 reuses write 1's operation ID in one history and its trace ID in the
+other. The fresh selector recovers receipt 130 at the current cut, and both
+selectors from write 1 return bare `UNKNOWN` at that same cut.
+[Evicted-receipt identity vectors](../sdk/conformance/vectors/commerce-recovery-evicted-receipt-identity.vectors.json) ·
+[Evicted-receipt identity validation](../validation/2026-12-03-plan-producer-evicted-receipt-identity/README.md)
+
 The recovery identity companion checks the published 2,048-identity index limit
 on one socket-free gate. Write 1,025 is accepted with its own receipt and a
 covering `list_open_listings` cut, yet both selectors return bare `UNKNOWN`

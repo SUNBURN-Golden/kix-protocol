@@ -60,6 +60,7 @@ const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-l
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_RECOVERY_RETENTION_VECTORS = "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json";
+const COMMERCE_RECOVERY_EVICTED_RECEIPT_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-evicted-receipt-identity.vectors.json";
 const COMMERCE_RECOVERY_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json";
 const COMMERCE_RECOVERY_SINGLE_ID_CONFLICT_VECTORS = "sdk/conformance/vectors/commerce-recovery-single-id-conflict.vectors.json";
 const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-recovery-generation.vectors.json";
@@ -1280,6 +1281,98 @@ test("published recovery retention boundary companion binding", () => {
       ],
     },
   ]);
+});
+
+test("published recovery evicted receipt identity companion binding", () => {
+  const vector = JSON.parse(read(COMMERCE_RECOVERY_EVICTED_RECEIPT_IDENTITY_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "get_operation_recovery";
+  const path = `/x-kix-contract-only/read/${query}`;
+  const grant = "local fixture resale reads only";
+  assert.equal(vector.record_schema_version, "kix-commerce-recovery-evicted-receipt-identity/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
+  assert.equal(vector.profile_revision, RESALE_REVISION);
+  const key = readBindingKey(vector);
+  assert.equal(key, readBindingKey({ manifest_sha256: digest, method: "POST", path, query }));
+
+  const { bindings, profiles } = JSON.parse(read(vector.binding_index));
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const matchingProfiles = profiles.filter(({ profile_revision }) => profile_revision === vector.profile_revision);
+  assert.equal(matchingProfiles.length, 1, vector.profile_revision);
+  const [profile] = matchingProfiles;
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  assert.equal(profile.grants, grant);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifest = parseStrict(read(profile.manifest_path));
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_EVICTED_RECEIPT_IDENTITY_VECTORS));
+  }
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const openapi = JSON.parse(read(gatePin.path));
+  const operation = openapi.paths[path].post;
+  assert.equal(operation.operationId, query);
+  for (const [ref, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, fragment] = ref.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${fragment}`), schema);
+  }
+
+  assert.equal(vector.retention_ref, COMMERCE_RECOVERY_RETENTION_VECTORS);
+  const retention = JSON.parse(read(vector.retention_ref));
+  assert.equal(readBindingKey(retention), key);
+  assert.equal(retention.profile_revision, vector.profile_revision);
+  assert.equal(retention.receipt_limit, 128);
+  assert.equal(retention.write_count, 129);
+  const writePin = manifest.vectors.find(({ name }) => name === "resale-read-transport");
+  assert.equal(retention.write_ref, `${writePin.path}#/deadline_recovery/queued_conflict`);
+  const [writePath, fragment] = retention.write_ref.split("#");
+  const writeBytes = read(writePath);
+  assert.equal(sha256Hex(writeBytes), writePin.sha256);
+  const write = pointerValue(JSON.parse(writeBytes), `#${fragment}`);
+  assert.equal(write.actor, "fixture");
+  assert.deepEqual(write.subject, { action: "resale_set_clock", field: "subject_id", id: "clock" });
+  assert.deepEqual(write.first_body, { subject_id: "clock", idempotency_key: "queued-clock", now_ms: 1 });
+  const prefixes = retention.write_id_prefixes;
+  assert.deepEqual(prefixes, { operation_id: "op-clock-", trace_id: "trace-clock-", idempotency_key: "key-clock-" });
+
+  const through_from = "cut130#/accepted_through";
+  const position = retention.write_count + 1;
+  assert.deepEqual(vector.cases, [
+    ["reuse-operation-id", "operation_id", "trace_id"],
+    ["reuse-trace-id", "trace_id", "operation_id"],
+  ].map(([id, reused, fresh]) => ({
+    id,
+    write_130: { [reused]: `${prefixes[reused]}1`, [fresh]: `${prefixes[fresh]}${position}` },
+    receipt_capture: "r130",
+    fresh_selector: fresh,
+    cut_capture: "cut130",
+    lookups: [
+      { id: "fresh-selector", selector: fresh, write_number: position,
+        through_from, expected_status: "ACCEPTED", receipt_from: "r130" },
+      { id: "reused-selector", selector: reused, write_number: 1, through_from, expected_status: "UNKNOWN" },
+      { id: "other-evicted-selector", selector: fresh, write_number: 1, through_from, expected_status: "UNKNOWN" },
+    ],
+  })));
+  assert.deepEqual(vector.negative_control, { lookup_id: "reused-selector", assign_receipt_from: "r130" });
 });
 
 test("published recovery identity limit companion binding", () => {
