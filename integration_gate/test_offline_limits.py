@@ -1398,6 +1398,117 @@ class ListingPageSchemaTests(_RoutedResaleReadCase):
                           for case, reply in genuine.items()}, original)
 
 
+class DefaultListingPageTests(_RoutedResaleReadCase):
+    def test_default_listing_page(self):
+        from integration_gate.catalogue import load_catalogue
+
+        vector_path = COMMERCE_VECTORS / 'commerce-default-listing-page.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        digest, method, path, query = (vector[key] for key in ('manifest_sha256', 'method', 'path', 'query'))
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        gate_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(gate_pin['path'], gate_pin['sha256'])
+        binding, = [row for row in index['bindings']
+                    if (row['manifest_sha256'], row['method'], row['path'], row['query'])
+                    == (digest, method, path, query)]
+        artifact, pointer = binding['response_ref'].split('#')
+        self.assertEqual(artifact, gate_pin['path'])
+        schema = self._pointer_value(openapi, pointer)
+        operation = openapi['paths'][path][method.lower()]
+        self.assertEqual(operation['operationId'], query)
+        self.assertIs(schema, operation['responses']['200']['content']['application/json']['schema'])
+
+        setup_pin, = [row for row in manifest['vectors'] if row['name'] == 'pagination-setup']
+        self.assertEqual(vector['setup_ref'], setup_pin['path'])
+        setup = self._pinned_json(setup_pin['path'], setup_pin['sha256'])
+        steps = {row['id']: row for row in setup['steps']}
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+
+        def write(step_id, suffix='', **overrides):
+            step = steps[step_id]
+            identity = f'default-page-{step_id}{suffix}'
+            body = {**step['body'], **overrides, 'idempotency_key': identity}
+            status, receipt = self._local_call(gate, {
+                'operationId': identity, 'actor': 'fixture', 'action': step['action'], 'body': body,
+            })
+            self.assertEqual(status, 200, (identity, receipt))
+            self.assertIs(receipt['duplicate'], False, identity)
+            return body
+
+        write('reservation-clock')
+        clock = write('resale-clock')['now_ms']
+        shows = {show['show_id']: show for show in vector['shows']}
+        for show_id, show in shows.items():
+            write('register-show', f'-{show_id}', **show)
+
+        def accept_listing(row, number):
+            listing_id, show_id, slot = (row[key] for key in ('listing_id', 'show_id', 'slot'))
+            suffix = f'-{listing_id}'
+            reservation_id, order_id, right_id, quote_ref, holder = (
+                f'{kind}{suffix}' for kind in ('reservation', 'order', 'issue', 'quote', 'holder')
+            )
+            payment_ref = f'{number:064x}'
+            write('reserve-A', suffix, reservation_id=reservation_id, show_id=show_id,
+                  slot=slot, buyer_role=holder)
+            write('order-A', suffix, order_id=order_id, reservation_id=reservation_id, quote_ref=quote_ref)
+            write('payment-A', suffix, order_id=order_id, payment_ref=payment_ref)
+            write('issue-A', suffix, issuance_id=right_id, order_id=order_id)
+            write('adopt-A', suffix, **shows[show_id], right_id=right_id, reservation_id=reservation_id,
+                  slot=slot, buyer_role=holder, order_id=order_id, quote_ref=quote_ref, payment_ref=payment_ref)
+            listing = write('list-A', suffix, listing_id=listing_id, right_id=right_id,
+                            seller_role=holder, reservation_id=reservation_id)
+            return {
+                'listing_id': listing_id, 'show_id': show_id, 'amount': listing['amount'],
+                'currency': steps['order-A']['expect']['paths']['reservation.currency'],
+                'expires_ms': listing['expires_ms'], 'expired': False, 'phase': 'LISTED',
+            }
+
+        completed = 0
+        summaries, replies = {}, {}
+        listings = vector['listings']
+        for case in vector['cases']:
+            with self.subTest(case=case['id']):
+                target = case['after_listings']
+                for number, row in enumerate(listings[completed:target], start=completed + 1):
+                    summaries[row['listing_id']] = accept_listing(row, number)
+                completed = target
+
+                request = case['request']
+                before = commerce.snapshot(gate.fsm)
+                status, reply, observation = self._route_read(gate, method, path, request)
+                self.assertEqual(commerce.snapshot(gate.fsm), before)
+                self.assertEqual(observation['journalDecision'], 'read_only')
+                self.assertEqual(status, 200, reply)
+                self.assertTrue(self._matches_schema(schema, reply, openapi), reply)
+
+                journal = before['resale'][1]
+                self.assertEqual([entry['subject_id'] for entry in journal if entry['op'] == 'list_resale'],
+                                 [row['listing_id'] for row in listings[:target]])
+                body = reply['body']
+                self.assertEqual(body['entries'], [summaries[listing_id] for listing_id in case['expected_ids']])
+                self.assertIs(body['truncated'], case['truncated'])
+                self.assertIs(body['next_cursor'] is not None, case['cursor_present'])
+
+                query_bytes = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+                self.assertEqual(reply['query_digest'], hashlib.sha256(query_bytes).hexdigest())
+                cut = reply['accepted_through']
+                self.assertEqual(cut['source'], 'resale')
+                self.assertEqual(cut['logical_time_ms'], clock)
+                self.assertEqual(cut['journal_entries'], len(journal))
+                self.assertEqual(cut['journal_entries'], 1 + 2 * target)
+                self.assertTrue(gate.resale_reads._covers(cut, cut))
+                replies[case['id']] = reply
+
+        omitted, explicit = replies['default-at-21'], replies['limit-20-at-21']
+        self.assertEqual(omitted['body']['entries'], explicit['body']['entries'])
+        self.assertNotEqual(omitted['query_digest'], explicit['query_digest'])
+
+
 class ResalePointWatermarkTests(_RoutedResaleReadCase):
     def test_minimum_watermarks_on_bound_point_reads(self):
         vector_path = COMMERCE_VECTORS / 'commerce-resale-point-watermarks.vectors.json'

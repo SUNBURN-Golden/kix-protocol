@@ -1,0 +1,88 @@
+{
+  "record_schema_version": "kix-commerce-default-listing-page/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/list_open_listings",
+  "query": "list_open_listings",
+  "setup_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+  "shows": [
+    { "show_id": "show-page-A", "capacity": 11 },
+    { "show_id": "show-page-B", "capacity": 10 }
+  ],
+  "listings": [
+    { "listing_id": "page-21", "show_id": "show-page-A", "slot": 0 },
+    { "listing_id": "page-20", "show_id": "show-page-B", "slot": 0 },
+    { "listing_id": "page-19", "show_id": "show-page-A", "slot": 1 },
+    { "listing_id": "page-18", "show_id": "show-page-B", "slot": 1 },
+    { "listing_id": "page-17", "show_id": "show-page-A", "slot": 2 },
+    { "listing_id": "page-16", "show_id": "show-page-B", "slot": 2 },
+    { "listing_id": "page-15", "show_id": "show-page-A", "slot": 3 },
+    { "listing_id": "page-14", "show_id": "show-page-B", "slot": 3 },
+    { "listing_id": "page-13", "show_id": "show-page-A", "slot": 4 },
+    { "listing_id": "page-12", "show_id": "show-page-B", "slot": 4 },
+    { "listing_id": "page-11", "show_id": "show-page-A", "slot": 5 },
+    { "listing_id": "page-10", "show_id": "show-page-B", "slot": 5 },
+    { "listing_id": "page-09", "show_id": "show-page-A", "slot": 6 },
+    { "listing_id": "page-08", "show_id": "show-page-B", "slot": 6 },
+    { "listing_id": "page-07", "show_id": "show-page-A", "slot": 7 },
+    { "listing_id": "page-06", "show_id": "show-page-B", "slot": 7 },
+    { "listing_id": "page-05", "show_id": "show-page-A", "slot": 8 },
+    { "listing_id": "page-04", "show_id": "show-page-B", "slot": 8 },
+    { "listing_id": "page-03", "show_id": "show-page-A", "slot": 9 },
+    { "listing_id": "page-02", "show_id": "show-page-B", "slot": 9 },
+    { "listing_id": "page-01", "show_id": "show-page-A", "slot": 10 }
+  ],
+  "cases": [
+    {
+      "id": "default-at-20",
+      "after_listings": 20,
+      "request": { "actor": "viewer" },
+      "expected_ids": [
+        "page-21", "page-20", "page-19", "page-18", "page-17", "page-16", "page-15", "page-14",
+        "page-13", "page-12", "page-11", "page-10", "page-09", "page-08", "page-07", "page-06",
+        "page-05", "page-04", "page-03", "page-02"
+      ],
+      "truncated": false,
+      "cursor_present": false
+    },
+    {
+      "id": "default-at-21",
+      "after_listings": 21,
+      "request": { "actor": "viewer" },
+      "expected_ids": [
+        "page-21", "page-20", "page-19", "page-18", "page-17", "page-16", "page-15", "page-14",
+        "page-13", "page-12", "page-11", "page-10", "page-09", "page-08", "page-07", "page-06",
+        "page-05", "page-04", "page-03", "page-02"
+      ],
+      "truncated": true,
+      "cursor_present": true
+    },
+    {
+      "id": "limit-20-at-21",
+      "after_listings": 21,
+      "request": { "actor": "viewer", "limit": 20 },
+      "expected_ids": [
+        "page-21", "page-20", "page-19", "page-18", "page-17", "page-16", "page-15", "page-14",
+        "page-13", "page-12", "page-11", "page-10", "page-09", "page-08", "page-07", "page-06",
+        "page-05", "page-04", "page-03", "page-02"
+      ],
+      "truncated": true,
+      "cursor_present": true
+    },
+    {
+      "id": "limit-21-at-21",
+      "after_listings": 21,
+      "request": { "actor": "viewer", "limit": 21 },
+      "expected_ids": [
+        "page-21", "page-20", "page-19", "page-18", "page-17", "page-16", "page-15", "page-14",
+        "page-13", "page-12", "page-11", "page-10", "page-09", "page-08", "page-07", "page-06",
+        "page-05", "page-04", "page-03", "page-02", "page-01"
+      ],
+      "truncated": false,
+      "cursor_present": false
+    }
+  ]
+}
