@@ -10,6 +10,7 @@ import copy
 import hashlib
 import re
 import unittest
+from functools import lru_cache
 
 import test_commerce_journey_receipts as journey
 import test_commerce_temporal_vectors as temporal
@@ -344,9 +345,14 @@ def _pin_check(pin, path, read, label):
     return journey._decode(raw)
 
 
+@lru_cache(maxsize=1)
+def _parse_replay_source(path, source):
+    return ast.parse(source, filename=path)
+
+
 def _check_replay_location(replay, path, class_name, method, read):
     _check(replay == {'path': path, 'symbol': class_name + '.' + method}, 'replay location')
-    tree = ast.parse(read(path), filename=path)
+    tree = _parse_replay_source(path, read(path))
     classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == class_name]
     _check(len(classes) == 1 and sum(isinstance(node, ast.FunctionDef) and node.name == method
                                    for node in classes[0].body) == 1, 'replay symbol absent')
