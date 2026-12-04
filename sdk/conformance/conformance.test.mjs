@@ -56,6 +56,7 @@ const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-ref
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_SETTLEMENT_READ_PHASE_VECTORS = "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json";
+const COMMERCE_CROSS_TRANSPORT_WATERMARKS = "sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
@@ -2266,6 +2267,95 @@ test("paired settlement read phases", () => {
     { route, checkpoint: "after-capture", from_checkpoint: "after-commit" },
     { route, checkpoint: "after-commit", from_checkpoint: "after-capture" },
   ]));
+});
+
+test("cross-transport settlement watermarks", () => {
+  const { routes, captures, cases, ...header } = JSON.parse(read(COMMERCE_CROSS_TRANSPORT_WATERMARKS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-cross-transport-watermarks/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    checkpoint_ref: `${COMMERCE_SETTLEMENT_READ_PHASE_VECTORS}#/checkpoints/3`,
+  });
+  const [phasePath, phaseFragment] = header.checkpoint_ref.split("#");
+  const phases = JSON.parse(read(phasePath));
+  assert.equal(pointerValue(phases, `#${phaseFragment}`).id, "after-commit");
+  assert.deepEqual(routes, phases.routes);
+  const [local, resale] = routes;
+  assert.deepEqual(captures.map(({ id }) => id), [local.id, resale.id]);
+  assert.deepEqual(cases.map(({ route, path, minimum_watermark_from, expected }) => (
+    [route, path, minimum_watermark_from, expected.http_status]
+  )), [
+    [resale.id, "/minimum_watermark", `${resale.id}#/accepted_through`, 200],
+    [resale.id, "/minimum_watermark", `${local.id}#/accepted_through`, 400],
+    [local.id, "/body/minimum_watermark", `${resale.id}#/accepted_through`, 400],
+  ]);
+
+  const index = JSON.parse(read(header.binding_index));
+  assert.equal(index.pending_product_reads.length, 7);
+  assert.ok(index.pending_product_reads.every(({ status }) => status === "NOT_BOUND"));
+  const localRequest = {
+    operationId: "query-digest-get_settlement", actor: "organizer", action: "get_settlement",
+    body: { settlement_id: "settle-read-1" },
+  };
+  for (const [route, revision, requestRef, request, grant] of [
+    [local, READ_MODEL_REVISION, `${COMMERCE_READ_DIGEST_VECTORS}#/vectors/6`, localRequest, "none"],
+    [resale, RESALE_REVISION, `${COMMERCE_READ_DIGEST_VECTORS}#/vectors/7`,
+      { actor: "organizer", listing_id: "list-1" }, "local fixture resale reads only"],
+  ]) {
+    const key = readBindingKey(route);
+    const bindings = index.bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(bindings.length, 1, key);
+    assert.equal(bindings[0].grants, grant, key);
+    const profiles = index.profiles.filter(({ manifest_sha256 }) => manifest_sha256 === route.manifest_sha256);
+    assert.equal(profiles.length, 1, key);
+    const profile = profiles[0];
+    assert.equal(profile.profile_revision, revision);
+    assert.equal(profile.grants, grant);
+    if (revision === READ_MODEL_REVISION) {
+      assert.equal(profile.semanticConsumerStatus, "HOLD_SEMANTIC");
+    }
+    const manifestBytes = read(profile.manifest_path);
+    assert.equal(sha256Hex(manifestBytes), route.manifest_sha256);
+    const manifest = parseStrict(manifestBytes);
+    const profileBytes = read(profile.profile_path);
+    assert.equal(sha256Hex(profileBytes), manifest.profile_sha256);
+    const publishedProfile = parseStrict(profileBytes);
+    assert.equal(publishedProfile.grants, grant);
+    for (const { vectors } of [manifest, publishedProfile]) {
+      assert.ok(vectors.every(({ path }) => path !== COMMERCE_CROSS_TRANSPORT_WATERMARKS));
+    }
+    assert.equal(route.request_ref, requestRef);
+    const [artifact, fragment] = route.request_ref.split("#");
+    const vector = pointerValue(JSON.parse(read(artifact)), `#${fragment}`);
+    assert.equal(readBindingKey(vector), key);
+    assert.deepEqual(vector.request, request);
+  }
+
+  // The unittest suite installs the module's socket guard and runs its cleanups.
+  const replay = spawnSync("python3", ["-B", "-c", `
+import json
+import unittest
+from integration_gate.test_offline_limits import SettlementReadPhaseTests
+
+case = SettlementReadPhaseTests('test_cross_transport_settlement_watermarks')
+result = unittest.TestSuite([case]).run(unittest.TestResult())
+if not result.wasSuccessful():
+    raise AssertionError(result.errors + result.failures)
+print(json.dumps(case.cross_transport_replay))
+`], { cwd: ROOT, encoding: "utf8" });
+  const { local_request, resale_watermark } = readVerifierVerdict(replay, 0, "cross-transport gate replay");
+  assert.deepEqual(local_request, {
+    ...localRequest, body: { ...localRequest.body, minimum_watermark: resale_watermark },
+  });
+  const calls = [];
+  const client = createLocalCallClient({ transport: (envelope) => calls.push(envelope) });
+  client.invoke(localRequest);
+  assert.deepEqual(calls, [localRequest]);
+  const refusal = cases.find(({ route }) => route === local.id);
+  assert.equal(refusal.expected.sdk_code, "UNKNOWN_FIELD");
+  assert.equal(rejectionCode(() => client.invoke(local_request)), refusal.expected.sdk_code);
+  assert.deepEqual(calls, [localRequest]);
 });
 
 test("published open-listings page schema companion binding", () => {

@@ -124,6 +124,11 @@ and by listing ID before binding, after binding, after capture, and after commit
 [Settlement read phase vectors](../sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json) ·
 [Settlement read phase validation](../validation/2026-12-04-plan-producer-settlement-read-phases/README.md)
 
+The cross-transport watermark companion shows where consumers can reuse each
+`accepted_through` returned by the two committed settlement reads.
+[Cross-transport watermark vectors](../sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json) ·
+[Cross-transport watermark validation](../validation/2026-12-04-plan-producer-cross-transport-watermarks/README.md)
+
 The resale point watermark companion checks current and earlier cuts, wrong-source
 cuts, and same-position cuts from a second gate across the four published point reads.
 [Point watermark vectors](../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json) ·

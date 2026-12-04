@@ -1,0 +1,74 @@
+{
+  "record_schema_version": "kix-commerce-cross-transport-watermarks/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "checkpoint_ref": "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json#/checkpoints/3",
+  "routes": [
+    {
+      "id": "by-settlement-id",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/6"
+    },
+    {
+      "id": "by-listing-id",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/7"
+    }
+  ],
+  "captures": [
+    {
+      "id": "by-settlement-id",
+      "accepted_through": {"journal_entries": 4},
+      "generated_watermark_fields": []
+    },
+    {
+      "id": "by-listing-id",
+      "accepted_through": {"source": "settlement", "journal_entries": 4},
+      "generated_watermark_fields": ["generation", "token"]
+    }
+  ],
+  "cases": [
+    {
+      "id": "resale-accepts-resale-watermark",
+      "route": "by-listing-id",
+      "path": "/minimum_watermark",
+      "minimum_watermark_from": "by-listing-id#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body_from": "by-listing-id#/body",
+        "accepted_through_from": "by-listing-id#/accepted_through"
+      }
+    },
+    {
+      "id": "resale-refuses-local-watermark",
+      "route": "by-listing-id",
+      "path": "/minimum_watermark",
+      "minimum_watermark_from": "by-settlement-id#/accepted_through",
+      "expected": {
+        "http_status": 400,
+        "body": {"error": "READ_REQUEST_INVALID", "rejected": true}
+      }
+    },
+    {
+      "id": "local-refuses-resale-watermark",
+      "route": "by-settlement-id",
+      "path": "/body/minimum_watermark",
+      "minimum_watermark_from": "by-listing-id#/accepted_through",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "SCHEMA_REJECTED",
+          "rejected": true,
+          "detail": "body: unknown fields minimum_watermark"
+        },
+        "sdk_code": "UNKNOWN_FIELD"
+      }
+    }
+  ]
+}
