@@ -51,6 +51,8 @@ REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
+OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
+OFFER_CUT_VECTORS = 'capital_offer_distribution_cut_vectors_v1.json'
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -243,6 +245,9 @@ PACKS = (
      DISTRIBUTION_REPLAY_VECTORS, DISTRIBUTION_REPLAY_VECTORS,
      'test_capital_distribution_receipt_replay.py', 'CapitalDistributionReceiptReplayTests.test_distribution_receipt_replay',
      'Capital distribution receipt replay', ('dist_1_replay', 'dist_2_new'), ()),
+    (OFFER_CUT_FAMILY, 'self_contained_comparisons', OFFER_CUT_VECTORS, OFFER_CUT_VECTORS,
+     'test_capital_offer_distribution_cut.py', 'CapitalOfferDistributionCutTests.test_offer_distribution_cut',
+     'Capital offer distribution cut', ('offer_before_distribution', 'offer_after_distribution'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -465,6 +470,13 @@ LIMITATIONS = {
         'remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. '
         'External Capital acceptance remains UNVERIFIED.',
     ],
+    OFFER_CUT_FAMILY: [
+        'Both histories distribute the same 60,000 KRW before drawing 15,000 KRW. The pinned commit and '
+        'distribution receipts supply the two literal offer faces. Observers remain NOT_BOUND.',
+        'Limit and tolerance are synthetic L1 inputs. Product waterfall, limits, tolerance and recalculation '
+        'remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. '
+        'External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -633,7 +645,7 @@ def _expected_associations(spec, source, output):
             if family == COMPETING_DRAW_FAMILY:
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
-            if family in (REOBSERVED_COMMIT_FAMILY, DISTRIBUTION_REPLAY_FAMILY):
+            if family in (REOBSERVED_COMMIT_FAMILY, DISTRIBUTION_REPLAY_FAMILY, OFFER_CUT_FAMILY):
                 for kind, pointer in (
                     ('settlement_claim', 'settlement/view/claim'),
                     ('credit_claim', 'credit/claim'),
@@ -641,6 +653,13 @@ def _expected_associations(spec, source, output):
                     ('shared_exposure', 'shared_exposure'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
+            if family == OFFER_CUT_FAMILY:
+                checkpoint = ('setup_results/3', 'history/0')[i]
+                ref = f'{L1_VECTORS}#/scenarios/0/{checkpoint}/result/ok'
+                _check(case['receipt_ref'] == ref, 'offer cut source receipt association: ' + case['case_id'])
+                entry['receipt_ref'] = ref
+                observations.append({'case_id': case['case_id'], 'kind': 'settlement_variance',
+                                     'ref': f'{prefix}/after/variance'})
             if family == REOBSERVED_COMMIT_FAMILY and i < 2:
                 observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
                                      'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
@@ -867,6 +886,13 @@ def validate_index(document, read=_read):
             checkpoint_ref = L1_VECTORS + '#/scenarios/0/history/3/snapshot'
             _check(source['checkpoint_ref'] == checkpoint_ref, 'distribution replay checkpoint association')
             _resolve(documents, checkpoint_ref)
+        if family == OFFER_CUT_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], L1_SOURCE_PINS, 'offer cut L1', read))
+            for entry in pack['entries']:
+                receipt = _resolve(documents, entry['receipt_ref'])
+                offered_face = _resolve(documents, entry['input_ref'] + '/after/credit/journal/0/body/face')
+                _check(_same(receipt['settlement']['claim'], offered_face),
+                       'offer cut face association: ' + entry['case_id'])
         for entry in pack['entries']:
             for key, ref in entry.items():
                 if key.endswith('_ref'):
@@ -938,11 +964,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 524)
-        self.assertEqual(len(self.document['packs']), 40)
+        self.assertEqual(validate_index(self.document), 526)
+        self.assertEqual(len(self.document['packs']), 41)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 267)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 277)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1575,6 +1601,29 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                      'entry membership/association/order/type: ' + DISTRIBUTION_REPLAY_FAMILY)
         self._reject(lambda document: swap(document, 'observations', 'ref'),
                      'supplemental observation association')
+
+    def test_offer_cut_crossed_source_receipts(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == OFFER_CUT_FAMILY)
+        documents = {L1_VECTORS: decode_json(_read(L1_VECTORS).decode('utf-8'))}
+
+        def swap(rows):
+            early, late = rows
+            early['receipt_ref'], late['receipt_ref'] = late['receipt_ref'], early['receipt_ref']
+            self.assertEqual(
+                [_resolve(documents, row['receipt_ref'])['applied'] for row in rows],
+                ['distribute', 'commit'],
+            )
+
+        def swap_faces(source):
+            early, late = (case['after']['credit']['journal'][0]['body'] for case in source['cases'])
+            early['face'], late['face'] = late['face'], early['face']
+
+        self._reject(lambda d: swap(d['packs'][pack_index]['entries']),
+                     'entry membership/association/order/type: ' + OFFER_CUT_FAMILY)
+        self._detached(pack_index, 'input', lambda d: swap(d['cases']),
+                       'offer cut source receipt association: offer_before_distribution')
+        self._detached(pack_index, 'input', swap_faces,
+                       'offer cut face association: offer_before_distribution')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

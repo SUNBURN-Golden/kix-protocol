@@ -7104,6 +7104,100 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_offer_distribution_cut",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json",
+        "sha256": "5fb44a042161ccc37428964b35f6491b221befbfaadd5e7adcc1c9c31c560516",
+        "gitBlob": "ea35eb92f144f3376eca5b7a75d34f2eab3ce5d9"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json",
+        "sha256": "5fb44a042161ccc37428964b35f6491b221befbfaadd5e7adcc1c9c31c560516",
+        "gitBlob": "ea35eb92f144f3376eca5b7a75d34f2eab3ce5d9"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_offer_distribution_cut.py",
+        "symbol": "CapitalOfferDistributionCutTests.test_offer_distribution_cut"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital offer distribution cut"
+        }
+      ],
+      "limitations": [
+        "Both histories distribute the same 60,000 KRW before drawing 15,000 KRW. The pinned commit and distribution receipts supply the two literal offer faces. Observers remain NOT_BOUND.",
+        "Limit and tolerance are synthetic L1 inputs. Product waterfall, limits, tolerance and recalculation remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "offer_before_distribution",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/expected_result",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/expected_result",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "offer_before_distribution",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/settlement/view/claim"
+        },
+        {
+          "case_id": "offer_before_distribution",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "offer_before_distribution",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "offer_before_distribution",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "offer_before_distribution",
+          "kind": "settlement_variance",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/variance"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/settlement/view/claim"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/credit/views/0"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/shared_exposure"
+        },
+        {
+          "case_id": "offer_after_distribution",
+          "kind": "settlement_variance",
+          "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/variance"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

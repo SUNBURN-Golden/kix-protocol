@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 40
+read-only discovery metadata for `kix-capital`. It associates 41
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -86,7 +86,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_competing_draw_order | self_contained_comparisons | 2 | 14 |
 | capital_reobserved_commit_movement | self_contained_comparisons | 3 | 14 |
 | capital_distribution_receipt_replay | self_contained_comparisons | 2 | 8 |
-| **Total** | | **524** | **267** |
+| capital_offer_distribution_cut | self_contained_comparisons | 2 | 10 |
+| **Total** | | **526** | **277** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -754,6 +755,21 @@ shared exposure. [L1 checkpoint](../../reference/credit_advance_f04/fixtures/cap
 | `dist_2_new` | [`dist-2` receipt](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/expected_result) | [0 KRW undistributed](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/settlement/view/claim) | 35,000 KRW organizer, 2,000 KRW platform |
 
 [Replay verifier](../../reference/credit_advance_f04/test_capital_distribution_receipt_replay.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-distribution-receipt-replay)
+
+## Offer distribution cut
+
+Each entry pairs a draw receipt with the pinned L1 receipt that supplied the
+offer's literal claim. The JSON index links each final settlement claim,
+frozen credit claim, advance view, variance and shared exposure.
+
+| Case | Offer source | Draw receipt |
+| --- | --- | --- |
+| `offer_before_distribution` | [First commit](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok) | [Early-offer draw](../../reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/expected_result) |
+| `offer_after_distribution` | [First distribution](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok) | [Late-offer draw](../../reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/expected_result) |
+
+The verifier compares each source claim to the journaled offer face and
+rejects exchanging the two valid receipt pointers. Both observers retain
+`NOT_BOUND` scope. [Replay verifier](../../reference/credit_advance_f04/test_capital_offer_distribution_cut.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-offer-distribution-cut)
 
 ## Read-only consumption
 
