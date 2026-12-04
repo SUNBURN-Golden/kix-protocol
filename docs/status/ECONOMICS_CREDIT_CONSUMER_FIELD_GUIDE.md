@@ -2580,3 +2580,25 @@ observer limit is a synthetic fixture input. Product limits remain
 `UNDETERMINED` with Astra, legal responsibility remains `UNDETERMINED` with
 User/legal, and external `kix-capital` acceptance remains `UNVERIFIED`.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#competing-draw-order) · [Builder validation](../../validation/2026-12-04-plan-capital-competing-draw-order/README.md)
+
+## Capital reobserved commit movement
+
+The three calls run in order against `claim-1` after the first frozen L1
+draw, before distribution, refund or the `part-2` statement. The starting
+settlement journal contains four accepted entries.
+
+| Call | Receipt or error | Accepted settlement entries after the call |
+| --- | --- | ---: |
+| Replay `commit` with `commit-claim-1` and `part-1` | Original receipt with `duplicate=true` and `applied=null`. The original commit remains at zero-based position 3. | 4 |
+| Call `observe_statement` with `observe-part-1-again` and the identical `part-1` record | `duplicate=false`, `applied="observe_statement"`, `effect=null`. The accepted observation occupies position 4. | 5 |
+| Call `observe_statement` with `observe-new-60000` and movement ID `part-1-new` | `SETTLEMENT_EXCEEDS_OPEN_RECEIVABLE`. The new ID presents another 60,000 KRW against 40,000 KRW open. | 5 |
+
+Every checkpoint retains 60,000 KRW confirmed cash, 40,000 KRW open
+receivable, 100,000 KRW frozen open face, and 15,000 KRW outstanding on
+`adv-1` and in shared exposure. The F04 journal retains its four entries.
+Summing both accepted `part-1` command bodies yields 120,000 KRW and fails
+the confirmed cash check. The fresh-key result characterizes the existing
+mock. Product limits, tolerances and recalculation policy remain
+`UNDETERMINED` with Astra. Legal responsibility remains `UNDETERMINED`
+with User/legal, and external Capital acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#reobserved-commit-movement) · [Builder validation](../../validation/2026-12-04-plan-capital-reobserved-commit-movement/README.md)

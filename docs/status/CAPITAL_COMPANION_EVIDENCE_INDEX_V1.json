@@ -6906,6 +6906,122 @@
           "advance_id": "adv-b"
         }
       ]
+    },
+    {
+      "id": "capital_reobserved_commit_movement",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json",
+        "sha256": "93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44",
+        "gitBlob": "558d3de1ac8abd51fe58fbf49bfb075678061c2f"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json",
+        "sha256": "93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44",
+        "gitBlob": "558d3de1ac8abd51fe58fbf49bfb075678061c2f"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_reobserved_commit_movement.py",
+        "symbol": "CapitalReobservedCommitMovementTests.test_reobserved_commit_movement"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital reobserved commit movement"
+        }
+      ],
+      "limitations": [
+        "At the first frozen L1 checkpoint, original-key replay returns the first receipt with zero appends. A fresh key carrying the same part-1 movement appends one accepted command with no cash or exposure change. The fresh-key append characterizes the existing mock. The new movement ID is refused with zero accepted appends."
+      ],
+      "entries": [
+        {
+          "case_id": "commit_replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "observe_new_movement",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "commit_replay",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/settlement/view/claim"
+        },
+        {
+          "case_id": "commit_replay",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "commit_replay",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "commit_replay",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "commit_replay",
+          "kind": "settlement_journal_entry",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/settlement/journal/3"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/after/settlement/view/claim"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/after/credit/views/0"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/after/shared_exposure"
+        },
+        {
+          "case_id": "observe_same_movement",
+          "kind": "settlement_journal_entry",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/1/after/settlement/journal/4"
+        },
+        {
+          "case_id": "observe_new_movement",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/after/settlement/view/claim"
+        },
+        {
+          "case_id": "observe_new_movement",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/after/credit/claim"
+        },
+        {
+          "case_id": "observe_new_movement",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/after/credit/views/0"
+        },
+        {
+          "case_id": "observe_new_movement",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

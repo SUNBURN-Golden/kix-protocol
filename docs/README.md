@@ -1087,3 +1087,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-04 Capital competing draw order — 위치 안내만
 
 - Reversing the order of two 70,000 KRW synthetic F04 draws against `stl-s2` changes which advance succeeds. Both histories retain 70,000 KRW reserved and outstanding, with 30,000 KRW residual. [Builder validation](../validation/2026-12-04-plan-capital-competing-draw-order/README.md)
+
+## 2026-12-04 Capital reobserved commit movement — 위치 안내만
+
+- At the first frozen L1 checkpoint, replaying the commit key adds zero entries. A fresh key for the same movement adds one entry and leaves confirmed cash at 60,000 KRW. A new movement ID for that amount is refused. [Vector pack](../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-reobserved-commit-movement) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#reobserved-commit-movement) · [Builder validation](../validation/2026-12-04-plan-capital-reobserved-commit-movement/README.md)

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 38
+read-only discovery metadata for `kix-capital`. It associates 39
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -84,7 +84,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
 | capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
 | capital_competing_draw_order | self_contained_comparisons | 2 | 14 |
-| **Total** | | **519** | **245** |
+| capital_reobserved_commit_movement | self_contained_comparisons | 3 | 14 |
+| **Total** | | **522** | **259** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -721,6 +722,23 @@ the refusal under each case's `expected_result/ok`. Under `after`, read
 `credit/views` in `adv-a`, `adv-b` order, `credit/claim` for the frozen face,
 `credit/journal` for the accepted draw, and `shared_exposure` for membership.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-competing-draw-order)
+
+## Reobserved commit movement
+
+The pack pins the first frozen L1 checkpoint. Each case links its complete
+`expected_result` to the settlement claim, frozen F04 claim, `adv-1` view
+and shared exposure in `after`.
+
+| Case | Result | Linked accepted journal position |
+| --- | --- | --- |
+| `commit_replay` (`#/cases/0`) | First commit receipt with `duplicate=true` and `applied=null` | `after/settlement/journal/3` |
+| `observe_same_movement` (`#/cases/1`) | `observe_statement` receipt with `duplicate=false` and `effect=null` | `after/settlement/journal/4` |
+| `observe_new_movement` (`#/cases/2`) | `SETTLEMENT_EXCEEDS_OPEN_RECEIVABLE` | No accepted append |
+
+The fresh-key append for the same movement is a Class B characterization of
+the existing mock. The replay verifier checks the complete journal prefix and
+the index check rejects exchanging the two resolvable journal pointers.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Replay verifier](../../reference/credit_advance_f04/test_capital_reobserved_commit_movement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-reobserved-commit-movement)
 
 ## Read-only consumption
 
