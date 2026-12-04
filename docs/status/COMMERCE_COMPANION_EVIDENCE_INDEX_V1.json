@@ -6547,6 +6547,90 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json",
+        "sha256": "70a3036129a1c71e366c67dfda6911eff754c5b3813cdf2ed3bff0c2a07a2091",
+        "gitBlob": "b3270e138b619f96c9d9a532f05612c1024f8afb"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_relisted_ticket_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_inputs_v1.json#/cases/0/steps/12/body",
+      "write_outcome_refs": {
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/4/receipt",
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/5/receipt",
+        "cancellation_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/12/receipt"
+      },
+      "observations": {
+        "list_open_listings": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/list_open_listings/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10",
+          "grants": "local fixture resale reads only"
+        },
+        "listing-list-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/listing-list-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json",
+        "sha256": "70a3036129a1c71e366c67dfda6911eff754c5b3813cdf2ed3bff0c2a07a2091",
+        "gitBlob": "b3270e138b619f96c9d9a532f05612c1024f8afb"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_relisted_ticket_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/relist_write/envelope/body",
+      "write_outcome_refs": {
+        "payment_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/4/receipt",
+        "issuance_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/5/receipt",
+        "cancellation_receipt": "reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/12/receipt",
+        "relist_receipt": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/relist_write/receipt"
+      },
+      "observations": {
+        "list_open_listings": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/list_open_listings/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10",
+          "grants": "local fixture resale reads only"
+        },
+        "listing-list-1": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/listing-list-1/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only"
+        },
+        "listing-list-2": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/listing-list-2/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
     }
   ]
 }
