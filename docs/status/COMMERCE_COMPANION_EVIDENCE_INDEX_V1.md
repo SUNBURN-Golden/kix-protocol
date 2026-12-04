@@ -1035,6 +1035,42 @@ detects swapped winning outcome references.
 [Replay command](../../reference/booking_resale_admission/README.md#commerce-two-gate-admission-vectors) ·
 [Coverage and local verification](../../validation/2026-11-28-plan-commerce-two-gate-admission/README.md)
 
+## Cross-ticket admission ID
+
+One socket-free fixture follows `reserve-A` in slot 0 and `reserve-B` in
+slot 1 of `show-journey`. Each ticket has separate payment, issuance and
+adoption receipts. Both start eligible at version 1. Each checkpoint indexes
+the complete `get_booking` and `get_admission` responses for both tickets.
+
+| Checkpoint | Ticket A · `issue-A` | Ticket B · `issue-B` |
+|---|---|---|
+| [A authorizes `admit-A`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/50) | Booking `ADMISSION_AUTHORIZED`, admission `AUTHORIZED` at version 1 | Booking `ISSUED`, admission `ELIGIBLE` at version 1 |
+| [B presents `admit-A` with a fresh key](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/51) | Still authorized for `admit-A` | HTTP 422 `ADMISSION_BINDING_CONFLICT`. The booking stays issued and the credential stays eligible with null admission and consume IDs. |
+| [A consumes](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/52) | `CONSUMED_ONCE` records `consume-A` and advances A to version 2 with the authorization detached. | Both read results stay identical. The source journal watermarks advance with A's accepted entries. |
+
+Both bookings retain their own payment references and issuance IDs, and both
+slots stay `ISSUED`. B's refusal appends zero entries across all five machines.
+A's consume appends one A-bound entry to each of the reservation and admission
+journals. The detached index control swaps the two post-consume admission
+responses. The consumed count stays one and the validator rejects the
+ticket-identity mismatch against A's issuance receipt.
+
+Both reads use `POST /x-kix-contract-only/local-call` under
+`read-model-reference-1` with grant `none` and `HOLD_SEMANTIC`. The seven
+pending product reads retain `NOT_BOUND`. External Commerce acceptance remains
+`UNVERIFIED`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5)
+
+Run the socket-free replay from the repository root.
+
+```sh
+PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 python3.12 -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cross_ticket_admission_id
+```
+
+[Complete writes and reads](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json) ·
+[Builder validation](../../validation/2026-12-04-plan-commerce-cross-ticket-admission-id/README.md)
+
 ## Credential read after resale
 
 `credential_read_after_resale` pairs the same `get_credential` request for

@@ -4550,6 +4550,192 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 results[name] = response
         return results['get_booking']['result'], results['right-buyer-2']['body']
 
+    def test_cross_ticket_admission_id(self):
+        path = COMMERCE_FIXTURES / 'commerce_cross_ticket_admission_id_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cross-ticket-admission-id/1')
+        self.assertEqual(fixture['case_id'], 'cross-ticket-admission-id')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'journey': commerce.INPUTS,
+            'two_gate': path.with_name('commerce_two_gate_admission_inputs_v1.json').relative_to(ROOT).as_posix(),
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        journey, two_gate, transport = (
+            self._read_handoff_source(sources[name]) for name in ('journey', 'two_gate', 'binding_index')
+        )
+        profile, = (row for row in transport['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+        manifest = self._pinned_json(profile['manifest_path'], READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual(manifest['profile_revision'], 'read-model-reference-1')
+        self.assertEqual([row['status'] for row in transport['pending_product_reads']], ['NOT_BOUND'] * 7)
+
+        setup_ids = ('reservation-clock', 'register-show', 'reserve-A', 'reserve-B', 'order-A', 'order-B',
+                     'payment-A', 'payment-B', 'issue-A', 'issue-B', 'admission-clock')
+        checkpoint_ids = ('authorize-A', 'authorize-B-conflict', 'consume-A')
+        steps = fixture['steps']
+        self.assertEqual(tuple(step['id'] for step in steps), setup_ids + ('adopt-A', 'adopt-B') + checkpoint_ids)
+        self.assertEqual(tuple(row['step_id'] for row in fixture['checkpoints']), checkpoint_ids)
+        checkpoints = {row['step_id']: row for row in fixture['checkpoints']}
+        envelopes = {step['id']: step['envelope'] for step in steps}
+        self.assertEqual(len({envelope['operationId'] for envelope in envelopes.values()}), len(steps))
+        self.assertEqual(len({envelope['body']['idempotency_key'] for envelope in envelopes.values()}), len(steps))
+        originals = {step['id']: step for step in journey['steps']}
+        for name in setup_ids:
+            self._assert_outcome(
+                (envelopes[name]['action'], envelopes[name]['body']),
+                (originals[name]['action'], originals[name]['body']),
+            )
+        authorization = envelopes['authorize-A']['body']
+        template = two_gate['cases'][0]['steps'][0]['body']
+        self.assertEqual(envelopes['authorize-A']['action'], 'admission_authorize_admission')
+        self.assertEqual(envelopes['authorize-B-conflict']['action'], 'admission_authorize_admission')
+        self.assertEqual(envelopes['consume-A']['action'], 'admission_consume')
+        self._assert_outcome(authorization, dict(template, admission_id='admit-A', right_id='issue-A',
+                                                 holder_role='buyer-A', idempotency_key='key-authorize-A'))
+        self._assert_outcome(envelopes['authorize-B-conflict']['body'], dict(
+            authorization, right_id='issue-B', holder_role='buyer-B', idempotency_key='key-authorize-B-conflict',
+        ))
+        consume_binding = {key: authorization[key] for key in ('right_id', 'version', 'gate_role', 'request')}
+        self._assert_outcome(envelopes['consume-A']['body'],
+                             dict(consume_binding, consume_id='consume-A', idempotency_key='key-consume-A'))
+
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        receipts, reads = {}, {}
+        for step in steps:
+            name = step['id']
+            with self.subTest(step=name):
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._parse_and_dispatch(gate, step)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                after = commerce.snapshot(gate.fsm)
+                if name == 'authorize-B-conflict':
+                    rejection = {'error': 'ADMISSION_BINDING_CONFLICT', 'rejected': True}
+                    self._assert_outcome((status, payload), (422, rejection))
+                    self._assert_outcome((step['http_status'], step['rejection']), (422, rejection))
+                    self._assert_unchanged(step, before, after)
+                else:
+                    self.assertEqual((status, step['http_status']), (200, 200))
+                    self._assert_outcome(payload, step['receipt'])
+                    self.assertIs(payload['duplicate'], False)
+                    receipts[name] = payload
+                if name in ('adopt-A', 'adopt-B'):
+                    ticket = name[-1]
+                    issued = receipts[f'issue-{ticket}']['reservation']
+                    body = dict(originals['adopt-B']['body'], right_id=issued['right']['right_id'],
+                                idempotency_key=f'key-{name}')
+                    for key in ('reservation_id', 'slot', 'buyer_role', 'expires_ms', 'order_id', 'amount',
+                                'quote_ref', 'payment_ref'):
+                        body[key] = issued[key]
+                    self._assert_outcome((step['envelope']['action'], step['envelope']['body']),
+                                         ('admission_adopt_issued', body))
+                    credential = payload['credential']
+                    self.assertEqual((credential['phase'], credential['version']), ('ELIGIBLE', 1))
+                    self.assertEqual(credential['right_id'], issued['right']['right_id'])
+                if name == 'consume-A':
+                    self.assertEqual(payload['evidence']['decision'], 'CONSUMED_ONCE')
+                    body = step['envelope']['body']
+                    for machine, entry_body in (
+                        ('reservation', consume_binding), ('admission', dict(consume_binding, external_dependency=None)),
+                    ):
+                        self._assert_outcome(after[machine][1], before[machine][1] + [{
+                            'op': 'consume', 'subject_id': body['consume_id'],
+                            'idempotency_key': body['idempotency_key'], 'body': entry_body,
+                        }])
+                    untouched = {'resale', 'settlement', 'credit'}
+                    self._assert_unchanged(step, {key: before[key] for key in untouched},
+                                           {key: after[key] for key in untouched})
+                if name in checkpoints:
+                    reads[name] = self._check_cross_ticket_reads(gate, checkpoints[name], transport['bindings'], receipts)
+
+        self.assertNotEqual(receipts['payment-A']['reservation']['payment_ref'],
+                            receipts['payment-B']['reservation']['payment_ref'])
+        self._assert_outcome(reads['authorize-B-conflict'], reads['authorize-A'])
+        for label in ('booking-B', 'admission-B'):
+            self._assert_outcome(reads['consume-A'][label]['result'], reads['authorize-B-conflict'][label]['result'])
+
+    def _check_cross_ticket_reads(self, gate, checkpoint, bindings, receipts):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'booking-A', 'admission-A', 'booking-B', 'admission-B'})
+        responses = {}
+        for ticket, slot in (('A', 0), ('B', 1)):
+            payment = receipts[f'payment-{ticket}']['reservation']
+            issued = receipts[f'issue-{ticket}']['reservation']
+            credential = receipts[f'adopt-{ticket}']['credential']
+            holder, reservation_id, right_id = f'buyer-{ticket}', f'reserve-{ticket}', f'issue-{ticket}'
+            consumed = ticket == 'A' and checkpoint['step_id'] == 'consume-A'
+            authorized = ticket == 'A' and not consumed
+            admission_id = 'admit-A' if authorized else None
+            consume_id, version = ('consume-A', 2) if consumed else (None, 1)
+            for label, query, subject, value, position, machine in (
+                ('booking', 'get_booking', 'reservation_id', reservation_id, 1, 'reservation'),
+                ('admission', 'get_admission', 'right_id', right_id, 5, 'admission'),
+            ):
+                name = f'{label}-{ticket}'
+                observation = observations[name]
+                key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                       'path': LOCAL_CALL_PATH, 'query': query}
+                self.assertEqual(observation['binding_key'], key)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                self.assertEqual([i for i, row in enumerate(bindings)
+                                  if all(row[field] == value for field, value in key.items())], [position])
+                binding = bindings[position]
+                self.assertEqual((binding['request_subject'], binding['grants']), (f'body.{subject}', 'none'))
+                digest_input = {'action': query, 'body': {subject: value}}
+                request = {'operationId': f"op-cross-ticket-{checkpoint['step_id']}-{name}",
+                           'actor': holder, **digest_input}
+                self._assert_outcome(observation['request'], request)
+                before = commerce.snapshot(gate.fsm)
+                status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': name}, before, after)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self.assertEqual((status, observation['http_status']), (200, 200))
+                self._assert_outcome(response, observation['response'])
+                self._assert_outcome(observation['journal_sha256'], {
+                    label: {source: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for source, (_, journal) in state.items()}
+                    for label, state in (('before', before), ('after', after))
+                })
+                self.assertEqual(response['query_digest'],
+                                 hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest())
+                self.assertEqual(response['accepted_through'], {
+                    'journal_entries': len(before[machine][1]),
+                    'logical_time_ms': json.loads(before[machine][0])['logical_time_ms'],
+                })
+                responses[name] = response
+
+            booking = responses[f'booking-{ticket}']['result']
+            admission = responses[f'admission-{ticket}']['result']
+            for result in (booking, admission, issued, credential):
+                self.assertEqual((result['show_id'], result['slot'], result['reservation_id']),
+                                 ('show-journey', slot, reservation_id))
+                self.assertEqual((result['slot_state'], result['slot_right_id']), ('ISSUED', right_id))
+            self.assertEqual(booking['order_id'], issued['order_id'])
+            self.assertEqual(booking['order_id'], payment['order_id'])
+            self.assertEqual(booking['payment_ref'], issued['payment_ref'])
+            self.assertEqual(booking['payment_ref'], payment['payment_ref'])
+            self.assertEqual(booking['issuance_id'], issued['issuance_id'])
+            self.assertEqual(booking['issuance_id'], right_id)
+            self.assertEqual(booking['phase'],
+                             'CONSUMED' if consumed else 'ADMISSION_AUTHORIZED' if authorized else 'ISSUED')
+            self.assertEqual(admission['phase'], 'CONSUMED' if consumed else 'AUTHORIZED' if authorized else 'ELIGIBLE')
+            for result in (booking['right'], admission):
+                self.assertEqual((result['right_id'], result['holder_role'], result['version'],
+                                  result['admission_id']), (right_id, holder, version, admission_id))
+            self.assertEqual((booking['admission_id'], booking['consume_id'], admission['consume_id']),
+                             (admission_id, consume_id, consume_id))
+            self.assertEqual((admission['gate_role'], admission['version_after']),
+                             ('gate-1' if ticket == 'A' else None, 2 if consumed else None))
+        return responses
+
     def test_reused_slot_booking_reads(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_reused_slot_booking_reads_v1.json'
         fixture = json.loads(fixture_path.read_bytes())
