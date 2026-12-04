@@ -1071,6 +1071,46 @@ PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 python3.12 -m unittest integration_gate.t
 [Complete writes and reads](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json) ·
 [Builder validation](../../validation/2026-12-04-plan-commerce-cross-ticket-admission-id/README.md)
 
+## Cross-ticket consume ID
+
+Ticket A is `reserve-A` in slot 0, and ticket B is `reserve-B` in slot 1.
+The replay uses their separate receipts from the cross-ticket admission fixture.
+[A payment](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt) ·
+[A issuance](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt) ·
+[B payment](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt) ·
+[B issuance](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt)
+
+| Checkpoint and write outcome | Ticket A · `issue-A` | Ticket B · `issue-B` | Complete point reads |
+|---|---|---|---|
+| [Both authorized](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/53) · [A receipt](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/13/receipt) · [B receipt](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/receipt) | `admit-A` at gate 1, version 1 | `admit-B-gate-2` at gate 2, version 1 | [A booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/booking-A/response) · [A admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/admission-A/response) · [B booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/booking-B/response) · [B admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/admission-B/response) |
+| [A consumes](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/54) · [Receipt](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/1/receipt) | `CONSUMED_ONCE` with `consume-A`, version 2 | Authorized at version 1 with a null consume ID | [A booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/booking-A/response) · [A admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/admission-A/response) · [B booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/booking-B/response) · [B admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/admission-B/response) |
+| [B scans with `consume-A`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/55) · [Rejection](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/0/rejection) | Consumed at version 2 with `consume-A` | HTTP 422 `CONSUME_BINDING_CONFLICT`. Both reads still show B authorized at version 1 with `admit-B-gate-2` and a null consume ID. | [A booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/booking-A/response) · [A admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/admission-A/response) · [B booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/booking-B/response) · [B admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/admission-B/response) |
+| [B scans with `consume-B` in a separate run](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/56) · [Receipt](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/1/receipt) | Still consumed at version 2 with `consume-A` | `CONSUMED_ONCE` with `consume-B`, version 2 | [A booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/booking-A/response) · [A admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/admission-A/response) · [B booking](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/booking-B/response) · [B admission](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/admission-B/response) |
+
+Both branches start from the same state after A consumes. The B scan uses a
+fresh idempotency key in each branch. Only its consume ID differs. The refusal
+appends zero entries across all five machines and all four complete read
+responses match the preceding checkpoint. Each accepted scan appends one entry
+bound to its own right in each of the reservation and admission journals. Both
+slots stay `ISSUED`. Swapping the two post-refusal admission result objects
+leaves one consumed result, and the index validator detects the mismatch against
+the ticket's issuance receipt.
+
+Both reads use `POST /x-kix-contract-only/local-call` under
+`read-model-reference-1` with grant `none` and `HOLD_SEMANTIC`. The seven pending
+product reads retain `NOT_BOUND`. External Commerce acceptance is `UNVERIFIED`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5)
+
+Run the socket-free replay from the repository root.
+
+```sh
+PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 python3.12 -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cross_ticket_consume
+```
+
+[Complete writes and reads](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json) ·
+[Builder validation](../../validation/2026-12-05-plan-commerce-cross-ticket-consume/README.md)
+
 ## Credential read after resale
 
 `credential_read_after_resale` pairs the same `get_credential` request for

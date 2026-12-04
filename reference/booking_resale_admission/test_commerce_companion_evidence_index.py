@@ -84,6 +84,7 @@ REPLACEMENT_ADMISSION_READS = (
 CROSS_TICKET_ADMISSION = (
     'reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json'
 )
+CROSS_TICKET_CONSUME = 'reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json'
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -153,6 +154,7 @@ REPLACEMENT_ADMISSION_CHECKPOINTS = (
     (14, 'consume', 'receipt'),
 )
 CROSS_TICKET_CHECKPOINTS = ('authorize-A', 'authorize-B-conflict', 'consume-A')
+CROSS_TICKET_CONSUME_CHECKPOINTS = ('authorize-B-gate-2', 'consume-A', 'consume-B-conflict', 'consume-B')
 CROSS_TICKET_BINDINGS = {
     f'{label}-{ticket}': REPLACEMENT_ADMISSION_BINDINGS[f'get_{label}']
     for ticket in ('A', 'B') for label in ('booking', 'admission')
@@ -437,7 +439,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
-    cross_ticket = fixture_path == CROSS_TICKET_ADMISSION
+    cross_ticket = fixture_path in (CROSS_TICKET_ADMISSION, CROSS_TICKET_CONSUME)
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
@@ -574,12 +576,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         expected_bindings = REPLACEMENT_ADMISSION_BINDINGS
         recovery_statuses = {}
     elif cross_ticket:
-        _check(fixture['record_schema_version'] == 'kix-commerce-cross-ticket-admission-id/1' and
-               fixture['case_id'] == 'cross-ticket-admission-id' and
-               tuple(row['step_id'] for row in fixture['checkpoints']) == CROSS_TICKET_CHECKPOINTS,
-               'cross-ticket admission checkpoint identity/order')
+        case_id, checkpoints = (
+            ('cross-ticket-admission-id', CROSS_TICKET_CHECKPOINTS) if fixture_path == CROSS_TICKET_ADMISSION
+            else ('cross-ticket-consume', CROSS_TICKET_CONSUME_CHECKPOINTS)
+        )
+        _check(fixture['record_schema_version'] == f'kix-commerce-{case_id}/1' and
+               fixture['case_id'] == case_id and tuple(row['step_id'] for row in fixture['checkpoints']) == checkpoints,
+               'cross-ticket checkpoint identity/order')
         _check([row['status'] for row in transport['pending_product_reads']] == ['NOT_BOUND'] * 7,
-               'cross-ticket admission pending read claim')
+               'cross-ticket pending read claim')
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = CROSS_TICKET_BINDINGS
         recovery_statuses = {}
@@ -1632,6 +1637,145 @@ def _validate_cross_ticket_admission(pair, checkpoint_index, read):
                    'cross-ticket admission read response association')
 
 
+def _validate_cross_ticket_consume(pairs, read):
+    fixture, *_ = (_validate_read_pair(pair, CROSS_TICKET_CONSUME, 'test_cross_ticket_consume', i, read)
+                   for i, pair in enumerate(pairs))
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'setup_refs',
+                            'common_steps', 'cases', 'checkpoints'}, 'cross-ticket consume fixture fields')
+    sources = fixture['sources']
+    _check(set(sources) == {'setup', 'two_gate', 'binding_index'} and
+           all(_same(sources['binding_index'], pair['binding_index']) for pair in pairs),
+           'cross-ticket consume source pins')
+    setup = _pin_check(sources['setup'], CROSS_TICKET_ADMISSION, read, 'cross-ticket consume setup')
+    two_gate = _pin_check(sources['two_gate'], two_gate_admission.FIXTURE, read, 'cross-ticket consume two-gate input')
+    documents = {CROSS_TICKET_ADMISSION: setup, CROSS_TICKET_CONSUME: fixture, two_gate_admission.FIXTURE: two_gate}
+    _check(fixture['setup_refs'] == [f'{CROSS_TICKET_ADMISSION}#/steps/{i}' for i in range(14)],
+           'cross-ticket consume setup references')
+    refs = {name: f'{CROSS_TICKET_ADMISSION}#/steps/{i}/receipt' for name, i in (
+        ('payment-A', 6), ('issue-A', 8), ('adopt-A', 11), ('authorize-A', 13),
+        ('payment-B', 7), ('issue-B', 9), ('adopt-B', 12),
+    )}
+    for name, ref in refs.items():
+        step = _resolve(documents, ref.removesuffix('/receipt'))
+        _check(step['id'] == name and _same(step['http_status'], 200), 'cross-ticket consume setup receipt identity')
+
+    _check(len(fixture['common_steps']) == len(fixture['cases']) == 2, 'cross-ticket consume writes')
+    authorization, consume_a = fixture['common_steps']
+    conflict, consume_b = fixture['cases']
+    _check(authorization['source_ref'] == two_gate_admission.FIXTURE + '#/cases/1/steps/0' and
+           two_gate['cases'][1]['id'] == 'gate-2-first', 'cross-ticket consume authorization source')
+    winner = _resolve(documents, authorization['source_ref'])
+    _check(_same(authorization['envelope'], {key: winner[key] for key in ('operationId', 'actor', 'action', 'body')}),
+           'cross-ticket consume authorization input')
+    _check(_same(conflict['envelope'], dict(
+        consume_b['envelope'], body=dict(consume_b['envelope']['body'], consume_id='consume-A'),
+    )), 'cross-ticket consume control input')
+    for step, auth, ticket in ((consume_a, setup['steps'][13], 'A'), (consume_b, authorization, 'B')):
+        envelope = step['envelope']
+        auth_body = auth['envelope']['body']
+        binding = {key: auth_body[key] for key in ('right_id', 'version', 'gate_role', 'request')}
+        _check(envelope['action'] == 'admission_consume' and _same(envelope['body'], {
+            **binding, 'consume_id': f'consume-{ticket}', 'idempotency_key': envelope['body']['idempotency_key'],
+        }), 'cross-ticket consume scan binding')
+        evidence = step['receipt']['evidence']
+        _check(_same(tuple(evidence[key] for key in ('decision', 'right_id', 'consume_id', 'version_after',
+                                                    'gate_role', 'request')),
+                     ('CONSUMED_ONCE', f'issue-{ticket}', f'consume-{ticket}', 2,
+                      binding['gate_role'], binding['request'])), 'cross-ticket consume receipt evidence')
+
+    for i, (pair, checkpoint, pointer) in enumerate(zip(pairs, fixture['checkpoints'], (
+        '/common_steps/0', '/common_steps/1', '/cases/0', '/cases/1',
+    ), strict=True)):
+        step_ref = CROSS_TICKET_CONSUME + '#' + pointer
+        step_id = checkpoint['step_id']
+        _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'} and
+               checkpoint['input_ref'] == pair['input_ref'] == step_ref + '/envelope',
+               'cross-ticket consume checkpoint input')
+        step = _resolve(documents, step_ref)
+        _check(step['id'] == step_id, 'cross-ticket consume checkpoint write identity')
+        if step is conflict:
+            _check(_same((step['http_status'], step['rejection']),
+                         (422, {'error': 'CONSUME_BINDING_CONFLICT', 'rejected': True})),
+                   'cross-ticket consume conflict outcome')
+            refs[step_id] = step_ref + '/rejection'
+        else:
+            _check(_same(step['http_status'], 200) and step['receipt']['duplicate'] is False,
+                   'cross-ticket consume accepted outcome')
+            refs[step_id] = step_ref + '/receipt'
+        _check(_same(pair['write_outcome_refs'], refs) and _same(checkpoint['write_outcome_refs'], refs),
+               'cross-ticket consume outcome references')
+        receipts = {name: _resolve(documents, ref) for name, ref in refs.items()}
+        _validate_cross_ticket_consume_reads(checkpoint, i, receipts)
+        if step is conflict:
+            after_a = fixture['checkpoints'][1]['observations']
+            for name, observation in checkpoint['observations'].items():
+                for field in ('response', 'journal_sha256'):
+                    _check(_same(observation[field], after_a[name][field]), 'cross-ticket consume refusal read parity')
+            del refs[step_id]
+
+
+def _validate_cross_ticket_consume_reads(checkpoint, index, receipts):
+    observations = checkpoint['observations']
+    journal_sha256 = observations['booking-A']['journal_sha256']['before']
+    _check(set(journal_sha256) == {'reservation', 'admission', 'settlement', 'credit', 'resale'} and
+           all(re.fullmatch(r'[0-9a-f]{64}', digest) for digest in journal_sha256.values()),
+           'cross-ticket consume journal digests')
+    for ticket, slot, authorization_id, gate in (('A', 0, 'admit-A', 'gate-1'), ('B', 1, 'admit-B-gate-2', 'gate-2')):
+        issued = receipts[f'issue-{ticket}']['reservation']
+        payment = receipts[f'payment-{ticket}']['reservation']
+        adopted = receipts[f'adopt-{ticket}']['credential']
+        authorization = receipts['authorize-A' if ticket == 'A' else 'authorize-B-gate-2']
+        booking = observations[f'booking-{ticket}']['response']['result']
+        admission = observations[f'admission-{ticket}']['response']['result']
+        reservation_id, right_id, holder = f'reserve-{ticket}', f'issue-{ticket}', f'buyer-{ticket}'
+        identity = (reservation_id, 'show-journey', slot, right_id)
+        _check(_same(tuple(issued[key] for key in ('reservation_id', 'show_id', 'slot', 'issuance_id')), identity),
+               'cross-ticket consume issuance identity')
+        for result in (booking, admission, adopted):
+            _check(_same(tuple(result[key] for key in ('reservation_id', 'show_id', 'slot', 'slot_right_id')), identity),
+                   f'cross-ticket consume ticket identity mismatch for ticket {ticket} against issuance receipt')
+        _check(_same((payment['phase'], issued['phase'], adopted['phase'], adopted['version']),
+                     ('PAYMENT_NOTED', 'ISSUED', 'ELIGIBLE', 1)), 'cross-ticket consume setup phases')
+        for key in ('reservation_id', 'order_id', 'payment_ref', 'show_id', 'slot', 'buyer_role'):
+            _check(_same(booking[key], issued[key]) and _same(issued[key], payment[key]),
+                   'cross-ticket consume payment association')
+        _check(booking['issuance_id'] == issued['issuance_id'], 'cross-ticket consume issuance association')
+        _check(_same(tuple(authorization['admission'][key] for key in ('right_id', 'admission_id', 'gate_role', 'version')),
+                     (right_id, authorization_id, gate, 1)), 'cross-ticket consume authorization association')
+        consumed = f'consume-{ticket}' in receipts
+        receipt = receipts[f'consume-{ticket}'] if consumed else authorization
+        admission_id, consume_id, version = (None, f'consume-{ticket}', 2) if consumed else (authorization_id, None, 1)
+        _check(_same(admission, receipt['credential']), 'cross-ticket consume admission receipt association')
+        _check((booking['phase'], admission['phase']) ==
+               (('CONSUMED', 'CONSUMED') if consumed else ('ADMISSION_AUTHORIZED', 'AUTHORIZED')),
+               'cross-ticket consume checkpoint phases')
+        for right in (issued['right'], adopted, booking['right'], admission):
+            expected = (1, None) if right is issued['right'] or right is adopted else (version, admission_id)
+            _check(_same(tuple(right[key] for key in ('right_id', 'holder_role', 'version', 'admission_id')),
+                         (right_id, holder, *expected)), 'cross-ticket consume right binding')
+        _check((booking['admission_id'], booking['consume_id'], admission['consume_id'], admission['gate_role']) ==
+               (admission_id, consume_id, consume_id, gate), 'cross-ticket consume checkpoint identifiers')
+        _check(booking['slot_state'] == admission['slot_state'] == 'ISSUED', 'cross-ticket consume slot state')
+
+        consume_count = (0, 1, 1, 2)[index]
+        for label, body, entries in (('booking', {'reservation_id': reservation_id}, 13 + consume_count),
+                                     ('admission', {'right_id': right_id}, 5 + consume_count)):
+            name = f'{label}-{ticket}'
+            observation = observations[name]
+            query = f'get_{label}'
+            digest_input = {'action': query, 'body': body}
+            _check(_same(observation['request'], {
+                'operationId': f"op-cross-ticket-consume-{checkpoint['step_id']}-{name}", 'actor': holder, **digest_input,
+            }), 'cross-ticket consume read request association')
+            response = observation['response']
+            _check(response['query'] == query and response['query_digest'] ==
+                   hashlib.sha256(_canonical(digest_input).encode()).hexdigest(), 'cross-ticket consume read association')
+            _check(_same(response['accepted_through'], {'journal_entries': entries, 'logical_time_ms': 1000000}),
+                   'cross-ticket consume read watermark')
+            _check(_same(observation['journal_sha256'], {'before': journal_sha256, 'after': journal_sha256}),
+                   'cross-ticket consume read journal digest parity')
+
+
 def _validate_listing_read_observations(checkpoint, listing, open_listing, journal_entries, logical_time_ms, label):
     summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
     page = {
@@ -1660,7 +1804,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 53,
+    _check(type(read_pairs) is list and len(read_pairs) == 57,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1704,6 +1848,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_relisted_ticket_reads(pair, checkpoint_index, packs['entry_resale_order'], documents, read)
     for checkpoint_index, pair in enumerate(read_pairs[50:53]):
         _validate_cross_ticket_admission(pair, checkpoint_index, read)
+    _validate_cross_ticket_consume(read_pairs[53:57], read)
 
 
 def validate_index(document, read=_read):
@@ -2332,6 +2477,22 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
                 pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'ticket identity mismatch for ticket A against issuance receipt'):
             validate_index(document, read=lambda path: raw if path == CROSS_TICKET_ADMISSION else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_cross_ticket_consume_rejects_swapped_ticket_results(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(CROSS_TICKET_CONSUME))
+        observations = fixture['checkpoints'][2]['observations']
+        admission_a, admission_b = (observations[name]['response'] for name in ('admission-A', 'admission-B'))
+        self.assertEqual((admission_a['result']['phase'], admission_b['result']['phase']), ('CONSUMED', 'AUTHORIZED'))
+        admission_a['result'], admission_b['result'] = admission_b['result'], admission_a['result']
+        self.assertEqual((admission_a['result']['phase'], admission_b['result']['phase']), ('AUTHORIZED', 'CONSUMED'))
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(CROSS_TICKET_CONSUME, raw)
+        for pair in document['read_pairs'][53:57]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'ticket identity mismatch for ticket A against issuance receipt'):
+            validate_index(document, read=lambda path: raw if path == CROSS_TICKET_CONSUME else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):

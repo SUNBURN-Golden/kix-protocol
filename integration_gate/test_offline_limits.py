@@ -4727,20 +4727,13 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self.assertEqual((credential['phase'], credential['version']), ('ELIGIBLE', 1))
                     self.assertEqual(credential['right_id'], issued['right']['right_id'])
                 if name == 'consume-A':
-                    self.assertEqual(payload['evidence']['decision'], 'CONSUMED_ONCE')
-                    body = step['envelope']['body']
-                    for machine, entry_body in (
-                        ('reservation', consume_binding), ('admission', dict(consume_binding, external_dependency=None)),
-                    ):
-                        self._assert_outcome(after[machine][1], before[machine][1] + [{
-                            'op': 'consume', 'subject_id': body['consume_id'],
-                            'idempotency_key': body['idempotency_key'], 'body': entry_body,
-                        }])
-                    untouched = {'resale', 'settlement', 'credit'}
-                    self._assert_unchanged(step, {key: before[key] for key in untouched},
-                                           {key: after[key] for key in untouched})
+                    self._check_cross_ticket_consume_append(step, payload, before, after)
                 if name in checkpoints:
-                    reads[name] = self._check_cross_ticket_reads(gate, checkpoints[name], transport['bindings'], receipts)
+                    outcomes = {'A': (None, 'consume-A', 'gate-1') if name == 'consume-A'
+                                else ('admit-A', None, 'gate-1'), 'B': (None, None, None)}
+                    reads[name] = self._check_cross_ticket_reads(
+                        gate, checkpoints[name], transport['bindings'], receipts, outcomes,
+                    )
 
         self.assertNotEqual(receipts['payment-A']['reservation']['payment_ref'],
                             receipts['payment-B']['reservation']['payment_ref'])
@@ -4748,7 +4741,131 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         for label in ('booking-B', 'admission-B'):
             self._assert_outcome(reads['consume-A'][label]['result'], reads['authorize-B-conflict'][label]['result'])
 
-    def _check_cross_ticket_reads(self, gate, checkpoint, bindings, receipts):
+    def test_cross_ticket_consume(self):
+        path = COMMERCE_FIXTURES / 'commerce_cross_ticket_consume_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cross-ticket-consume/1')
+        self.assertEqual(fixture['case_id'], 'cross-ticket-consume')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        source_path = path.with_name('commerce_cross_ticket_admission_id_v1.json').relative_to(ROOT).as_posix()
+        two_gate_path = path.with_name('commerce_two_gate_admission_inputs_v1.json').relative_to(ROOT).as_posix()
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'setup': source_path, 'two_gate': two_gate_path, 'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        predecessor, two_gate, transport = (
+            self._read_handoff_source(sources[name]) for name in ('setup', 'two_gate', 'binding_index')
+        )
+        self.assertEqual(fixture['setup_refs'], [f'{source_path}#/steps/{i}' for i in range(14)])
+        setup = [self._pointer_value(predecessor, ref.split('#', 1)[1]) for ref in fixture['setup_refs']]
+        self.assertEqual(setup[-1]['id'], 'authorize-A')
+        authorize_b, consume_a = fixture['common_steps']
+        conflict_b, consume_b = fixture['cases']
+        checkpoints = fixture['checkpoints']
+        self.assertEqual(tuple(step['id'] for step in (authorize_b, consume_a, conflict_b, consume_b)),
+                         ('authorize-B-gate-2', 'consume-A', 'consume-B-conflict', 'consume-B'))
+        self.assertEqual([checkpoint['step_id'] for checkpoint in checkpoints],
+                         [step['id'] for step in (authorize_b, consume_a, conflict_b, consume_b)])
+
+        self.assertEqual(authorize_b['source_ref'], two_gate_path + '#/cases/1/steps/0')
+        self.assertEqual(two_gate['cases'][1]['id'], 'gate-2-first')
+        winner = self._pointer_value(two_gate, '/cases/1/steps/0')
+        self._assert_outcome(authorize_b['envelope'], {
+            key: winner[key] for key in ('operationId', 'actor', 'action', 'body')
+        })
+        for step, authorization, consume_id in (
+            (consume_a, setup[-1], 'consume-A'), (conflict_b, authorize_b, 'consume-A'),
+            (consume_b, authorize_b, 'consume-B'),
+        ):
+            auth = authorization['envelope']['body']
+            envelope = step['envelope']
+            self.assertEqual((envelope['action'], envelope['actor']), ('admission_consume', auth['gate_role']))
+            binding = {key: auth[key] for key in ('right_id', 'version', 'gate_role', 'request')}
+            self._assert_outcome(envelope['body'], dict(
+                binding, consume_id=consume_id, idempotency_key=envelope['body']['idempotency_key'],
+            ))
+        self._assert_outcome(conflict_b['envelope'], dict(
+            consume_b['envelope'], body=dict(consume_b['envelope']['body'], consume_id='consume-A'),
+        ))
+
+        authorized_a, authorized_b = ('admit-A', None, 'gate-1'), ('admit-B-gate-2', None, 'gate-2')
+        consumed_a, consumed_b = (None, 'consume-A', 'gate-1'), (None, 'consume-B', 'gate-2')
+        for case, target, outcome_b in ((conflict_b, checkpoints[2], authorized_b),
+                                        (consume_b, checkpoints[3], consumed_b)):
+            with self.subTest(case=case['id']):
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+                self.assertEqual(set(gate.fsm.machines), {'reservation', 'admission', 'resale', 'settlement', 'credit'})
+                steps = [*setup, authorize_b, consume_a, case]
+                for field in ('operationId', 'idempotency_key'):
+                    identities = [step['envelope']['operationId'] if field == 'operationId'
+                                  else step['envelope']['body'][field] for step in steps]
+                    self.assertEqual(len(set(identities)), len(steps), field)
+                receipts = {}
+                for step in [*setup, authorize_b, consume_a]:
+                    before = commerce.snapshot(gate.fsm) if step is consume_a else None
+                    status, payload, dispatch = self._parse_and_dispatch(gate, step)
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    self.assertEqual((status, step['http_status']), (200, 200), step['id'])
+                    self._assert_outcome(payload, step['receipt'])
+                    self.assertIs(payload['duplicate'], False)
+                    receipts[step['id']] = payload
+                    if step is authorize_b:
+                        self._check_cross_ticket_reads(gate, checkpoints[0], transport['bindings'], receipts,
+                                                       {'A': authorized_a, 'B': authorized_b},
+                                                       operation_prefix='op-cross-ticket-consume')
+                    if step is consume_a:
+                        self._check_cross_ticket_consume_append(step, payload, before, commerce.snapshot(gate.fsm))
+                self.assertNotEqual(receipts['payment-A']['reservation']['payment_ref'],
+                                    receipts['payment-B']['reservation']['payment_ref'])
+                after_a = self._check_cross_ticket_reads(gate, checkpoints[1], transport['bindings'], receipts,
+                                                         {'A': consumed_a, 'B': authorized_b},
+                                                         operation_prefix='op-cross-ticket-consume')
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._parse_and_dispatch(gate, case)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                after = commerce.snapshot(gate.fsm)
+                if case is conflict_b:
+                    branch_point = before
+                    expected = (422, {'error': 'CONSUME_BINDING_CONFLICT', 'rejected': True})
+                    self._assert_outcome((status, payload), expected)
+                    self._assert_outcome((case['http_status'], case['rejection']), expected)
+                    self._assert_unchanged(case, before, after)
+                else:
+                    self._assert_unchanged(case, branch_point, before)
+                    self.assertEqual((status, case['http_status']), (200, 200))
+                    self._assert_outcome(payload, case['receipt'])
+                    self._check_cross_ticket_consume_append(case, payload, before, after)
+                reads = self._check_cross_ticket_reads(gate, target, transport['bindings'], receipts,
+                                                      {'A': consumed_a, 'B': outcome_b},
+                                                      operation_prefix='op-cross-ticket-consume')
+                if case is conflict_b:
+                    self._assert_outcome(reads, after_a)
+                else:
+                    for name in ('booking-A', 'admission-A'):
+                        self._assert_outcome(reads[name]['result'], after_a[name]['result'])
+
+    def _check_cross_ticket_consume_append(self, step, receipt, before, after):
+        body = step['envelope']['body']
+        evidence = receipt['evidence']
+        self.assertIs(receipt['duplicate'], False)
+        self.assertEqual(evidence['decision'], 'CONSUMED_ONCE')
+        for field in ('right_id', 'consume_id', 'gate_role', 'request'):
+            self.assertEqual(evidence[field], body[field], field)
+        self.assertEqual(evidence['version_after'], 2)
+        binding = {key: body[key] for key in ('right_id', 'version', 'gate_role', 'request')}
+        for machine, entry_body in (
+            ('reservation', binding), ('admission', dict(binding, external_dependency=None)),
+        ):
+            self._assert_outcome(after[machine][1], before[machine][1] + [{
+                'op': 'consume', 'subject_id': body['consume_id'],
+                'idempotency_key': body['idempotency_key'], 'body': entry_body,
+            }])
+        untouched = {'resale', 'settlement', 'credit'}
+        self._assert_unchanged(step, {key: before[key] for key in untouched}, {key: after[key] for key in untouched})
+
+    def _check_cross_ticket_reads(self, gate, checkpoint, bindings, receipts, outcomes,
+                                  *, operation_prefix='op-cross-ticket'):
         from integration_gate.constants import LOCAL_CALL_PATH
 
         observations = checkpoint['observations']
@@ -4759,10 +4876,9 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             issued = receipts[f'issue-{ticket}']['reservation']
             credential = receipts[f'adopt-{ticket}']['credential']
             holder, reservation_id, right_id = f'buyer-{ticket}', f'reserve-{ticket}', f'issue-{ticket}'
-            consumed = ticket == 'A' and checkpoint['step_id'] == 'consume-A'
-            authorized = ticket == 'A' and not consumed
-            admission_id = 'admit-A' if authorized else None
-            consume_id, version = ('consume-A', 2) if consumed else (None, 1)
+            admission_id, consume_id, gate_role = outcomes[ticket]
+            authorized, consumed = admission_id is not None, consume_id is not None
+            version = 2 if consumed else 1
             for label, query, subject, value, position, machine in (
                 ('booking', 'get_booking', 'reservation_id', reservation_id, 1, 'reservation'),
                 ('admission', 'get_admission', 'right_id', right_id, 5, 'admission'),
@@ -4778,7 +4894,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 binding = bindings[position]
                 self.assertEqual((binding['request_subject'], binding['grants']), (f'body.{subject}', 'none'))
                 digest_input = {'action': query, 'body': {subject: value}}
-                request = {'operationId': f"op-cross-ticket-{checkpoint['step_id']}-{name}",
+                request = {'operationId': f"{operation_prefix}-{checkpoint['step_id']}-{name}",
                            'actor': holder, **digest_input}
                 self._assert_outcome(observation['request'], request)
                 before = commerce.snapshot(gate.fsm)
@@ -4822,7 +4938,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             self.assertEqual((booking['admission_id'], booking['consume_id'], admission['consume_id']),
                              (admission_id, consume_id, consume_id))
             self.assertEqual((admission['gate_role'], admission['version_after']),
-                             ('gate-1' if ticket == 'A' else None, 2 if consumed else None))
+                             (gate_role, 2 if consumed else None))
         return responses
 
     def test_reused_slot_booking_reads(self):
