@@ -46,6 +46,7 @@ FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
 CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
+COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -226,6 +227,10 @@ PACKS = (
      'capital_refund_by_asset_group_vectors_v1.json', 'capital_refund_by_asset_group_vectors_v1.json',
      'test_capital_refund_by_asset_group.py', 'CapitalRefundByAssetGroupTests.test_refund_by_asset_group',
      'Capital refund by asset group', ('token_refund_refused', 'krw_refund_bound'), ()),
+    (COMPETING_DRAW_FAMILY, 'self_contained_comparisons',
+     'capital_competing_draw_order_vectors_v1.json', 'capital_competing_draw_order_vectors_v1.json',
+     'test_capital_competing_draw_order.py', 'CapitalCompetingDrawOrderTests.test_competing_draw_order',
+     'Capital competing draw order', ('a_then_b', 'b_then_a'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -428,6 +433,13 @@ LIMITATIONS = {
         'Product limits remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User '
         'and legal counsel. External Capital acceptance remains UNVERIFIED.',
     ],
+    COMPETING_DRAW_FAMILY: [
+        'Two sequential local histories share one committed synthetic face. The first draw takes 70,000 KRW '
+        'and the second is refused. Both advance views show the same claim reservation. The receipt, '
+        'draw journal entry and shared-exposure membership identify the drawn advance.',
+        'The 70,000 KRW observer limit is a synthetic fixture input. Product limits remain UNDETERMINED with '
+        'Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -543,6 +555,41 @@ def _check_free_paid_groups(source, entries, documents):
                    'offered claim source group association: ' + case_id)
 
 
+def _competing_draw_observations(case, prefix, order):
+    case_id = case['case_id']
+    winner, refused = order
+    _check(_same(case['draw_order'], order), 'competing draw order: ' + case_id)
+    result = case['expected_result']['ok']
+    history, after = result['history'], result['after']
+    _check(_same([row['advance_id'] for row in history], order), 'competing draw request identity: ' + case_id)
+    first, second = [row['result'] for row in history]
+    _check(set(first) == {'ok'} and first['ok']['credit']['advance_id'] == winner,
+           'competing draw receipt identity: ' + case_id)
+    _check(set(second) == {'error'}, 'competing draw refusal envelope: ' + case_id)
+    credit = after['credit']
+    _check(_same([view['advance_id'] for view in credit['views']], ['adv-a', 'adv-b']),
+           'competing draw credit view order: ' + case_id)
+    _check(credit['journal'][-1]['op'] == 'draw' and credit['journal'][-1]['advance_id'] == winner,
+           'competing draw accepted journal identity: ' + case_id)
+    _check(_same([claim['advance_ids'] for claim in after['shared_exposure']['claims']], [[winner]]),
+           'competing draw shared exposure identity: ' + case_id)
+    observations = []
+    for kind, pointer, advance_id in (
+        ('draw_receipt', 'history/0/result', winner),
+        ('draw_refusal', 'history/1/result', refused),
+        ('credit_view', 'after/credit/views/0', 'adv-a'),
+        ('credit_view', 'after/credit/views/1', 'adv-b'),
+        ('frozen_claim', 'after/credit/claim', None),
+        ('credit_journal', 'after/credit/journal', winner),
+        ('shared_exposure', 'after/shared_exposure', winner),
+    ):
+        observation = {'case_id': case_id, 'kind': kind, 'ref': f'{prefix}/expected_result/ok/{pointer}'}
+        if advance_id is not None:
+            observation['advance_id'] = advance_id
+        observations.append(observation)
+    return observations
+
+
 def _expected_associations(spec, source, output):
     """Derive navigation from original shapes, never from index-supplied references."""
     family, shape, input_name, output_name, *_rest, ids, counts = spec
@@ -558,6 +605,9 @@ def _expected_associations(spec, source, output):
                              keywords_ref=prefix + '/keywords', result_ref=prefix + '/expected_error')
             else:
                 entry['result_ref'] = prefix + '/expected_result'
+            if family == COMPETING_DRAW_FAMILY:
+                order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
+                observations.extend(_competing_draw_observations(case, prefix, order))
             if family == 'capital_commerce_refund_checkpoints':
                 step = (9, 14, 15)[i]
                 ref = f'{COMMERCE_RECEIPTS}#/cases/0/steps/{step}/receipt'
@@ -837,11 +887,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 517)
-        self.assertEqual(len(self.document['packs']), 37)
+        self.assertEqual(validate_index(self.document), 519)
+        self.assertEqual(len(self.document['packs']), 38)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 231)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 245)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1414,6 +1464,27 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                      'entry membership/association/order/type: ' + DRAW_RESTORE_FAMILY)
         self._detached(pack_index, 'output', lambda d: swap_checkpoints(d['cases']),
                        'draw restore checkpoint association: commit')
+
+    def test_competing_draw_crossed_winner_receipts(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == COMPETING_DRAW_FAMILY)
+
+        def swap_refs(document):
+            pack = document['packs'][pack_index]
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            left, right = [row for row in pack['observations'] if row['kind'] == 'draw_receipt']
+            left['ref'], right['ref'] = right['ref'], left['ref']
+            views = [_resolve(documents, row['ref'])['ok']['credit'] for row in (left, right)]
+            self.assertEqual([view['advance_id'] for view in views], ['adv-b', 'adv-a'])
+            self.assertEqual([view['outstanding_exposure'] for view in views], [70_000, 70_000])
+
+        def swap_receipt_ids(source):
+            left, right = [case['expected_result']['ok']['history'][0]['result']['ok']['credit']
+                           for case in source['cases']]
+            left['advance_id'], right['advance_id'] = right['advance_id'], left['advance_id']
+
+        self._reject(swap_refs, 'supplemental observation association')
+        self._detached(pack_index, 'output', swap_receipt_ids, 'competing draw receipt identity: a_then_b')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

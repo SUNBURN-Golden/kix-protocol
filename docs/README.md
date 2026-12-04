@@ -1076,3 +1076,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-03 Capital refund by asset group — 위치 안내만
 
 - On the same mixed order, `group-token/line-1` returns `FIXTURE_MONEY_KRW_ONLY` and `group-krw/line-1` binds a 10,000 KRW F03 obligation with a local refund intent and zero observed cash return. Both replays retain 500 token atoms in `group-token`, a 10,000 KRW frozen F04 face, 6,000 KRW outstanding and zero repaid. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-by-asset-group) · [Builder validation](../validation/2026-12-03-plan-capital-refund-by-asset-group/README.md)
+
+## 2026-12-04 Capital competing draw order — 위치 안내만
+
+- Reversing the order of two 70,000 KRW synthetic F04 draws against `stl-s2` changes which advance succeeds. Both histories retain 70,000 KRW reserved and outstanding, with 30,000 KRW residual. [Builder validation](../validation/2026-12-04-plan-capital-competing-draw-order/README.md)

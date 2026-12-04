@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 37
+read-only discovery metadata for `kix-capital`. It associates 38
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -83,7 +83,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
 | capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
 | capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
-| **Total** | | **517** | **231** |
+| capital_competing_draw_order | self_contained_comparisons | 2 | 14 |
+| **Total** | | **519** | **245** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -702,6 +703,24 @@ Each case publishes five observations under `after`.
 The replay symbol is `CapitalRefundByAssetGroupTests.test_refund_by_asset_group`.
 The index check rejects exchanged source-group references even when both
 resolve. [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_by_asset_group.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group)
+
+## Competing draw order
+
+Both histories start from the same committed `stl-s2` claim and the same
+two 70,000 KRW approved, settlement-bound advances. The receipt, accepted
+journal and shared-exposure observation identify which advance drew against
+the claim.
+
+| Case | Accepted draw | Refused draw | Reserved | Outstanding | Residual |
+| --- | --- | --- | ---: | ---: | ---: |
+| `a_then_b` (`#/cases/0`) | `adv-a` | `adv-b` · `ADVANCE_EXCEEDS_OPEN_FACE` | 70,000 KRW | 70,000 KRW | 30,000 KRW |
+| `b_then_a` (`#/cases/1`) | `adv-b` | `adv-a` · `ADVANCE_EXCEEDS_OPEN_FACE` | 70,000 KRW | 70,000 KRW | 30,000 KRW |
+
+Read `history/0/result` for the draw receipt and `history/1/result` for
+the refusal under each case's `expected_result/ok`. Under `after`, read
+`credit/views` in `adv-a`, `adv-b` order, `credit/claim` for the frozen face,
+`credit/journal` for the accepted draw, and `shared_exposure` for membership.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-competing-draw-order)
 
 ## Read-only consumption
 

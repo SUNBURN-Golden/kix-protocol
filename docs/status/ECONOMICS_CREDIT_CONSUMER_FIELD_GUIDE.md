@@ -2557,3 +2557,26 @@ synthetic fixture input. This is source-informed Class B evidence. External
 `UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-payee-movement) · [Builder validation](../../validation/2026-12-03-plan-plan-capital-cross-payee-movement/README.md)
+
+## Capital competing draw order
+
+Both histories start with the committed synthetic `stl-s2` claim and two
+70,000 KRW advances in `APPROVED`, both bound to that settlement. F04 uses
+the 100,000 KRW unpaid face. The same settlement receipt records 97,000 KRW
+confirmed cash. In each history the first advance draws and the second returns
+`ADVANCE_EXCEEDS_OPEN_FACE`. The refused advance stays `APPROVED` with zero
+exposure. The accepted journal grows from six entries to seven at the first
+draw and stays at seven after the refusal.
+
+Both views report the claim's 70,000 KRW `reserved_open` and 30,000 KRW
+`residual_unreserved`. Read `outstanding_exposure` on the individual view for
+the amount attributed to that advance. To identify the 70,000 KRW exposure,
+match the draw receipt's `credit.advance_id` with the last accepted journal
+entry and `shared_exposure.claims[0].advance_ids`. These identify `adv-a` in
+`a_then_b` and `adv-b` in `b_then_a`.
+
+The histories exercise sequential commands in one process. The 70,000 KRW
+observer limit is a synthetic fixture input. Product limits remain
+`UNDETERMINED` with Astra, legal responsibility remains `UNDETERMINED` with
+User/legal, and external `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#competing-draw-order) · [Builder validation](../../validation/2026-12-04-plan-capital-competing-draw-order/README.md)
