@@ -2628,3 +2628,32 @@ Product waterfall, limits, tolerance and netting remain `UNDETERMINED` with
 Astra. Legal responsibility remains `UNDETERMINED` with the User and legal
 counsel. External `kix-capital` acceptance remains `UNVERIFIED`.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#distribution-receipt-replay) · [Builder validation](../../validation/2026-12-04-plan-capital-distribution-receipt-replay/README.md)
+
+## Capital offer distribution cut
+
+Both histories branch from the first `COMMITTED` receipt for `claim-1` and
+apply the same 60,000 KRW organizer distribution (`dist-1`). Each offer
+copies the full public `settlement.claim` at its source checkpoint. Both draw
+15,000 KRW once on `adv-1` after distribution. The five-entry settlement
+journals match byte-for-byte and leave 35,000 KRW outstanding to the organizer
+and 5,000 KRW to the platform.
+
+| Offer timing | L1 source receipt | Frozen open face | Drawn and outstanding | Residual unreserved | Settlement variance |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Before distribution | [First commit](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok) | 100,000 KRW | 15,000 KRW | 85,000 KRW | −60,000 KRW |
+| After distribution | [First distribution](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok) | 40,000 KRW | 15,000 KRW | 25,000 KRW | 0 KRW |
+
+Read `offer_result` and `expected_result` for the complete offer and draw
+envelopes. Verify `after.credit.journal[0].body.face` against the
+`settlement.claim` at `receipt_ref`. Both source pointers resolve, and
+exchanging them fails the face comparison in each case. Variance subtracts
+the frozen face from the final 40,000 KRW payee outstanding. At the synthetic
+zero tolerance, the early offer falls outside tolerance and the late offer
+falls within it. Both observer mappings and refund components are `NOT_BOUND`,
+with `repair=NONE` and no mutation or exposure authorization.
+
+These source-informed Class B vectors use only synthetic L1 inputs. Product
+waterfall, limits, tolerance and recalculation remain `UNDETERMINED` with
+Astra. Legal responsibility remains `UNDETERMINED` with the User and legal
+counsel. External `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#offer-distribution-cut) · [Builder validation](../../validation/2026-12-05-plan-capital-offer-distribution-cut/README.md)

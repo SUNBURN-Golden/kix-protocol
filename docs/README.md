@@ -1109,3 +1109,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-04 Capital distribution receipt replay — 위치 안내만
 
 - Replaying `dist-1` returns the original organizer effect and leaves 37,000 KRW undistributed. The distinct `dist-2` allocates that cash in the same payee order. The index links each receipt and its current claim. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-distribution-receipt-replay) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#distribution-receipt-replay) · [Builder validation](../validation/2026-12-04-plan-capital-distribution-receipt-replay/README.md)
+
+## 2026-12-05 Capital offer distribution cut — 위치 안내만
+
+- The synthetic histories draw 15,000 KRW after the same distribution and leave 40,000 KRW outstanding to payees. The offer before distribution freezes 100,000 KRW of open face, and the offer after distribution freezes 40,000 KRW. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-offer-distribution-cut) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#offer-distribution-cut) · [Builder validation](../validation/2026-12-05-plan-capital-offer-distribution-cut/README.md)
