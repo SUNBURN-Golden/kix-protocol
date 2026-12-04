@@ -694,25 +694,28 @@ class _BoundResaleReadCase(_CommerceDispatchCase):
                 checkpoint(gate, step_id)
         return gate
 
+    def _replay_bound_resale_step(self, gate, actor, step):
+        status, result = self._local_call(gate, {
+            'operationId': 'bound-' + step['id'],
+            'actor': actor,
+            'action': step['action'],
+            'body': step['body'],
+        })
+        if 'error' in step:
+            self.assertEqual((status, result), (
+                422, {'error': step['error'], 'rejected': True},
+            ), step['id'])
+        else:
+            self.assertEqual(status, 200, (step['id'], result))
+        return result
+
     def _replay_bound_resale(self, replay, source, *, checkpoint=None):
         steps = {row['id']: row for row in source['vectors']}
         gate = self._replay_resale_setup(replay, steps)
         for step in replay['bound_companion']:
-            status, result = self._local_call(gate, {
-                'operationId': 'bound-' + step['id'],
-                'actor': replay['recovery']['actor'],
-                'action': step['action'],
-                'body': step['body'],
-            })
-            if 'error' in step:
-                self.assertEqual((status, result), (
-                    422, {'error': step['error'], 'rejected': True},
-                ), step['id'])
-            else:
-                self.assertEqual(status, 200, (step['id'], result))
-                if checkpoint is not None:
-                    checkpoint(gate, step['id'])
-
+            self._replay_bound_resale_step(gate, replay['recovery']['actor'], step)
+            if checkpoint is not None and 'error' not in step:
+                checkpoint(gate, step['id'])
         return gate
 
 
@@ -1187,6 +1190,135 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
 class _RoutedResaleReadCase(_BoundResaleReadCase):
     def _dispatch_gate(self, store):
         return self._enable_inline_reads(super()._dispatch_gate(store))
+
+
+class WatermarkRefusalPairTests(_RoutedResaleReadCase):
+    def test_same_settlement_watermark_on_point_read_and_recovery(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-watermark-refusal-pair.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / vector['binding_index']).read_bytes())
+        digest, method = vector['manifest_sha256'], vector['method']
+        profile, = [row for row in index['profiles']
+                    if (row['profile_revision'], row['manifest_sha256']) == (vector['profile_revision'], digest)]
+        manifest = self._pinned_json(profile['manifest_path'], digest)
+        gate_pin = manifest['contract']['integration_gate']
+        openapi = self._pinned_json(gate_pin['path'], gate_pin['sha256'])
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
+
+        routes = {row['query']: row for row in vector['routes']}
+        point, recovery = 'get_settlement', 'get_operation_recovery'
+        self.assertCountEqual([row['query'] for row in vector['routes']], [point, recovery])
+        operations = {}
+        for query, route in routes.items():
+            path = route['path']
+            binding, = [row for row in index['bindings']
+                        if (row['manifest_sha256'], row['method'], row['path'], row['query'])
+                        == (digest, method, path, query)]
+            operation = openapi['paths'][path][method.lower()]
+            self.assertEqual(operation['operationId'], query)
+            for ref, schema in (
+                (binding['request_schema_ref'], operation['requestBody']['content']['application/json']['schema']),
+                (binding['response_ref'], operation['responses']['200']['content']['application/json']['schema']),
+            ):
+                artifact, pointer = ref.split('#')
+                self.assertEqual(artifact, gate_pin['path'])
+                self.assertIs(self._pointer_value(openapi, pointer), schema)
+            operations[query] = operation
+
+        capture = vector['capture']
+        read, = [row for row in replay['bound_reads'] if row['id'] == capture['read_id']]
+        self.assertEqual(read['query'], point)
+        steps = {row['id']: row for row in source['vectors']}
+        gate = self._replay_resale_setup(replay, steps)
+        actor = replay['recovery']['actor']
+        recovery_request = routes[recovery]['request']
+        for step in replay['bound_companion']:
+            receipt = self._replay_bound_resale_step(gate, actor, step)
+            if step['id'] == capture['after_step']:
+                self.assertIs(receipt['duplicate'], False)
+                first_receipt = commerce.canonical(receipt).encode('utf-8')
+                subject = recovery_request['subject']
+                self.assertEqual(recovery_request['actor'], actor)
+                self.assertEqual(recovery_request['operation_id'], 'bound-' + step['id'])
+                self.assertEqual(subject['action'], step['action'])
+                self.assertEqual(subject['id'], step['body'][subject['field']])
+                break
+        else:
+            self.fail(f"Missing capture step {capture['after_step']}")
+
+        def route_read(query, request, expected_status, *, valid):
+            operation = operations[query]
+            request_schema = operation['requestBody']['content']['application/json']['schema']
+            self.assertIs(self._matches_schema(request_schema, request, openapi), valid, request)
+            before = commerce.snapshot(gate.fsm)
+            self.assertEqual(before.keys(), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+            gate.on_core.reset_mock()
+            with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
+                status, reply, observation = self._route_read(gate, method, routes[query]['path'], request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            if valid:
+                gate.on_core.assert_called_once()
+                dispatch.assert_called_once_with(query, request)
+                self.assertEqual(observation['journalDecision'], 'read_only')
+            else:
+                gate.on_core.assert_not_called()
+                dispatch.assert_not_called()
+                self.assertEqual(observation['journalDecision'], 'not_attempted')
+            self.assertEqual(status, expected_status, reply)
+            schema = operation['responses'][str(status)]['content']['application/json']['schema']
+            self.assertTrue(self._matches_schema(schema, reply, openapi), reply)
+            return reply
+
+        def assert_envelope(query, request, reply, cut):
+            canonical_query = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+            self.assertEqual(reply['query_digest'], hashlib.sha256(canonical_query).hexdigest())
+            self.assertEqual(reply['accepted_through'], cut)
+
+        captured = deepcopy(route_read(point, read['request'], 200, valid=True))
+        for field, expected in read['expect'].items():
+            self.assertEqual(self._pointer_value(captured, '/' + field.replace('.', '/')), expected, field)
+        self.assertEqual(captured['body']['commit_movement_id'], 'move-read-1')
+        cut = self._pointer_value(captured, capture['watermark_ref'][1:])
+        self.assertEqual(cut, {**capture['expected_watermark'], 'generation': cut['generation'], 'token': cut['token']})
+        self.assertEqual(cut['journal_entries'], len(commerce.snapshot(gate.fsm)['settlement'][1]))
+        assert_envelope(point, read['request'], captured, cut)
+
+        token = cut['token']
+        tokens = {
+            'unchanged': token,
+            'replace-first-hex-digit': ('1' if token[0] == '0' else '0') + token[1:],
+            'remove-last-character': token[:-1],
+        }
+        altered = tokens['replace-first-hex-digit']
+        self.assertRegex(altered, r'\A[0-9a-f]{64}\Z')
+        self.assertEqual(sum(left != right for left, right in zip(altered, token)), 1)
+        self.assertEqual(len(tokens['remove-last-character']), 63)
+        variants = {row['id']: {**deepcopy(cut), 'token': tokens[row['token_change']]}
+                    for row in vector['variants']}
+        self.assertCountEqual(variants, ('genuine', 'altered', 'truncated'))
+        self.assertCountEqual([(row['variant'], row['query']) for row in vector['cases']],
+                              [(variant, query) for variant in variants for query in routes])
+
+        requests = {point: read['request'], recovery: recovery_request}
+        for row in vector['cases']:
+            query, variant, expected = row['query'], row['variant'], row['expected']
+            with self.subTest(query=query, variant=variant):
+                field = routes[query]['watermark_at'].removeprefix('/')
+                request = {**requests[query], field: deepcopy(variants[variant])}
+                reply = route_read(query, request, expected['http_status'], valid=variant != 'truncated')
+                if variant == 'genuine':
+                    assert_envelope(query, request, reply, cut)
+                if 'body_from' in expected:
+                    self.assertEqual(reply['body'], self._pointer_value(captured, expected['body_from'][1:]))
+                elif 'receipt_from' in expected:
+                    self.assertEqual(expected['receipt_from'], recovery_request['operation_id'])
+                    body = dict(reply['body'])
+                    receipt = body.pop('receipt')
+                    self.assertEqual(body, expected['body'])
+                    self.assertEqual(commerce.canonical(receipt).encode('utf-8'), first_receipt)
+                else:
+                    self.assertEqual(reply, expected['body'])
 
 
 class ListingPageSchemaTests(_RoutedResaleReadCase):
