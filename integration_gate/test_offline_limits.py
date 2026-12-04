@@ -950,6 +950,151 @@ class ResalePointResponseTests(_BoundResaleReadCase):
                           for case, reply in genuine.items()}, original)
 
 
+class SettlementReadPhaseTests(_BoundResaleReadCase):
+    def _route_contract(self, binding, profile, manifest, request):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        gate_pin = manifest['contract']['integration_gate']
+        gate_doc = self._pinned_json(profile['integration_gate_input'], gate_pin['sha256'])
+        path, query = binding['path'], binding['query']
+        operation = gate_doc['paths'][path][binding['method'].lower()]
+        response_path, response_pointer = binding['response_ref'].split('#')
+        request_path, request_pointer = binding['request_schema_ref'].split('#')
+        self.assertEqual(request_path, response_path)
+        if path == LOCAL_CALL_PATH:
+            pin = manifest['contract']['contract_only']
+            self.assertEqual(response_path, pin['path'])
+            document = self._pinned_json(response_path, pin['sha256'])
+            local_operation, = [row for row in gate_doc['x-kix-local-call-operations']
+                                if row['operationId'] == query]
+            self.assertEqual(local_operation['action'], request['action'])
+            self.assertIs(local_operation['x-kix-read-only'], True)
+            self.assertEqual(local_operation['requestBodySchema'],
+                             f"{Path(request_path).name}#{request_pointer}")
+            keys = self._pointer_value(document, response_pointer)['keys']
+            schemas = {200: {
+                'type': 'object', 'required': keys, 'additionalProperties': False,
+                'properties': {key: {} for key in keys},
+            }}
+            request_body, payload_field = request['body'], 'result'
+        else:
+            self.assertEqual(response_path, gate_pin['path'])
+            self.assertEqual(response_path, profile['integration_gate_input'])
+            self.assertEqual(operation['operationId'], query)
+            document = gate_doc
+            schemas = {status: operation['responses'][str(status)]['content']['application/json']['schema']
+                       for status in (200, 404)}
+            self.assertIs(self._pointer_value(document, response_pointer), schemas[200])
+            self.assertIs(self._pointer_value(document, request_pointer),
+                          operation['requestBody']['content']['application/json']['schema'])
+            request_body, payload_field = request, 'body'
+        self.assertTrue(self._matches_schema(
+            self._pointer_value(document, request_pointer), request_body, document,
+        ), request)
+        return document, schemas, payload_field
+
+    def _assert_checkpoint(self, expected, status, reply, payload_field):
+        self.assertEqual(status, expected['http_status'], reply)
+        if status == 404:
+            self.assertEqual(reply, expected['body'])
+            return
+
+        view = reply[payload_field]
+        self.assertEqual(view['settlement_id'], 'settle-read-1')
+        self.assertEqual(view['trade_id'], 'list-1')
+        self.assertEqual(view['currency'], 'KRW')
+        self.assertIs(view['funds_executed'], False)
+        for field, value in expected['view'].items():
+            if field == 'claim' and value is not None:
+                self.assertEqual({key: view['claim'][key] for key in value}, value)
+            else:
+                self.assertEqual(view[field], value, f'settlement checkpoint {field}')
+
+    def test_paired_settlement_read_phases(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-settlement-read-phases.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        self.assertEqual(record['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / record['binding_index']).read_bytes())
+        key_fields = ('manifest_sha256', 'method', 'path', 'query')
+
+        manifests, requests, contracts = {}, {}, {}
+        for route in record['routes']:
+            route_id = route['id']
+            key = tuple(route[field] for field in key_fields)
+            binding, = [row for row in index['bindings']
+                        if tuple(row[field] for field in key_fields) == key]
+            profile, = [row for row in index['profiles'] if row['manifest_sha256'] == key[0]]
+            manifest = self._pinned_json(profile['manifest_path'], key[0])
+            manifests[profile['profile_revision']] = manifest
+            request_path, request_pointer = route['request_ref'].split('#')
+            request_vector = self._pointer_value(json.loads((ROOT / request_path).read_bytes()), request_pointer)
+            self.assertEqual(tuple(request_vector[field] for field in key_fields), key)
+            requests[route_id] = request_vector
+            contracts[route_id] = self._route_contract(binding, profile, manifest, request_vector['request'])
+
+        replay, source = self._pinned_resale_replay(
+            manifests['commerce-resale-read-transport-1'], record['replay_ref'],
+        )
+        self.assertEqual(replay['setup'][-1], 'resale-market/market-pay')
+        steps = {step['id']: step for step in source['vectors']}
+        gate = self._enable_inline_reads(self._replay_resale_setup(replay, steps), resale_only=False)
+
+        genuine, expectations = {}, {}
+        for checkpoint in record['checkpoints']:
+            checkpoint_id = checkpoint['id']
+            expectations[checkpoint_id] = checkpoint['expected']
+            for write_id in checkpoint['write_ids']:
+                step, = [step for step in replay['bound_companion'] if step['id'] == write_id]
+                status, receipt = self._local_call(gate, {
+                    'operationId': 'bound-' + write_id,
+                    'actor': replay['recovery']['actor'],
+                    'action': step['action'],
+                    'body': step['body'],
+                })
+                self.assertEqual(status, 200, (write_id, receipt))
+                self.assertIs(receipt['duplicate'], False, write_id)
+
+            views = []
+            for route_id, vector in requests.items():
+                context = (checkpoint_id, route_id)
+                document, schemas, payload_field = contracts[route_id]
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual(before.keys(), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+                status, reply, _ = self._route_read(gate, vector['method'], vector['path'], vector['request'])
+                self.assertEqual(commerce.snapshot(gate.fsm), before, context)
+                expected = expectations[checkpoint_id][route_id]
+                self.assertEqual(status, expected['http_status'], (context, reply))
+                self.assertTrue(self._matches_schema(schemas[status], reply, document), (context, reply))
+                self._assert_checkpoint(expected, status, reply, payload_field)
+                genuine[context] = deepcopy(reply)
+                if status == 200:
+                    self.assertEqual({key: reply[key] for key in SETTLEMENT_READ_ENVELOPE},
+                                     SETTLEMENT_READ_ENVELOPE, context)
+                    self.assertEqual(reply['query_digest'], vector['query_digest'], context)
+                    cut = reply['accepted_through']
+                    position = len(before['settlement'][1])
+                    if payload_field == 'result':
+                        self.assertEqual(reply['query'], vector['query'], context)
+                        self.assertEqual(cut, {'journal_entries': position}, context)
+                    else:
+                        self.assertEqual((cut['source'], cut['journal_entries']), ('settlement', position), context)
+                        self.assertTrue(gate.resale_reads._covers(cut, cut), context)
+                    views.append(reply[payload_field])
+
+            if len(views) == 2:
+                self.assertEqual(views[0], views[1], checkpoint_id)
+
+        for swap in record['swaps']:
+            route_id, target, source_id = (swap[field] for field in ('route', 'checkpoint', 'from_checkpoint'))
+            with self.subTest(route=route_id, checkpoint=target, from_checkpoint=source_id):
+                document, schemas, payload_field = contracts[route_id]
+                swapped = deepcopy(genuine[target, route_id])
+                swapped[payload_field] = deepcopy(genuine[source_id, route_id][payload_field])
+                self.assertTrue(self._matches_schema(schemas[200], swapped, document), swapped)
+                with self.assertRaisesRegex(AssertionError, 'settlement checkpoint phase'):
+                    self._assert_checkpoint(expectations[target][route_id], 200, swapped, payload_field)
+
+
 class _RoutedResaleReadCase(_BoundResaleReadCase):
     def _dispatch_gate(self, store):
         return self._enable_inline_reads(super()._dispatch_gate(store))

@@ -106,6 +106,11 @@ presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
 [Point response validation](../validation/2026-11-30-plan-producer-resale-point-responses/README.md)
 
+The settlement read phase companion pairs organizer reads by settlement ID
+and by listing ID before binding, after binding, after capture, and after commit.
+[Settlement read phase vectors](../sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json) ·
+[Settlement read phase validation](../validation/2026-12-04-plan-producer-settlement-read-phases/README.md)
+
 The resale point watermark companion checks current and earlier cuts, wrong-source
 cuts, and same-position cuts from a second gate across the four published point reads.
 [Point watermark vectors](../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json) ·
