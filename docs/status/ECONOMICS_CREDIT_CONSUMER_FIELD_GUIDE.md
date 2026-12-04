@@ -2557,3 +2557,38 @@ synthetic fixture input. This is source-informed Class B evidence. External
 `UNDETERMINED` with Astra, and legal responsibility remains `UNDETERMINED`
 with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-payee-movement) · [Builder validation](../../validation/2026-12-03-plan-plan-capital-cross-payee-movement/README.md)
+
+## Capital fee floor refund
+
+The authenticated synthetic `fee-1` fixture uses 300 bps.
+`gross * 300 // 10000` gives a platform face of 0 KRW at 33 KRW and 1 KRW at
+34 KRW. Each history commits the full gross as confirmed cash with all
+statement deductions set to zero. The platform KRW at gross 34 is part of
+the payee split. [Fee fixture](../../reference/economics/support.py)
+
+Each history passes the complete committed claim to F04 `offer` before
+distribution, then approves, binds and draws 1 synthetic KRW. At gross 33 the
+caller distributes to `organizer-1` alone. At gross 34 the caller supplies
+`organizer-1` followed by `platform`. One F03 binding for the full gross then
+produces these rows. All amounts are in KRW.
+
+| Gross | `payee` | `face` | `distributed` | `cancelled_unpaid` | `recovery_due` | `outstanding` |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 33 | `organizer-1` | 33 | 33 | 0 | 33 | 0 |
+| 34 | `organizer-1` | 33 | 33 | 0 | 33 | 0 |
+| 34 | `platform` | 1 | 1 | 0 | 1 | 0 |
+
+Both final receipts bind `refund_face` and `refund_outstanding` equal to the
+gross with `FIXTURE_FULL_GROSS_RECLASS` and zero mock refund acceptance. The
+F04 views and four-entry journal are identical after draw, distribution and
+refund. The journal preserves the literal pre-distribution claim, `open_face`
+stays at the original gross, and drawn, repaid and outstanding exposure stay
+at 1, 0 and 1 KRW. Assigning 34 KRW of recovery to the organizer and zero to
+the platform preserves the aggregate and face conservation but fails the
+per-payee check. [Replay verifier](../../reference/credit_advance_f04/test_capital_fee_floor_refund.py)
+
+The trace ends at obligation binding. This is source-informed, in-memory
+Class B evidence. Product fee policy and payee priority are `UNDETERMINED` with
+Astra, legal liability is `UNDETERMINED` with the User and legal counsel, and
+external `kix-capital` acceptance is `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fee-floor-refund) · [Builder validation](../../validation/2026-12-04-plan-capital-fee-floor-refund/README.md)

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 37
+read-only discovery metadata for `kix-capital`. It associates 38
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -83,7 +83,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_cross_payee_movement | self_contained_comparisons | 2 | 22 |
 | capital_overlapping_line_refunds | self_contained_comparisons | 2 | 10 |
 | capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
-| **Total** | | **517** | **231** |
+| capital_fee_floor_refund | self_contained_comparisons | 2 | 0 |
+| **Total** | | **519** | **231** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -702,6 +703,25 @@ Each case publishes five observations under `after`.
 The replay symbol is `CapitalRefundByAssetGroupTests.test_refund_by_asset_group`.
 The index check rejects exchanged source-group references even when both
 resolve. [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_by_asset_group.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group)
+
+## Fee floor refund
+
+The `capital_fee_floor_refund` family pins one self-contained pack for input and
+output. Each case starts with fresh local machines and ends at the complete
+F03 refund-binding receipt. Its SHA-256 is
+`3092779e6e212227312214985022ae90297b81c45906a65123265ebf2ebe2251` and its Git
+blob is `4d961723a62d1d61a5f09fc87d6641c169d1f921`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json)
+
+| Case | `input_ref` fragment | `result_ref` fragment |
+| --- | --- | --- |
+| `gross_33` | `#/cases/0` | `#/cases/0/expected_result` |
+| `gross_34` | `#/cases/1` | `#/cases/1/expected_result` |
+
+The index rejects exchanged result pointers even when both resolve to
+successful receipts. Within each case, `credit_checkpoints` carries the public
+F04 views and journal after draw, distribution and refund.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_fee_floor_refund.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fee-floor-refund)
 
 ## Read-only consumption
 

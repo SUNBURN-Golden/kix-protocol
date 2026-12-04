@@ -6782,6 +6782,47 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_fee_floor_refund",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json",
+        "sha256": "3092779e6e212227312214985022ae90297b81c45906a65123265ebf2ebe2251",
+        "gitBlob": "4d961723a62d1d61a5f09fc87d6641c169d1f921"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json",
+        "sha256": "3092779e6e212227312214985022ae90297b81c45906a65123265ebf2ebe2251",
+        "gitBlob": "4d961723a62d1d61a5f09fc87d6641c169d1f921"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_fee_floor_refund.py",
+        "symbol": "CapitalFeeFloorRefundTests.test_fee_floor_refund"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital fee floor refund"
+        }
+      ],
+      "limitations": [
+        "The synthetic fee-1 fixture yields organizer recovery of 33 KRW in both histories and platform recovery of 1 KRW at gross 34 only. Both bind the full gross with zero mock refund acceptance and preserve the pre-distribution F04 face and 1 KRW of outstanding exposure.",
+        "Product fee policy and payee priority remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "gross_33",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "gross_34",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_fee_floor_refund_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [
