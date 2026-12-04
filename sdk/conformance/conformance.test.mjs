@@ -60,6 +60,7 @@ const COMMERCE_CROSS_TRANSPORT_WATERMARKS = "sdk/conformance/vectors/commerce-cr
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
+const COMMERCE_DEFAULT_LISTING_PAGE_VECTORS = "sdk/conformance/vectors/commerce-default-listing-page.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_RECOVERY_RETENTION_VECTORS = "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json";
@@ -2473,6 +2474,97 @@ test("published open-listings page schema companion binding", () => {
       value: "buyer-1", expected_valid: false,
     },
     { id: "missing-amount", base: "listed", op: "remove", path: "/body/entries/0/amount", expected_valid: false },
+  ]);
+});
+
+test("published default listing page companion binding", () => {
+  const { shows, listings, cases, ...header } = JSON.parse(read(COMMERCE_DEFAULT_LISTING_PAGE_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "list_open_listings";
+  const path = "/x-kix-contract-only/read/list_open_listings";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-default-listing-page/1",
+    normative: false,
+    profile_revision: RESALE_REVISION,
+    binding_index: COMMERCE_READ_BINDINGS,
+    manifest_sha256: digest,
+    method: "POST",
+    path,
+    query,
+    setup_ref: `${COMMERCE_FIXTURES}/commerce_journey_conformance_v1.json`,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const matchingProfiles = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(matchingProfiles.length, 1);
+  const [profile] = matchingProfiles;
+  const grant = "local fixture resale reads only";
+  assert.equal(profile.grants, grant);
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+
+  const manifestBytes = read(profile.manifest_path);
+  assert.equal(sha256Hex(manifestBytes), digest);
+  const manifest = parseStrict(manifestBytes);
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const document of [manifest, publishedProfile]) {
+    assert.ok(document.vectors.every(({ path }) => path !== COMMERCE_DEFAULT_LISTING_PAGE_VECTORS));
+  }
+
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, LIVE_GATE_PATH);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const key = readBindingKey(header);
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const [artifact, pointer] = binding.response_ref.split("#");
+  assert.equal(artifact, gatePin.path);
+  const operation = openapi.paths[path].post;
+  assert.equal(operation.operationId, query);
+  assert.equal(pointerValue(openapi, `#${pointer}`), operation.responses["200"].content["application/json"].schema);
+
+  const setupPins = manifest.vectors.filter(({ name }) => name === "pagination-setup");
+  assert.equal(setupPins.length, 1);
+  const [setupPin] = setupPins;
+  assert.equal(setupPin.path, header.setup_ref);
+  assert.equal(sha256Hex(read(setupPin.path)), setupPin.sha256);
+
+  assert.deepEqual(shows, [{ show_id: "show-page-A", capacity: 11 }, { show_id: "show-page-B", capacity: 10 }]);
+  const ids = Array.from({ length: 21 }, (_, i) => `page-${String(21 - i).padStart(2, "0")}`);
+  assert.deepEqual(listings, ids.map((listing_id, i) => ({
+    listing_id, show_id: shows[i % 2].show_id, slot: Math.floor(i / 2),
+  })));
+  const first20 = ids.slice(0, 20);
+  const omitted = { actor: "viewer" };
+  assert.deepEqual(cases, [
+    {
+      id: "default-at-20", after_listings: 20, request: omitted,
+      expected_ids: first20, truncated: false, cursor_present: false,
+    },
+    {
+      id: "default-at-21", after_listings: 21, request: omitted,
+      expected_ids: first20, truncated: true, cursor_present: true,
+    },
+    {
+      id: "limit-20-at-21", after_listings: 21, request: { ...omitted, limit: 20 },
+      expected_ids: first20, truncated: true, cursor_present: true,
+    },
+    {
+      id: "limit-21-at-21", after_listings: 21, request: { ...omitted, limit: 21 },
+      expected_ids: ids, truncated: false, cursor_present: false,
+    },
   ]);
 });
 

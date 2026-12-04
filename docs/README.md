@@ -146,6 +146,11 @@ the exact summary fields.
 [Open-listings page vectors](../sdk/conformance/vectors/commerce-listing-page-schema.vectors.json) ·
 [Open-listings page validation](../validation/2026-12-01-plan-producer-listing-page-schema/README.md)
 
+The default listing page companion checks omitted and explicit limits at 20 and
+21 accepted listings across two fixture shows, with IDs that sort in reverse
+write order. [Default listing page vectors](../sdk/conformance/vectors/commerce-default-listing-page.vectors.json) ·
+[Default listing page validation](../validation/2026-12-05-plan-producer-default-listing-page/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
