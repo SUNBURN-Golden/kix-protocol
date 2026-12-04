@@ -988,10 +988,9 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
             self.assertIs(self._pointer_value(document, request_pointer),
                           operation['requestBody']['content']['application/json']['schema'])
             request_body, payload_field = request, 'body'
-        self.assertTrue(self._matches_schema(
-            self._pointer_value(document, request_pointer), request_body, document,
-        ), request)
-        return document, schemas, payload_field
+        request_schema = self._pointer_value(document, request_pointer)
+        self.assertTrue(self._matches_schema(request_schema, request_body, document), request)
+        return document, schemas, payload_field, request_schema
 
     def _assert_checkpoint(self, expected, status, reply, payload_field):
         self.assertEqual(status, expected['http_status'], reply)
@@ -1010,9 +1009,7 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
             else:
                 self.assertEqual(view[field], value, f'settlement checkpoint {field}')
 
-    def test_paired_settlement_read_phases(self):
-        vector_path = COMMERCE_VECTORS / 'commerce-settlement-read-phases.vectors.json'
-        record = json.loads(vector_path.read_bytes())
+    def _settlement_read_routes(self, record):
         self.assertEqual(record['binding_index'], COMMERCE_READ_TRANSPORT)
         index = json.loads((ROOT / record['binding_index']).read_bytes())
         key_fields = ('manifest_sha256', 'method', 'path', 'query')
@@ -1032,36 +1029,51 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
             requests[route_id] = request_vector
             contracts[route_id] = self._route_contract(binding, profile, manifest, request_vector['request'])
 
-        replay, source = self._pinned_resale_replay(
-            manifests['commerce-resale-read-transport-1'], record['replay_ref'],
-        )
+        return manifests['commerce-resale-read-transport-1'], requests, contracts
+
+    def _settlement_replay(self, manifest, replay_ref):
+        replay, source = self._pinned_resale_replay(manifest, replay_ref)
         self.assertEqual(replay['setup'][-1], 'resale-market/market-pay')
         steps = {step['id']: step for step in source['vectors']}
         gate = self._enable_inline_reads(self._replay_resale_setup(replay, steps), resale_only=False)
+        return gate, replay
+
+    def _apply_checkpoint_writes(self, gate, replay, write_ids):
+        for write_id in write_ids:
+            step, = [step for step in replay['bound_companion'] if step['id'] == write_id]
+            status, receipt = self._local_call(gate, {
+                'operationId': 'bound-' + write_id,
+                'actor': replay['recovery']['actor'],
+                'action': step['action'],
+                'body': step['body'],
+            })
+            self.assertEqual(status, 200, (write_id, receipt))
+            self.assertIs(receipt['duplicate'], False, write_id)
+
+    def _read_settlement_without_changes(self, gate, vector, request):
+        before = commerce.snapshot(gate.fsm)
+        self.assertEqual(before.keys(), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+        status, reply, _ = self._route_read(gate, vector['method'], vector['path'], request)
+        self.assertEqual(commerce.snapshot(gate.fsm), before, (vector['path'], request))
+        return status, reply, len(before['settlement'][1])
+
+    def test_paired_settlement_read_phases(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-settlement-read-phases.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        manifest, requests, contracts = self._settlement_read_routes(record)
+        gate, replay = self._settlement_replay(manifest, record['replay_ref'])
 
         genuine, expectations = {}, {}
         for checkpoint in record['checkpoints']:
             checkpoint_id = checkpoint['id']
             expectations[checkpoint_id] = checkpoint['expected']
-            for write_id in checkpoint['write_ids']:
-                step, = [step for step in replay['bound_companion'] if step['id'] == write_id]
-                status, receipt = self._local_call(gate, {
-                    'operationId': 'bound-' + write_id,
-                    'actor': replay['recovery']['actor'],
-                    'action': step['action'],
-                    'body': step['body'],
-                })
-                self.assertEqual(status, 200, (write_id, receipt))
-                self.assertIs(receipt['duplicate'], False, write_id)
+            self._apply_checkpoint_writes(gate, replay, checkpoint['write_ids'])
 
             views = []
             for route_id, vector in requests.items():
                 context = (checkpoint_id, route_id)
-                document, schemas, payload_field = contracts[route_id]
-                before = commerce.snapshot(gate.fsm)
-                self.assertEqual(before.keys(), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
-                status, reply, _ = self._route_read(gate, vector['method'], vector['path'], vector['request'])
-                self.assertEqual(commerce.snapshot(gate.fsm), before, context)
+                document, schemas, payload_field, _ = contracts[route_id]
+                status, reply, position = self._read_settlement_without_changes(gate, vector, vector['request'])
                 expected = expectations[checkpoint_id][route_id]
                 self.assertEqual(status, expected['http_status'], (context, reply))
                 self.assertTrue(self._matches_schema(schemas[status], reply, document), (context, reply))
@@ -1072,7 +1084,6 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
                                      SETTLEMENT_READ_ENVELOPE, context)
                     self.assertEqual(reply['query_digest'], vector['query_digest'], context)
                     cut = reply['accepted_through']
-                    position = len(before['settlement'][1])
                     if payload_field == 'result':
                         self.assertEqual(reply['query'], vector['query'], context)
                         self.assertEqual(cut, {'journal_entries': position}, context)
@@ -1087,12 +1098,90 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
         for swap in record['swaps']:
             route_id, target, source_id = (swap[field] for field in ('route', 'checkpoint', 'from_checkpoint'))
             with self.subTest(route=route_id, checkpoint=target, from_checkpoint=source_id):
-                document, schemas, payload_field = contracts[route_id]
+                document, schemas, payload_field, _ = contracts[route_id]
                 swapped = deepcopy(genuine[target, route_id])
                 swapped[payload_field] = deepcopy(genuine[source_id, route_id][payload_field])
                 self.assertTrue(self._matches_schema(schemas[200], swapped, document), swapped)
                 with self.assertRaisesRegex(AssertionError, 'settlement checkpoint phase'):
                     self._assert_checkpoint(expectations[target][route_id], 200, swapped, payload_field)
+
+    def test_cross_transport_settlement_watermarks(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-cross-transport-watermarks.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        manifest, requests, contracts = self._settlement_read_routes(record)
+        checkpoint_path, pointer = record['checkpoint_ref'].split('#')
+        phases = json.loads((ROOT / checkpoint_path).read_bytes())
+        committed = self._pointer_value(phases, pointer)
+        self.assertEqual(committed['id'], 'after-commit')
+        write_ids = []
+        for checkpoint in phases['checkpoints']:
+            write_ids.extend(checkpoint['write_ids'])
+            if checkpoint is committed:
+                break
+        self.assertEqual(write_ids, ['initiate', 'bind', 'authorize', 'capture', 'commit'])
+        gate, replay = self._settlement_replay(manifest, phases['replay_ref'])
+        self._apply_checkpoint_writes(gate, replay, write_ids)
+
+        captures = {}
+        self.assertCountEqual([row['id'] for row in record['captures']], requests)
+        for capture in record['captures']:
+            route = capture['id']
+            vector = requests[route]
+            document, schemas, payload_field, _ = contracts[route]
+            status, reply, position = self._read_settlement_without_changes(gate, vector, vector['request'])
+            self.assertEqual(status, 200, reply)
+            self.assertTrue(self._matches_schema(schemas[200], reply, document), route)
+            self._assert_checkpoint(committed['expected'][route], status, reply, payload_field)
+            self.assertEqual({key: reply[key] for key in SETTLEMENT_READ_ENVELOPE}, SETTLEMENT_READ_ENVELOPE)
+            self.assertEqual(reply['query_digest'], vector['query_digest'])
+            watermark = reply['accepted_through']
+            generated = set(capture['generated_watermark_fields'])
+            self.assertEqual(watermark.keys() - generated, capture['accepted_through'].keys())
+            self.assertTrue(generated <= watermark.keys())
+            self.assertEqual({key: watermark[key] for key in capture['accepted_through']},
+                             capture['accepted_through'])
+            self.assertEqual(watermark['journal_entries'], position)
+            captures[route] = deepcopy(reply)
+
+        local, resale = captures['by-settlement-id'], captures['by-listing-id']
+        self.assertEqual(local['query'], 'get_settlement')
+        self.assertEqual(commerce.canonical(local['result']), commerce.canonical(resale['body']))
+        self.assertEqual(local['accepted_through'], {'journal_entries': 4})
+        signed = resale['accepted_through']
+        self.assertEqual(signed.keys(), {'source', 'generation', 'journal_entries', 'token'})
+        self.assertEqual((signed['source'], signed['journal_entries']), ('settlement', 4))
+
+        def captured_value(ref):
+            capture_id, pointer = ref.split('#')
+            return self._pointer_value(captures[capture_id], pointer)
+
+        for case in record['cases']:
+            with self.subTest(case=case['id']):
+                route = case['route']
+                vector = requests[route]
+                document, schemas, payload_field, request_schema = contracts[route]
+                request = deepcopy(vector['request'])
+                parent, field = case['path'].rsplit('/', 1)
+                target = self._pointer_value(request, parent)
+                self.assertNotIn(field, target)
+                target[field] = deepcopy(captured_value(case['minimum_watermark_from']))
+                expected = case['expected']
+                status, reply, _ = self._read_settlement_without_changes(gate, vector, request)
+                self.assertEqual(status, expected['http_status'], reply)
+                request_body = request['body'] if payload_field == 'result' else request
+                self.assertEqual(self._matches_schema(request_schema, request_body, document), status == 200)
+                if status == 200:
+                    self.assertTrue(self._matches_schema(schemas[200], reply, document), reply)
+                    self.assertEqual(commerce.canonical(reply['body']),
+                                     commerce.canonical(captured_value(expected['body_from'])))
+                    self.assertEqual(reply['accepted_through'], captured_value(expected['accepted_through_from']))
+                    canonical = commerce.canonical({'query': vector['query'], 'input': request})
+                    self.assertEqual(reply['query_digest'], hashlib.sha256(canonical.encode('utf-8')).hexdigest())
+                else:
+                    self.assertEqual(commerce.canonical(reply), commerce.canonical(expected['body']))
+                if route == 'by-settlement-id':
+                    # The SDK test submits this same rejected envelope to the client.
+                    self.cross_transport_replay = {'local_request': request, 'resale_watermark': signed}
 
 
 class _RoutedResaleReadCase(_BoundResaleReadCase):

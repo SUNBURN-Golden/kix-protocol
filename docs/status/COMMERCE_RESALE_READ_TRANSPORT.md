@@ -148,6 +148,36 @@ python3.12 -B -m unittest -v integration_gate.test_offline_limits.SettlementRead
 node --test --test-name-pattern='paired settlement read phases' sdk/conformance/conformance.test.mjs
 ```
 
+### Watermark use at the committed checkpoint
+
+After `initiate`, `bind`, `authorize`, `capture`, and `commit`, both organizer
+reads return the same `COMMITTED` view, including claim `settle-read-1`,
+movement `move-read-1`, zero open receivable, and 8,000 KRW in synthetic
+confirmed cash. Both report settlement journal position 4. The local-call
+`accepted_through` is `{"journal_entries":4}`. The resale route returns
+`source: "settlement"`, the same journal position, and the gate's `generation`
+and `token`. Its settlement watermark omits `logical_time_ms`.
+
+| Copy this entire `accepted_through` | Submit it here | Result |
+| --- | --- | --- |
+| Resale read by `listing_id` | `/minimum_watermark` on the same gate's `POST /x-kix-contract-only/read/get_settlement` | HTTP 200 with the same view and signed watermark. The query digest includes the submitted minimum. |
+| Local-call read by `body.settlement_id` | `/minimum_watermark` on `POST /x-kix-contract-only/read/get_settlement` | HTTP 400 `READ_REQUEST_INVALID`. The local reply reports position only. |
+| Resale read by `listing_id` | `/body/minimum_watermark` on `POST /x-kix-contract-only/local-call` | The SDK rejects `UNKNOWN_FIELD` before calling transport. Direct submission returns HTTP 400 `SCHEMA_REJECTED`. |
+
+Run the two capture requests and the three submissions on one socket-free
+gate at `after-commit`. Copy each captured watermark verbatim. All five
+requests preserve the canonical state and complete journals of reservation,
+resale, settlement, admission, and credit. The local-call request schema
+permits only `settlement_id` in the query body. The companion sits outside both
+published manifests and profiles. `read-model-reference-1` carries grant
+`none` and `HOLD_SEMANTIC`. `commerce-resale-read-transport-1` carries grant
+`local fixture resale reads only`. The seven pending product reads remain
+`NOT_BOUND`. External Commerce acceptance remains `UNVERIFIED`. Production
+visibility, privacy, provider facts, legal and accounting effects, and
+economic finality remain `UNDETERMINED`.
+[Cross-transport watermark vectors](../../sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json) ·
+[Builder validation](../../validation/2026-12-04-plan-producer-cross-transport-watermarks/README.md)
+
 ## Additional point-read companions
 
 The point watermark companion covers `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each route by manifest SHA-256, method, path, and query. Verify the `resale-read-transport` and `qualified-market-setup` input hashes in the manifest. Replay the envelopes named by `setup` in order on two fresh in-memory gates, `a` and `b`. Then run each `bound_companion` step in order using its `action` and `body`, `recovery.actor`, and `bound-<step id>` as the operation ID. Check the fixture's expected write refusals during replay. On `a`, capture the unwatermarked `seller-listing` and `settlement-organizer` replies immediately after `bind`. After `accept`, capture all four route baselines on each gate. Each capture names its gate, completed step, and `bound_reads` request ID. [Point watermark vectors](../../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json)
