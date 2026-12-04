@@ -4591,6 +4591,93 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         ])
         return results
 
+    def test_cross_show_payment_reads(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        path = COMMERCE_FIXTURES / 'commerce_cross_show_payment_reads_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cross-show-payment-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        for name, suffix in (('input', 'inputs'), ('outcome', 'receipts')):
+            expected_path = path.with_name(f'commerce_payment_ref_scope_{suffix}_v1.json')
+            self.assertEqual(sources[name]['path'], expected_path.relative_to(ROOT).as_posix())
+        self.assertEqual(sources['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        inputs, outcomes, transport = (
+            self._read_handoff_source(sources[name]) for name in ('input', 'outcome', 'binding_index')
+        )
+        self.assertEqual(outcomes['fixture'], sources['input'])
+        source, = inputs['cases']
+        golden, = outcomes['cases']
+        self.assertEqual((fixture['case_id'], source['id'], golden['id']), ('payment-ref-scope',) * 3)
+        self.assertEqual((len(source['steps']), len(golden['steps'])), (16, 16))
+        refused = golden['steps'][9]
+        self.assertEqual((refused['id'], refused['rejection_code']), ('reuse-primary', 'PAYMENT_BINDING_CONFLICT'))
+        checkpoint, = fixture['checkpoints']
+        payment = golden['steps'][15]
+        self.assertEqual((checkpoint['step_id'], checkpoint['action']), (payment['id'], payment['action']))
+        self.assertEqual((payment['id'], payment['action']), ('payment-2', 'reservation_observe_payment'))
+        self.assertEqual(checkpoint['input_ref'], payment['input_ref'])
+        self.assertEqual(checkpoint['write_outcome_refs'], {
+            step_id: f"{sources['outcome']['path']}#/cases/0/steps/{position}/receipt"
+            for step_id, position in (('payment', 4), ('issue', 5), ('resale-payment', 10),
+                                      ('transfer', 11), ('payment-2', 15))
+        })
+
+        gate = self._dispatch_gate(store=None)
+        for position, (step, outcome) in enumerate(zip(source['steps'], golden['steps'], strict=True)):
+            self._dispatch_issuance_history_step(
+                gate, step, outcome, f"{sources['input']['path']}#/cases/0/steps/{position}/body",
+            )
+        self._enable_inline_reads(gate, resale_only=False)
+
+        key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+               'path': LOCAL_CALL_PATH, 'query': 'get_booking'}
+        matches = [i for i, row in enumerate(transport['bindings'])
+                   if all(row[field] == value for field, value in key.items())]
+        self.assertEqual(matches, [1])
+        binding = transport['bindings'][1]
+        self.assertEqual((binding['request_subject'], binding['grants']), ('body.reservation_id', 'none'))
+        observations = checkpoint['observations']
+        self.assertEqual(set(observations), {'reserve-1', 'reserve-2'})
+        for name, actor, view, show, order, phase, issuance in (
+            ('reserve-1', 'buyer-1', 'reservation', 'show-1', 'order-1', 'ISSUED', 'issue-1'),
+            ('reserve-2', 'buyer-3', 'reservation_2', 'show-2', 'order-2', 'PAYMENT_NOTED', None),
+        ):
+            with self.subTest(reservation=name):
+                observation = observations[name]
+                self.assertEqual(observation['binding_key'], key)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/1')
+                query_input = {'action': key['query'], 'body': {'reservation_id': name}}
+                request = observation['request']
+                self._assert_outcome(request, {'operationId': f'op-cross-show-payment-{name}',
+                                               'actor': actor, **query_input})
+                before = commerce.snapshot(gate.fsm)
+                status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+                after = commerce.snapshot(gate.fsm)
+                self.assertEqual(set(before), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+                self._assert_unchanged({'id': name}, before, after)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self.assertEqual(len(before['reservation'][1]), 10)
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {machine: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for machine, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                self._assert_outcome((status, response), (200, {
+                    **SETTLEMENT_READ_ENVELOPE, 'query': key['query'],
+                    'query_digest': hashlib.sha256(commerce.canonical(query_input).encode()).hexdigest(),
+                    'accepted_through': {'journal_entries': 10, 'logical_time_ms': 1000000},
+                    'result': payment['diagnostic_snapshot'][view],
+                }))
+                self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+                result = response['result']
+                self._assert_outcome(tuple(result[field] for field in (
+                    'reservation_id', 'show_id', 'order_id', 'phase', 'issuance_id',
+                    'payment_ref', 'amount', 'slot', 'admission_id', 'consume_id',
+                )), (name, show, order, phase, issuance, 'ab' * 32, 10001, 0, None, None))
+
     def test_issuance_collision_reads(self):
         from integration_gate.constants import DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
         from readiness.policy import AdmitGate

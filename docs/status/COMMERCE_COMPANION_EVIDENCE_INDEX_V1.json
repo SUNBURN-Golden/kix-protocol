@@ -6979,6 +6979,70 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json",
+        "sha256": "2cf26a2a8e8a3c269ea75611541e2a85d2edce33918197568a957f5e91658c4d",
+        "gitBlob": "45a4fa5c7e7a8661b0657f055b535792da54c84f"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cross_show_payment_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_inputs_v1.json#/cases/0/steps/15/body",
+      "write_outcome_refs": {
+        "payment": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/4/receipt",
+        "issue": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/5/receipt",
+        "resale-payment": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/10/receipt",
+        "transfer": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/11/receipt",
+        "payment-2": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/15/receipt"
+      },
+      "observations": {
+        "reserve-1": {
+          "request": {
+            "operationId": "op-cross-show-payment-reserve-1",
+            "actor": "buyer-1",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-1"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json#/checkpoints/0/observations/reserve-1/response"
+        },
+        "reserve-2": {
+          "request": {
+            "operationId": "op-cross-show-payment-reserve-2",
+            "actor": "buyer-3",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-2"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json#/checkpoints/0/observations/reserve-2/response"
+        }
+      }
     }
   ]
 }
