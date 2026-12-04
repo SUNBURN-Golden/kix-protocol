@@ -139,6 +139,47 @@ python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispa
 
 [Builder validation](../../validation/2026-12-04-plan-commerce-entry-after-delisting/README.md)
 
+## Active listing and venue credential after relisting
+
+The socket-free history forks `listing-cancel-before-entry` immediately after
+`cancel-list`. Seller `buyer-1` lists the same issued right `issue-1` at version
+1 under `list-2`. Both checkpoints retain the original payment and issuance
+for `order-1` and `reserve-1`. The credential is `ELIGIBLE` with null
+`admission_id` and `consume_id` at both checkpoints.
+
+| Checkpoint | Market page | Seller listing details | Venue presentation |
+|---|---|---|---|
+| [After cancellation](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/48) | [Empty](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/list_open_listings/response) | [`list-1` `CANCELLED`, detached](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/listing-list-1/response) | [`fresh=true`, `decision=null`](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/0/observations/get_credential/response) |
+| [After relisting](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/49) | [Only `list-2`, 10,001 KRW](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/list_open_listings/response) | [`list-1` `CANCELLED`, detached](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/listing-list-1/response) · [`list-2` `LISTED`, attached](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/listing-list-2/response) | [`fresh=false`, `LISTING_LOCKED`](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/checkpoints/1/observations/get_credential/response) |
+
+| Published route | Profile and grant |
+|---|---|
+| `POST /x-kix-contract-only/read/list_open_listings` | `commerce-resale-read-transport-1`, `local fixture resale reads only` · [Market binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) |
+| `POST /x-kix-contract-only/read/get_listing` | `commerce-resale-read-transport-1`, `local fixture resale reads only` · [Seller binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) |
+| `POST /x-kix-contract-only/local-call` with `get_credential` | `read-model-reference-1`, `none`, `HOLD_SEMANTIC` · [Venue binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) |
+
+Both index rows link the original [payment](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/4/receipt),
+[issuance](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/5/receipt)
+and [cancellation](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/12/receipt)
+receipts. The second row also links the [relist input](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/relist_write/envelope/body)
+and [relist receipt](../../reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json#/relist_write/receipt).
+
+All seven reads return HTTP 200 and preserve the state and journals of
+reservation, resale, admission, settlement and credit. The resale cut
+advances from 4 to 5 entries on the relist write. The admission cut stays at
+2 entries with zero authorizations and consumptions. Index validation
+rejects seller responses crossed between the two listing IDs. External
+Commerce acceptance remains `UNVERIFIED`.
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_relisted_ticket_reads
+```
+
+[Replay source](../../integration_gate/test_offline_limits.py) ·
+[Builder validation](../../validation/2026-12-04-plan-commerce-relisted-ticket-reads/README.md)
+
 ## Admission read after a lost consume reply
 
 Two `read_pairs` entries follow the single `booking-admission/consume-B`
