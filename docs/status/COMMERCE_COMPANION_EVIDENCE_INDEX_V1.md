@@ -97,6 +97,48 @@ python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispa
 
 [Builder validation](../../validation/2026-12-03-plan-commerce-presentation-after-consume/README.md)
 
+## Market visibility and venue credential after listing cancellation
+
+The socket-free replay follows `listing-cancel-before-entry` on one gate.
+The viewer reads the market page, and `gate-a` reads the credential for the
+same `buyer-1` presentation of `issue-1` at version 1 after each write outcome.
+
+| Checkpoint | Market page entries | Venue presentation | Credential phase | `admission_id` | `consume_id` |
+|---|---|---|---|---|---|
+| [`authorize-listed` refused with `LISTING_LOCKED`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/45) | `list-1`, 10,001 KRW, `LISTED` | `fresh=false`, `LISTING_LOCKED` | `ELIGIBLE` | `null` | `null` |
+| [`cancel-list` accepted with `CANCELLED`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/46) | Empty | `fresh=true`, `decision=null` | `ELIGIBLE` | `null` | `null` |
+| [`authorize-after-cancel` accepted](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/47) | Empty | `fresh=true`, `decision=null` | `AUTHORIZED` | `admit-after` | `null` |
+
+| Published route | Profile | Grant |
+|---|---|---|
+| `POST /x-kix-contract-only/read/list_open_listings` | `commerce-resale-read-transport-1` | `local fixture resale reads only` · [binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) |
+| `POST /x-kix-contract-only/local-call` with `get_credential` | `read-model-reference-1` | `none` · `HOLD_SEMANTIC` · [binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) |
+
+All six reads return HTTP 200 and preserve state and journals across
+reservation, resale, admission, settlement and credit. At `1000000` ms, the
+resale and admission cuts are 3/2, 4/2 and 4/3 entries. The index rejects the
+pre-cancellation credential paired with the empty post-cancellation page
+by checking the pinned venue presentation even though the admission cut is
+unchanged. Missing read bindings retain `NOT_BOUND`.
+[Complete read fixture](../../reference/booking_resale_admission/fixtures/commerce_entry_after_delisting_v1.json)
+
+The first checkpoint resolves the two accepted writes and the refused
+authorization. [Listing receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/8/receipt) ·
+[Adoption receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/10/receipt) ·
+[Authorization refusal](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/11/rejection_code)
+
+The later checkpoints resolve the receipts for the two separate commands.
+[Cancellation receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/12/receipt) ·
+[Authorization receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/13/receipt)
+
+Run from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_entry_after_delisting
+```
+
+[Builder validation](../../validation/2026-12-04-plan-commerce-entry-after-delisting/README.md)
+
 ## Admission read after a lost consume reply
 
 Two `read_pairs` entries follow the single `booking-admission/consume-B`

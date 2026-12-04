@@ -43,6 +43,9 @@ RESALE_ENTRY = 'reference/booking_resale_admission/fixtures/commerce_resale_entr
 PRESENTATION_AFTER_CONSUME = (
     'reference/booking_resale_admission/fixtures/commerce_presentation_after_consume_v1.json'
 )
+ENTRY_AFTER_DELISTING = (
+    'reference/booking_resale_admission/fixtures/commerce_entry_after_delisting_v1.json'
+)
 ADMISSION_READ_AFTER_LOSS = (
     'reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json'
 )
@@ -159,6 +162,14 @@ LISTING_READ_BINDINGS = {
             'local fixture resale reads only')
     for position, query in ((10, 'list_open_listings'), (11, 'get_listing'))
 }
+DELISTING_CHECKPOINTS = (
+    (11, 'authorize-listed', {
+        'listing_receipt': '8/receipt', 'adoption_receipt': '10/receipt',
+        'authorization_refusal': '11/rejection_code',
+    }),
+    (12, 'cancel-list', {'cancellation_receipt': '12/receipt'}),
+    (13, 'authorize-after-cancel', {'authorization_receipt': '13/receipt'}),
+)
 RELEASE_REPLAY_CHECKPOINTS = (
     ('release-hold', 5),
     ('resale-hold-fresh', 6),
@@ -410,6 +421,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
+    after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     booking_and_holder = issuance_collision or original_booking
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
@@ -417,7 +429,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if original_booking or replacement_admission or after_consume:
+    if original_booking or replacement_admission or after_consume or after_delisting:
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -439,6 +451,20 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif after_delisting:
+        _check(fixture['record_schema_version'] == 'kix-commerce-entry-after-delisting/1' and
+               fixture['case_id'] == 'listing-cancel-before-entry' and
+               [row['step_id'] for row in fixture['checkpoints']] ==
+               [name for _, name, _ in DELISTING_CHECKPOINTS], 'delisting checkpoint identity/order')
+        _check(len(transport['pending_product_reads']) == 7 and
+               all(item['status'] == 'NOT_BOUND' for item in transport['pending_product_reads']),
+               'delisting pending read claim')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = {
+            'list_open_listings': LISTING_READ_BINDINGS['list_open_listings'],
+            'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
+        }
         recovery_statuses = {}
     elif fixture_path == ADMISSION_READ_AFTER_LOSS:
         _check(fixture['record_schema_version'] == 'kix-commerce-admission-read-after-loss/1',
@@ -775,6 +801,93 @@ def _validate_presentation_after_consume(pair, pack, documents, read):
         }), 'post-consume read cut association')
         _check(response['query_digest'] == hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
                'post-consume query digest')
+
+
+def _validate_entry_after_delisting(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, ENTRY_AFTER_DELISTING, 'test_entry_after_delisting', checkpoint_index, read)
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'checkpoints'},
+           'delisting fixture fields')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'delisting source pins')
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'},
+           'delisting checkpoint fields')
+
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    case_pointer = '#/cases/0'
+    _check(all(_resolve(documents, path + case_pointer)['id'] == fixture['case_id']
+               for path in (input_path, outcome_path)), 'delisting source case')
+    outcomes = _resolve(documents, outcome_path + case_pointer + '/steps')
+    number, step_id, source_refs = DELISTING_CHECKPOINTS[checkpoint_index]
+    outcome = outcomes[number]
+    input_ref = f'{input_path}{case_pointer}/steps/{number}/body'
+    _check(outcome['id'] == step_id and pair['input_ref'] == checkpoint['input_ref'] == outcome['input_ref'] == input_ref,
+           'delisting input association')
+    refs = {label: f'{outcome_path}{case_pointer}/steps/{ref}' for label, ref in source_refs.items()}
+    _check(_same(pair['write_outcome_refs'], refs) and _same(checkpoint['write_outcome_refs'], refs),
+           'delisting write outcome association')
+
+    snapshot = outcome['diagnostic_snapshot']
+    views = snapshot['views']
+    venue = views['presentation']
+    listed = step_id == 'authorize-listed'
+    authorized = step_id == 'authorize-after-cancel'
+    listing = outcomes[8]['receipt']['listing']
+    listing_at_checkpoint = listing if listed else outcomes[12]['receipt']['listing']
+    _check(_same(views['listing'], listing_at_checkpoint) and
+           listing_at_checkpoint['phase'] == ('LISTED' if listed else 'CANCELLED') and
+           outcomes[11]['rejection_code'] == 'LISTING_LOCKED', 'delisting source listing association')
+    credential = outcome['receipt']['credential'] if authorized else outcomes[10]['receipt']['credential']
+    _check(_same(venue['credential'], credential) and
+           _same([credential['phase'], credential['admission_id'], credential['consume_id']],
+                 ['AUTHORIZED', 'admit-after', None] if authorized else ['ELIGIBLE', None, None]),
+           'delisting credential receipt association')
+
+    comparison = {'right_id': 'issue-1', 'version': 1, 'holder_role': 'buyer-1'}
+    presentation = venue['presentation']
+    _check(_same({field: presentation[field] for field in comparison}, comparison) and
+           presentation['fresh'] is (not listed) and
+           presentation['decision'] == ('LISTING_LOCKED' if listed else None), 'delisting presentation association')
+    summary_fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
+    page = {'entries': [{field: listing[field] for field in summary_fields}] if listed else [],
+            'next_cursor': None, 'truncated': False}
+    market_request = {'actor': 'viewer'}
+    venue_request = {
+        'operationId': 'op-delisting-credential-' + step_id, 'actor': 'gate-a',
+        'action': 'get_credential', 'body': comparison,
+    }
+    machines = snapshot['machines']
+    journals = {source: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for source, machine in machines.items()}
+    resale_cut_fields = {'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>'}
+    for query, request, source, cut_fields, digest_input, payload_key, payload, diagnostic in (
+        ('list_open_listings', market_request, 'resale', resale_cut_fields,
+         {'query': 'list_open_listings', 'input': market_request}, 'body', page,
+         'market page differs from pinned delisting checkpoint'),
+        ('get_credential', venue_request, 'admission', {},
+         {'action': 'get_credential', 'body': comparison}, 'result', venue,
+         'venue result differs from pinned delisting snapshot'),
+    ):
+        observation = checkpoint['observations'][query]
+        _check(set(observation) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256'},
+               'delisting observation fields')
+        _check(_same(observation['request'], request), 'delisting request association')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'delisting journal association')
+        response = observation['response']
+        _check(_same(response[payload_key], payload), diagnostic)
+        envelope = {'query': query} if source == 'admission' else {}
+        _check(_same({field: value for field, value in response.items() if field != payload_key}, {
+            **envelope,
+            'read_schema_version': '0.1',
+            'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+            'accepted_through': {
+                **cut_fields, 'journal_entries': len(machines[source]['journal']),
+                'logical_time_ms': venue['logical_time_ms'],
+            },
+        }), 'delisting read envelope association')
 
 
 def _validate_cancel_loss_responses(fixture, case_index, read):
@@ -1312,7 +1425,7 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 45,
+    _check(type(read_pairs) is list and len(read_pairs) == 48,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1350,6 +1463,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_replacement_admission_read_pair(pair, checkpoint_index, packs['replaced_admission_binding'],
                                                   documents, read)
     _validate_presentation_after_consume(read_pairs[44], packs['entry_resale_order'], documents, read)
+    for checkpoint_index, pair in enumerate(read_pairs[45:48]):
+        _validate_entry_after_delisting(pair, checkpoint_index, packs['entry_resale_order'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -1498,6 +1613,50 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         pair['fixture'] = journey._pin(PRESENTATION_AFTER_CONSUME, raw)
         with self.assertRaisesRegex(AssertionError, 'post-consume receipt association'):
             validate_index(document, read=lambda path: raw if path == PRESENTATION_AFTER_CONSUME else _read(path))
+
+    def _reject_delisting_fixture(self, document, fixture, diagnostic):
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][45:48]:
+            pair['fixture'] = journey._pin(ENTRY_AFTER_DELISTING, raw)
+        with self.assertRaisesRegex(AssertionError, diagnostic):
+            validate_index(document, read=lambda path: raw if path == ENTRY_AFTER_DELISTING else _read(path))
+
+    def test_entry_after_delisting_rejects_crossed_checkpoint_content(self):
+        for query, payload, diagnostic in (
+            ('get_credential', None, 'venue result differs from pinned delisting snapshot'),
+            ('list_open_listings', 'body', 'market page differs from pinned delisting checkpoint'),
+        ):
+            with self.subTest(query=query):
+                document = copy.deepcopy(self.document)
+                fixture = journey._decode(_read(ENTRY_AFTER_DELISTING))
+                listed, cancelled, _ = fixture['checkpoints']
+                before = listed['observations'][query]['response']
+                after = cancelled['observations'][query]['response']
+                if payload is None:
+                    # The admission cut and query digest are identical across cancellation.
+                    self.assertEqual(before['accepted_through'], after['accepted_through'])
+                    self.assertEqual(before['query_digest'], after['query_digest'])
+                    self.assertEqual(cancelled['observations']['list_open_listings']['response']['body']['entries'], [])
+                    cancelled['observations'][query]['response'] = copy.deepcopy(before)
+                else:
+                    after[payload] = copy.deepcopy(before[payload])
+                self._reject_delisting_fixture(document, fixture, diagnostic)
+
+    def test_entry_after_delisting_rejects_crossed_references(self):
+        def swap(document, field):
+            observations = document['read_pairs'][46]['observations']
+            page, credential = observations['list_open_listings'], observations['get_credential']
+            page[field], credential[field] = credential[field], page[field]
+
+        self._reject(lambda d: swap(d, 'response_ref'), 'read response association')
+        self._reject(lambda d: swap(d, 'binding_ref'), 'read binding association')
+
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(ENTRY_AFTER_DELISTING))
+        _, cancelled, authorized = fixture['checkpoints']
+        refs = {'cancellation_receipt': authorized['write_outcome_refs']['authorization_receipt']}
+        document['read_pairs'][46]['write_outcome_refs'] = cancelled['write_outcome_refs'] = refs
+        self._reject_delisting_fixture(document, fixture, 'delisting write outcome association')
 
     def test_resale_entry_read_pair_controls(self):
         def swap(d, field):
