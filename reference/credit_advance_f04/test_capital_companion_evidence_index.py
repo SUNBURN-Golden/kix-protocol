@@ -226,6 +226,10 @@ PACKS = (
      'capital_refund_by_asset_group_vectors_v1.json', 'capital_refund_by_asset_group_vectors_v1.json',
      'test_capital_refund_by_asset_group.py', 'CapitalRefundByAssetGroupTests.test_refund_by_asset_group',
      'Capital refund by asset group', ('token_refund_refused', 'krw_refund_bound'), ()),
+    ('capital_fee_floor_refund', 'self_contained_comparisons',
+     'capital_fee_floor_refund_vectors_v1.json', 'capital_fee_floor_refund_vectors_v1.json',
+     'test_capital_fee_floor_refund.py', 'CapitalFeeFloorRefundTests.test_fee_floor_refund',
+     'Capital fee floor refund', ('gross_33', 'gross_34'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -427,6 +431,13 @@ LIMITATIONS = {
         '500 synthetic-token atoms, the 10,000 KRW frozen face and 6,000 KRW outstanding with zero repaid.',
         'Product limits remain UNDETERMINED with Astra. Legal liability remains UNDETERMINED with the User '
         'and legal counsel. External Capital acceptance remains UNVERIFIED.',
+    ],
+    'capital_fee_floor_refund': [
+        'The synthetic fee-1 fixture yields organizer recovery of 33 KRW in both histories and platform '
+        'recovery of 1 KRW at gross 34 only. Both bind the full gross with zero mock refund acceptance '
+        'and preserve the pre-distribution F04 face and 1 KRW of outstanding exposure.',
+        'Product fee policy and payee priority remain UNDETERMINED with Astra. Legal liability remains '
+        'UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -837,10 +848,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 517)
-        self.assertEqual(len(self.document['packs']), 37)
+        self.assertEqual(validate_index(self.document), 519)
+        self.assertEqual(len(self.document['packs']), 38)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2])
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3,
+                          2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 231)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -1083,6 +1095,21 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                 residual_first['result_ref'], fee_first['result_ref'])
 
         self._reject(swap_results, 'entry membership/association/order/type: capital_payee_order_recovery')
+
+    def test_fee_floor_refund_crossed_result_references(self):
+        family = 'capital_fee_floor_refund'
+
+        def swap_results(document):
+            pack = next(p for p in document['packs'] if p['id'] == family)
+            path = pack['output']['path']
+            source = {path: decode_json(_read(path).decode('utf-8'))}
+            gross_33, gross_34 = pack['entries']
+            gross_33['result_ref'], gross_34['result_ref'] = gross_34['result_ref'], gross_33['result_ref']
+            for entry, crossed_gross in ((gross_33, 34), (gross_34, 33)):
+                claim = _resolve(source, entry['result_ref'])['ok']['settlement']['claim']
+                self.assertEqual(claim['refund_face'], crossed_gross)
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
     def test_split_capture_claim_crossed_result_references(self):
         family = 'capital_split_capture_claim'

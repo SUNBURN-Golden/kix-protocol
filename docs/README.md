@@ -1070,3 +1070,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-03 Capital refund by asset group — 위치 안내만
 
 - On the same mixed order, `group-token/line-1` returns `FIXTURE_MONEY_KRW_ONLY` and `group-krw/line-1` binds a 10,000 KRW F03 obligation with a local refund intent and zero observed cash return. Both replays retain 500 token atoms in `group-token`, a 10,000 KRW frozen F04 face, 6,000 KRW outstanding and zero repaid. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-by-asset-group) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-by-asset-group) · [Builder validation](../validation/2026-12-03-plan-capital-refund-by-asset-group/README.md)
+
+## 2026-12-04 Capital fee floor refund — 위치 안내만
+
+- At the synthetic 300 bps fee floor, both full refund bindings carry 33 KRW of organizer recovery. At gross 34 KRW, the platform carries the remaining 1 KRW. Each history keeps the pre-distribution F04 face and 1 KRW outstanding with zero mock refund acceptance. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-fee-floor-refund) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#fee-floor-refund) · [Builder validation](../validation/2026-12-04-plan-capital-fee-floor-refund/README.md)
