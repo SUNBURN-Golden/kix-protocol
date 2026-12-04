@@ -53,6 +53,17 @@ DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
 OFFER_CUT_VECTORS = 'capital_offer_distribution_cut_vectors_v1.json'
+FROZEN_FACE_FAMILY = 'capital_frozen_face_after_close'
+FROZEN_FACE_VECTORS = 'capital_frozen_face_after_close_vectors_v1.json'
+FROZEN_FACE_SOURCE_PINS = (
+    (FIXTURES + OFFER_CUT_VECTORS, '5fb44a042161ccc37428964b35f6491b221befbfaadd5e7adcc1c9c31c560516'),
+    *L1_SOURCE_PINS,
+)
+FROZEN_FACE_CHECKPOINT = FIXTURES + OFFER_CUT_VECTORS + '#/cases/0/after'
+FROZEN_FACE_RECEIPTS = {
+    'original_commit_face': L1_VECTORS + '#/scenarios/0/setup_results/3/result/ok',
+    'later_distribution_face': L1_VECTORS + '#/scenarios/0/history/0/result/ok',
+}
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -248,6 +259,9 @@ PACKS = (
     (OFFER_CUT_FAMILY, 'self_contained_comparisons', OFFER_CUT_VECTORS, OFFER_CUT_VECTORS,
      'test_capital_offer_distribution_cut.py', 'CapitalOfferDistributionCutTests.test_offer_distribution_cut',
      'Capital offer distribution cut', ('offer_before_distribution', 'offer_after_distribution'), ()),
+    (FROZEN_FACE_FAMILY, 'self_contained_comparisons', FROZEN_FACE_VECTORS, FROZEN_FACE_VECTORS,
+     'test_capital_frozen_face_after_close.py', 'CapitalFrozenFaceAfterCloseTests.test_frozen_face_after_close',
+     'Capital frozen face after close', tuple(FROZEN_FACE_RECEIPTS), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -477,6 +491,13 @@ LIMITATIONS = {
         'remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. '
         'External Capital acceptance remains UNVERIFIED.',
     ],
+    FROZEN_FACE_FAMILY: [
+        'Class B evidence follows both draws from one closed synthetic advance with zero reserved capacity. '
+        'The original commit claim supports a new draw. The later distribution claim reaches APPROVED and '
+        'draw returns FACE_SNAPSHOT_FROZEN with zero new exposure.',
+        'Shared exposure remains NOT_BOUND with repair=NONE and no exposure authority. '
+        'Product revaluation remains UNDETERMINED with Astra. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -634,6 +655,11 @@ def _expected_associations(spec, source, output):
     entries, observations = [], []
     if shape in SELF_CONTAINED_SHAPES:
         _check(tuple(c['case_id'] for c in source['cases']) == ids, 'case membership/order')
+        if family == FROZEN_FACE_FAMILY:
+            observations.extend([
+                {'checkpoint_id': 'after_close', 'kind': 'credit_claim', 'ref': ipath + '#/after_close/credit/claim'},
+                {'checkpoint_id': 'after_close', 'kind': 'shared_exposure', 'ref': ipath + '#/after_close/shared_exposure'},
+            ])
         for i, case in enumerate(source['cases']):
             prefix = ipath + '#/cases/' + str(i)
             entry = {'case_id': case['case_id'], 'input_ref': prefix}
@@ -660,6 +686,14 @@ def _expected_associations(spec, source, output):
                 entry['receipt_ref'] = ref
                 observations.append({'case_id': case['case_id'], 'kind': 'settlement_variance',
                                      'ref': f'{prefix}/after/variance'})
+            if family == FROZEN_FACE_FAMILY:
+                ref = FROZEN_FACE_RECEIPTS[case['case_id']]
+                _check(case['receipt_ref'] == ref,
+                       'frozen face source receipt association: ' + case['case_id'])
+                entry.update(receipt_ref=ref, checkpoint_ref=ipath + '#/after_close')
+                for kind, pointer in (('credit_claim', 'credit/claim'), ('advance_view', 'credit/views/1'),
+                                      ('shared_exposure', 'shared_exposure')):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
             if family == REOBSERVED_COMMIT_FAMILY and i < 2:
                 observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
                                      'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
@@ -893,6 +927,22 @@ def validate_index(document, read=_read):
                 offered_face = _resolve(documents, entry['input_ref'] + '/after/credit/journal/0/body/face')
                 _check(_same(receipt['settlement']['claim'], offered_face),
                        'offer cut face association: ' + entry['case_id'])
+        if family == FROZEN_FACE_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], FROZEN_FACE_SOURCE_PINS, 'frozen face', read))
+            _check(source['checkpoint_ref'] == FROZEN_FACE_CHECKPOINT, 'frozen face checkpoint association')
+            _resolve(documents, FROZEN_FACE_CHECKPOINT)
+            closed_journal = source['after_close']['credit']['journal']
+            for entry in pack['entries']:
+                receipt = _resolve(documents, entry['receipt_ref'])
+                journal = _resolve(documents, entry['input_ref'] + '/after/credit/journal')
+                offer_index = len(closed_journal)
+                _check(_same(journal[:offer_index], closed_journal),
+                       'frozen face closed journal association: ' + entry['case_id'])
+                offer = journal[offer_index]
+                advance = _resolve(documents, entry['input_ref'] + '/after/credit/views/1')
+                _check(offer['op'] == 'offer' and offer['advance_id'] == advance['advance_id']
+                       and _same(receipt['settlement']['claim'], offer['body']['face']),
+                       'frozen face journaled offer association: ' + entry['case_id'])
         for entry in pack['entries']:
             for key, ref in entry.items():
                 if key.endswith('_ref'):
@@ -964,11 +1014,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 526)
-        self.assertEqual(len(self.document['packs']), 41)
+        self.assertEqual(validate_index(self.document), 528)
+        self.assertEqual(len(self.document['packs']), 42)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 277)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 285)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1624,6 +1674,29 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                        'offer cut source receipt association: offer_before_distribution')
         self._detached(pack_index, 'input', swap_faces,
                        'offer cut face association: offer_before_distribution')
+
+    def test_frozen_face_after_close_crossed_source_receipts(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == FROZEN_FACE_FAMILY)
+        documents = {L1_VECTORS: decode_json(_read(L1_VECTORS).decode('utf-8'))}
+
+        def swap(rows):
+            commit, distribution = rows
+            commit['receipt_ref'], distribution['receipt_ref'] = distribution['receipt_ref'], commit['receipt_ref']
+            self.assertEqual([_resolve(documents, row['receipt_ref'])['applied'] for row in rows],
+                             ['distribute', 'commit'])
+
+        def swap_faces(source):
+            offer_index = len(source['after_close']['credit']['journal'])
+            commit, distribution = (case['after']['credit']['journal'][offer_index]['body']
+                                    for case in source['cases'])
+            commit['face'], distribution['face'] = distribution['face'], commit['face']
+
+        self._reject(lambda d: swap(d['packs'][pack_index]['entries']),
+                     'entry membership/association/order/type: ' + FROZEN_FACE_FAMILY)
+        self._detached(pack_index, 'input', lambda d: swap(d['cases']),
+                       'frozen face source receipt association: original_commit_face')
+        self._detached(pack_index, 'input', swap_faces,
+                       'frozen face journaled offer association: original_commit_face')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

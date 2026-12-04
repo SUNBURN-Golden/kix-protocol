@@ -2657,3 +2657,28 @@ waterfall, limits, tolerance and recalculation remain `UNDETERMINED` with
 Astra. Legal responsibility remains `UNDETERMINED` with the User and legal
 counsel. External `kix-capital` acceptance remains `UNVERIFIED`.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#offer-distribution-cut) · [Builder validation](../../validation/2026-12-05-plan-capital-offer-distribution-cut/README.md)
+
+## Capital frozen face after close
+
+The early-offer history repays all 15,000 KRW on `adv-1` and closes it. Repayment
+brings outstanding exposure to zero. Closing releases the 15,000 KRW reservation
+and leaves the frozen 100,000 KRW face fully available. Both branches restore that
+same closed checkpoint before offering and binding a fresh 15,000 KRW advance to
+`claim-1`. [Early-offer checkpoint](../../reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after) · [Closed checkpoint](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close)
+
+| Source receipt and offered face | Draw outcome | Group drawn / repaid / outstanding | Claim reserved / residual |
+| --- | --- | ---: | ---: |
+| [Original commit](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok), 100,000 KRW | `DRAWN` | 30,000 / 15,000 / 15,000 KRW | 15,000 / 85,000 KRW |
+| [Later distribution](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok), 40,000 KRW | `FACE_SNAPSHOT_FROZEN` | 15,000 / 15,000 / 0 KRW | 0 / 100,000 KRW |
+
+The refused advance remains `APPROVED` with no draw ID or accepted draw entry.
+Shared exposure counts both eligible advances on the original-commit branch and
+only the closed advance on the refusal branch. Both observations count one
+frozen claim. The five-entry settlement journal stays identical. Compare each
+receipt's full `settlement.claim` with the accepted offer's `body.face`. The
+public advance view can already show the frozen 100,000 KRW from `adv-1`.
+
+The persistence after release is Class B characterization CB-091. Product
+revaluation remains `UNDETERMINED` with Astra and external `kix-capital` acceptance
+remains `UNVERIFIED`. Shared exposure stays `NOT_BOUND` with `repair=NONE` and
+`authorizes_exposure=false`. [CB-091](CLASS_B_CHARACTERIZATION_INDEX.md) · [Vector pack](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#frozen-face-after-close) · [Builder validation](../../validation/2026-12-05-plan-capital-frozen-face-after-close/README.md)

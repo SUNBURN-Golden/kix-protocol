@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 41
+read-only discovery metadata for `kix-capital`. It associates 42
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -87,7 +87,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_reobserved_commit_movement | self_contained_comparisons | 3 | 14 |
 | capital_distribution_receipt_replay | self_contained_comparisons | 2 | 8 |
 | capital_offer_distribution_cut | self_contained_comparisons | 2 | 10 |
-| **Total** | | **526** | **277** |
+| capital_frozen_face_after_close | self_contained_comparisons | 2 | 8 |
+| **Total** | | **528** | **285** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -770,6 +771,21 @@ frozen credit claim, advance view, variance and shared exposure.
 The verifier compares each source claim to the journaled offer face and
 rejects exchanging the two valid receipt pointers. Both observers retain
 `NOT_BOUND` scope. [Replay verifier](../../reference/credit_advance_f04/test_capital_offer_distribution_cut.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-offer-distribution-cut)
+
+## Frozen face after close
+
+Each entry links the complete draw result, the receipt that supplies the literal
+offer claim and the common checkpoint. The frozen face is 100,000 KRW at close,
+with zero outstanding and reserved. [Close receipt](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/close_result) · [Closed claim](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim) · [Closed shared exposure](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure)
+
+| Case | Source receipt | Draw result | Frozen claim | Shared exposure |
+| --- | --- | --- | --- | --- |
+| `original_commit_face` | [First commit](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok) | [15,000 KRW drawn](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result) | [15,000 KRW reserved](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/claim) | [15,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `later_distribution_face` | [First distribution](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok) | [`FACE_SNAPSHOT_FROZEN`](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/expected_result) | [Zero reserved](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim) | [Zero outstanding](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure) |
+
+The index checks each receipt pointer against its case and the full claim in
+the new advance's accepted `offer` entry. A swap fails even when both pointers
+resolve and the detached pack's digests are refreshed. [Replay verifier](../../reference/credit_advance_f04/test_capital_frozen_face_after_close.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-frozen-face-after-close)
 
 ## Read-only consumption
 

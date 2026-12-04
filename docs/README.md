@@ -1119,3 +1119,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-05 Capital offer distribution cut — 위치 안내만
 
 - The synthetic histories draw 15,000 KRW after the same distribution and leave 40,000 KRW outstanding to payees. The offer before distribution freezes 100,000 KRW of open face, and the offer after distribution freezes 40,000 KRW. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-offer-distribution-cut) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#offer-distribution-cut) · [Builder validation](../validation/2026-12-05-plan-capital-offer-distribution-cut/README.md)
+
+## 2026-12-05 Capital frozen face after close — 위치 안내만
+
+- Both synthetic redraws start after full repayment and close, with zero exposure and reservation and a frozen 100,000 KRW face. The original commit claim supports a fresh 15,000 KRW draw. The later 40,000 KRW distribution claim reaches `APPROVED` and draw returns `FACE_SNAPSHOT_FROZEN` with zero new exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-frozen-face-after-close) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#frozen-face-after-close) · [Builder validation](../validation/2026-12-05-plan-capital-frozen-face-after-close/README.md)
