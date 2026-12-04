@@ -50,6 +50,9 @@ ENTRY_AFTER_DELISTING = (
 RELISTED_TICKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json'
 )
+CLOSED_RESALE_TICKET = (
+    'reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json'
+)
 ADMISSION_READ_AFTER_LOSS = (
     'reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json'
 )
@@ -447,6 +450,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
+    closed_resale = fixture_path == CLOSED_RESALE_TICKET
     booking_and_holder = issuance_collision or original_booking
     indexed_request = booking_and_holder or cross_show_payment
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
@@ -456,7 +460,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if (original_booking or replacement_admission or cross_ticket or cross_show_payment or
-            after_consume or after_delisting or relisted_ticket):
+            after_consume or after_delisting or relisted_ticket or closed_resale):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -478,6 +482,18 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif closed_resale:
+        _check(fixture['record_schema_version'] == 'kix-commerce-closed-resale-ticket/1' and
+               fixture['case_id'] == 'transfer-stale-presentations' and
+               [row['step_id'] for row in fixture['checkpoints']] == ['admission-adopt', 'close'],
+               'closed resale checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = {
+            'get_listing': LISTING_READ_BINDINGS['get_listing'],
+            'get_right': TRANSFER_RIGHT_BINDING,
+            'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
+        }
         recovery_statuses = {}
     elif after_delisting or relisted_ticket:
         schema, steps = (
@@ -745,6 +761,9 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if replacement_admission or cross_ticket:
             subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
             _check(binding['request_subject'] == subject, 'local-call admission read subject')
+        if closed_resale:
+            subject = {'get_listing': 'listing_id', 'get_right': 'right_id', 'get_credential': 'body.right_id'}
+            _check(binding['request_subject'] == subject[query], 'closed resale read subject association')
         if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
@@ -1867,8 +1886,133 @@ def _validate_cross_show_payment_reads(pair, pack, documents, read):
                'cross-show payment journal digest association')
 
 
+def _validate_closed_resale_ticket(pairs, pack, documents, read):
+    before, after = (_validate_read_pair(pair, CLOSED_RESALE_TICKET, 'test_closed_resale_ticket', i, read)
+                     for i, pair in enumerate(pairs))
+    _check(_same(before, after), 'closed resale checkpoint fixture association')
+    _check(set(before) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'source_prefix',
+        'close_write', 'checkpoints',
+    }, 'closed resale fixture fields')
+    _check(_same(before['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pairs[0]['binding_index'],
+    }) and _same(pairs[0]['binding_index'], pairs[1]['binding_index']), 'closed resale source pins')
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    case_pointer = '#/cases/1'
+    _check(all(_resolve(documents, path + case_pointer)['id'] == before['case_id']
+               for path in (input_path, outcome_path)), 'closed resale source case')
+    input_steps = input_path + case_pointer + '/steps'
+    outcome_steps = outcome_path + case_pointer + '/steps'
+    _check(_same(before['source_prefix'], {
+        'input_steps_ref': input_steps, 'outcome_steps_ref': outcome_steps, 'through_step': 12,
+    }), 'closed resale source prefix')
+
+    refs, receipts = {}, {}
+    for label, number, action in (
+        ('payment', 4, 'reservation_observe_payment'),
+        ('issue', 5, 'reservation_issue'),
+        ('resale-payment', 9, 'resale_observe_resale_payment'),
+        ('transfer', 10, 'resale_accept_resale'),
+        ('admission-adopt', 12, 'admission_adopt_issued'),
+    ):
+        step = _resolve(documents, f'{outcome_steps}/{number}')
+        _check((step['id'], step['action'], step['input_ref']) == (label, action, f'{input_steps}/{number}/body'),
+               'closed resale source step association')
+        refs[label] = f'{outcome_steps}/{number}/receipt'
+        receipts[label] = _resolve(documents, refs[label])
+    transfer = receipts['transfer']
+    original_listing, right = transfer['listing'], transfer['right']
+    _check((original_listing['phase'], original_listing['transfer_id'], right['right_id'],
+            right['holder_role'], right['version'], right['state']) ==
+           ('TRANSFERRED', 'transfer-1', 'issue-1', 'buyer-2', 2, 'ACTIVE') and
+           original_listing['terminal'] is False, 'closed resale transfer association')
+    _check(receipts['payment']['reservation']['payment_ref'] == receipts['issue']['evidence']['payment_ref'] and
+           receipts['resale-payment']['listing']['payment_ref'] == transfer['evidence']['payment_ref'],
+           'closed resale payment and issuance association')
+    closed_listing = {**original_listing, 'phase': 'CLOSED', 'terminal': True,
+                      'accepted_entries': original_listing['accepted_entries'] + 1}
+    close_receipt = {k: v for k, v in transfer.items() if k != 'evidence'}
+    close_receipt.update(applied='close', listing=closed_listing)
+    _check(_same(before['close_write'], {
+        'envelope': {'operationId': 'op-closed-resale-ticket', 'actor': 'fixture-actor', 'action': 'resale_close',
+                     'body': {'listing_id': 'list-1', 'idempotency_key': 'close-list-1'}},
+        'http_status': 200, 'receipt': close_receipt,
+    }), 'closed resale close receipt association')
+
+    adoption = receipts['admission-adopt']
+    credential = adoption['credential']
+    _check((credential['right_id'], credential['holder_role'], credential['issued_version']) ==
+           ('issue-1', 'buyer-1', 1) and credential['venue_credential_reissued'] is False,
+           'closed resale issued credential association')
+    comparison = {'right_id': 'issue-1', 'version': 2, 'holder_role': 'buyer-2'}
+    source_views = _resolve(documents, input_path + case_pointer + '/final_expect/views')
+    source_presentation = source_views['new_presentation']
+    presentation = {
+        **comparison, 'fresh': source_presentation['presentation.fresh'],
+        'decision': source_presentation['presentation.decision'],
+        **{field: adoption[field] for field in (
+            'offline_admission', 'venue_credential_reissued', 'admission_routing_production', 'external_admission',
+        )},
+    }
+    venue = {k: v for k, v in adoption.items() if k != 'right'}
+    venue.update(applied='view_credential', presentation=presentation)
+
+    close_ref = CLOSED_RESALE_TICKET + '#/close_write'
+    views, journals = [], []
+    for i, (pair, checkpoint) in enumerate(zip(pairs, before['checkpoints'], strict=True)):
+        _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'},
+               'closed resale checkpoint fields')
+        input_ref = f'{close_ref}/envelope/body' if i else f'{input_steps}/12/body'
+        write_refs = {**refs, 'close': f'{close_ref}/receipt'} if i else refs
+        _check(pair['input_ref'] == checkpoint['input_ref'] == input_ref, 'closed resale input association')
+        _check(_same(pair['write_outcome_refs'], write_refs) and _same(checkpoint['write_outcome_refs'], write_refs),
+               'closed resale write outcome association')
+        observed = checkpoint['observations']
+        writes = observed['get_listing']['journal_sha256']['before']
+        journals.append(writes)
+        _check(set(writes) == {'reservation', 'resale', 'admission', 'settlement', 'credit'} and
+               all(re.fullmatch(r'[0-9a-f]{64}', digest) for digest in writes.values()), 'closed resale journal hashes')
+        requests = {
+            'get_listing': {'actor': 'buyer-2', 'listing_id': 'list-1'},
+            'get_right': {'actor': 'buyer-2', 'right_id': 'issue-1'},
+            'get_credential': {
+                'operationId': 'op-closed-resale-credential-' + checkpoint['step_id'],
+                'actor': 'gate-a', 'action': 'get_credential', 'body': comparison,
+            },
+        }
+        for query, request in requests.items():
+            observation = observed[query]
+            _check(set(observation) == {
+                'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256',
+            }, 'closed resale observation fields')
+            _check(_same(observation['request'], request), 'closed resale request association')
+            _check(_same(observation['journal_sha256'], {'before': writes, 'after': writes}),
+                   'closed resale read journal association')
+            response = observation['response']
+            local = query == 'get_credential'
+            cut = {'logical_time_ms': 1000000, 'journal_entries': 2 if local else 5 + i}
+            digest_input = {'action': query, 'body': comparison} if local else {'query': query, 'input': request}
+            if not local:
+                cut.update(source='resale', generation='<process-local>', token='<process-local>')
+            _check(_same(response['accepted_through'], cut) and
+                   response['read_schema_version'] == '0.1' and response['fixture_mode'] == 'REFERENCE_IN_MEMORY' and
+                   response['query_digest'] == hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+                   'closed resale response metadata association')
+        _check(_same(observed['get_listing']['response']['body'], closed_listing if i else original_listing),
+               'closed resale listing response association')
+        right_view = observed['get_right']['response']['body']
+        _check(_same(right_view['right'], right), 'closed resale buyer right association')
+        views.append(right_view)
+        credential_response = observed['get_credential']['response']
+        _check(credential_response['query'] == 'get_credential' and _same(credential_response['result'], venue),
+               'closed resale credential differs from the adopted credential or stale presentation')
+    _check(_same(*views), 'closed resale right view changed')
+    _check({name for name in journals[0] if journals[0][name] != journals[1][name]} == {'resale'},
+           'closed resale journal change association')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 58,
+    _check(type(read_pairs) is list and len(read_pairs) == 60,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1914,6 +2058,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_cross_ticket_admission(pair, checkpoint_index, read)
     _validate_cross_ticket_consume(read_pairs[53:57], read)
     _validate_cross_show_payment_reads(read_pairs[57], packs['payment_ref_scope'], documents, read)
+    _validate_closed_resale_ticket(read_pairs[58:60], packs['temporal'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -2123,6 +2268,20 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, read=lambda path: raw if path == RELISTED_TICKET_READS else _read(path))
 
         self._reject(lambda d: swap(d['read_pairs'][49], 'response_ref'), 'read response association')
+
+    def test_closed_resale_ticket_rejects_credential_reissue(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(CLOSED_RESALE_TICKET))
+        venue = fixture['checkpoints'][1]['observations']['get_credential']['response']['result']
+        venue['credential'].update(holder_role='buyer-2', version=2, issued_version=2, venue_credential_reissued=True)
+        venue['presentation'].update(fresh=True, decision=None, venue_credential_reissued=True)
+        venue['venue_credential_reissued'] = True
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][58:60]:
+            pair['fixture'] = journey._pin(CLOSED_RESALE_TICKET, raw)
+        with self.assertRaisesRegex(AssertionError, 'closed resale credential differs'):
+            validate_index(document, read=lambda path: raw if path == CLOSED_RESALE_TICKET else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_resale_entry_read_pair_controls(self):
         def swap(d, field):

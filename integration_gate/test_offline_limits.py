@@ -3546,6 +3546,182 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 responses[name] = response
         return responses['get_credential']['result']
 
+    def test_closed_resale_ticket(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_closed_resale_ticket_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-closed-resale-ticket/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': f'{base}/commerce_temporal_inputs_v1.json',
+            'outcome': f'{base}/commerce_temporal_receipts_v1.json',
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs = self._read_handoff_source(sources['input'])['cases'][1]
+        output = self._read_handoff_source(sources['outcome'])
+        self.assertEqual(output['fixture'], sources['input'])
+        outcomes = output['cases'][1]
+        self.assertEqual((fixture['case_id'], inputs['id'], outcomes['id']), ('transfer-stale-presentations',) * 3)
+        self.assertEqual((len(inputs['steps']), len(outcomes['steps'])), (15, 15))
+        input_steps = sources['input']['path'] + '#/cases/1/steps'
+        self.assertEqual(fixture['source_prefix'], {
+            'input_steps_ref': input_steps, 'outcome_steps_ref': sources['outcome']['path'] + '#/cases/1/steps',
+            'through_step': 12,
+        })
+
+        published = self._read_handoff_source(sources['binding_index'])
+        openapi, contracts = self._release_replay_read_contracts(published, ((11, 'get_listing'), (12, 'get_right')))
+        profile, = (row for row in published['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+        manifest = self._pinned_json(profile['manifest_path'], READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual(manifest['profile_revision'], 'read-model-reference-1')
+        local_key = {
+            'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256,
+            'method': 'POST', 'path': LOCAL_CALL_PATH, 'query': 'get_credential',
+        }
+        self.assertEqual([i for i, row in enumerate(published['bindings'])
+                          if all(row[field] == value for field, value in local_key.items())], [6])
+        local_binding = published['bindings'][6]
+        self.assertEqual((local_binding['grants'], local_binding['request_subject']), ('none', 'body.right_id'))
+        contract_pin = manifest['contract']['contract_only']
+        local_contract = self._read_handoff_source(contract_pin)
+        path, pointer = local_binding['request_schema_ref'].split('#')
+        self.assertEqual(path, contract_pin['path'])
+        credential_schema = self._pointer_value(local_contract, pointer)
+
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        accepted = {}
+        for number, (step, golden) in enumerate(zip(inputs['steps'][:13], outcomes['steps'][:13], strict=True)):
+            step_id, action, body = step['id'], step['action'], step['body']
+            with self.subTest(step=step_id):
+                self.assertEqual((golden['id'], golden['action'], golden['input_ref']),
+                                 (step_id, action, f'{input_steps}/{number}/body'))
+                status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
+                    'operationId': 'op-closed-resale-prefix-' + step_id, 'actor': body.get('gate_role', 'fixture-actor'),
+                    'action': action, 'body': body,
+                }})
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self._assert_outcome((status, payload), (200, golden['receipt']))
+                accepted[step_id] = payload
+
+        adopted, closed = fixture['checkpoints']
+        self.assertEqual((adopted['step_id'], closed['step_id']), ('admission-adopt', 'close'))
+        close_write = fixture['close_write']
+        action = 'resale_close'
+        body = {'listing_id': 'list-1', 'idempotency_key': 'close-list-1'}
+        self._assert_outcome(close_write['envelope'], {
+            'operationId': 'op-closed-resale-ticket', 'actor': 'fixture-actor', 'action': action, 'body': body,
+        })
+        transfer = accepted['transfer']
+        previous_venue = None
+        for checkpoint, phase, terminal, count in ((adopted, 'TRANSFERRED', False, 5), (closed, 'CLOSED', True, 6)):
+            with self.subTest(checkpoint=checkpoint['step_id']):
+                listing = transfer['listing']
+                if terminal:
+                    before = commerce.snapshot(gate.fsm)
+                    status, receipt, dispatch = self._parse_and_dispatch(gate, close_write)
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    self.assertEqual(close_write['http_status'], 200)
+                    self._assert_outcome((status, receipt), (200, close_write['receipt']))
+                    self.assertEqual(receipt['applied'], 'close')
+                    self.assertIs(receipt['duplicate'], False)
+                    commerce.check_journal(self, self.catalogue.fsm['commands'][action], body, before,
+                                           commerce.snapshot(gate.fsm), {'resale': 1})
+                    listing = receipt['listing']
+                reads = self._check_closed_resale_ticket_reads(
+                    gate, checkpoint, count, openapi, contracts, local_key, local_binding, local_contract,
+                    credential_schema,
+                )
+                listing_view = reads['get_listing']['body']
+                self._assert_outcome(listing_view, listing)
+                self.assertEqual((listing_view['listing_id'], listing_view['phase'], listing_view['transfer_id']),
+                                 ('list-1', phase, transfer['evidence']['transfer_id']))
+                self.assertEqual(listing_view['transfer_id'], 'transfer-1')
+                self.assertIs(listing_view['terminal'], terminal)
+                right = reads['get_right']['body']['right']
+                self._assert_outcome(right, transfer['right'])
+                self.assertEqual((right['right_id'], right['holder_role'], right['version'], right['state']),
+                                 ('issue-1', 'buyer-2', 2, 'ACTIVE'))
+                venue = reads['get_credential']['result']
+                credential, presentation = venue['credential'], venue['presentation']
+                self._assert_outcome(credential, accepted['admission-adopt']['credential'])
+                self.assertEqual((credential['right_id'], credential['holder_role'], credential['issued_version']),
+                                 ('issue-1', 'buyer-1', 1))
+                self.assertIs(credential['venue_credential_reissued'], False)
+                self.assertEqual((presentation['right_id'], presentation['holder_role'], presentation['version']),
+                                 ('issue-1', 'buyer-2', 2))
+                self.assertIs(presentation['fresh'], False)
+                self.assertEqual(presentation['decision'], 'STALE_VERSION')
+                if terminal:
+                    self._assert_outcome(venue, previous_venue)
+                previous_venue = venue
+
+    def _check_closed_resale_ticket_reads(self, gate, checkpoint, count, openapi, contracts, local_key,
+                                          local_binding, local_contract, credential_schema):
+        comparison = {'right_id': 'issue-1', 'version': 2, 'holder_role': 'buyer-2'}
+        requests = {
+            'get_listing': {'actor': 'buyer-2', 'listing_id': 'list-1'},
+            'get_right': {'actor': 'buyer-2', 'right_id': 'issue-1'},
+            'get_credential': {
+                'operationId': 'op-closed-resale-credential-' + checkpoint['step_id'],
+                'actor': 'gate-a', 'action': 'get_credential', 'body': comparison,
+            },
+        }
+        observations = checkpoint['observations']
+        self.assertEqual(observations.keys(), requests.keys())
+        reads = {}
+        for query, request in requests.items():
+            with self.subTest(read=query):
+                local = query == 'get_credential'
+                if local:
+                    key, binding_ref = local_key, f'{COMMERCE_READ_TRANSPORT}#/bindings/6'
+                    self.assertTrue(self._matches_schema(credential_schema, comparison, local_contract))
+                    digest_input = {'action': query, 'body': comparison}
+                    source, entries, decision = 'admission', 2, 'inactive'
+                else:
+                    key, binding_ref, request_schema, response_schema = contracts[query]
+                    self.assertTrue(self._matches_schema(request_schema, request, openapi))
+                    digest_input = {'query': query, 'input': request}
+                    source, entries, decision = 'resale', count, 'read_only'
+                observation = observations[query]
+                self.assertEqual((observation['binding_key'], observation['binding_ref']), (key, binding_ref))
+                self._assert_outcome(observation['request'], request)
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual(set(before), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+                status, response, dispatch = self._route_read(gate, key['method'], key['path'], request)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': query}, before, after)
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for name, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                self.assertEqual((status, observation['http_status'], dispatch['journalDecision']),
+                                 (200, 200, decision))
+                self.assertEqual((response['read_schema_version'], response['fixture_mode']),
+                                 ('0.1', 'REFERENCE_IN_MEMORY'))
+                self.assertEqual(response['query_digest'],
+                                 hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest())
+                cut = response['accepted_through']
+                state, journal = before[source]
+                self.assertEqual((cut['journal_entries'], len(journal)), (entries, entries))
+                self.assertEqual((cut['logical_time_ms'], json.loads(state)['logical_time_ms']), (1000000, 1000000))
+                if local:
+                    self.assertEqual(set(response), set(local_binding['response_envelope'][0]['keys']))
+                    self.assertEqual(response['query'], query)
+                else:
+                    self.assertTrue(self._matches_schema(response_schema, response, openapi))
+                    self.assertEqual(cut, gate.resale_reads._watermark('resale'))
+                    cut.update(generation='<process-local>', token='<process-local>')
+                self._assert_outcome(response, observation['response'])
+                reads[query] = response
+        return reads
+
     def test_resale_entry_evidence(self):
         fixture = json.loads((COMMERCE_FIXTURES / 'commerce_resale_entry_evidence_v1.json').read_bytes())
         self.assertEqual(set(fixture), {
@@ -4321,7 +4497,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                         )
                         self.assertEqual(page_cut, detail_cut)
 
-    def _release_replay_read_contracts(self, published):
+    def _release_replay_read_contracts(self, published, reads=((10, 'list_open_listings'), (11, 'get_listing'))):
         manifest_digest = 'a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe'
         revision = 'commerce-resale-read-transport-1'
         profile, = (row for row in published['profiles'] if row['profile_revision'] == revision)
@@ -4331,7 +4507,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         openapi_pin = manifest['contract']['integration_gate']
         openapi = self._read_handoff_source(openapi_pin)
         contracts = {}
-        for position, query in ((10, 'list_open_listings'), (11, 'get_listing')):
+        for position, query in reads:
             path = '/x-kix-contract-only/read/' + query
             key = {'manifest_sha256': manifest_digest, 'method': 'POST', 'path': path, 'query': query}
             matches = [i for i, row in enumerate(published['bindings'])
