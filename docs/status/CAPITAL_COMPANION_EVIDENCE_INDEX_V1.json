@@ -7198,6 +7198,92 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/1/after/variance"
         }
       ]
+    },
+    {
+      "id": "capital_frozen_face_after_close",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+        "sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+        "gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+        "sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+        "gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_frozen_face_after_close.py",
+        "symbol": "CapitalFrozenFaceAfterCloseTests.test_frozen_face_after_close"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital frozen face after close"
+        }
+      ],
+      "limitations": [
+        "Class B evidence follows both draws from one closed synthetic advance with zero reserved capacity. The original commit claim supports a new draw. The later distribution claim reaches APPROVED and draw returns FACE_SNAPSHOT_FROZEN with zero new exposure.",
+        "Shared exposure remains NOT_BOUND with repair=NONE and no exposure authority. Product revaluation remains UNDETERMINED with Astra. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "original_commit_face",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close"
+        },
+        {
+          "case_id": "later_distribution_face",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/expected_result",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/0/result/ok",
+          "checkpoint_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close"
+        }
+      ],
+      "observations": [
+        {
+          "checkpoint_id": "after_close",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim"
+        },
+        {
+          "checkpoint_id": "after_close",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure"
+        },
+        {
+          "case_id": "original_commit_face",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "original_commit_face",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/views/1"
+        },
+        {
+          "case_id": "original_commit_face",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "later_distribution_face",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "later_distribution_face",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1"
+        },
+        {
+          "case_id": "later_distribution_face",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
