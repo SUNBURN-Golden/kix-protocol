@@ -87,6 +87,42 @@ PYTHONDONTWRITEBYTECODE=1 python3.12 -B -m unittest integration_gate.test_offlin
 node --test --test-name-pattern='published resale point response schemas' sdk/conformance/conformance.test.mjs
 ```
 
+## Paired settlement reads
+
+Resolve the two `POST` bindings by manifest SHA-256, method, path, and query. On
+one socket-free gate, replay the pinned setup through `resale-market/market-pay`.
+Use the companion's checkpoint order to select the existing `bound_companion`
+writes by ID, preserving the fixture's actor, action, body, and idempotency key.
+At each checkpoint send the organizer's local-call with
+`body.settlement_id: "settle-read-1"` and the resale route request with
+`listing_id: "list-1"`.
+
+| Completed writes | Local-call by settlement ID | Resale route by listing ID |
+| --- | --- | --- |
+| `initiate` | 200, `INITIATED`, explicit null claim | 404, `{"error":"NOT_FOUND","rejected":true}` |
+| `bind` | 200, `INITIATED`, explicit null claim | 200, identical settlement view |
+| `authorize`, `capture` | 200, `CAPTURED`, recognized claim with 8,000 KRW open receivable and zero confirmed cash | 200, identical settlement view |
+| `commit` | 200, `COMMITTED`, movement `move-read-1`, 8,000 KRW synthetic confirmed cash and zero open receivable | 200, identical settlement view |
+
+Validate the local reply against the published observed envelope keys and the
+resale reply against the operation's published HTTP 200 or 404 schema. Each
+read preserves the state and journals of all five machines. Exchange the
+captured and committed settlement views in detached copies on each transport.
+The copied envelopes pass shape validation, and the checkpoint assertions
+reject the exchanged views. The evidence applies to `read-model-reference-1`
+with grant `none` and `HOLD_SEMANTIC`, and
+`commerce-resale-read-transport-1` with grant `local fixture resale reads only`.
+External Commerce acceptance remains `UNVERIFIED`.
+[Settlement read phase vectors](../../sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json) ·
+[Builder validation](../../validation/2026-12-04-plan-producer-settlement-read-phases/README.md)
+
+```sh
+python3.12 -B -m unittest -v integration_gate.test_offline_limits.SettlementReadPhaseTests
+node --test --test-name-pattern='paired settlement read phases' sdk/conformance/conformance.test.mjs
+```
+
+## Additional point-read companions
+
 The point watermark companion covers `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each route by manifest SHA-256, method, path, and query. Verify the `resale-read-transport` and `qualified-market-setup` input hashes in the manifest. Replay the envelopes named by `setup` in order on two fresh in-memory gates, `a` and `b`. Then run each `bound_companion` step in order using its `action` and `body`, `recovery.actor`, and `bound-<step id>` as the operation ID. Check the fixture's expected write refusals during replay. On `a`, capture the unwatermarked `seller-listing` and `settlement-organizer` replies immediately after `bind`. After `accept`, capture all four route baselines on each gate. Each capture names its gate, completed step, and `bound_reads` request ID. [Point watermark vectors](../../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json)
 
 Run the 16 requests on gate `a`. For each case, select the route by `query` and take the fixture request at that route's `read_id`. Both reply references use `<capture-id>#<JSON Pointer>`. Copy the full `/accepted_through` object selected by `minimum_watermark_from` verbatim into `minimum_watermark`. Current and strictly earlier same-source cuts return HTTP 200 with the current body selected by `body_from` and the current `accepted_through`. The `query_digest` includes the submitted minimum. A cut from the other source on `a` or the same source at the same journal position on `b` returns HTTP 422 with the complete body `{"error":"READ_WATERMARK_UNMET","rejected":true}`. The second gate's cut has a distinct generation and the same resale logical time. Each read preserves the fixture states and journals. The companion sits outside the published manifest and profile. The published grant is `local fixture resale reads only`.

@@ -55,6 +55,7 @@ const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-quer
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
+const COMMERCE_SETTLEMENT_READ_PHASE_VECTORS = "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
@@ -1847,6 +1848,133 @@ test("published resale point response schemas companion binding", () => {
   assert.equal(localRead.request.action, localRead.query);
   assert.equal(localRead.request.actor, actor);
   assert.deepEqual(localRead.request.body, { listing_id });
+});
+
+test("paired settlement read phases", () => {
+  const { routes, checkpoints, swaps, ...header } = JSON.parse(read(COMMERCE_SETTLEMENT_READ_PHASE_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-settlement-read-phases/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    replay_ref: "reference/read_model/vectors/resale-read-transport.json",
+  });
+
+  const query = "get_settlement";
+  const local = {
+    id: "by-settlement-id",
+    manifest_sha256: "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+    method: "POST",
+    path: "/x-kix-contract-only/local-call",
+    query,
+    request_ref: `${COMMERCE_READ_DIGEST_VECTORS}#/vectors/6`,
+  };
+  const resale = {
+    id: "by-listing-id",
+    manifest_sha256: "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+    method: "POST",
+    path: "/x-kix-contract-only/read/get_settlement",
+    query,
+    request_ref: `${COMMERCE_READ_DIGEST_VECTORS}#/vectors/7`,
+  };
+  assert.deepEqual(routes, [local, resale]);
+
+  const localProfile = {
+    profile_revision: READ_MODEL_REVISION,
+    manifest_path: MANIFEST_PATH,
+    manifest_sha256: local.manifest_sha256,
+    profile_path: PROFILE_PATH,
+    integration_gate_input: READ_MODEL_GATE_INPUT,
+    grants: "none",
+    semanticConsumerStatus: "HOLD_SEMANTIC",
+  };
+  const resaleProfile = {
+    profile_revision: RESALE_REVISION,
+    manifest_path: RESALE_MANIFEST,
+    manifest_sha256: resale.manifest_sha256,
+    profile_path: `sdk/compat/profiles/${RESALE_REVISION}.profile.json`,
+    integration_gate_input: LIVE_GATE_PATH,
+    grants: "local fixture resale reads only",
+  };
+  const { profiles, bindings } = JSON.parse(read(header.binding_index));
+  const manifests = new Map();
+  for (const expected of [localProfile, resaleProfile]) {
+    const { profile_revision, manifest_path, manifest_sha256, profile_path, integration_gate_input } = expected;
+    assert.deepEqual(profiles.filter((profile) => profile.profile_revision === profile_revision), [expected]);
+    const verdict = readVerifierVerdict(
+      runVerifier(manifest_path, SEMANTIC, profile_revision, integration_gate_input), 0, profile_revision,
+    );
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.manifest_sha256, manifest_sha256);
+    const manifest = parseStrict(read(manifest_path));
+    const publishedProfile = parseStrict(read(profile_path));
+    assert.equal(publishedProfile.grants, expected.grants);
+    for (const { vectors } of [manifest, publishedProfile]) {
+      assert.ok(vectors.every(({ path }) => path !== COMMERCE_SETTLEMENT_READ_PHASE_VECTORS));
+    }
+    manifests.set(profile_revision, manifest);
+  }
+
+  const digestVectors = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS));
+  const listingRequest = { actor: "organizer", listing_id: "list-1" };
+  for (const [route, profile, subject, request] of [
+    [local, localProfile, "body.settlement_id", {
+      operationId: "query-digest-get_settlement", actor: "organizer", action: query,
+      body: { settlement_id: "settle-read-1" },
+    }],
+    [resale, resaleProfile, "listing_id", listingRequest],
+  ]) {
+    const key = readBindingKey(route);
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    assert.equal(matches[0].grants, profile.grants, key);
+    assert.equal(matches[0].request_subject, subject, key);
+    const [, fragment] = route.request_ref.split("#");
+    const vector = pointerValue(digestVectors, `#${fragment}`);
+    assert.equal(readBindingKey(vector), key);
+    assert.deepEqual(vector.request, request, key);
+  }
+
+  // The verifier has checked the resale manifest's vector bytes before replay references are used.
+  const { vectors } = manifests.get(RESALE_REVISION);
+  assert.equal(vectors.find(({ name }) => name === "resale-read-transport").path, header.replay_ref);
+  const replay = JSON.parse(read(header.replay_ref));
+  assert.equal(vectors.find(({ name }) => name === "qualified-market-setup").path, replay.source);
+  assert.equal(replay.setup.at(-1), "resale-market/market-pay");
+  const fixtureReads = replay.bound_reads.filter(({ id }) => id === "settlement-organizer");
+  assert.equal(fixtureReads.length, 1);
+  assert.equal(fixtureReads[0].query, query);
+  assert.deepEqual(fixtureReads[0].request, listingRequest);
+
+  const initiated = { http_status: 200, view: { phase: "INITIATED", claim: null } };
+  const notFound = { http_status: 404, body: { error: "NOT_FOUND", rejected: true } };
+  const captured = { http_status: 200, view: {
+    phase: "CAPTURED", claim: { claim_id: "settle-read-1", receivable_open: 8000, confirmed_cash: 0 },
+  } };
+  const committed = { http_status: 200, view: {
+    phase: "COMMITTED", commit_movement_id: "move-read-1",
+    claim: { claim_id: "settle-read-1", receivable_open: 0, confirmed_cash: 8000 },
+  } };
+  assert.deepEqual(checkpoints, [
+    ["before-binding", ["initiate"], initiated, notFound],
+    ["after-binding", ["bind"], initiated, initiated],
+    ["after-capture", ["authorize", "capture"], captured, captured],
+    ["after-commit", ["commit"], committed, committed],
+  ].map(([id, write_ids, bySettlement, byListing]) => ({
+    id, write_ids, expected: { [local.id]: bySettlement, [resale.id]: byListing },
+  })));
+  for (const [id, action] of [
+    ["initiate", "settlement_initiate"], ["bind", "resale_bind_settlement"],
+    ["authorize", "settlement_authorize"], ["capture", "settlement_capture"], ["commit", "settlement_commit"],
+  ]) {
+    const writes = replay.bound_companion.filter((step) => step.id === id);
+    assert.equal(writes.length, 1, id);
+    assert.equal(writes[0].action, action, id);
+    assert.equal(writes[0].error, undefined, id);
+  }
+  assert.deepEqual(swaps, routes.flatMap(({ id: route }) => [
+    { route, checkpoint: "after-capture", from_checkpoint: "after-commit" },
+    { route, checkpoint: "after-commit", from_checkpoint: "after-capture" },
+  ]));
 });
 
 test("published open-listings page schema companion binding", () => {
