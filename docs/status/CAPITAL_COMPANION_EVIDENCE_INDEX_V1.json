@@ -6782,6 +6782,130 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_competing_draw_order",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json",
+        "sha256": "9451c4a8651dcf343b8175e1af7567442ebcb8aa6c0edb8393186da911b24370",
+        "gitBlob": "a7d6b7ae572519773bc41b3f606d2ead28bfb86a"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json",
+        "sha256": "9451c4a8651dcf343b8175e1af7567442ebcb8aa6c0edb8393186da911b24370",
+        "gitBlob": "a7d6b7ae572519773bc41b3f606d2ead28bfb86a"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_competing_draw_order.py",
+        "symbol": "CapitalCompetingDrawOrderTests.test_competing_draw_order"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital competing draw order"
+        }
+      ],
+      "limitations": [
+        "Two sequential local histories share one committed synthetic face. The first draw takes 70,000 KRW and the second is refused. Both advance views show the same claim reservation. The receipt, draw journal entry and shared-exposure membership identify the drawn advance.",
+        "The 70,000 KRW observer limit is a synthetic fixture input. Product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "a_then_b",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "b_then_a",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "a_then_b",
+          "kind": "draw_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/history/0/result",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "draw_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/history/1/result",
+          "advance_id": "adv-b"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "credit_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/views/0",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "credit_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/views/1",
+          "advance_id": "adv-b"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/claim"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/journal",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "a_then_b",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/shared_exposure",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "draw_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/history/0/result",
+          "advance_id": "adv-b"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "draw_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/history/1/result",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "credit_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/after/credit/views/0",
+          "advance_id": "adv-a"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "credit_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/after/credit/views/1",
+          "advance_id": "adv-b"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/after/credit/claim"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/after/credit/journal",
+          "advance_id": "adv-b"
+        },
+        {
+          "case_id": "b_then_a",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/1/expected_result/ok/after/shared_exposure",
+          "advance_id": "adv-b"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
