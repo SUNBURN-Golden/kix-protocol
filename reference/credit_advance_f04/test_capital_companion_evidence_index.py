@@ -49,6 +49,8 @@ OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
 COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
+DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
+DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -237,6 +239,10 @@ PACKS = (
      REOBSERVED_COMMIT_VECTORS, REOBSERVED_COMMIT_VECTORS,
      'test_capital_reobserved_commit_movement.py', 'CapitalReobservedCommitMovementTests.test_reobserved_commit_movement',
      'Capital reobserved commit movement', ('commit_replay', 'observe_same_movement', 'observe_new_movement'), ()),
+    (DISTRIBUTION_REPLAY_FAMILY, 'self_contained_comparisons',
+     DISTRIBUTION_REPLAY_VECTORS, DISTRIBUTION_REPLAY_VECTORS,
+     'test_capital_distribution_receipt_replay.py', 'CapitalDistributionReceiptReplayTests.test_distribution_receipt_replay',
+     'Capital distribution receipt replay', ('dist_1_replay', 'dist_2_new'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -451,6 +457,14 @@ LIMITATIONS = {
         'A fresh key carrying the same part-1 movement appends one accepted command with no cash or exposure change. '
         'The fresh-key append characterizes the existing mock. The new movement ID is refused with zero accepted appends.',
     ],
+    DISTRIBUTION_REPLAY_FAMILY: [
+        'The dist-1 replay preserves the original 60,000 KRW organizer effect and leaves 37,000 KRW undistributed. '
+        'The distinct dist-2 allocates 35,000 KRW to the organizer and 2,000 KRW to the platform. '
+        'Both current claims preserve the 10,000 KRW requester refund obligation and frozen F04 exposure.',
+        'The payee order, limit and tolerance are synthetic L1 inputs. Product waterfall, limits, tolerance and netting '
+        'remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. '
+        'External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -619,7 +633,7 @@ def _expected_associations(spec, source, output):
             if family == COMPETING_DRAW_FAMILY:
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
-            if family == REOBSERVED_COMMIT_FAMILY:
+            if family in (REOBSERVED_COMMIT_FAMILY, DISTRIBUTION_REPLAY_FAMILY):
                 for kind, pointer in (
                     ('settlement_claim', 'settlement/view/claim'),
                     ('credit_claim', 'credit/claim'),
@@ -627,9 +641,9 @@ def _expected_associations(spec, source, output):
                     ('shared_exposure', 'shared_exposure'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
-                if i < 2:
-                    observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
-                                         'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
+            if family == REOBSERVED_COMMIT_FAMILY and i < 2:
+                observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
+                                     'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
             if family == 'capital_commerce_refund_checkpoints':
                 step = (9, 14, 15)[i]
                 ref = f'{COMMERCE_RECEIPTS}#/cases/0/steps/{step}/receipt'
@@ -848,6 +862,11 @@ def validate_index(document, read=_read):
             for row, expected_entry in zip(journal_rows, (original, repeated), strict=True):
                 _check(_same(_resolve(documents, row['ref']), expected_entry),
                        'reobserved commit journal identity: ' + row['case_id'])
+        if family == DISTRIBUTION_REPLAY_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], L1_SOURCE_PINS, 'distribution replay L1', read))
+            checkpoint_ref = L1_VECTORS + '#/scenarios/0/history/3/snapshot'
+            _check(source['checkpoint_ref'] == checkpoint_ref, 'distribution replay checkpoint association')
+            _resolve(documents, checkpoint_ref)
         for entry in pack['entries']:
             for key, ref in entry.items():
                 if key.endswith('_ref'):
@@ -919,11 +938,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 522)
-        self.assertEqual(len(self.document['packs']), 39)
+        self.assertEqual(validate_index(self.document), 524)
+        self.assertEqual(len(self.document['packs']), 40)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 259)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 267)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1538,6 +1557,24 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._reject(swap_refs, 'supplemental observation association')
         self._detached(pack_index, 'output', substitute_commit_key,
                        'reobserved commit journal identity: observe_same_movement')
+
+    def test_distribution_receipt_replay_crossed_references(self):
+        path = FIXTURES + DISTRIBUTION_REPLAY_VECTORS
+        documents = {path: decode_json(_read(path).decode('utf-8'))}
+
+        def swap(document, section, field):
+            pack = next(p for p in document['packs'] if p['id'] == DISTRIBUTION_REPLAY_FAMILY)
+            rows = pack[section]
+            if section == 'observations':
+                rows = [row for row in rows if row['kind'] == 'settlement_claim']
+            replay, new = rows
+            replay[field], new[field] = new[field], replay[field]
+            self.assertNotEqual(_resolve(documents, replay[field]), _resolve(documents, new[field]))
+
+        self._reject(lambda document: swap(document, 'entries', 'result_ref'),
+                     'entry membership/association/order/type: ' + DISTRIBUTION_REPLAY_FAMILY)
+        self._reject(lambda document: swap(document, 'observations', 'ref'),
+                     'supplemental observation association')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

@@ -2602,3 +2602,29 @@ mock. Product limits, tolerances and recalculation policy remain
 `UNDETERMINED` with Astra. Legal responsibility remains `UNDETERMINED`
 with User/legal, and external Capital acceptance remains `UNVERIFIED`.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#reobserved-commit-movement) · [Builder validation](../../validation/2026-12-04-plan-capital-reobserved-commit-movement/README.md)
+
+## Capital distribution receipt replay
+
+Both branches start at the L1 checkpoint after `statement-replay`, with
+97,000 KRW confirmed, 60,000 KRW distributed and 37,000 KRW undistributed on
+`claim-1`. Both requests use the original organizer-then-platform order.
+
+Read `expected_result.ok` for the command receipt. A replay of `dist-1`
+returns `duplicate=true` and `applied=null`. Its `effect` records the original
+60,000 KRW organizer allocation, and its embedded settlement view has five
+accepted entries. Read `after.settlement.view.claim` for current balances.
+The replay leaves all 37,000 KRW available and the accepted journal at seven
+entries. Per-payee changes in `distributed` show zero newly allocated cash.
+
+The distinct `dist-2` records one accepted entry and allocates 35,000 KRW to
+the organizer and 2,000 KRW to the platform. The current view shows zero
+undistributed cash and a 3,000 KRW platform obligation. Both branches preserve
+the 10,000 KRW requester refund obligation with zero accepted, the frozen
+100,000 KRW F04 open face with 60,000 KRW confirmed cash on face, and
+15,000 KRW outstanding on `adv-1` and in shared exposure.
+
+The payee order, limit and tolerance come from the synthetic L1 fixture.
+Product waterfall, limits, tolerance and netting remain `UNDETERMINED` with
+Astra. Legal responsibility remains `UNDETERMINED` with the User and legal
+counsel. External `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#distribution-receipt-replay) · [Builder validation](../../validation/2026-12-04-plan-capital-distribution-receipt-replay/README.md)
