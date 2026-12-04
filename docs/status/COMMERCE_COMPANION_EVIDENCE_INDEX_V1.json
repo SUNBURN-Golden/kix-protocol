@@ -6778,6 +6778,207 @@
           "grants": "none"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json",
+        "sha256": "fb4519d3e4df315478ac4b052890e618768882a938f8b1e2d19128ccfcaabf82",
+        "gitBlob": "f1092b21a162978d23bb4da8afbaeee91bd76cc2"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cross_ticket_consume"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/envelope",
+      "write_outcome_refs": {
+        "payment-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt",
+        "issue-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt",
+        "adopt-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/11/receipt",
+        "authorize-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/13/receipt",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/12/receipt",
+        "authorize-B-gate-2": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/receipt"
+      },
+      "observations": {
+        "booking-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/booking-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/admission-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        },
+        "booking-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/booking-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/0/observations/admission-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json",
+        "sha256": "fb4519d3e4df315478ac4b052890e618768882a938f8b1e2d19128ccfcaabf82",
+        "gitBlob": "f1092b21a162978d23bb4da8afbaeee91bd76cc2"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cross_ticket_consume"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/1/envelope",
+      "write_outcome_refs": {
+        "payment-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt",
+        "issue-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt",
+        "adopt-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/11/receipt",
+        "authorize-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/13/receipt",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/12/receipt",
+        "authorize-B-gate-2": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/receipt",
+        "consume-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/1/receipt"
+      },
+      "observations": {
+        "booking-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/booking-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/admission-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        },
+        "booking-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/booking-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/1/observations/admission-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json",
+        "sha256": "fb4519d3e4df315478ac4b052890e618768882a938f8b1e2d19128ccfcaabf82",
+        "gitBlob": "f1092b21a162978d23bb4da8afbaeee91bd76cc2"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cross_ticket_consume"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/0/envelope",
+      "write_outcome_refs": {
+        "payment-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt",
+        "issue-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt",
+        "adopt-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/11/receipt",
+        "authorize-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/13/receipt",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/12/receipt",
+        "authorize-B-gate-2": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/receipt",
+        "consume-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/1/receipt",
+        "consume-B-conflict": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/0/rejection"
+      },
+      "observations": {
+        "booking-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/booking-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/admission-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        },
+        "booking-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/booking-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/2/observations/admission-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json",
+        "sha256": "fb4519d3e4df315478ac4b052890e618768882a938f8b1e2d19128ccfcaabf82",
+        "gitBlob": "f1092b21a162978d23bb4da8afbaeee91bd76cc2"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cross_ticket_consume"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/1/envelope",
+      "write_outcome_refs": {
+        "payment-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt",
+        "issue-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt",
+        "adopt-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/11/receipt",
+        "authorize-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/13/receipt",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/12/receipt",
+        "authorize-B-gate-2": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/0/receipt",
+        "consume-A": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/common_steps/1/receipt",
+        "consume-B": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/cases/1/receipt"
+      },
+      "observations": {
+        "booking-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/booking-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-A": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/admission-A/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        },
+        "booking-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/booking-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "admission-B": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json#/checkpoints/3/observations/admission-B/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
     }
   ]
 }
