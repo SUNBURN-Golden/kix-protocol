@@ -7022,6 +7022,88 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/2/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_distribution_receipt_replay",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json",
+        "sha256": "45098bc03694e485b685faa46fb850f2b1110d5e926b85121f21e6ed790c8398",
+        "gitBlob": "8aa012e292b95b9f922716d77830724960d6cc19"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json",
+        "sha256": "45098bc03694e485b685faa46fb850f2b1110d5e926b85121f21e6ed790c8398",
+        "gitBlob": "8aa012e292b95b9f922716d77830724960d6cc19"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_distribution_receipt_replay.py",
+        "symbol": "CapitalDistributionReceiptReplayTests.test_distribution_receipt_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital distribution receipt replay"
+        }
+      ],
+      "limitations": [
+        "The dist-1 replay preserves the original 60,000 KRW organizer effect and leaves 37,000 KRW undistributed. The distinct dist-2 allocates 35,000 KRW to the organizer and 2,000 KRW to the platform. Both current claims preserve the 10,000 KRW requester refund obligation and frozen F04 exposure.",
+        "The payee order, limit and tolerance are synthetic L1 inputs. Product waterfall, limits, tolerance and netting remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with the User and legal counsel. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "dist_1_replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "dist_2_new",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "dist_1_replay",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/settlement/view/claim"
+        },
+        {
+          "case_id": "dist_1_replay",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "dist_1_replay",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "dist_1_replay",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "dist_2_new",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/settlement/view/claim"
+        },
+        {
+          "case_id": "dist_2_new",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "dist_2_new",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/credit/views/0"
+        },
+        {
+          "case_id": "dist_2_new",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

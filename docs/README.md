@@ -1099,3 +1099,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-04 Capital reobserved commit movement — 위치 안내만
 
 - At the first frozen L1 checkpoint, replaying the commit key adds zero entries. A fresh key for the same movement adds one entry and leaves confirmed cash at 60,000 KRW. A new movement ID for that amount is refused. [Vector pack](../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-reobserved-commit-movement) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#reobserved-commit-movement) · [Builder validation](../validation/2026-12-04-plan-capital-reobserved-commit-movement/README.md)
+
+## 2026-12-04 Capital distribution receipt replay — 위치 안내만
+
+- Replaying `dist-1` returns the original organizer effect and leaves 37,000 KRW undistributed. The distinct `dist-2` allocates that cash in the same payee order. The index links each receipt and its current claim. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-distribution-receipt-replay) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#distribution-receipt-replay) · [Builder validation](../validation/2026-12-04-plan-capital-distribution-receipt-replay/README.md)

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 39
+read-only discovery metadata for `kix-capital`. It associates 40
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -85,7 +85,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_by_asset_group | self_contained_comparisons | 2 | 10 |
 | capital_competing_draw_order | self_contained_comparisons | 2 | 14 |
 | capital_reobserved_commit_movement | self_contained_comparisons | 3 | 14 |
-| **Total** | | **522** | **259** |
+| capital_distribution_receipt_replay | self_contained_comparisons | 2 | 8 |
+| **Total** | | **524** | **267** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -739,6 +740,20 @@ The fresh-key append for the same movement is a Class B characterization of
 the existing mock. The replay verifier checks the complete journal prefix and
 the index check rejects exchanging the two resolvable journal pointers.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json) · [Replay verifier](../../reference/credit_advance_f04/test_capital_reobserved_commit_movement.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-reobserved-commit-movement)
+
+## Distribution receipt replay
+
+Both branches start after `statement-replay`, when `claim-1` has 97,000 KRW
+confirmed, 60,000 KRW distributed and 37,000 KRW available for distribution.
+The JSON index also links each branch's frozen F04 claim, `adv-1` view and
+shared exposure. [L1 checkpoint](../../reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/3/snapshot)
+
+| Case | Command receipt | Current settlement claim | Newly allocated |
+| --- | --- | --- | --- |
+| `dist_1_replay` | [`dist-1` original receipt](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/expected_result) | [37,000 KRW undistributed](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/settlement/view/claim) | 0 KRW |
+| `dist_2_new` | [`dist-2` receipt](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/expected_result) | [0 KRW undistributed](../../reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/1/after/settlement/view/claim) | 35,000 KRW organizer, 2,000 KRW platform |
+
+[Replay verifier](../../reference/credit_advance_f04/test_capital_distribution_receipt_replay.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-distribution-receipt-replay)
 
 ## Read-only consumption
 
