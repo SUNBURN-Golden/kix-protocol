@@ -101,6 +101,12 @@ bare `UNKNOWN` with the other source's cut.
 [Recovery source cuts vectors](../sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json) ·
 [Recovery source cuts validation](../validation/2026-12-03-plan-producer-recovery-source-cuts/README.md)
 
+The recovery action binding companion uses one post-commit settlement cut for
+both writes. Each selector recovers the original `CAPTURED` or `COMMITTED`
+receipt with its matching action and returns bare `UNKNOWN` with the crossed action.
+[Recovery action binding vectors](../sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json) ·
+[Recovery action binding validation](../validation/2026-12-04-plan-producer-recovery-action-binding/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
