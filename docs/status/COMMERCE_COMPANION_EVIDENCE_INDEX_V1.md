@@ -776,6 +776,39 @@ retains its primary payment. [Contract §§3–4](../contracts/BOOKING_RESALE_AD
 [Replay guide](../../reference/booking_resale_admission/README.md#commerce-payment-reference-scope-vectors) ·
 [Builder validation](../../validation/2026-11-20-plan-commerce-payment-ref-scope/README.md)
 
+Immediately after `payment-2`, both `get_booking` calls return HTTP 200 with
+the same primary payment reference (`ab` repeated 32 times), amount `10001`
+KRW, and slot `0`. The request selects the booking by `body.reservation_id`.
+Both responses have null `admission_id` and `consume_id`.
+
+| Reservation | Show / order | Phase | Issuance ID | Full response |
+|---|---|---|---|---|
+| `reserve-1` | `show-1` / `order-1` | `ISSUED` | `issue-1` | [Response](../../reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json#/checkpoints/0/observations/reserve-1/response) |
+| `reserve-2` | `show-2` / `order-2` | `PAYMENT_NOTED` | null | [Response](../../reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json#/checkpoints/0/observations/reserve-2/response) |
+
+The [companion read pair](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/57)
+links the full requests and responses to five receipts. The first booking
+shows the original issuance, and the transfer receipt records resale
+ownership for `buyer-2`.
+[First payment](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/4/receipt) ·
+[Issuance](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/5/receipt) ·
+[Resale payment](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/10/receipt) ·
+[Transfer](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/11/receipt) ·
+[Second payment](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/15/receipt)
+
+Both reads use `read-model-reference-1` on the local-call route with grant
+`none` and `HOLD_SEMANTIC`. The seven pending transport reads retain
+`NOT_BOUND`. Each response reports 10 accepted reservation journal entries
+at logical time `1000000` ms. The reads append zero entries across all five
+journals. The index validator rejects swapped responses even when the
+payment references match.
+[Transport binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Builder validation](../../validation/2026-12-05-plan-commerce-cross-show-payment-reads/README.md)
+
+```bash
+PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cross_show_payment_reads
+```
+
 This history carries `HOLD_SEMANTIC`, 13 `NOT_BOUND` reads, SD1 `OPEN` and
 User-owned, and external acceptance `UNVERIFIED`. The semantic grant for
 `commerce-fixture-8ba7f6c-1` covers the steps and outcomes listed in its

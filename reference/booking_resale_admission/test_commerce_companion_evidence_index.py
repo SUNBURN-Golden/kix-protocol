@@ -75,6 +75,9 @@ CANCEL_LOSS_READS = 'reference/booking_resale_admission/fixtures/commerce_cancel
 CANCEL_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json'
 ISSUANCE_COLLISION_READS = 'reference/booking_resale_admission/fixtures/commerce_issuance_collision_reads_v1.json'
 ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
+CROSS_SHOW_PAYMENT_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json'
+)
 ORIGINAL_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_original_booking_after_resale_v1.json'
 )
@@ -437,6 +440,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     fields = {'fixture', 'binding_index', 'replay_test', 'observations'}
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
+    cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     cross_ticket = fixture_path in (CROSS_TICKET_ADMISSION, CROSS_TICKET_CONSUME)
@@ -444,13 +448,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
     booking_and_holder = issuance_collision or original_booking
+    indexed_request = booking_and_holder or cross_show_payment
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if original_booking or replacement_admission or cross_ticket or after_consume or after_delisting or relisted_ticket:
+    if (original_booking or replacement_admission or cross_ticket or cross_show_payment or
+            after_consume or after_delisting or relisted_ticket):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -555,6 +561,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ISSUANCE_COLLISION_BINDINGS
         recovery_statuses = {}
+    elif cross_show_payment:
+        _check(fixture['record_schema_version'] == 'kix-commerce-cross-show-payment-reads/1' and
+               fixture['case_id'] == payment_ref_scope.CASE_ID and len(fixture['checkpoints']) == 1,
+               'cross-show payment checkpoint identity')
+        _check([row['status'] for row in transport['pending_product_reads']] == ['NOT_BOUND'] * 7,
+               'cross-show payment pending read claim')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = dict.fromkeys(('reserve-1', 'reserve-2'), RESERVE_B_READ_BINDINGS['get_booking'])
+        recovery_statuses = {}
     elif original_booking:
         _check(fixture['record_schema_version'] == 'kix-commerce-original-booking-after-resale/1' and
                [checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
@@ -657,10 +672,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation = observations[name]
         entry = pair['observations'][name]
         entry_fields = {'response_ref', 'binding_ref', 'grants'}
-        if booking_and_holder:
+        if indexed_request:
             entry_fields.update({'binding_key', 'request'})
         _check(type(entry) is dict and set(entry) == entry_fields, 'read observation fields')
-        if booking_and_holder:
+        if indexed_request:
             for field in ('binding_key', 'request'):
                 _check(_same(entry[field], observation[field]), f'indexed read {field} association')
         response_ref = f'{observation_ref}/{name}/response'
@@ -723,7 +738,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if reserve_b:
             subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, f'{write_label} read subject association')
-        local_booking = booking_and_holder and query == 'get_booking'
+        local_booking = indexed_request and query == 'get_booking'
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
@@ -1803,8 +1818,57 @@ def _validate_listing_read_observations(checkpoint, listing, open_listing, journ
         _check(_same(response['body'], body), f'{label} {checkpoint["step_id"]} {query} checkpoint content')
 
 
+def _validate_cross_show_payment_reads(pair, pack, documents, read):
+    fixture = _validate_read_pair(pair, CROSS_SHOW_PAYMENT_READS, 'test_cross_show_payment_reads', 0, read)
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'checkpoints'},
+           'cross-show payment fixture fields')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'cross-show payment source pins')
+    checkpoint, = fixture['checkpoints']
+    _check(set(checkpoint) == {'step_id', 'action', 'input_ref', 'write_outcome_refs', 'observations'},
+           'cross-show payment checkpoint fields')
+    writes = {entry['step_id']: entry for entry in pack['entries'] if entry['case_id'] == fixture['case_id']}
+    payment = writes['payment-2']
+    _check((checkpoint['step_id'], checkpoint['action']) == ('payment-2', payment['action']) and
+           checkpoint['input_ref'] == pair['input_ref'] == payment['input_ref'],
+           'cross-show payment checkpoint input association')
+    refs = {name: writes[name]['outcome_ref'] + '/receipt'
+            for name in ('payment', 'issue', 'resale-payment', 'transfer', 'payment-2')}
+    _check(_same(pair['write_outcome_refs'], refs) and _same(checkpoint['write_outcome_refs'], refs),
+           'cross-show payment receipt references')
+    for ref in refs.values():
+        _resolve(documents, ref)
+    outcome = _resolve(documents, payment['outcome_ref'])
+    views = outcome['diagnostic_snapshot']
+    observations = checkpoint['observations']
+    journals = observations['reserve-1']['journal_sha256']['before']
+    _check(set(journals) == {'reservation', 'resale', 'settlement', 'admission', 'credit'} and
+           all(isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest) for digest in journals.values()),
+           'cross-show payment journal digests')
+    for name, actor, view in (('reserve-1', 'buyer-1', 'reservation'), ('reserve-2', 'buyer-3', 'reservation_2')):
+        observation = observations[name]
+        _check(set(observation) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256'},
+               'cross-show payment observation fields')
+        request = observation['request']
+        query_input = {'action': 'get_booking', 'body': {'reservation_id': name}}
+        _check(_same(request, {'operationId': f'op-cross-show-payment-{name}', 'actor': actor, **query_input}),
+               'cross-show payment booking request association')
+        response = observation['response']
+        _check(response.get('result', {}).get('reservation_id') == request['body']['reservation_id'],
+               'cross-show payment response reservation ID differs from request')
+        _check(_same(response, {
+            'read_schema_version': '0.1', 'query': 'get_booking', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query_digest': hashlib.sha256(_canonical(query_input).encode()).hexdigest(),
+            'accepted_through': {'journal_entries': 10, 'logical_time_ms': outcome['receipt']['logical_time_ms']},
+            'result': views[view],
+        }), 'cross-show payment booking response association')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'cross-show payment journal digest association')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 57,
+    _check(type(read_pairs) is list and len(read_pairs) == 58,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -1849,6 +1913,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     for checkpoint_index, pair in enumerate(read_pairs[50:53]):
         _validate_cross_ticket_admission(pair, checkpoint_index, read)
     _validate_cross_ticket_consume(read_pairs[53:57], read)
+    _validate_cross_show_payment_reads(read_pairs[57], packs['payment_ref_scope'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -2493,6 +2558,23 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'ticket identity mismatch for ticket A against issuance receipt'):
             validate_index(document, read=lambda path: raw if path == CROSS_TICKET_CONSUME else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_cross_show_payment_reads_reject_swapped_responses(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(CROSS_SHOW_PAYMENT_READS))
+        observations = fixture['checkpoints'][0]['observations']
+        first, second = (observations[name] for name in ('reserve-1', 'reserve-2'))
+        self.assertEqual((first['http_status'], second['http_status']), (200, 200))
+        for observation in (first, second):
+            result = observation['response']['result']
+            self.assertEqual((result['payment_ref'], result['amount'], result['slot']),
+                             (payment_ref_scope.PRIMARY_REF, 10001, 0))
+        first['response'], second['response'] = second['response'], first['response']
+        raw = _canonical(fixture).encode()
+        document['read_pairs'][57]['fixture'] = journey._pin(CROSS_SHOW_PAYMENT_READS, raw)
+        with self.assertRaisesRegex(AssertionError, 'cross-show payment response reservation ID differs from request'):
+            validate_index(document, read=lambda path: raw if path == CROSS_SHOW_PAYMENT_READS else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_credential_reads_resolve_to_source_checkpoints(self):
