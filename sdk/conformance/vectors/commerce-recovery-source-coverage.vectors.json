@@ -1,0 +1,193 @@
+{
+  "record_schema_version": "kix-commerce-recovery-source-coverage/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "source_pins": {
+    "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json": "8fca0866f08203dea7d005fe47895cbaead8b59bc720d7b16729e7f1033c550c",
+    "reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json": "0274b2c110d085b0888743457e588d1a29b50e5f620cdafcef149296682d03dd",
+    "reference/credit_advance_f04/fixtures/lifecycle.jsonl": "bf94d596da5187e22b3155876c58b1fae347747ec50123ff3d7260f2b9d12a46"
+  },
+  "admission_observation_ref": "reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json#/cases/1/observations/get_operation_recovery",
+  "credit_offer_ref": "reference/credit_advance_f04/fixtures/lifecycle.jsonl#/0",
+  "writes": [
+    {
+      "id": "reservation_issue",
+      "step_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/28",
+      "actor": "commerce-journey-fixture",
+      "operation_id": "op-booking-admission-issue-B",
+      "trace_id": "coverage-issue-trace",
+      "subject": {"action": "reservation_issue", "field": "issuance_id", "id": "issue-B"}
+    },
+    {
+      "id": "admission_consume",
+      "step_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/32",
+      "actor": "commerce-journey-fixture",
+      "operation_id": "op-booking-admission-consume-B",
+      "trace_id": "coverage-consume-trace",
+      "subject": {"action": "admission_consume", "field": "consume_id", "id": "consume-B"}
+    },
+    {
+      "id": "credit_approve",
+      "step_ref": "reference/credit_advance_f04/fixtures/lifecycle.jsonl#/1",
+      "actor": "fixture",
+      "operation_id": "coverage-credit-approve",
+      "trace_id": "coverage-credit-approve-trace",
+      "subject": {"action": "credit_approve", "field": "advance_id", "id": "adv-1"}
+    },
+    {
+      "id": "resale_set_clock",
+      "step_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/queued_conflict",
+      "actor": "fixture",
+      "operation_id": "queued-clock",
+      "trace_id": "queued-clock-trace",
+      "subject": {"action": "resale_set_clock", "field": "subject_id", "id": "clock"}
+    },
+    {
+      "id": "settlement_capture",
+      "step_ref": "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json#/writes/2",
+      "actor": "commerce-journey-fixture",
+      "operation_id": "bound-capture",
+      "trace_id": "bound-capture-trace",
+      "subject": {"action": "settlement_capture", "field": "settlement_id", "id": "settle-read-1"}
+    }
+  ],
+  "captures": [
+    {
+      "id": "reservation_issue/operation_id",
+      "write_id": "reservation_issue",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "reservation_issue/trace_id",
+      "write_id": "reservation_issue",
+      "selector": "trace_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "admission_consume/operation_id",
+      "write_id": "admission_consume",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "admission_consume/trace_id",
+      "write_id": "admission_consume",
+      "selector": "trace_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "credit_approve/operation_id",
+      "write_id": "credit_approve",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "credit_approve/trace_id",
+      "write_id": "credit_approve",
+      "selector": "trace_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "id": "resale_set_clock/operation_id",
+      "write_id": "resale_set_clock",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "CUT_AVAILABLE", "retry_granted": false}, "accepted_through": {"source": "resale", "journal_entries": 1, "logical_time_ms": 1}}
+    },
+    {
+      "id": "resale_set_clock/trace_id",
+      "write_id": "resale_set_clock",
+      "selector": "trace_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "CUT_AVAILABLE", "retry_granted": false}, "accepted_through": {"source": "resale", "journal_entries": 1, "logical_time_ms": 1}}
+    },
+    {
+      "id": "settlement_capture/operation_id",
+      "write_id": "settlement_capture",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "CUT_AVAILABLE", "retry_granted": false}, "accepted_through": {"source": "settlement", "journal_entries": 3}}
+    },
+    {
+      "id": "settlement_capture/trace_id",
+      "write_id": "settlement_capture",
+      "selector": "trace_id",
+      "request_cut": true,
+      "expected": {"http_status": 200, "body": {"status": "CUT_AVAILABLE", "retry_granted": false}, "accepted_through": {"source": "settlement", "journal_entries": 3}}
+    }
+  ],
+  "lookups": [
+    {
+      "write_id": "resale_set_clock",
+      "selector": "operation_id",
+      "through_from": "resale_set_clock/operation_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "resale_set_clock"}
+    },
+    {
+      "write_id": "resale_set_clock",
+      "selector": "trace_id",
+      "through_from": "resale_set_clock/trace_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "resale_set_clock"}
+    },
+    {
+      "write_id": "settlement_capture",
+      "selector": "operation_id",
+      "through_from": "settlement_capture/operation_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "settlement_capture"}
+    },
+    {
+      "write_id": "settlement_capture",
+      "selector": "trace_id",
+      "through_from": "settlement_capture/trace_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "settlement_capture"}
+    },
+    {
+      "write_id": "reservation_issue",
+      "selector": "operation_id",
+      "through_from": "resale_set_clock/operation_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "reservation_issue",
+      "selector": "trace_id",
+      "through_from": "resale_set_clock/trace_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "admission_consume",
+      "selector": "operation_id",
+      "through_from": "resale_set_clock/operation_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "admission_consume",
+      "selector": "trace_id",
+      "through_from": "resale_set_clock/trace_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "credit_approve",
+      "selector": "operation_id",
+      "through_from": "resale_set_clock/operation_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "credit_approve",
+      "selector": "trace_id",
+      "through_from": "resale_set_clock/trace_id#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    }
+  ]
+}
