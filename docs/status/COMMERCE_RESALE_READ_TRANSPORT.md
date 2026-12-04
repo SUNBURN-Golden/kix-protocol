@@ -178,6 +178,41 @@ economic finality remain `UNDETERMINED`.
 [Cross-transport watermark vectors](../../sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json) ·
 [Builder validation](../../validation/2026-12-04-plan-producer-cross-transport-watermarks/README.md)
 
+## Settlement watermark refusal pair
+
+Resolve both `POST /x-kix-contract-only/read/<query>` routes by manifest
+SHA-256, method, path, and query. Verify the manifest, integration OpenAPI,
+and both replay input digests. On one socket-free gate, replay `setup` and
+then `bound_companion` through `commit`.
+Use `recovery.actor` and `bound-<step id>` for the companion writes. Check the
+`conflicting-bind` and `before-commit` refusals, save the complete first
+`bound-commit` receipt as canonical UTF-8, and stop before `accept`.
+
+Read `get_settlement` with the fixture's `settlement-organizer` request (actor
+`organizer`, `listing_id: "list-1"`). Save the complete committed body and
+the settlement cut at journal position 4, including its live generation and
+token. Submit each cut variant as `minimum_watermark` on the same settlement
+request and as `through` on `get_operation_recovery`. Recovery uses actor
+`commerce-journey-fixture`, `operation_id: "bound-commit"`, and subject
+`{"action":"settlement_commit","field":"settlement_id","id":"settle-read-1"}`.
+
+| Cut variant | `get_settlement` | `get_operation_recovery` |
+| --- | --- | --- |
+| Genuine | HTTP 200 with the captured committed view | HTTP 200 `ACCEPTED`, `retry_granted: false`, with the exact first commit receipt |
+| Replace the first hex digit with `0`, or `1` if already `0` | HTTP 422 `READ_WATERMARK_UNMET` | HTTP 200 with exactly `{"status":"UNKNOWN","retry_granted":false}` |
+| Remove the genuine token's final character | HTTP 400 `READ_REQUEST_INVALID` before dispatch | HTTP 400 `READ_REQUEST_INVALID` before dispatch |
+
+Both genuine replies carry the submitted cut and the digest of the actual
+request. The 64-character variants pass request validation and dispatch once
+per route. Both submissions of the 63-character token fail validation before
+`on_core` or `perform_read` runs. The capture and all six lookups preserve canonical
+state and full journals for reservation, resale, settlement, admission, and
+credit. The published grant is `local fixture resale reads only`. External
+Commerce acceptance remains `UNVERIFIED`. Production visibility, privacy,
+provider facts, legal and accounting effects, and economic finality remain
+`UNDETERMINED`. [Watermark refusal pair vectors](../../sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json) ·
+[Builder validation](../../validation/2026-12-05-plan-producer-watermark-refusal-pair/README.md)
+
 ## Additional point-read companions
 
 The point watermark companion covers `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each route by manifest SHA-256, method, path, and query. Verify the `resale-read-transport` and `qualified-market-setup` input hashes in the manifest. Replay the envelopes named by `setup` in order on two fresh in-memory gates, `a` and `b`. Then run each `bound_companion` step in order using its `action` and `body`, `recovery.actor`, and `bound-<step id>` as the operation ID. Check the fixture's expected write refusals during replay. On `a`, capture the unwatermarked `seller-listing` and `settlement-organizer` replies immediately after `bind`. After `accept`, capture all four route baselines on each gate. Each capture names its gate, completed step, and `bound_reads` request ID. [Point watermark vectors](../../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json)

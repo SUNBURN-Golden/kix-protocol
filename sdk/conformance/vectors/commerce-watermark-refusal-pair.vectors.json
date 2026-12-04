@@ -1,0 +1,82 @@
+{
+  "record_schema_version": "kix-commerce-watermark-refusal-pair/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "replay_ref": "reference/read_model/vectors/resale-read-transport.json",
+  "routes": [
+    {
+      "query": "get_settlement",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "watermark_at": "/minimum_watermark"
+    },
+    {
+      "query": "get_operation_recovery",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "watermark_at": "/through",
+      "request": {
+        "actor": "commerce-journey-fixture",
+        "operation_id": "bound-commit",
+        "subject": { "action": "settlement_commit", "field": "settlement_id", "id": "settle-read-1" }
+      }
+    }
+  ],
+  "capture": {
+    "after_step": "commit",
+    "read_id": "settlement-organizer",
+    "watermark_ref": "#/accepted_through",
+    "expected_watermark": { "source": "settlement", "journal_entries": 4 }
+  },
+  "variants": [
+    { "id": "genuine", "token_change": "unchanged" },
+    { "id": "altered", "token_change": "replace-first-hex-digit" },
+    { "id": "truncated", "token_change": "remove-last-character" }
+  ],
+  "cases": [
+    {
+      "variant": "genuine",
+      "query": "get_settlement",
+      "expected": { "http_status": 200, "body_from": "#/body" }
+    },
+    {
+      "variant": "genuine",
+      "query": "get_operation_recovery",
+      "expected": {
+        "http_status": 200,
+        "body": { "status": "ACCEPTED", "retry_granted": false },
+        "receipt_from": "bound-commit"
+      }
+    },
+    {
+      "variant": "altered",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 422,
+        "body": { "error": "READ_WATERMARK_UNMET", "rejected": true }
+      }
+    },
+    {
+      "variant": "altered",
+      "query": "get_operation_recovery",
+      "expected": { "http_status": 200, "body": { "status": "UNKNOWN", "retry_granted": false } }
+    },
+    {
+      "variant": "truncated",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 400,
+        "body": { "error": "READ_REQUEST_INVALID", "rejected": true }
+      }
+    },
+    {
+      "variant": "truncated",
+      "query": "get_operation_recovery",
+      "expected": {
+        "http_status": 400,
+        "body": { "error": "READ_REQUEST_INVALID", "rejected": true }
+      }
+    }
+  ]
+}

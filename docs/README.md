@@ -134,6 +134,11 @@ cuts, and same-position cuts from a second gate across the four published point 
 [Point watermark vectors](../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json) ·
 [Point watermark validation](../validation/2026-12-01-plan-producer-point-read-watermarks/README.md)
 
+The settlement watermark refusal pair submits the same genuine, altered, and
+truncated cut to the settlement view and first-receipt recovery routes on one gate.
+[Watermark refusal pair vectors](../sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json) ·
+[Watermark refusal pair validation](../validation/2026-12-05-plan-producer-watermark-refusal-pair/README.md)
+
 The open-listings page companion checks that the new listing appears before the
 buyer hold and that the page is empty after transfer. Both replies carry their
 process-local watermarks. Detached replies check the 100-entry boundary and
