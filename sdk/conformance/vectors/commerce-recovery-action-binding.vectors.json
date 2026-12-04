@@ -1,0 +1,114 @@
+{
+  "record_schema_version": "kix-commerce-recovery-action-binding/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "replay_ref": "reference/read_model/vectors/resale-read-transport.json",
+  "actor_ref": "#/recovery/actor",
+  "subject": {"field": "settlement_id", "id": "settle-read-1"},
+  "writes": [
+    {
+      "id": "settlement_initiate",
+      "step_ref": "#/bound_companion/0",
+      "operation_id": "bound-initiate",
+      "trace_id": "bound-initiate-trace"
+    },
+    {
+      "id": "settlement_authorize",
+      "step_ref": "#/bound_companion/1",
+      "operation_id": "bound-authorize",
+      "trace_id": "bound-authorize-trace"
+    },
+    {
+      "id": "settlement_capture",
+      "step_ref": "#/bound_companion/2",
+      "operation_id": "bound-capture",
+      "trace_id": "bound-capture-trace",
+      "receipt_id": "r_capture",
+      "receipt_phase": "CAPTURED"
+    },
+    {
+      "id": "settlement_commit",
+      "step_ref": "#/bound_companion/6",
+      "operation_id": "bound-commit",
+      "trace_id": "bound-commit-trace",
+      "receipt_id": "r_commit",
+      "receipt_phase": "COMMITTED"
+    }
+  ],
+  "captures": [
+    {
+      "id": "cut_after_commit",
+      "write_id": "settlement_commit",
+      "selector": "operation_id",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+        "accepted_through": {"source": "settlement", "journal_entries": 4}
+      }
+    }
+  ],
+  "lookups": [
+    {
+      "write_id": "settlement_capture",
+      "selector": "operation_id",
+      "subject_action": "settlement_capture",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_capture"}
+    },
+    {
+      "write_id": "settlement_capture",
+      "selector": "operation_id",
+      "subject_action": "settlement_commit",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "settlement_capture",
+      "selector": "trace_id",
+      "subject_action": "settlement_capture",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_capture"}
+    },
+    {
+      "write_id": "settlement_capture",
+      "selector": "trace_id",
+      "subject_action": "settlement_commit",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "settlement_commit",
+      "selector": "operation_id",
+      "subject_action": "settlement_capture",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "settlement_commit",
+      "selector": "operation_id",
+      "subject_action": "settlement_commit",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_commit"}
+    },
+    {
+      "write_id": "settlement_commit",
+      "selector": "trace_id",
+      "subject_action": "settlement_capture",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "write_id": "settlement_commit",
+      "selector": "trace_id",
+      "subject_action": "settlement_commit",
+      "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_commit"}
+    }
+  ]
+}

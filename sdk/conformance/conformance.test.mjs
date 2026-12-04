@@ -66,6 +66,7 @@ const COMMERCE_RECOVERY_SINGLE_ID_CONFLICT_VECTORS = "sdk/conformance/vectors/co
 const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-recovery-generation.vectors.json";
 const COMMERCE_RECOVERY_SELECTOR_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json";
 const COMMERCE_RECOVERY_SOURCE_CUTS_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json";
+const COMMERCE_RECOVERY_ACTION_BINDING_VECTORS = "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -1749,6 +1750,126 @@ test("published recovery source cuts companion binding", () => {
     };
     if (receipt !== null) expected.receipt_from = receipt;
     return { write_id, selector, through_from: `${cut}#/accepted_through`, expected };
+  })));
+});
+
+test("published recovery action binding companion binding", () => {
+  const { writes, captures, lookups, ...header } = JSON.parse(read(COMMERCE_RECOVERY_ACTION_BINDING_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "get_operation_recovery";
+  const path = `/x-kix-contract-only/read/${query}`;
+  const grant = "local fixture resale reads only";
+  const fixturePath = "reference/read_model/vectors/resale-read-transport.json";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-recovery-action-binding/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    profile_revision: RESALE_REVISION,
+    manifest_sha256: digest,
+    method: "POST",
+    path,
+    query,
+    replay_ref: fixturePath,
+    actor_ref: "#/recovery/actor",
+    subject: { field: "settlement_id", id: "settle-read-1" },
+  });
+  const key = readBindingKey(header);
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  assert.equal(binding.grants, grant);
+  const profileMatches = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(profileMatches.length, 1, RESALE_REVISION);
+  const [profile] = profileMatches;
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  assert.equal(profile.grants, grant);
+
+  const manifestBytes = read(profile.manifest_path);
+  assert.equal(sha256Hex(manifestBytes), digest);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+  const manifest = parseStrict(manifestBytes);
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_ACTION_BINDING_VECTORS));
+  }
+
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const operation = openapi.paths[path].post;
+  assert.equal(operation.operationId, query);
+  for (const [ref, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, pointer] = ref.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${pointer}`), schema);
+  }
+
+  const fixtureMatches = manifest.vectors.filter(({ name }) => name === "resale-read-transport");
+  assert.equal(fixtureMatches.length, 1);
+  const [fixturePin] = fixtureMatches;
+  assert.equal(fixturePin.path, fixturePath);
+  const fixtureBytes = read(fixturePath);
+  assert.equal(sha256Hex(fixtureBytes), fixturePin.sha256);
+  const fixture = JSON.parse(fixtureBytes);
+  assert.equal(pointerValue(fixture, header.actor_ref), "commerce-journey-fixture");
+
+  const writeSteps = [
+    [0, "initiate", {}],
+    [1, "authorize", {}],
+    [2, "capture", { receipt_id: "r_capture", receipt_phase: "CAPTURED" }],
+    [6, "commit", { receipt_id: "r_commit", receipt_phase: "COMMITTED" }],
+  ];
+  assert.deepEqual(writes, writeSteps.map(([position, step, receipt]) => ({
+    id: `settlement_${step}`, step_ref: `#/bound_companion/${position}`,
+    operation_id: `bound-${step}`, trace_id: `bound-${step}-trace`, ...receipt,
+  })));
+  for (const { id, step_ref } of writes) {
+    const { action, body } = pointerValue(fixture, step_ref);
+    assert.equal(action, id);
+    assert.equal(body[header.subject.field], header.subject.id);
+  }
+  assert.deepEqual(captures, [{
+    id: "cut_after_commit",
+    write_id: "settlement_commit",
+    selector: "operation_id",
+    request_cut: true,
+    expected: {
+      http_status: 200,
+      body: { status: "CUT_AVAILABLE", retry_granted: false },
+      accepted_through: { source: "settlement", journal_entries: 4 },
+    },
+  }]);
+
+  const matrix = [
+    ["settlement_capture", "operation_id", "r_capture", null],
+    ["settlement_capture", "trace_id", "r_capture", null],
+    ["settlement_commit", "operation_id", null, "r_commit"],
+    ["settlement_commit", "trace_id", null, "r_commit"],
+  ];
+  assert.deepEqual(lookups, matrix.flatMap(([write_id, selector, captureReceipt, commitReceipt]) => [
+    ["settlement_capture", captureReceipt], ["settlement_commit", commitReceipt],
+  ].map(([subject_action, receipt]) => {
+    const expected = {
+      http_status: 200,
+      body: { status: receipt === null ? "UNKNOWN" : "ACCEPTED", retry_granted: false },
+    };
+    if (receipt !== null) expected.receipt_from = receipt;
+    return { write_id, selector, subject_action, through_from: "cut_after_commit#/accepted_through", expected };
   })));
 });
 
