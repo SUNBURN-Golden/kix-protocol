@@ -67,6 +67,7 @@ const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-r
 const COMMERCE_RECOVERY_SELECTOR_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json";
 const COMMERCE_RECOVERY_SOURCE_CUTS_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json";
 const COMMERCE_RECOVERY_ACTION_BINDING_VECTORS = "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json";
+const COMMERCE_RECOVERY_SOURCE_COVERAGE_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-coverage.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
 const COMMERCE_REVISION = "commerce-fixture-8ba7f6c-1";
 const COMMERCE_MANIFEST = `sdk/compat/manifests/manifest.${COMMERCE_REVISION}.json`;
@@ -1871,6 +1872,175 @@ test("published recovery action binding companion binding", () => {
     if (receipt !== null) expected.receipt_from = receipt;
     return { write_id, selector, subject_action, through_from: "cut_after_commit#/accepted_through", expected };
   })));
+});
+
+test("published recovery source coverage companion binding", () => {
+  const { source_pins, admission_observation_ref, credit_offer_ref, writes, captures, lookups, ...header } =
+    JSON.parse(read(COMMERCE_RECOVERY_SOURCE_COVERAGE_VECTORS));
+  const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
+  const query = "get_operation_recovery";
+  const path = `/x-kix-contract-only/read/${query}`;
+  const grant = "local fixture resale reads only";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-recovery-source-coverage/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    profile_revision: RESALE_REVISION,
+    manifest_sha256: digest,
+    method: "POST",
+    path,
+    query,
+  });
+  const key = readBindingKey(header);
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const matches = bindings.filter((row) => readBindingKey(row) === key);
+  assert.equal(matches.length, 1, key);
+  const [binding] = matches;
+  const profileMatches = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(profileMatches.length, 1, RESALE_REVISION);
+  const [profile] = profileMatches;
+  assert.equal(profile.manifest_path, RESALE_MANIFEST);
+  assert.equal(profile.manifest_sha256, digest);
+  assert.equal(profile.profile_path, `sdk/compat/profiles/${RESALE_REVISION}.profile.json`);
+  assert.equal(profile.integration_gate_input, LIVE_GATE_PATH);
+  assert.equal(binding.grants, grant);
+  assert.equal(profile.grants, grant);
+  const manifestBytes = read(profile.manifest_path);
+  assert.equal(sha256Hex(manifestBytes), digest);
+  const verdict = readVerifierVerdict(
+    runVerifier(profile.manifest_path, SEMANTIC, RESALE_REVISION, profile.integration_gate_input),
+    0, RESALE_REVISION,
+  );
+  assert.equal(verdict.ok, true);
+  assert.equal(verdict.manifest_sha256, digest);
+  const manifest = parseStrict(manifestBytes);
+  const publishedProfile = parseStrict(read(profile.profile_path));
+  assert.equal(publishedProfile.grants, grant);
+  for (const { vectors } of [manifest, publishedProfile]) {
+    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_SOURCE_COVERAGE_VECTORS));
+  }
+
+  const gatePin = manifest.contract.integration_gate;
+  assert.equal(gatePin.path, profile.integration_gate_input);
+  const gateBytes = read(gatePin.path);
+  assert.equal(sha256Hex(gateBytes), gatePin.sha256);
+  const openapi = JSON.parse(gateBytes);
+  const operation = openapi.paths[path].post;
+  assert.equal(operation.operationId, query);
+  for (const [ref, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, pointer] = ref.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${pointer}`), schema);
+  }
+
+  const admissionPath = `${COMMERCE_FIXTURES}/commerce_admission_read_after_loss_v1.json`;
+  const creditPath = "reference/credit_advance_f04/fixtures/lifecycle.jsonl";
+  const resalePath = "reference/read_model/vectors/resale-read-transport.json";
+  assert.deepEqual(Object.keys(source_pins).sort(),
+    [admissionPath, creditPath, COMMERCE_RECOVERY_ACTION_BINDING_VECTORS].sort());
+  const sources = new Map();
+  for (const [artifact, sha256] of [
+    ...Object.entries(source_pins),
+    ...manifest.vectors.map(({ path, sha256 }) => [path, sha256]),
+  ]) {
+    const bytes = read(artifact);
+    assert.equal(sha256Hex(bytes), sha256, artifact);
+    sources.set(artifact, artifact.endsWith(".jsonl")
+      ? bytes.toString("utf8").trimEnd().split("\n").map((line) => JSON.parse(line))
+      : JSON.parse(bytes));
+  }
+  const sourceValue = (ref) => {
+    const [artifact, pointer] = ref.split("#");
+    return pointerValue(sources.get(artifact), `#${pointer}`);
+  };
+  const [issue, consume, credit, resale, settlement] = writes;
+  assert.deepEqual(writes.map(({ id, subject, step_ref }) => [id, subject, step_ref]), [
+    ["reservation_issue", { action: "reservation_issue", field: "issuance_id", id: "issue-B" },
+      `${COMMERCE_VECTORS}#/vectors/28`],
+    ["admission_consume", { action: "admission_consume", field: "consume_id", id: "consume-B" },
+      `${COMMERCE_VECTORS}#/vectors/32`],
+    ["credit_approve", { action: "credit_approve", field: "advance_id", id: "adv-1" }, `${creditPath}#/1`],
+    ["resale_set_clock", { action: "resale_set_clock", field: "subject_id", id: "clock" },
+      `${resalePath}#/deadline_recovery/queued_conflict`],
+    ["settlement_capture", { action: "settlement_capture", field: "settlement_id", id: "settle-read-1" },
+      `${COMMERCE_RECOVERY_ACTION_BINDING_VECTORS}#/writes/2`],
+  ]);
+  const identifiers = writes.flatMap(({ operation_id, trace_id }) => [operation_id, trace_id]);
+  assert.ok(identifiers.every((id) => typeof id === "string" && id.length > 0));
+  assert.equal(new Set(identifiers).size, 10);
+
+  const issueStep = sourceValue(issue.step_ref);
+  const consumeStep = sourceValue(consume.step_ref);
+  assert.equal(issueStep.id, "booking-admission/issue-B");
+  assert.equal(consumeStep.id, "booking-admission/consume-B");
+  assert.equal(consumeStep.setup.filter((id) => id === issueStep.id).length, 1);
+  for (const [row, { envelope, expected }] of [[issue, issueStep], [consume, consumeStep]]) {
+    assert.equal(envelope.action, row.id);
+    assert.equal(envelope.actor, row.actor);
+    assert.equal(envelope.operationId, row.operation_id);
+    assert.equal(envelope.body[row.subject.field], row.subject.id);
+    assert.equal(expected.kind, "accept");
+  }
+  const expectedBody = (status) => ({ status, retry_granted: false });
+  const expectedReply = (status) => ({ http_status: 200, body: expectedBody(status) });
+  assert.equal(admission_observation_ref, `${admissionPath}#/cases/1/observations/get_operation_recovery`);
+  const observation = sourceValue(admission_observation_ref);
+  assert.equal(readBindingKey(observation.binding_key), key);
+  assert.deepEqual(observation.request, {
+    actor: consume.actor, subject: consume.subject, operation_id: consume.operation_id, request_cut: true,
+  });
+  assert.deepEqual({ http_status: observation.http_status, body: observation.response }, expectedReply("UNKNOWN"));
+
+  assert.equal(credit_offer_ref, `${creditPath}#/0`);
+  assert.equal(credit.actor, "fixture");
+  for (const [ref, expected] of [[credit_offer_ref, "offer"], [credit.step_ref, "approve"]]) {
+    const { operation, arguments: body } = sourceValue(ref);
+    assert.equal(operation, expected);
+    assert.equal(body[credit.subject.field], credit.subject.id);
+  }
+  const { first_body, actor, operation_id, trace_id, subject } = sourceValue(resale.step_ref);
+  assert.deepEqual({ ...resale, actor, operation_id, trace_id, subject }, resale);
+  assert.equal(first_body[resale.subject.field], resale.subject.id);
+  const actionBinding = sources.get(COMMERCE_RECOVERY_ACTION_BINDING_VECTORS);
+  assert.equal(readBindingKey(actionBinding), key);
+  assert.equal(actionBinding.replay_ref, resalePath);
+  assert.equal(settlement.actor, sourceValue(actionBinding.replay_ref + actionBinding.actor_ref));
+  assert.deepEqual(settlement.subject, { ...actionBinding.subject, action: settlement.id });
+  const settlementSteps = actionBinding.writes.slice(0, 3);
+  assert.deepEqual(settlementSteps.map(({ id }) => id),
+    ["settlement_initiate", "settlement_authorize", "settlement_capture"]);
+  const captureStep = sourceValue(settlement.step_ref);
+  assert.equal(captureStep.operation_id, settlement.operation_id);
+  assert.equal(captureStep.trace_id, settlement.trace_id);
+  assert.equal(captureStep.receipt_phase, "CAPTURED");
+  for (const { id, step_ref } of settlementSteps) {
+    const { action, body } = sourceValue(actionBinding.replay_ref + step_ref);
+    assert.equal(action, id);
+    assert.equal(body[settlement.subject.field], settlement.subject.id);
+  }
+
+  const selectors = ["operation_id", "trace_id"];
+  const matrix = [
+    ["reservation_issue", null],
+    ["admission_consume", null],
+    ["credit_approve", null],
+    ["resale_set_clock", { source: "resale", journal_entries: 1, logical_time_ms: 1 }],
+    ["settlement_capture", { source: "settlement", journal_entries: 3 }],
+  ];
+  assert.deepEqual(captures, matrix.flatMap(([write_id, accepted_through]) => selectors.map((selector) => ({
+    id: `${write_id}/${selector}`, write_id, selector, request_cut: true,
+    expected: accepted_through ? { ...expectedReply("CUT_AVAILABLE"), accepted_through } : expectedReply("UNKNOWN"),
+  }))));
+  // Replay successful lookups first so each control cut has already recovered a receipt.
+  assert.deepEqual(lookups, [...matrix.slice(3), ...matrix.slice(0, 3)]
+    .flatMap(([write_id, cut]) => selectors.map((selector) => ({
+      write_id, selector,
+      through_from: `${cut ? write_id : "resale_set_clock"}/${selector}#/accepted_through`,
+      expected: cut ? { ...expectedReply("ACCEPTED"), receipt_from: write_id } : expectedReply("UNKNOWN"),
+    }))));
 });
 
 test("published resale point response schemas companion binding", () => {

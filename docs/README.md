@@ -107,6 +107,13 @@ receipt with its matching action and returns bare `UNKNOWN` with the crossed act
 [Recovery action binding vectors](../sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json) ·
 [Recovery action binding validation](../validation/2026-12-04-plan-producer-recovery-action-binding/README.md)
 
+The recovery source coverage companion checks both selectors on five
+successful writes. Resale and settlement recover their first receipts.
+Reservation, admission, and credit return bare `UNKNOWN` for a cut request
+and with a live resale cut. All 20 reads preserve all five journals.
+[Recovery source coverage vectors](../sdk/conformance/vectors/commerce-recovery-source-coverage.vectors.json) ·
+[Recovery source coverage validation](../validation/2026-12-04-plan-producer-recovery-source-coverage/README.md)
+
 The resale point response companion validates complete listing, right,
 presentation and settlement replies against their pinned OpenAPI schemas.
 [Point response vectors](../sdk/conformance/vectors/commerce-resale-point-responses.vectors.json) ·
