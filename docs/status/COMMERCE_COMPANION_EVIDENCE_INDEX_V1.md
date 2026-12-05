@@ -107,6 +107,44 @@ python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispa
 
 [Builder validation](../../validation/2026-12-05-plan-commerce-closed-resale-ticket/README.md)
 
+## Buyer's relist attempt after resale closure
+
+After `list-1` closes, `buyer-2` holds `issue-1` at version 2. The resale
+ticket reports `eligible=true` and `active_listing_id=null`. In this fixture,
+eligibility means the ticket has no live listing. The reservation-bound write
+checks the holder on `reserve-1` before checking the right version. That
+booking still records `buyer-1` at version 1.
+
+| Checkpoint | Write request and outcome | Buyer's right | Original booking | Listing and market |
+|---|---|---|---|---|
+| [After closure](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/62) | [Close request](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/close_write/envelope) · [Close receipt](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/close_write/receipt) | [`buyer-2`, version 2, eligible](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/0/observations/get_right/response) | [`buyer-1`, version 1](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/0/observations/get_booking/response) | |
+| [After relist refusal](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/63) | [Reservation-bound request for `list-2`](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/relist_write/envelope) · [HTTP 422 `NOT_HOLDER`](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/relist_write) | [`buyer-2`, version 2, eligible](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/1/observations/get_right/response) | [`buyer-1`, version 1](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/1/observations/get_booking/response) | [`list-1` stays terminal `CLOSED` with `transfer-1`](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/1/observations/get_listing/response) · [Empty market page](../../reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json#/checkpoints/1/observations/list_open_listings/response) |
+
+Both checkpoints link the [original payment receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/4/receipt),
+[issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/5/receipt),
+[resale payment receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/9/receipt),
+[transfer receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/10/receipt),
+and [close receipt](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/close_write/receipt).
+
+The refusal appends zero business journal entries across all five machines,
+and the resale journal stays at six. The detached index control keeps
+`eligible=true`, substitutes a successful listing outcome, and fails on the
+substituted outcome after both fixture pins are recomputed.
+
+The booking read carries `none` and `HOLD_SEMANTIC`. The resale reads carry
+`local fixture resale reads only`. The replay verifies each live resale
+watermark before masking its process-local generation and token.
+
+Product relisting policy, production visibility, privacy, provider facts, legal
+and accounting effects, and economic finality remain `UNDETERMINED`.
+External Commerce acceptance remains `UNVERIFIED`.
+
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Market binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) ·
+[Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Right binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Builder validation](../../validation/2026-12-06-plan-commerce-buyer-relist-after-close/README.md)
+
 ## Resale presentation and venue credential after consumption
 
 Both requests present `issue-1` for `buyer-1` at version 1 immediately
