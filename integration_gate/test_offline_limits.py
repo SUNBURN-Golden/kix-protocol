@@ -1111,6 +1111,102 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
                 with self.assertRaisesRegex(AssertionError, 'settlement checkpoint phase'):
                     self._assert_checkpoint(expectations[target][route_id], 200, swapped, payload_field)
 
+    def test_settlement_subject_collision(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-settlement-subject-collision.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        checkpoint_path, pointer = record['checkpoint_ref'].split('#')
+        phases = json.loads((ROOT / checkpoint_path).read_bytes())
+        committed = self._pointer_value(phases, pointer)
+        self.assertEqual(committed['id'], 'after-commit')
+        manifest, requests, contracts = self._settlement_read_routes({
+            'binding_index': record['binding_index'],
+            'routes': phases['routes'],
+        })
+        gate, replay = self._settlement_replay(manifest, phases['replay_ref'])
+        write_ids = []
+        for checkpoint in phases['checkpoints']:
+            write_ids.extend(checkpoint['write_ids'])
+            if checkpoint is committed:
+                break
+        self.assertEqual(write_ids, ['initiate', 'bind', 'authorize', 'capture', 'commit'])
+        self._apply_checkpoint_writes(gate, replay, write_ids)
+
+        self.assertEqual([row['write_id'] for row in record['second_writes']],
+                         ['initiate', 'authorize', 'capture', 'commit'])
+        for row in record['second_writes']:
+            step, = [step for step in replay['bound_companion'] if step['id'] == row['write_id']]
+            status, receipt = self._local_call(gate, {
+                'operationId': row['operationId'],
+                'actor': replay['recovery']['actor'],
+                'action': step['action'],
+                'body': {**step['body'], **row['body_overrides']},
+            })
+            self.assertEqual(status, 200, (row['write_id'], receipt))
+            self.assertIs(receipt['duplicate'], False, row['write_id'])
+
+        def assert_claim_identity(claim, expected):
+            self.assertEqual({key: claim[key] for key in ('claim_id', 'trade_id')},
+                             expected, 'settlement claim identity')
+
+        shared_view = record['shared_view']
+        shared_claim = {field: shared_view[field] for field in ('gross', 'currency', 'funds_executed')}
+        self.assertCountEqual([case['route'] for case in record['cases']], requests)
+        replies, expectations = {}, {}
+        for case in record['cases']:
+            route, request, expected = (case[field] for field in ('route', 'request', 'expected'))
+            with self.subTest(route=route):
+                template = requests[route]
+                document, schemas, payload_field, request_schema = contracts[route]
+                if payload_field == 'result':
+                    request_body = request['body']
+                    digest_input = {'action': request['action'], 'body': request_body}
+                else:
+                    request_body = request
+                    digest_input = {'query': template['query'], 'input': request}
+                self.assertTrue(self._matches_schema(request_schema, request_body, document), request)
+                status, reply, position = self._read_settlement_without_changes(gate, template, request)
+                self.assertEqual(status, expected['http_status'], reply)
+                self.assertTrue(self._matches_schema(schemas[200], reply, document), reply)
+                self.assertEqual({key: reply[key] for key in SETTLEMENT_READ_ENVELOPE}, SETTLEMENT_READ_ENVELOPE)
+                digest = hashlib.sha256(commerce.canonical(digest_input).encode('utf-8')).hexdigest()
+                self.assertEqual(reply['query_digest'], digest)
+                self.assertEqual(digest, expected['query_digest'])
+                self.assertEqual(position, record['settlement_journal_entries'])
+                cut = reply['accepted_through']
+                if payload_field == 'result':
+                    self.assertEqual(reply['query'], template['query'])
+                    self.assertEqual(cut, {'journal_entries': position})
+                    self.assertNotEqual(digest, template['query_digest'])
+                else:
+                    self.assertEqual((cut['source'], cut['journal_entries']), ('settlement', position))
+                    self.assertTrue(gate.resale_reads._covers(cut, cut), cut)
+
+                view = reply[payload_field]
+                outer_identity = {key: expected[key] for key in ('settlement_id', 'trade_id', 'commit_movement_id')}
+                expected_view = {**outer_identity, **shared_view}
+                self.assertEqual({key: view[key] for key in expected_view}, expected_view)
+                self.assertIs(view['funds_executed'], False)
+                self.assertEqual({key: view['claim'][key] for key in shared_claim}, shared_claim)
+                assert_claim_identity(view['claim'], expected['claim'])
+                replies[route], expectations[route] = deepcopy(reply), expected
+
+        self.assertCountEqual([swap['base'] for swap in record['swaps']], replies.keys())
+        for swap in record['swaps']:
+            route = swap['base']
+            with self.subTest(swap=route):
+                document, schemas, payload_field, _ = contracts[route]
+                swapped = self._response_variant(swap, replies)
+                self.assertTrue(self._matches_schema(schemas[200], swapped, document), swapped)
+                view = swapped[payload_field]
+                claim = view['claim']
+                original = replies[route]
+                self.assertEqual({
+                    **swapped, payload_field: {**view, 'claim': original[payload_field]['claim']},
+                }, original)
+                self.assertEqual({key: claim[key] for key in shared_claim}, shared_claim)
+                with self.assertRaisesRegex(AssertionError, 'settlement claim identity'):
+                    assert_claim_identity(claim, expectations[route]['claim'])
+
     def test_cross_transport_settlement_watermarks(self):
         vector_path = COMMERCE_VECTORS / 'commerce-cross-transport-watermarks.vectors.json'
         record = json.loads(vector_path.read_bytes())

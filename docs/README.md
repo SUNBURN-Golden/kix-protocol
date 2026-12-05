@@ -131,6 +131,11 @@ and by listing ID before binding, after binding, after capture, and after commit
 [Settlement read phase vectors](../sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json) ·
 [Settlement read phase validation](../validation/2026-12-04-plan-producer-settlement-read-phases/README.md)
 
+The settlement subject collision companion checks which committed claim each
+route selects when both requests supply the literal `list-1`.
+[Settlement subject collision vectors](../sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json) ·
+[Settlement subject collision validation](../validation/2026-12-06-plan-producer-settlement-subject-collision/README.md)
+
 The cross-transport watermark companion shows where consumers can reuse each
 `accepted_through` returned by the two committed settlement reads.
 [Cross-transport watermark vectors](../sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json) ·
