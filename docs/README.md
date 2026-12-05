@@ -107,6 +107,13 @@ receipt with its matching action and returns bare `UNKNOWN` with the crossed act
 [Recovery action binding vectors](../sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json) ·
 [Recovery action binding validation](../validation/2026-12-04-plan-producer-recovery-action-binding/README.md)
 
+The read recovery isolation companion checks that successful and refused
+settlement point reads preserve recovery of the first commit receipt by both
+original identifiers. Identifiers supplied only to point reads return bare
+`UNKNOWN` for that commit.
+[Read recovery isolation vectors](../sdk/conformance/vectors/commerce-read-recovery-isolation.vectors.json) ·
+[Read recovery isolation validation](../validation/2026-12-05-plan-producer-read-recovery-isolation/README.md)
+
 The recovery source coverage companion checks both selectors on five
 successful writes. Resale and settlement recover their first receipts.
 Reservation, admission, and credit return bare `UNKNOWN` for a cut request
