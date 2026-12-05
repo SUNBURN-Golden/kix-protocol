@@ -5379,6 +5379,156 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         for label in ('booking-B', 'admission-B'):
             self._assert_outcome(reads['consume-A'][label]['result'], reads['authorize-B-conflict'][label]['result'])
 
+    def test_cross_listing_transfer_id(self):
+        from integration_gate.schema import parse_envelope
+
+        path = COMMERCE_FIXTURES / 'commerce_cross_listing_transfer_id_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cross-listing-transfer-id/1')
+        self.assertEqual(fixture['case_id'], 'cross-listing-transfer-id')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        setup_path = path.with_name('commerce_cross_ticket_admission_id_v1.json').relative_to(ROOT).as_posix()
+        sources = fixture['sources']
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'setup': setup_path, 'journey': commerce.INPUTS, 'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        setup_doc = self._read_handoff_source(sources['setup'])
+        self.assertEqual(fixture['setup_refs'], [f'{setup_path}#/steps/{i}' for i in range(10)])
+        setup = [self._pointer_value(setup_doc, ref.split('#', 1)[1]) for ref in fixture['setup_refs']]
+        journey = {step['id']: step for step in self._read_handoff_source(sources['journey'])['steps']}
+        published = self._read_handoff_source(sources['binding_index'])
+        openapi, contracts = self._release_replay_read_contracts(published, ((11, 'get_listing'), (12, 'get_right')))
+
+        steps = fixture['steps']
+        step_ids = ('resale-clock', 'adopt-A', 'list-A', 'resale-payment-A',
+                    'adopt-B', 'list-B', 'resale-payment-B', 'accept-A', 'accept-B-conflict')
+        self.assertEqual(tuple(step['id'] for step in steps), step_ids)
+        checkpoints = {checkpoint['step_id']: checkpoint for checkpoint in fixture['checkpoints']}
+        self.assertEqual(tuple(checkpoint['step_id'] for checkpoint in fixture['checkpoints']), step_ids[-2:])
+        identifiers = [
+            identifier for step in setup + steps
+            for identifier in (step['envelope']['operationId'], step['envelope']['body']['idempotency_key'])
+        ]
+        for step in steps[-2:]:
+            self.assertIsInstance(step['trace_id'], str)
+            self.assertTrue(step['trace_id'])
+            identifiers.append(step['trace_id'])
+        self.assertEqual(len(identifiers), len(set(identifiers)))
+
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None))
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        receipts = {}
+        for step in setup:
+            status, payload, dispatch = self._parse_and_dispatch(gate, step)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(step['http_status'], 200)
+            self._assert_outcome((status, payload), (200, step['receipt']))
+            receipts[step['id']] = payload
+
+        by_id = {step['id']: step['envelope'] for step in steps}
+        clock = by_id['resale-clock']
+        self.assertEqual(clock['action'], journey['resale-clock']['action'])
+        self._assert_outcome(clock['body'], dict(journey['resale-clock']['body'],
+                                                idempotency_key=clock['body']['idempotency_key']))
+        logical_time = clock['body']['now_ms']
+        primary_refs, resale_refs = set(), set()
+        for ticket, slot in (('A', 0), ('B', 1)):
+            issued = receipts[f'issue-{ticket}']['reservation']
+            paid = receipts[f'payment-{ticket}']['reservation']
+            right = issued['right']
+            self.assertEqual((issued['reservation_id'], issued['slot'], right['right_id'], right['version']),
+                             (f'reserve-{ticket}', slot, f'issue-{ticket}', 1))
+            self.assertEqual((paid['phase'], paid['order_id'], paid['payment_ref']),
+                             ('PAYMENT_NOTED', issued['order_id'], issued['payment_ref']))
+            primary_refs.add(issued['payment_ref'])
+
+            adoption = by_id[f'adopt-{ticket}']
+            body = dict(journey['adopt-A']['body'], right_id=right['right_id'],
+                        idempotency_key=adoption['body']['idempotency_key'])
+            for field in ('reservation_id', 'slot', 'buyer_role', 'expires_ms', 'order_id', 'amount',
+                          'quote_ref', 'payment_ref'):
+                body[field] = issued[field]
+            self._assert_outcome((adoption['action'], adoption['body']), ('resale_adopt_issued', body))
+            listing_id, recipient = f'listing-{ticket}', f'recipient-{ticket}'
+            listing = by_id[f'list-{ticket}']
+            self._assert_outcome((listing['action'], listing['body']), ('resale_list_resale', dict(
+                journey['list-A']['body'], listing_id=listing_id, right_id=right['right_id'],
+                version=1, seller_role=right['holder_role'], recipient_role=recipient,
+                reservation_id=issued['reservation_id'], idempotency_key=listing['body']['idempotency_key'],
+            )))
+            payment = by_id[f'resale-payment-{ticket}']
+            payment_ref = payment['body']['payment_ref']
+            self.assertRegex(payment_ref, r'^[0-9a-f]{64}$')
+            resale_refs.add(payment_ref)
+            self._assert_outcome((payment['action'], payment['body']), ('resale_observe_resale_payment', dict(
+                journey['resale-payment-A']['body'], listing_id=listing_id, buyer_role=recipient,
+                payment_ref=payment_ref, idempotency_key=payment['body']['idempotency_key'],
+            )))
+        self.assertEqual(len(primary_refs | resale_refs), 4)
+
+        for step in steps:
+            name, envelope = step['id'], step['envelope']
+            before = commerce.snapshot(gate.fsm)
+            if name in checkpoints:
+                ticket = 'A' if name == 'accept-A' else 'B'
+                body = envelope['body']
+                self._assert_outcome((envelope['action'], body), ('resale_accept_resale', {
+                    'transfer_id': 'transfer-A', 'listing_id': f'listing-{ticket}',
+                    'idempotency_key': body['idempotency_key'],
+                }))
+                status, payload, dispatch = gate.perform(
+                    *parse_envelope(deepcopy(envelope), self.catalogue.commands), trace_id=step['trace_id'],
+                )
+            else:
+                status, payload, dispatch = self._parse_and_dispatch(gate, step)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            after = commerce.snapshot(gate.fsm)
+            if name == 'accept-B-conflict':
+                rejection = {'error': 'TRANSFER_BINDING_CONFLICT', 'rejected': True}
+                self._assert_outcome((status, payload), (422, rejection))
+                self._assert_outcome((step['http_status'], step['rejection']), (422, rejection))
+                self._assert_unchanged(step, before, after)
+            else:
+                self.assertEqual((status, step['http_status']), (200, 200), name)
+                self._assert_outcome(payload, step['receipt'])
+                self.assertIs(payload['duplicate'], False)
+                receipts[name] = payload
+            if name == 'accept-A':
+                spec = self.catalogue.fsm['commands']['resale_accept_resale']
+                commerce.check_journal(self, spec, body, before, after, {'resale': 1})
+                self.assertEqual(after['resale'][1][-1]['body'], {'listing_id': 'listing-A'})
+            if name in checkpoints:
+                self._check_cross_listing_reads(gate, checkpoints[name]['observations'], receipts,
+                                                contracts, openapi, logical_time)
+        self._assert_outcome(checkpoints['accept-A']['observations'],
+                             checkpoints['accept-B-conflict']['observations'])
+
+    def _check_cross_listing_reads(self, gate, observations, receipts, contracts, openapi, logical_time):
+        self.assertEqual(set(observations), {'listing-A', 'right-A', 'listing-B', 'right-B'})
+        for ticket, receipt_id, phase, actor, version, transfer in (
+            ('A', 'accept-A', 'TRANSFERRED', 'recipient-A', 2, 'transfer-A'),
+            ('B', 'resale-payment-B', 'PAYMENT_NOTED', 'buyer-B', 1, None),
+        ):
+            listing, right = (receipts[receipt_id][view] for view in ('listing', 'right'))
+            payment = receipts[f'resale-payment-{ticket}']['listing']
+            self.assertEqual((payment['phase'], payment['listing_id']), ('PAYMENT_NOTED', f'listing-{ticket}'))
+            self.assertEqual((listing['phase'], listing['transfer_id'], listing['version_after'],
+                              listing['listing_id'], listing['right_id'], listing['payment_ref']),
+                             (phase, transfer, 2 if transfer else None, f'listing-{ticket}', f'issue-{ticket}',
+                              payment['payment_ref']))
+            self.assertEqual((right['right_id'], right['holder_role'], right['version']),
+                             (f'issue-{ticket}', actor, version))
+            listing_request = {'actor': actor, 'listing_id': listing['listing_id']}
+            self._check_release_replay_read(gate, observations[f'listing-{ticket}'], listing_request,
+                                            listing, 8, contracts['get_listing'], openapi,
+                                            logical_time_ms=logical_time)
+            right_request = {'actor': actor, 'right_id': right['right_id']}
+            observation = observations[f'right-{ticket}']
+            self._check_release_replay_read(gate, observation, right_request,
+                                            dict(observation['response']['body'], right=right),
+                                            8, contracts['get_right'], openapi, logical_time_ms=logical_time)
+
     def test_cross_ticket_consume(self):
         path = COMMERCE_FIXTURES / 'commerce_cross_ticket_consume_v1.json'
         fixture = json.loads(path.read_bytes())

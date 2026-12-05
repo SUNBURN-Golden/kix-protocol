@@ -474,6 +474,44 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_transfer_recovery_and_holder
 ```
 
+## Two paid listings with one transfer ID
+
+A socket-free gate issues `issue-A` and `issue-B` in separate slots and
+records a resale payment for each listing. `listing-A` accepts `transfer-A`.
+The subsequent attempt on `listing-B` uses that transfer ID with fresh
+operation, trace and idempotency identifiers. It returns HTTP 422
+`TRANSFER_BINDING_CONFLICT` and appends zero entries to the reservation,
+resale, admission, settlement and credit journals.
+
+| Checkpoint | `listing-A` and `issue-A` | `listing-B` and `issue-B` |
+|---|---|---|
+| After [accepted transfer](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/steps/7/receipt) | [`TRANSFERRED`](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/0/observations/listing-A/response) with `transfer-A`. [`recipient-A` holds version 2](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/0/observations/right-A/response). | [`PAYMENT_NOTED`](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/0/observations/listing-B/response) with B's resale payment reference. [Seller `buyer-B` holds version 1](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/0/observations/right-B/response). |
+| After [refused transfer](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/steps/8/rejection) | [`TRANSFERRED`](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/1/observations/listing-A/response) with `transfer-A`. [`recipient-A` holds version 2](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/1/observations/right-A/response). | [`PAYMENT_NOTED`](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/1/observations/listing-B/response) with B's own resale payment reference and null transfer ID and version after transfer. [Seller `buyer-B` holds version 1](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/checkpoints/1/observations/right-B/response). |
+
+- Listing A's write evidence. [Primary payment](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/6/receipt) · [Issuance](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/8/receipt) · [Resale payment](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/steps/3/receipt)
+- Listing B's write evidence. [Primary payment](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/7/receipt) · [Issuance](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json#/steps/9/receipt) · [Resale payment](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json#/steps/6/receipt)
+
+Read A as `recipient-A` and B as `buyer-B`. Both `POST` routes use
+`commerce-resale-read-transport-1` with the grant `local fixture resale reads only`.
+The fixture represents the watermark's `generation` and `token` as
+`<process-local>`.
+The validator checks each ticket's payment, issuance and transfer evidence
+against its two read responses and rejects a detached index that assigns A's
+genuine receipt to B. External Commerce acceptance remains `UNVERIFIED`.
+Product fees, expiry, compensation, provider facts and economic finality remain
+`UNDETERMINED`.
+[Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Holder binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Accepted checkpoint index](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/60) ·
+[Refused checkpoint index](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/61) ·
+[Builder validation](../../validation/2026-12-05-plan-commerce-cross-listing-transfer-id/README.md)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cross_listing_transfer_id
+```
+
 ## Refused transfer and later receipt recovery
 
 Both histories replay the same booking-resale setup through settlement binding
