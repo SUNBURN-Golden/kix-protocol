@@ -91,6 +91,10 @@ CROSS_TICKET_ADMISSION = (
     'reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json'
 )
 CROSS_TICKET_CONSUME = 'reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json'
+CROSS_LISTING_TRANSFER = (
+    'reference/booking_resale_admission/fixtures/commerce_cross_listing_transfer_id_v1.json'
+)
+CROSS_LISTING_CHECKPOINTS = ('accept-A', 'accept-B-conflict')
 REUSED_SLOT_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_reused_slot_booking_reads_v1.json'
 )
@@ -447,6 +451,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     cross_ticket = fixture_path in (CROSS_TICKET_ADMISSION, CROSS_TICKET_CONSUME)
+    cross_listing = fixture_path == CROSS_LISTING_TRANSFER
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
@@ -459,7 +464,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if (original_booking or replacement_admission or cross_ticket or cross_show_payment or
+    if (original_booking or replacement_admission or cross_ticket or cross_listing or cross_show_payment or
             after_consume or after_delisting or relisted_ticket or closed_resale):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
@@ -482,6 +487,17 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif cross_listing:
+        _check(fixture['record_schema_version'] == 'kix-commerce-cross-listing-transfer-id/1' and
+               fixture['case_id'] == 'cross-listing-transfer-id' and
+               tuple(row['step_id'] for row in fixture['checkpoints']) == CROSS_LISTING_CHECKPOINTS,
+               'cross-listing checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = {
+            'listing-A': LISTING_READ_BINDINGS['get_listing'], 'right-A': TRANSFER_RIGHT_BINDING,
+            'listing-B': LISTING_READ_BINDINGS['get_listing'], 'right-B': TRANSFER_RIGHT_BINDING,
+        }
         recovery_statuses = {}
     elif closed_resale:
         _check(fixture['record_schema_version'] == 'kix-commerce-closed-resale-ticket/1' and
@@ -761,9 +777,9 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if replacement_admission or cross_ticket:
             subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
             _check(binding['request_subject'] == subject, 'local-call admission read subject')
-        if closed_resale:
+        if closed_resale or cross_listing:
             subject = {'get_listing': 'listing_id', 'get_right': 'right_id', 'get_credential': 'body.right_id'}
-            _check(binding['request_subject'] == subject[query], 'closed resale read subject association')
+            _check(binding['request_subject'] == subject[query], 'resale read subject association')
         if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
@@ -2011,8 +2027,108 @@ def _validate_closed_resale_ticket(pairs, pack, documents, read):
            'closed resale journal change association')
 
 
+def _validate_cross_listing_transfer(pairs, read):
+    fixture, after = (
+        _validate_read_pair(pair, CROSS_LISTING_TRANSFER, 'test_cross_listing_transfer_id', index, read)
+        for index, pair in enumerate(pairs)
+    )
+    _check(_same(fixture, after), 'cross-listing checkpoint fixture association')
+    sources = fixture['sources']
+    _check(set(sources) == {'setup', 'journey', 'binding_index'} and
+           all(_same(sources['binding_index'], pair['binding_index']) for pair in pairs),
+           'cross-listing source pins')
+    setup = _pin_check(sources['setup'], CROSS_TICKET_ADMISSION, read, 'cross-listing issued setup')
+    _pin_check(sources['journey'], commerce.INPUTS, read, 'cross-listing journey')
+    _check(fixture['setup_refs'] == [f'{CROSS_TICKET_ADMISSION}#/steps/{i}' for i in range(10)],
+           'cross-listing setup references')
+    steps = fixture['steps']
+    _check(len(steps) == 9 and tuple(step['id'] for step in steps[-2:]) == CROSS_LISTING_CHECKPOINTS,
+           'cross-listing transfer step order')
+    documents = {CROSS_LISTING_TRANSFER: fixture, CROSS_TICKET_ADMISSION: setup}
+    receipt_sources = {
+        'payment-A': (CROSS_TICKET_ADMISSION, 6), 'payment-B': (CROSS_TICKET_ADMISSION, 7),
+        'issue-A': (CROSS_TICKET_ADMISSION, 8), 'issue-B': (CROSS_TICKET_ADMISSION, 9),
+        'resale-payment-A': (CROSS_LISTING_TRANSFER, 3), 'resale-payment-B': (CROSS_LISTING_TRANSFER, 6),
+        'accept-A': (CROSS_LISTING_TRANSFER, 7),
+    }
+    refs = {}
+    for name, (path, position) in receipt_sources.items():
+        ref = f'{path}#/steps/{position}'
+        step = _resolve(documents, ref)
+        _check(step['id'] == name and _same(step['http_status'], 200), 'cross-listing receipt step association')
+        refs[name] = ref + '/receipt'
+
+    before, after = fixture['checkpoints']
+    for index, (pair, checkpoint) in enumerate(zip(pairs, (before, after), strict=True)):
+        _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'},
+               'cross-listing checkpoint fields')
+        step_ref = f'{CROSS_LISTING_TRANSFER}#/steps/{7 + index}'
+        step = steps[7 + index]
+        _check(checkpoint['input_ref'] == pair['input_ref'] == step_ref + '/envelope',
+               'cross-listing input reference')
+        transfer = step['envelope']
+        _check(transfer['action'] == 'resale_accept_resale' and
+               (transfer['body']['transfer_id'], transfer['body']['listing_id']) ==
+               ('transfer-A', 'listing-B' if index else 'listing-A'), 'cross-listing transfer input')
+        write_refs = pair['write_outcome_refs']
+        _check(_same(write_refs, checkpoint['write_outcome_refs']) and
+               write_refs.keys() == (refs.keys() | {'accept-B-conflict'} if index else refs.keys()),
+               'cross-listing outcome coverage')
+        outcomes = {name: _resolve(documents, ref) for name, ref in write_refs.items()}
+        for ticket, slot in (('A', 0), ('B', 1)):
+            paid = outcomes[f'payment-{ticket}']['reservation']
+            issue = outcomes[f'issue-{ticket}']
+            issued = issue['reservation']
+            resale = outcomes[f'resale-payment-{ticket}']
+            listing, right = resale['listing'], resale['right']
+            listing_id, right_id = f'listing-{ticket}', f'issue-{ticket}'
+            _check((issued['reservation_id'], issued['slot'], issued['right']['right_id'], issued['phase']) ==
+                   (f'reserve-{ticket}', slot, right_id, 'ISSUED') and paid['phase'] == 'PAYMENT_NOTED' and
+                   all(paid[key] == issued[key] for key in ('reservation_id', 'order_id', 'slot', 'payment_ref')) and
+                   paid['payment_ref'] == issue['evidence']['payment_ref'] == right['last_payment'],
+                   f'cross-listing payment and issuance association for listing {ticket}')
+            _check((listing['listing_id'], listing['right_id'], listing['phase']) ==
+                   (listing_id, right_id, 'PAYMENT_NOTED') and
+                   (right['right_id'], right['holder_role'], right['version'], right['slot']) ==
+                   (right_id, issued['buyer_role'], 1, slot),
+                   f'cross-listing resale payment association for listing {ticket}')
+            transfer_outcome = outcomes['accept-A'] if ticket == 'A' else outcomes.get('accept-B-conflict', {})
+            if 'listing' in transfer_outcome:
+                _check((transfer_outcome['listing']['listing_id'], transfer_outcome['right']['right_id'],
+                        transfer_outcome['evidence']['payment_ref']) == (listing_id, right_id, listing['payment_ref']),
+                       f'transfer receipt listing/right identity mismatch for listing {ticket} against payment and issuance')
+            if ticket == 'A':
+                listing, right = transfer_outcome['listing'], transfer_outcome['right']
+                _check(transfer_outcome['duplicate'] is False and
+                       (listing['phase'], listing['transfer_id'], listing['version_after'],
+                        right['holder_role'], right['version']) == ('TRANSFERRED', 'transfer-A', 2, 'recipient-A', 2),
+                       'cross-listing accepted transfer association')
+            else:
+                _check(listing['transfer_id'] is None and listing['version_after'] is None and
+                       right['holder_role'] == 'buyer-B', 'cross-listing refused holder association')
+                if index:
+                    _check(_same((step['http_status'], transfer_outcome),
+                                 (422, {'error': 'TRANSFER_BINDING_CONFLICT', 'rejected': True})),
+                           'cross-listing refusal outcome')
+            for label, subject_id, expected in (('listing', listing_id, listing), ('right', right_id, right)):
+                observation = checkpoint['observations'][f'{label}-{ticket}']
+                request = observation['request']
+                query = f'get_{label}'
+                _check(_same(request, {'actor': right['holder_role'], f'{label}_id': subject_id}),
+                       'cross-listing read request association')
+                response = observation['response']
+                body = response['body'] if label == 'listing' else response['body']['right']
+                _check(_same(body, expected), 'cross-listing read response association')
+                digest_input = {'query': query, 'input': request}
+                _check(response['query_digest'] == hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+                       'cross-listing read query digest')
+        expected_refs = {**refs, 'accept-B-conflict': step_ref + '/rejection'} if index else refs
+        _check(_same(write_refs, expected_refs), 'cross-listing outcome references')
+    _check(_same(before['observations'], after['observations']), 'cross-listing checkpoint reads changed')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 60,
+    _check(type(read_pairs) is list and len(read_pairs) == 62,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2059,6 +2175,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_cross_ticket_consume(read_pairs[53:57], read)
     _validate_cross_show_payment_reads(read_pairs[57], packs['payment_ref_scope'], documents, read)
     _validate_closed_resale_ticket(read_pairs[58:60], packs['temporal'], documents, read)
+    _validate_cross_listing_transfer(read_pairs[60:62], read)
 
 
 def validate_index(document, read=_read):
@@ -2701,6 +2818,20 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
                 pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'ticket identity mismatch for ticket A against issuance receipt'):
             validate_index(document, read=lambda path: raw if path == CROSS_TICKET_ADMISSION else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_cross_listing_transfer_id_rejects_misassigned_receipt(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(CROSS_LISTING_TRANSFER))
+        refs = fixture['checkpoints'][1]['write_outcome_refs']
+        refs['accept-B-conflict'] = refs['accept-A']
+        document['read_pairs'][61]['write_outcome_refs'] = refs
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(CROSS_LISTING_TRANSFER, raw)
+        for pair in document['read_pairs'][60:62]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'transfer receipt listing/right identity mismatch for listing B'):
+            validate_index(document, read=lambda path: raw if path == CROSS_LISTING_TRANSFER else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_cross_ticket_consume_rejects_swapped_ticket_results(self):
