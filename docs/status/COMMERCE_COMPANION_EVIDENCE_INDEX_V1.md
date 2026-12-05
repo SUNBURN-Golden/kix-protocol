@@ -67,6 +67,46 @@ token are process-local. The nineteen write packs still account for 438 steps.
 [Transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
 [Builder validation](../../validation/2026-11-29-plan-commerce-resale-entry-evidence/README.md)
 
+## Buyer ticket and venue credential after resale closure
+
+One socket-free gate replays the first 13 steps of
+`transfer-stale-presentations` through `admission-adopt`, takes three reads,
+dispatches `resale_close` once, and repeats the reads. All six reads return
+HTTP 200. The listing retains `transfer-1` and becomes terminal. The
+venue credential is still issued to `buyer-1` at version 1, so the
+`buyer-2` version-2 presentation stays stale at both checkpoints.
+
+| Checkpoint | Listing detail | Buyer's right | Venue presentation |
+|---|---|---|---|
+| [After admission adoption](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/58) | [`list-1` `TRANSFERRED`, `terminal=false`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/0/observations/get_listing/response) | [`issue-1`, `buyer-2`, version 2, `ACTIVE`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/0/observations/get_right/response) | [Issued version 1, `fresh=false`, `STALE_VERSION`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/0/observations/get_credential/response) |
+| [After closure](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/59) | [`list-1` `CLOSED`, `terminal=true`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/1/observations/get_listing/response) | [`issue-1`, `buyer-2`, version 2, `ACTIVE`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/1/observations/get_right/response) | [Issued version 1, `fresh=false`, `STALE_VERSION`](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/checkpoints/1/observations/get_credential/response) |
+
+| Published POST route | Manifest revision and grant |
+|---|---|
+| `/x-kix-contract-only/read/get_listing` | `commerce-resale-read-transport-1`, `local fixture resale reads only` · [Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) |
+| `/x-kix-contract-only/read/get_right` | `commerce-resale-read-transport-1`, `local fixture resale reads only` · [Right binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) |
+| `/x-kix-contract-only/local-call` with `get_credential` | `read-model-reference-1`, `none`, `HOLD_SEMANTIC` · [Credential binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) |
+
+Both rows link separate receipts for the original payment, issuance,
+resale payment, transfer, and admission adoption. [Payment](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/4/receipt) ·
+[Issuance](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/5/receipt) ·
+[Resale payment](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/9/receipt) ·
+[Transfer](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/10/receipt) ·
+[Admission adoption](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/1/steps/12/receipt)
+
+The close receipt links to the second checkpoint. The resale journal
+advances from 5 to 6 entries, and the admission journal stays at 2.
+Each read preserves all five machine states and journals. The index
+validator rejects a detached control that treats closure as a credential
+reissue. External Commerce acceptance remains `UNVERIFIED`. [Close input](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/close_write/envelope/body) ·
+[Close receipt](../../reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json#/close_write/receipt)
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_closed_resale_ticket
+```
+
+[Builder validation](../../validation/2026-12-05-plan-commerce-closed-resale-ticket/README.md)
+
 ## Resale presentation and venue credential after consumption
 
 Both requests present `issue-1` for `buyer-1` at version 1 immediately
