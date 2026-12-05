@@ -2705,3 +2705,23 @@ The observer reports `NOT_BOUND` and `repair=NONE`. The observer limit comes
 from the synthetic fixture. Product limits remain `UNDETERMINED` with Astra,
 legal responsibility remains `UNDETERMINED` with User/legal, and external
 Capital acceptance remains `UNVERIFIED`. [Builder validation](../../validation/2026-12-05-plan-capital-paid-group-claim-source/README.md)
+
+## Capital cross-group capture ID
+
+The replay uses the paid-group claim-source order and F04 inputs. It confirms
+`cap-group-a` on `group-a` and submits the same ID for `group-b` with the same
+10,000 KRW amount. The admission returns `conflict_retained`. Read the ledger's
+`captures[cap-group-a].key` to identify the owning order, group and leg. The
+completion is keyed by capture ID, and the retained conflict's payload digest
+identifies B's request. [Capture steps](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/capture_steps) · [Ledger](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/economics/captures)
+
+B has zero confirmed KRW, its settlement attempt returns
+`CAPTURES_INCOMPLETE`, and its claim stays null. A commits. Join A's
+`settlementId` and `tradeId` to `claim_id` and `trade_id` in the F04 offer face,
+frozen advance and shared-exposure claim row. The observer counts one claim
+with 6,000 KRW outstanding and uses its own caller-supplied exposure group label.
+[Settlement outcomes](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/settlement_results) · [Frozen advance](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/views/0) · [Shared exposure](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/shared_exposure)
+
+The source-informed Class B replay uses synthetic KRW. Shared exposure retains
+`NOT_BOUND`, `repair=NONE` and `authorizes_exposure=false`. External
+`kix-capital` acceptance remains `UNVERIFIED`. [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-group-capture-id)
