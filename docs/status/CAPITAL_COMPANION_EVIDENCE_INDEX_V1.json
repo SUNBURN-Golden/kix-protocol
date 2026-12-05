@@ -7370,6 +7370,95 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_cross_group_capture_id",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json",
+        "sha256": "df805a9c9ee3336821260867703d399fcd0d6ac3c7ef7e3489f0ebba4f57a86c",
+        "gitBlob": "dcbe31cc15eebbc2d2b59869c74e53e5b80971dd"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json",
+        "sha256": "df805a9c9ee3336821260867703d399fcd0d6ac3c7ef7e3489f0ebba4f57a86c",
+        "gitBlob": "dcbe31cc15eebbc2d2b59869c74e53e5b80971dd"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_cross_group_capture_id.py",
+        "symbol": "CapitalCrossGroupCaptureIdTests.test_cross_group_capture_id"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital cross-group capture ID"
+        }
+      ],
+      "limitations": [
+        "Class B evidence retains the second submission as a conflict at equal requested amounts. Only group A confirms and commits. Its frozen claim supports the 6,000 KRW synthetic draw.",
+        "The observer limit is synthetic. Product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/expected_result",
+          "source_group_ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/inputs/order/groups/0",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/settlement_results/group-a/ok"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "capture_admission",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/capture_steps/group-a/admission"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "capture_confirmation",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/capture_steps/group-a/completion"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "capture_conflict",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/capture_steps/group-b/admission"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "capture_ledger",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/economics/captures"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "group_b_settlement_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/settlement_results/group-b"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "group_b_settlement",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/economics/orders/order-capital-paid-groups/groups/group-b/settlement"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "offer_face",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/journal/0/body/face"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "reuse_capture_id_across_groups",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

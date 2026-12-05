@@ -68,6 +68,12 @@ PAID_GROUP_CLAIM_FAMILY = 'capital_paid_group_claim_source'
 PAID_GROUP_CLAIM_VECTORS = 'capital_paid_group_claim_source_vectors_v1.json'
 PAID_GROUP_CLAIM_CASES = (('commit_group_a', 'group-a'), ('commit_group_b', 'group-b'))
 PAID_GROUP_ORDER_ID = 'order-capital-paid-groups'
+CROSS_GROUP_CAPTURE_FAMILY = 'capital_cross_group_capture_id'
+CROSS_GROUP_CAPTURE_VECTORS = 'capital_cross_group_capture_id_vectors_v1.json'
+CROSS_GROUP_CAPTURE_CASE = 'reuse_capture_id_across_groups'
+CROSS_GROUP_CAPTURE_SOURCE_PINS = (
+    (FIXTURES + PAID_GROUP_CLAIM_VECTORS, '00f80709707adc83dc802ef2c1e71ebaa26077c07068ec94ca92e38d8cd236e1'),
+)
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -273,6 +279,9 @@ PACKS = (
     (PAID_GROUP_CLAIM_FAMILY, 'self_contained_comparisons', PAID_GROUP_CLAIM_VECTORS, PAID_GROUP_CLAIM_VECTORS,
      'test_capital_paid_group_claim_source.py', 'CapitalPaidGroupClaimSourceTests.test_paid_group_claim_source',
      'Capital paid group claim source', tuple(case_id for case_id, _ in PAID_GROUP_CLAIM_CASES), ()),
+    (CROSS_GROUP_CAPTURE_FAMILY, 'self_contained_comparisons', CROSS_GROUP_CAPTURE_VECTORS, CROSS_GROUP_CAPTURE_VECTORS,
+     'test_capital_cross_group_capture_id.py', 'CapitalCrossGroupCaptureIdTests.test_cross_group_capture_id',
+     'Capital cross-group capture ID', (CROSS_GROUP_CAPTURE_CASE,), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -515,6 +524,12 @@ LIMITATIONS = {
         'The limit is a synthetic fixture input. Product limits remain UNDETERMINED with Astra. Legal responsibility '
         'remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
+    CROSS_GROUP_CAPTURE_FAMILY: [
+        'Class B evidence retains the second submission as a conflict at equal requested amounts. '
+        'Only group A confirms and commits. Its frozen claim supports the 6,000 KRW synthetic draw.',
+        'The observer limit is synthetic. Product limits remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -647,6 +662,58 @@ def _check_paid_group_claim_receipts(entries, documents):
                'paid group journaled offer association: ' + case_id)
 
 
+def _check_cross_group_capture(source, entry, documents):
+    inputs = source['inputs']
+    setup_ref = FIXTURES + PAID_GROUP_CLAIM_VECTORS + '#/inputs'
+    _check(inputs['setup_ref'] == setup_ref, 'cross-group capture setup reference')
+    setup = _resolve(documents, setup_ref)
+    _check(inputs['order_id'] == setup['order_id'] == PAID_GROUP_ORDER_ID
+           and _same(inputs['order'], setup['order']), 'cross-group capture setup order')
+    request_a, request_b = inputs['captures']
+    _check(_same(request_a, setup['captures'][0])
+           and _same(request_b, dict(setup['captures'][1], capture_id=request_a['capture_id'],
+                                     now_ms=request_a['now_ms'] + 2)),
+           'cross-group capture requests')
+
+    case = _resolve(documents, entry['input_ref'])
+    steps, after = case['capture_steps'], case['after']
+    capture_id = request_a['capture_id']
+    ledger = after['economics']['captures']
+    source_group = _resolve(documents, entry['source_group_ref'])
+    group_id = source_group['groupId']
+    first = steps['group-a']['admission']
+    second = steps['group-b']['admission']
+    _check(group_id == request_a['group_id'] == 'group-a'
+           and _same([first['captureId'], second['captureId'], second['outcome']],
+                     [capture_id, capture_id, 'conflict_retained'])
+           and _same(list(ledger['captures']), [capture_id])
+           and _same(ledger['captures'][capture_id]['key'], [PAID_GROUP_ORDER_ID, group_id, request_a['leg_id']])
+           and _same(list(ledger['completions']), [capture_id])
+           and _same(ledger['completions'][capture_id], steps['group-a']['completion']['completion']),
+           'cross-group capture attribution')
+
+    groups = after['economics']['orders'][PAID_GROUP_ORDER_ID]['groups']
+    winning_group = groups[group_id]
+    sibling = groups['group-b']
+    receipt = _resolve(documents, entry['receipt_ref'])['settlement']
+    _check(winning_group['groupId'] == group_id and _same(receipt, winning_group['settlement'])
+           and sibling['groupId'] == request_b['group_id']
+           and sibling['settlement']['claim'] is None, 'cross-group settlement association')
+    credit = after['credit']
+    view, = credit['views']
+    exposed, = after['shared_exposure']['claims']
+    face = receipt['claim']
+    claim_binding = [winning_group['settlementId'], winning_group['tradeId']]
+    _check(_same(receipt['settlement_id'], claim_binding[0])
+           and _same(view['settlement_id'], claim_binding[0])
+           and _same(credit['journal'][0]['body']['face'], face)
+           and _same(_resolve(documents, entry['result_ref'])['ok']['credit'], view)
+           and _same(exposed['advance_ids'], [view['advance_id']])
+           and all(_same([row['claim_id'], row['trade_id']], claim_binding)
+                   for row in (face, credit['claim'], view, exposed)),
+           'cross-group frozen claim association')
+
+
 def _competing_draw_observations(case, prefix, order):
     case_id = case['case_id']
     winner, refused = order
@@ -742,6 +809,22 @@ def _expected_associations(spec, source, output):
                     ('shared_exposure', 'shared_exposure'),
                 ):
                     observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
+            if family == CROSS_GROUP_CAPTURE_FAMILY:
+                entry.update(source_group_ref=ipath + '#/inputs/order/groups/0',
+                             receipt_ref=prefix + '/settlement_results/group-a/ok')
+                for kind, pointer in (
+                    ('capture_admission', 'capture_steps/group-a/admission'),
+                    ('capture_confirmation', 'capture_steps/group-a/completion'),
+                    ('capture_conflict', 'capture_steps/group-b/admission'),
+                    ('capture_ledger', 'after/economics/captures'),
+                    ('group_b_settlement_refusal', 'settlement_results/group-b'),
+                    ('group_b_settlement', f'after/economics/orders/{PAID_GROUP_ORDER_ID}/groups/group-b/settlement'),
+                    ('offer_face', 'after/credit/journal/0/body/face'),
+                    ('frozen_claim', 'after/credit/claim'),
+                    ('advance_view', 'after/credit/views/0'),
+                    ('shared_exposure', 'after/shared_exposure'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == REOBSERVED_COMMIT_FAMILY and i < 2:
                 observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
                                      'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
@@ -932,6 +1015,10 @@ def validate_index(document, read=_read):
         if family == PAID_GROUP_CLAIM_FAMILY:
             _pinned_sources(source['source_pins'], PAID_GROUP_CLAIM_SOURCE_PINS, 'paid group claim', read)
             _check_paid_group_claim_receipts(pack['entries'], documents)
+        if family == CROSS_GROUP_CAPTURE_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], CROSS_GROUP_CAPTURE_SOURCE_PINS,
+                                             'cross-group capture', read))
+            _check_cross_group_capture(source, pack['entries'][0], documents)
         if family == OVERLAPPING_REFUNDS_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
                                              'overlapping refund', read))
@@ -1065,11 +1152,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 530)
-        self.assertEqual(len(self.document['packs']), 43)
+        self.assertEqual(validate_index(self.document), 531)
+        self.assertEqual(len(self.document['packs']), 44)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 293)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 303)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1775,6 +1862,24 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
 
         self._reject(swap_refs, 'entry membership/association/order/type: ' + PAID_GROUP_CLAIM_FAMILY)
         self._detached(pack_index, 'input', swap_receipts, 'paid group receipt association: commit_group_a')
+
+    def test_cross_group_capture_id_swapped_attribution(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == CROSS_GROUP_CAPTURE_FAMILY)
+
+        def swap_capture_owner(source):
+            request_a, request_b = source['inputs']['captures']
+            self.assertEqual(request_a['amount'], request_b['amount'])
+            case, = source['cases']
+            ledger = case['after']['economics']['captures']
+            capture = ledger['captures'][request_a['capture_id']]
+            capture['key'][1] = request_b['group_id']
+            leg_a, leg_b = ledger['legs']
+            for field in ('confirmed', 'remaining'):
+                leg_a[field], leg_b[field] = leg_b[field], leg_a[field]
+            self.assertEqual(sum(leg['confirmed'] for leg in ledger['legs']), request_a['amount'])
+            self.assertEqual(case['after']['shared_exposure']['observable']['group_outstanding_exposure'], 6000)
+
+        self._detached(pack_index, 'input', swap_capture_owner, 'cross-group capture attribution')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

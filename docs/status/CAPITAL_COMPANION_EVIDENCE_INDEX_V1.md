@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 43
+read-only discovery metadata for `kix-capital`. It associates 44
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -89,7 +89,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_offer_distribution_cut | self_contained_comparisons | 2 | 10 |
 | capital_frozen_face_after_close | self_contained_comparisons | 2 | 8 |
 | capital_paid_group_claim_source | self_contained_comparisons | 2 | 8 |
-| **Total** | | **530** | **293** |
+| capital_cross_group_capture_id | self_contained_comparisons | 1 | 10 |
+| **Total** | | **531** | **303** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -803,6 +804,23 @@ The index validates each receipt against the selected group's settlement and
 the literal claim in the first F04 journal entry. It rejects crossed receipt
 references and exchanged receipt payloads with refreshed pins, even though
 the amounts agree. [Replay verifier](../../reference/credit_advance_f04/test_capital_paid_group_claim_source.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-paid-group-claim-source)
+
+## Cross-group capture ID
+
+`capital_cross_group_capture_id` follows a single `cap-group-a` confirmation
+on a 10,000 KRW leg. The other 10,000 KRW leg submits the same ID and retains a
+conflict. The original capture is still attributed to `group-a`. [Capture ledger](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/economics/captures) · [Conflict result](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/capture_steps/group-b/admission)
+
+| Group | Confirmed KRW | Settlement outcome | F04 evidence |
+| --- | ---: | --- | --- |
+| `group-a` | 10,000 | [Committed](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/settlement_results/group-a/ok) | [Frozen claim](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/claim) · [6,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `group-b` | 0 | [`CAPTURES_INCOMPLETE`](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/settlement_results/group-b/error) | [Authorized settlement with null claim](../../reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/economics/orders/order-capital-paid-groups/groups/group-b/settlement) |
+
+The index checks the capture's group attribution and traces its settlement
+and trade IDs to the frozen advance and the observer's sole claim row.
+The detached control moves the confirmation to B at equal requested amounts,
+keeps totals fixed and fails the attribution check after both artifact pins are
+refreshed. [Replay verifier](../../reference/credit_advance_f04/test_capital_cross_group_capture_id.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-cross-group-capture-id)
 
 ## Read-only consumption
 
