@@ -1,0 +1,124 @@
+{
+  "record_schema_version": "kix-commerce-read-recovery-isolation/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "routes": [
+    {
+      "profile_revision": "read-model-reference-1",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement"
+    },
+    {
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "query": "get_operation_recovery"
+    }
+  ],
+  "replay_ref": "reference/read_model/vectors/resale-read-transport.json",
+  "actor_ref": "#/recovery/actor",
+  "subject": {"action": "settlement_commit", "field": "settlement_id", "id": "settle-read-1"},
+  "writes": [
+    {
+      "id": "settlement_initiate",
+      "step_ref": "#/bound_companion/0",
+      "operation_id": "bound-initiate",
+      "trace_id": "bound-initiate-trace"
+    },
+    {
+      "id": "settlement_authorize",
+      "step_ref": "#/bound_companion/1",
+      "operation_id": "bound-authorize",
+      "trace_id": "bound-authorize-trace"
+    },
+    {
+      "id": "settlement_capture",
+      "step_ref": "#/bound_companion/2",
+      "operation_id": "bound-capture",
+      "trace_id": "bound-capture-trace"
+    },
+    {
+      "id": "settlement_commit",
+      "step_ref": "#/bound_companion/6",
+      "operation_id": "bound-commit",
+      "trace_id": "bound-commit-trace",
+      "receipt_id": "r_commit",
+      "receipt_phase": "COMMITTED"
+    }
+  ],
+  "capture": {
+    "id": "cut_after_commit",
+    "operation_id": "bound-commit",
+    "request_cut": true,
+    "expected": {
+      "http_status": 200,
+      "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+      "accepted_through": {"source": "settlement", "journal_entries": 4}
+    }
+  },
+  "point_reads": [
+    {
+      "id": "committed-with-original-identifiers",
+      "request": {
+        "operationId": "bound-commit", "actor": "organizer", "action": "get_settlement",
+        "body": {"settlement_id": "settle-read-1"}
+      },
+      "headers": {"X-Request-Id": "bound-commit-trace"},
+      "expected": {
+        "http_status": 200,
+        "body": {"query": "get_settlement", "result": {"settlement_id": "settle-read-1", "phase": "COMMITTED"}}
+      }
+    },
+    {
+      "id": "missing-with-original-identifiers",
+      "request": {
+        "operationId": "bound-commit", "actor": "organizer", "action": "get_settlement",
+        "body": {"settlement_id": "missing-settlement"}
+      },
+      "headers": {"X-Request-Id": "bound-commit-trace"},
+      "expected": {"http_status": 422, "body": {"error": "UNKNOWN_SETTLEMENT", "rejected": true}}
+    },
+    {
+      "id": "committed-with-point-only-trace",
+      "request": {
+        "operationId": "bound-commit", "actor": "organizer", "action": "get_settlement",
+        "body": {"settlement_id": "settle-read-1"}
+      },
+      "headers": {"X-Request-Id": "point-only-trace"},
+      "expected": {
+        "http_status": 200,
+        "body": {"query": "get_settlement", "result": {"settlement_id": "settle-read-1", "phase": "COMMITTED"}}
+      }
+    },
+    {
+      "id": "missing-with-point-only-operation",
+      "request": {
+        "operationId": "point-only-op", "actor": "organizer", "action": "get_settlement",
+        "body": {"settlement_id": "missing-settlement"}
+      },
+      "headers": {"X-Request-Id": "bound-commit-trace"},
+      "expected": {"http_status": 422, "body": {"error": "UNKNOWN_SETTLEMENT", "rejected": true}}
+    }
+  ],
+  "lookups": [
+    {
+      "selector": "operation_id", "value": "bound-commit", "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_commit"}
+    },
+    {
+      "selector": "trace_id", "value": "bound-commit-trace", "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "ACCEPTED", "retry_granted": false}, "receipt_from": "r_commit"}
+    },
+    {
+      "selector": "operation_id", "value": "point-only-op", "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    },
+    {
+      "selector": "trace_id", "value": "point-only-trace", "through_from": "cut_after_commit#/accepted_through",
+      "expected": {"http_status": 200, "body": {"status": "UNKNOWN", "retry_granted": false}}
+    }
+  ]
+}

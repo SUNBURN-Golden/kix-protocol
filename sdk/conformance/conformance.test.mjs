@@ -53,6 +53,7 @@ const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.j
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
+const COMMERCE_READ_RECOVERY_ISOLATION_VECTORS = "sdk/conformance/vectors/commerce-read-recovery-isolation.vectors.json";
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_SETTLEMENT_READ_PHASE_VECTORS = "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json";
@@ -1875,6 +1876,133 @@ test("published recovery action binding companion binding", () => {
     if (receipt !== null) expected.receipt_from = receipt;
     return { write_id, selector, subject_action, through_from: "cut_after_commit#/accepted_through", expected };
   })));
+});
+
+test("published read recovery isolation", () => {
+  const { routes, writes, capture, point_reads, lookups, ...header } =
+    JSON.parse(read(COMMERCE_READ_RECOVERY_ISOLATION_VECTORS));
+  const settlement = "settle-read-1";
+  const missing = "missing-settlement";
+  const operationId = "bound-commit";
+  const traceId = "bound-commit-trace";
+  const pointOnlyOperation = "point-only-op";
+  const pointOnlyTrace = "point-only-trace";
+  const fixturePath = "reference/read_model/vectors/resale-read-transport.json";
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-read-recovery-isolation/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    replay_ref: fixturePath,
+    actor_ref: "#/recovery/actor",
+    subject: { action: "settlement_commit", field: "settlement_id", id: settlement },
+  });
+  assert.deepEqual(routes, [
+    {
+      profile_revision: READ_MODEL_REVISION,
+      manifest_sha256: "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      method: "POST", path: "/x-kix-contract-only/local-call", query: "get_settlement",
+    },
+    {
+      profile_revision: RESALE_REVISION,
+      manifest_sha256: "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      method: "POST", path: "/x-kix-contract-only/read/get_operation_recovery", query: "get_operation_recovery",
+    },
+  ]);
+
+  const { bindings, profiles } = JSON.parse(read(header.binding_index));
+  const [, resaleManifest] = routes.map((route, index) => {
+    const { profile_revision, manifest_sha256 } = route;
+    const key = readBindingKey(route);
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    const [binding] = matches;
+    const grant = index === 0 ? "none" : "local fixture resale reads only";
+    assert.equal(binding.grants, grant);
+    assert.equal(binding.request_subject, index === 0 ? "body.settlement_id" : "subject");
+
+    const profilesForRoute = profiles.filter((row) => row.profile_revision === profile_revision);
+    assert.equal(profilesForRoute.length, 1, profile_revision);
+    const [profile] = profilesForRoute;
+    const manifestPath = index === 0 ? MANIFEST_PATH : RESALE_MANIFEST;
+    const gateInput = index === 0 ? READ_MODEL_GATE_INPUT : LIVE_GATE_PATH;
+    assert.equal(profile.manifest_path, manifestPath);
+    assert.equal(profile.manifest_sha256, manifest_sha256);
+    assert.equal(profile.integration_gate_input, gateInput);
+    assert.equal(profile.profile_path, `sdk/compat/profiles/${profile_revision}.profile.json`);
+    const verdict = readVerifierVerdict(
+      runVerifier(manifestPath, SEMANTIC, profile_revision, gateInput), 0, profile_revision,
+    );
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.manifest_sha256, manifest_sha256);
+
+    const manifest = parseStrict(read(manifestPath));
+    const publishedProfile = parseStrict(read(profile.profile_path));
+    assert.equal(publishedProfile.grants, grant);
+    for (const { vectors } of [manifest, publishedProfile]) {
+      assert.ok(vectors.every(({ path }) => path !== COMMERCE_READ_RECOVERY_ISOLATION_VECTORS));
+    }
+    return manifest;
+  });
+
+  const fixturePins = resaleManifest.vectors.filter(({ name }) => name === "resale-read-transport");
+  assert.equal(fixturePins.length, 1);
+  const [fixturePin] = fixturePins;
+  assert.equal(fixturePin.path, fixturePath);
+  const fixtureBytes = read(fixturePath);
+  assert.equal(sha256Hex(fixtureBytes), fixturePin.sha256);
+  const fixture = JSON.parse(fixtureBytes);
+  assert.equal(pointerValue(fixture, header.actor_ref), "commerce-journey-fixture");
+
+  const writeSteps = [[0, "initiate"], [1, "authorize"], [2, "capture"], [6, "commit"]];
+  assert.deepEqual(writes, writeSteps.map(([position, step]) => ({
+    id: `settlement_${step}`, step_ref: `#/bound_companion/${position}`,
+    operation_id: `bound-${step}`, trace_id: `bound-${step}-trace`,
+    ...(step === "commit" && { receipt_id: "r_commit", receipt_phase: "COMMITTED" }),
+  })));
+  for (const { id, step_ref } of writes) {
+    const { action, body } = pointerValue(fixture, step_ref);
+    assert.equal(action, id);
+    assert.equal(body.settlement_id, settlement);
+  }
+  assert.deepEqual(capture, {
+    id: "cut_after_commit",
+    operation_id: operationId,
+    request_cut: true,
+    expected: {
+      http_status: 200,
+      body: { status: "CUT_AVAILABLE", retry_granted: false },
+      accepted_through: { source: "settlement", journal_entries: 4 },
+    },
+  });
+
+  const committed = {
+    http_status: 200, body: { query: "get_settlement", result: { settlement_id: settlement, phase: "COMMITTED" } },
+  };
+  const refused = { http_status: 422, body: { error: "UNKNOWN_SETTLEMENT", rejected: true } };
+  assert.deepEqual(point_reads, [
+    ["committed-with-original-identifiers", settlement, operationId, traceId, committed],
+    ["missing-with-original-identifiers", missing, operationId, traceId, refused],
+    ["committed-with-point-only-trace", settlement, operationId, pointOnlyTrace, committed],
+    ["missing-with-point-only-operation", missing, pointOnlyOperation, traceId, refused],
+  ].map(([id, settlement_id, operationId, trace, expected]) => ({
+    id,
+    request: { operationId, actor: "organizer", action: "get_settlement", body: { settlement_id } },
+    headers: { "X-Request-Id": trace },
+    expected,
+  })));
+
+  const accepted = { http_status: 200, body: { status: "ACCEPTED", retry_granted: false }, receipt_from: "r_commit" };
+  const unknown = { http_status: 200, body: { status: "UNKNOWN", retry_granted: false } };
+  assert.deepEqual(lookups, [
+    ["operation_id", operationId, accepted],
+    ["trace_id", traceId, accepted],
+    ["operation_id", pointOnlyOperation, unknown],
+    ["trace_id", pointOnlyTrace, unknown],
+  ].map(([selector, value, expected]) => ({
+    selector, value, through_from: "cut_after_commit#/accepted_through", expected,
+  })));
+  const handoff = read("docs/status/COMMERCE_RESALE_READ_TRANSPORT.md").toString("utf8");
+  assert.ok(handoff.includes(`](../../${COMMERCE_READ_RECOVERY_ISOLATION_VECTORS})`));
 });
 
 test("published recovery source coverage companion binding", () => {
