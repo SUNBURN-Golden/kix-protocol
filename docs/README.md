@@ -1129,3 +1129,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-05 Capital frozen face after close — 위치 안내만
 
 - Both synthetic redraws start after full repayment and close, with zero exposure and reservation and a frozen 100,000 KRW face. The original commit claim supports a fresh 15,000 KRW draw. The later 40,000 KRW distribution claim reaches `APPROVED` and draw returns `FACE_SNAPSHOT_FROZEN` with zero new exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-frozen-face-after-close) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#frozen-face-after-close) · [Builder validation](../validation/2026-12-05-plan-capital-frozen-face-after-close/README.md)
+
+## 2026-12-05 Capital paid group claim source — 위치 안내만
+
+- Both synthetic histories confirm 20,000 KRW in captures. The selected group's settlement supplies the frozen 10,000 KRW claim and the existing 6,000 KRW F04 draw. The sibling stays authorized with a null claim. The index rejects exchanged source receipts at equal totals. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-paid-group-claim-source) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#paid-group-claim-source) · [Builder validation](../validation/2026-12-05-plan-capital-paid-group-claim-source/README.md)
