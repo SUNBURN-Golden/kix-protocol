@@ -53,6 +53,9 @@ RELISTED_TICKET_READS = (
 CLOSED_RESALE_TICKET = (
     'reference/booking_resale_admission/fixtures/commerce_closed_resale_ticket_v1.json'
 )
+BUYER_RELIST_AFTER_CLOSE = (
+    'reference/booking_resale_admission/fixtures/commerce_buyer_relist_after_close_v1.json'
+)
 ADMISSION_READ_AFTER_LOSS = (
     'reference/booking_resale_admission/fixtures/commerce_admission_read_after_loss_v1.json'
 )
@@ -456,6 +459,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
     closed_resale = fixture_path == CLOSED_RESALE_TICKET
+    buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
     booking_and_holder = issuance_collision or original_booking
     indexed_request = booking_and_holder or cross_show_payment
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
@@ -465,7 +469,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if (original_booking or replacement_admission or cross_ticket or cross_listing or cross_show_payment or
-            after_consume or after_delisting or relisted_ticket or closed_resale):
+            after_consume or after_delisting or relisted_ticket or closed_resale or buyer_relist):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -510,6 +514,19 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             'get_right': TRANSFER_RIGHT_BINDING,
             'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
         }
+        recovery_statuses = {}
+    elif buyer_relist:
+        _check(fixture['record_schema_version'] == 'kix-commerce-buyer-relist-after-close/1' and
+               fixture['case_id'] == 'transfer-stale-presentations' and
+               [row['step_id'] for row in fixture['checkpoints']] == ['close', 'relist-refused'],
+               'buyer relist checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = {
+            'get_right': TRANSFER_RIGHT_BINDING,
+            'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+        }
+        if case_index:
+            expected_bindings.update(LISTING_READ_BINDINGS)
         recovery_statuses = {}
     elif after_delisting or relisted_ticket:
         schema, steps = (
@@ -780,6 +797,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if closed_resale or cross_listing:
             subject = {'get_listing': 'listing_id', 'get_right': 'right_id', 'get_credential': 'body.right_id'}
             _check(binding['request_subject'] == subject[query], 'resale read subject association')
+        if buyer_relist:
+            subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
+                       'get_listing': 'listing_id', 'list_open_listings': None}
+            _check(binding['request_subject'] == subject[query], 'buyer relist read subject association')
         if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
@@ -2127,8 +2148,128 @@ def _validate_cross_listing_transfer(pairs, read):
     _check(_same(before['observations'], after['observations']), 'cross-listing checkpoint reads changed')
 
 
+def _validate_buyer_relist_after_close(pairs, closed_pair, pack, documents, read):
+    first, second = (_validate_read_pair(pair, BUYER_RELIST_AFTER_CLOSE, 'test_buyer_relist_after_close', i, read)
+                     for i, pair in enumerate(pairs))
+    _check(_same(first, second), 'buyer relist checkpoint fixture association')
+    _check(set(first) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'source_prefix',
+        'relist_write', 'checkpoints',
+    }, 'buyer relist fixture fields')
+    relist = first['relist_write']
+    _check(_same([relist.get('http_status'), relist.get('rejection')],
+                 [422, {'error': 'NOT_HOLDER', 'rejected': True}]), 'buyer relist refusal outcome')
+    _check(set(relist) == {
+        'method', 'path', 'envelope', 'http_status', 'rejection', 'journal_entries_appended', 'journal_sha256',
+    }, 'buyer relist write evidence fields')
+
+    sources = first['sources']
+    _check(set(sources) == {'input', 'outcome', 'binding_index', 'closed_resale', 'command_contract'} and
+           _same(sources['input'], pack['input']) and _same(sources['outcome'], pack['output']) and
+           all(_same(sources['binding_index'], pair['binding_index']) for pair in pairs) and
+           _same(sources['closed_resale'], closed_pair['fixture']), 'buyer relist source pins')
+    closed = _pin_check(sources['closed_resale'], CLOSED_RESALE_TICKET, read, 'buyer relist closed resale fixture')
+    # Historical receipt controls can supply the archived bootstrap-2 contract through read.
+    _pin_check(sources['command_contract'], 'docs/contracts/openapi/fsm-command-contract.json', _read,
+               'buyer relist command contract')
+    _check(first['case_id'] == closed['case_id'] and _same(first['source_prefix'], closed['source_prefix']),
+           'buyer relist source history')
+
+    input_steps = first['source_prefix']['input_steps_ref']
+    outcome_steps = first['source_prefix']['outcome_steps_ref']
+    refs = {name: f'{outcome_steps}/{number}/receipt'
+            for name, number in (('payment', 4), ('issue', 5), ('resale-payment', 9), ('transfer', 10))}
+    payment, issuance, resale_payment, transfer = (_resolve(documents, ref) for ref in refs.values())
+    booking = issuance['reservation']
+    _check(_same([booking['reservation_id'], booking['buyer_role'], booking['issuance_id'],
+                  booking['right']['holder_role'], booking['right']['version']],
+                 ['reserve-1', 'buyer-1', 'issue-1', 'buyer-1', 1]) and
+           payment['reservation']['payment_ref'] == booking['payment_ref'] == issuance['evidence']['payment_ref'],
+           'buyer relist original payment and issuance association')
+    right = transfer['right']
+    _check(_same([right['right_id'], right['holder_role'], right['version']], ['issue-1', 'buyer-2', 2]) and
+           resale_payment['listing']['payment_ref'] == transfer['evidence']['payment_ref'] == right['last_payment'],
+           'buyer relist transfer and resale payment association')
+
+    close_ref = CLOSED_RESALE_TICKET + '#/close_write'
+    relist_ref = BUYER_RELIST_AFTER_CLOSE + '#/relist_write'
+    evidence = {**documents, CLOSED_RESALE_TICKET: closed, BUYER_RELIST_AFTER_CLOSE: first}
+    refs['close'] = f'{close_ref}/receipt'
+    listing = _resolve(evidence, refs['close'])['listing']
+    _check(_same([listing['listing_id'], listing['phase'], listing['terminal'], listing['transfer_id']],
+                 ['list-1', 'CLOSED', True, 'transfer-1']), 'buyer relist closed listing association')
+    relist_body = {
+        **_resolve(documents, f'{input_steps}/8/body'), 'listing_id': 'list-2', 'version': 2,
+        'seller_role': 'buyer-2', 'recipient_role': 'buyer-3', 'idempotency_key': 'relist-list-2',
+    }
+    path = '/x-kix-contract-only/local-call'
+    _check((relist['method'], relist['path']) == ('POST', path) and _same(relist['envelope'], {
+        'operationId': 'op-buyer-relist-after-close', 'actor': 'buyer-2',
+        'action': 'resale_list_resale', 'body': relist_body,
+    }), 'buyer relist request association')
+
+    closed_right = closed['checkpoints'][1]['observations']['get_right']
+    journals = closed_right['journal_sha256']
+    _check(_same(relist['journal_entries_appended'], 0) and _same(relist['journal_sha256'], journals),
+           'buyer relist unchanged business journals')
+    for i, (pair, checkpoint) in enumerate(zip(pairs, first['checkpoints'], strict=True)):
+        _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'},
+               'buyer relist checkpoint fields')
+        target = relist_ref if i else close_ref
+        _check(pair['input_ref'] == checkpoint['input_ref'] == f'{target}/envelope',
+               'buyer relist checkpoint request association')
+        _resolve(evidence, pair['input_ref'])
+        write_refs = {**refs, 'relist': f'{target}/rejection'} if i else refs
+        _check(_same(pair['write_outcome_refs'], write_refs) and _same(checkpoint['write_outcome_refs'], write_refs),
+               'buyer relist separate write outcome references')
+        for ref in write_refs.values():
+            _resolve(evidence, ref)
+
+        observed = checkpoint['observations']
+        expected_reads = {
+            'get_right': ({'actor': 'buyer-2', 'right_id': 'issue-1'}, closed_right['response']['body']),
+            'get_booking': ({
+                'operationId': 'op-buyer-relist-booking-' + checkpoint['step_id'],
+                'actor': 'buyer-1', 'action': 'get_booking', 'body': {'reservation_id': 'reserve-1'},
+            }, booking),
+        }
+        if i:
+            expected_reads.update({
+                'get_listing': ({'actor': 'buyer-2', 'listing_id': 'list-1'}, listing),
+                'list_open_listings': ({'actor': 'viewer'},
+                                       {'entries': [], 'next_cursor': None, 'truncated': False}),
+            })
+        for query, (request, result) in expected_reads.items():
+            observation = observed[query]
+            _check(set(observation) == {
+                'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256',
+            }, 'buyer relist observation fields')
+            _check(_same(observation['request'], request), 'buyer relist read request association')
+            _check(_same(observation['journal_sha256'], journals), 'buyer relist read journal association')
+            cut = {'journal_entries': 6, 'logical_time_ms': issuance['logical_time_ms']}
+            if query == 'get_booking':
+                cut['journal_entries'] = 7
+                digest_input = {'action': query, 'body': request['body']}
+                payload = {'query': query, 'result': result}
+            else:
+                digest_input = {'query': query, 'input': request}
+                cut.update(source='resale', generation='<process-local>', token='<process-local>')
+                payload = {'body': result}
+            _check(_same(observation['response'], {
+                'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+                'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+                'accepted_through': cut, **payload,
+            }), f'buyer relist {query} response association')
+        view = observed['get_right']['response']['body']
+        ticket = view['ticket']
+        _check(_same(view['right'], right) and
+               _same([ticket['right_id'], ticket['holder_role'], ticket['version'], ticket['reservation_id'],
+                      ticket['active_listing_id'], ticket['eligible']], ['issue-1', 'buyer-2', 2, 'reserve-1', None, True]),
+               'buyer relist eligibility and holder association')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 62,
+    _check(type(read_pairs) is list and len(read_pairs) == 64,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2176,6 +2317,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_cross_show_payment_reads(read_pairs[57], packs['payment_ref_scope'], documents, read)
     _validate_closed_resale_ticket(read_pairs[58:60], packs['temporal'], documents, read)
     _validate_cross_listing_transfer(read_pairs[60:62], read)
+    _validate_buyer_relist_after_close(read_pairs[62:64], read_pairs[59], packs['temporal'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -2398,6 +2540,24 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = journey._pin(CLOSED_RESALE_TICKET, raw)
         with self.assertRaisesRegex(AssertionError, 'closed resale credential differs'):
             validate_index(document, read=lambda path: raw if path == CLOSED_RESALE_TICKET else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_buyer_relist_after_close_rejects_eligible_as_success(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(BUYER_RELIST_AFTER_CLOSE))
+        for checkpoint in fixture['checkpoints']:
+            self.assertIs(checkpoint['observations']['get_right']['response']['body']['ticket']['eligible'], True)
+        relist = fixture['relist_write']
+        relist.update(http_status=200, rejection={
+            'applied': 'list_resale', 'duplicate': False,
+            'listing': {'listing_id': 'list-2', 'phase': 'LISTED', 'seller_role': 'buyer-2'},
+        })
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(BUYER_RELIST_AFTER_CLOSE, raw)
+        for pair in document['read_pairs'][62:64]:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'buyer relist refusal outcome'):
+            validate_index(document, read=lambda path: raw if path == BUYER_RELIST_AFTER_CLOSE else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_resale_entry_read_pair_controls(self):
