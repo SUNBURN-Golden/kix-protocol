@@ -154,6 +154,32 @@ python3.12 -B -m unittest -v integration_gate.test_offline_limits.SettlementRead
 node --test --test-name-pattern='paired settlement read phases' sdk/conformance/conformance.test.mjs
 ```
 
+### Settlement subject collision
+
+Start from the paired `after-commit` checkpoint, where listing `list-1` points
+to `settle-read-1`. On the same in-memory gate, replay the companion's four
+settlement writes to commit a second settlement with ID `list-1`, trade
+`trade-collision-2`, and movement `move-collision-2`. Resolve each
+`get_settlement` binding by manifest digest, method, path, and query.
+
+| Route | Organizer request | HTTP 200 settlement and claim IDs | Trade ID |
+| --- | --- | --- | --- |
+| `POST /x-kix-contract-only/local-call` | `{"operationId":"query-digest-get_settlement","actor":"organizer","action":"get_settlement","body":{"settlement_id":"list-1"}}` | `list-1` under `result` | `trade-collision-2` |
+| `POST /x-kix-contract-only/read/get_settlement` | `{"actor":"organizer","listing_id":"list-1"}` | `settle-read-1` under `body` | `list-1` |
+
+Both views report `COMMITTED`, gross 8,000 KRW, and `funds_executed: false`.
+Each read sees settlement journal position 8 and appends zero entries across
+the five machines. Exchange only the nested `claim` payloads in detached
+reply copies. Both copies pass their receiving envelope checks and retain
+the original outer IDs, phase, and gross. The nested claim identity check
+rejects both swaps.
+
+`read-model-reference-1` has grant `none` and status `HOLD_SEMANTIC`.
+`commerce-resale-read-transport-1` grants `local fixture resale reads only`.
+External Commerce acceptance remains `UNVERIFIED`.
+[Settlement subject collision vectors](../../sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json) ·
+[Builder validation](../../validation/2026-12-06-plan-producer-settlement-subject-collision/README.md)
+
 ### Watermark use at the committed checkpoint
 
 After `initiate`, `bind`, `authorize`, `capture`, and `commit`, both organizer

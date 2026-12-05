@@ -57,6 +57,7 @@ const COMMERCE_READ_RECOVERY_ISOLATION_VECTORS = "sdk/conformance/vectors/commer
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_SETTLEMENT_READ_PHASE_VECTORS = "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json";
+const COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS = "sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json";
 const COMMERCE_CROSS_TRANSPORT_WATERMARKS = "sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
@@ -2397,6 +2398,140 @@ test("paired settlement read phases", () => {
     { route, checkpoint: "after-capture", from_checkpoint: "after-commit" },
     { route, checkpoint: "after-commit", from_checkpoint: "after-capture" },
   ]));
+});
+
+test("settlement subject collision", () => {
+  const { second_writes, shared_view, settlement_journal_entries, cases, swaps, ...header } =
+    JSON.parse(read(COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-settlement-subject-collision/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    checkpoint_ref: `${COMMERCE_SETTLEMENT_READ_PHASE_VECTORS}#/checkpoints/3`,
+  });
+  const [phasePath, phaseFragment] = header.checkpoint_ref.split("#");
+  const phases = JSON.parse(read(phasePath));
+  assert.equal(phases.binding_index, header.binding_index);
+  assert.equal(pointerValue(phases, `#${phaseFragment}`).id, "after-commit");
+  assert.deepEqual(phases.checkpoints.slice(0, 4).flatMap(({ write_ids }) => write_ids), [
+    "initiate", "bind", "authorize", "capture", "commit",
+  ]);
+  assert.deepEqual(phases.routes.map(({ id }) => id), ["by-settlement-id", "by-listing-id"]);
+  assert.deepEqual(cases.map(({ route }) => route), phases.routes.map(({ id }) => id));
+
+  const { profiles, bindings } = JSON.parse(read(header.binding_index));
+  const query = "get_settlement";
+  const listingId = "list-1";
+  const settlementId = "settle-read-1";
+  const organizer = "organizer";
+  const [local, resale] = phases.routes;
+  const localRequest = {
+    operationId: "query-digest-get_settlement", actor: organizer, action: query,
+    body: { settlement_id: listingId },
+  };
+  const listingRequest = { actor: organizer, listing_id: listingId };
+  const manifests = new Map();
+  const routeCases = [
+    {
+      route: local, revision: READ_MODEL_REVISION, manifestPath: MANIFEST_PATH, gateInput: READ_MODEL_GATE_INPUT,
+      grant: "none", path: "/x-kix-contract-only/local-call", subject: "body.settlement_id",
+      request: localRequest, digestInput: { action: query, body: localRequest.body },
+      settlement_id: listingId, trade_id: "trade-collision-2", commit_movement_id: "move-collision-2",
+    },
+    {
+      route: resale, revision: RESALE_REVISION, manifestPath: RESALE_MANIFEST, gateInput: LIVE_GATE_PATH,
+      grant: "local fixture resale reads only", path: "/x-kix-contract-only/read/get_settlement", subject: "listing_id",
+      request: listingRequest, digestInput: { query, input: listingRequest },
+      settlement_id: settlementId, trade_id: listingId, commit_movement_id: "move-read-1",
+    },
+  ];
+  for (const entry of routeCases) {
+    const { route, revision, manifestPath, gateInput, grant, path, subject, request, digestInput, ...identity } = entry;
+    const key = readBindingKey(route);
+    assert.equal(key, readBindingKey({ manifest_sha256: route.manifest_sha256, method: "POST", path, query }));
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    assert.equal(matches[0].request_subject, subject, key);
+    assert.equal(matches[0].grants, grant, key);
+
+    const matchingProfiles = profiles.filter(({ manifest_sha256 }) => manifest_sha256 === route.manifest_sha256);
+    assert.equal(matchingProfiles.length, 1, key);
+    const profile = matchingProfiles[0];
+    assert.equal(profile.profile_revision, revision);
+    assert.equal(profile.manifest_path, manifestPath);
+    assert.equal(profile.profile_path, `sdk/compat/profiles/${revision}.profile.json`);
+    assert.equal(profile.integration_gate_input, gateInput);
+    assert.equal(profile.grants, grant);
+    if (route === local) assert.equal(profile.semanticConsumerStatus, "HOLD_SEMANTIC");
+
+    const verdict = readVerifierVerdict(runVerifier(manifestPath, SEMANTIC, revision, gateInput), 0, revision);
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.manifest_sha256, route.manifest_sha256);
+    const manifest = parseStrict(read(manifestPath));
+    const publishedProfile = parseStrict(read(profile.profile_path));
+    assert.equal(publishedProfile.grants, grant);
+    for (const { vectors } of [manifest, publishedProfile]) {
+      assert.ok(vectors.every(({ path }) => path !== COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS));
+    }
+    manifests.set(revision, manifest);
+
+    const [artifact, fragment] = route.request_ref.split("#");
+    assert.equal(artifact, COMMERCE_READ_DIGEST_VECTORS);
+    const template = pointerValue(JSON.parse(read(artifact)), `#${fragment}`);
+    assert.equal(readBindingKey(template), key);
+    const digest = sha256Hex(canonicalBytes(digestInput));
+    if (route === local) {
+      assert.deepEqual(template.request, { ...localRequest, body: { settlement_id: settlementId } });
+      assert.notEqual(digest, template.query_digest);
+    } else {
+      assert.deepEqual(template.request, listingRequest);
+      assert.equal(digest, template.query_digest);
+    }
+    assert.deepEqual(cases.find((row) => row.route === route.id), {
+      route: route.id,
+      request,
+      expected: {
+        http_status: 200, query_digest: digest, ...identity,
+        claim: { claim_id: identity.settlement_id, trade_id: identity.trade_id },
+      },
+    });
+  }
+
+  // Compatibility verification checks both replay input digests before they are used here.
+  const { vectors } = manifests.get(RESALE_REVISION);
+  assert.equal(vectors.find(({ name }) => name === "resale-read-transport").path, phases.replay_ref);
+  const replay = JSON.parse(read(phases.replay_ref));
+  assert.equal(vectors.find(({ name }) => name === "qualified-market-setup").path, replay.source);
+  assert.equal(replay.setup.at(-1), "resale-market/market-pay");
+  const steps = new Map(replay.bound_companion.map((step) => [step.id, step]));
+  assert.equal(steps.size, replay.bound_companion.length);
+  assert.equal(steps.get("bind").action, "resale_bind_settlement");
+  assert.equal(steps.get("bind").body.listing_id, listingId);
+  assert.equal(steps.get("bind").body.settlement_id, settlementId);
+  assert.equal(steps.get("initiate").body.trade_id, listingId);
+  assert.equal(steps.get("commit").body.movement_id, "move-read-1");
+  assert.deepEqual(shared_view, { phase: "COMMITTED", gross: 8000, currency: "KRW", funds_executed: false });
+  assert.equal(steps.get("initiate").body.gross, shared_view.gross);
+  assert.equal(steps.get("commit").body.gross, shared_view.gross);
+  assert.deepEqual(second_writes, [
+    ["initiate", { trade_id: "trade-collision-2" }],
+    ["authorize", {}],
+    ["capture", {}],
+    ["commit", { movement_id: "move-collision-2" }],
+  ].map(([write_id, overrides]) => {
+    const step = steps.get(write_id);
+    const operationId = `collision-${write_id}`;
+    assert.equal(step.action, `settlement_${write_id}`);
+    assert.equal(step.error, undefined);
+    assert.equal(step.body.settlement_id, settlementId);
+    assert.notEqual(step.body.idempotency_key, operationId);
+    return { write_id, operationId, body_overrides: { settlement_id: listingId, idempotency_key: operationId, ...overrides } };
+  }));
+  assert.equal(settlement_journal_entries, 8);
+  assert.deepEqual(swaps, [
+    { base: local.id, op: "replace", path: "/result/claim", value_from: { id: resale.id, path: "/body/claim" } },
+    { base: resale.id, op: "replace", path: "/body/claim", value_from: { id: local.id, path: "/result/claim" } },
+  ]);
 });
 
 test("cross-transport settlement watermarks", () => {

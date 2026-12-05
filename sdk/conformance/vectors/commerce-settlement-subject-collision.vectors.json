@@ -1,0 +1,83 @@
+{
+  "record_schema_version": "kix-commerce-settlement-subject-collision/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "checkpoint_ref": "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json#/checkpoints/3",
+  "second_writes": [
+    {
+      "write_id": "initiate",
+      "operationId": "collision-initiate",
+      "body_overrides": {
+        "settlement_id": "list-1",
+        "idempotency_key": "collision-initiate",
+        "trade_id": "trade-collision-2"
+      }
+    },
+    {
+      "write_id": "authorize",
+      "operationId": "collision-authorize",
+      "body_overrides": {"settlement_id": "list-1", "idempotency_key": "collision-authorize"}
+    },
+    {
+      "write_id": "capture",
+      "operationId": "collision-capture",
+      "body_overrides": {"settlement_id": "list-1", "idempotency_key": "collision-capture"}
+    },
+    {
+      "write_id": "commit",
+      "operationId": "collision-commit",
+      "body_overrides": {
+        "settlement_id": "list-1",
+        "idempotency_key": "collision-commit",
+        "movement_id": "move-collision-2"
+      }
+    }
+  ],
+  "shared_view": {"phase": "COMMITTED", "gross": 8000, "currency": "KRW", "funds_executed": false},
+  "settlement_journal_entries": 8,
+  "cases": [
+    {
+      "route": "by-settlement-id",
+      "request": {
+        "operationId": "query-digest-get_settlement",
+        "actor": "organizer",
+        "action": "get_settlement",
+        "body": {"settlement_id": "list-1"}
+      },
+      "expected": {
+        "http_status": 200,
+        "query_digest": "2a58a2ce2b6c9488ab29c29e6ab333fe635955e38b0013ae663009942a12a3b8",
+        "settlement_id": "list-1",
+        "trade_id": "trade-collision-2",
+        "commit_movement_id": "move-collision-2",
+        "claim": {"claim_id": "list-1", "trade_id": "trade-collision-2"}
+      }
+    },
+    {
+      "route": "by-listing-id",
+      "request": {"actor": "organizer", "listing_id": "list-1"},
+      "expected": {
+        "http_status": 200,
+        "query_digest": "73b702ffad18ba7578afeaacfc5ca3fb64f1732e849fd67dcd17faba74f7760c",
+        "settlement_id": "settle-read-1",
+        "trade_id": "list-1",
+        "commit_movement_id": "move-read-1",
+        "claim": {"claim_id": "settle-read-1", "trade_id": "list-1"}
+      }
+    }
+  ],
+  "swaps": [
+    {
+      "base": "by-settlement-id",
+      "op": "replace",
+      "path": "/result/claim",
+      "value_from": {"id": "by-listing-id", "path": "/body/claim"}
+    },
+    {
+      "base": "by-listing-id",
+      "op": "replace",
+      "path": "/body/claim",
+      "value_from": {"id": "by-settlement-id", "path": "/result/claim"}
+    }
+  ]
+}
