@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 42
+read-only discovery metadata for `kix-capital`. It associates 43
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -88,7 +88,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_distribution_receipt_replay | self_contained_comparisons | 2 | 8 |
 | capital_offer_distribution_cut | self_contained_comparisons | 2 | 10 |
 | capital_frozen_face_after_close | self_contained_comparisons | 2 | 8 |
-| **Total** | | **528** | **285** |
+| capital_paid_group_claim_source | self_contained_comparisons | 2 | 8 |
+| **Total** | | **530** | **293** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -786,6 +787,22 @@ with zero outstanding and reserved. [Close receipt](../../reference/credit_advan
 The index checks each receipt pointer against its case and the full claim in
 the new advance's accepted `offer` entry. A swap fails even when both pointers
 resolve and the detached pack's digests are refreshed. [Replay verifier](../../reference/credit_advance_f04/test_capital_frozen_face_after_close.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-frozen-face-after-close)
+
+## Paid group claim source
+
+`capital_paid_group_claim_source` indexes two branches of `order-capital-paid-groups`.
+Both start from the same view with 20,000 KRW confirmed. Each draws 6,000 KRW
+against its selected group's 10,000 KRW settlement claim. [Common capture checkpoint](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/captured)
+
+| Case and selected group | Commit receipt | Sibling settlement | Offer journal face | Bound advance | Shared exposure |
+| --- | --- | --- | --- | --- | --- |
+| `commit_group_a` · [`group-a`](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/inputs/order/groups/0) | [Committed](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/settlement_receipt) | [`group-b` authorized, null claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/economics/orders/order-capital-paid-groups/groups/group-b/settlement) | [Frozen face](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/journal/0/body/face) | [`advance-p-1`](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/views/0) | [One claim, 6,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `commit_group_b` · [`group-b`](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/inputs/order/groups/1) | [Committed](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/settlement_receipt) | [`group-a` authorized, null claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/economics/orders/order-capital-paid-groups/groups/group-a/settlement) | [Frozen face](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/credit/journal/0/body/face) | [`advance-p-1`](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/credit/views/0) | [One claim, 6,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/shared_exposure) |
+
+The index validates each receipt against the selected group's settlement and
+the literal claim in the first F04 journal entry. It rejects crossed receipt
+references and exchanged receipt payloads with refreshed pins, even though
+the amounts agree. [Replay verifier](../../reference/credit_advance_f04/test_capital_paid_group_claim_source.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-paid-group-claim-source)
 
 ## Read-only consumption
 

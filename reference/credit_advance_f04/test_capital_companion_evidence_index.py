@@ -64,6 +64,10 @@ FROZEN_FACE_RECEIPTS = {
     'original_commit_face': L1_VECTORS + '#/scenarios/0/setup_results/3/result/ok',
     'later_distribution_face': L1_VECTORS + '#/scenarios/0/history/0/result/ok',
 }
+PAID_GROUP_CLAIM_FAMILY = 'capital_paid_group_claim_source'
+PAID_GROUP_CLAIM_VECTORS = 'capital_paid_group_claim_source_vectors_v1.json'
+PAID_GROUP_CLAIM_CASES = (('commit_group_a', 'group-a'), ('commit_group_b', 'group-b'))
+PAID_GROUP_ORDER_ID = 'order-capital-paid-groups'
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
 OVERLAPPING_REFUNDS_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
@@ -74,6 +78,10 @@ FREE_ORDER_INPUT = 'reference/economics/fixtures/free_order.json'
 PAID_ORDER_INPUT = 'reference/economics/fixtures/multi_asset_order.json'
 FREE_PAID_SOURCE_PINS = (
     (FREE_ORDER_INPUT, '42746ec51145f79f245af76be42090af92e3c632dcb5fc39ca366b9d2520b999'),
+    (PAID_ORDER_INPUT, '8e153cee07c18ba497c4dae2787e3868b6977295c77e38ab6eb429c3c3e54fc2'),
+    (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
+)
+PAID_GROUP_CLAIM_SOURCE_PINS = (
     (PAID_ORDER_INPUT, '8e153cee07c18ba497c4dae2787e3868b6977295c77e38ab6eb429c3c3e54fc2'),
     (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
 )
@@ -262,6 +270,9 @@ PACKS = (
     (FROZEN_FACE_FAMILY, 'self_contained_comparisons', FROZEN_FACE_VECTORS, FROZEN_FACE_VECTORS,
      'test_capital_frozen_face_after_close.py', 'CapitalFrozenFaceAfterCloseTests.test_frozen_face_after_close',
      'Capital frozen face after close', tuple(FROZEN_FACE_RECEIPTS), ()),
+    (PAID_GROUP_CLAIM_FAMILY, 'self_contained_comparisons', PAID_GROUP_CLAIM_VECTORS, PAID_GROUP_CLAIM_VECTORS,
+     'test_capital_paid_group_claim_source.py', 'CapitalPaidGroupClaimSourceTests.test_paid_group_claim_source',
+     'Capital paid group claim source', tuple(case_id for case_id, _ in PAID_GROUP_CLAIM_CASES), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -498,6 +509,12 @@ LIMITATIONS = {
         'Shared exposure remains NOT_BOUND with repair=NONE and no exposure authority. '
         'Product revaluation remains UNDETERMINED with Astra. External Capital acceptance remains UNVERIFIED.',
     ],
+    PAID_GROUP_CLAIM_FAMILY: [
+        'Both Class B histories capture 20,000 KRW. Only the selected group commits and its receipt supplies '
+        'the frozen F04 face. Shared exposure reports one claim and 6,000 KRW outstanding in each history.',
+        'The limit is a synthetic fixture input. Product limits remain UNDETERMINED with Astra. Legal responsibility '
+        'remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -613,6 +630,23 @@ def _check_free_paid_groups(source, entries, documents):
                    'offered claim source group association: ' + case_id)
 
 
+def _check_paid_group_claim_receipts(entries, documents):
+    for entry, (case_id, group_id) in zip(entries, PAID_GROUP_CLAIM_CASES, strict=True):
+        source_group = _resolve(documents, entry['source_group_ref'])
+        after = _resolve(documents, entry['input_ref'] + '/after')
+        group = after['economics']['orders'][PAID_GROUP_ORDER_ID]['groups'][group_id]
+        settlement = _resolve(documents, entry['receipt_ref'])['settlement']
+        claim = settlement['claim']
+        _check(source_group['groupId'] == group['groupId'] == group_id
+               and _same(settlement, group['settlement'])
+               and _same([settlement['settlement_id'], claim['claim_id'], claim['trade_id']],
+                         [group['settlementId'], group['settlementId'], group['tradeId']]),
+               'paid group receipt association: ' + case_id)
+        offer = after['credit']['journal'][0]
+        _check(offer['op'] == 'offer' and _same(claim, offer['body']['face']),
+               'paid group journaled offer association: ' + case_id)
+
+
 def _competing_draw_observations(case, prefix, order):
     case_id = case['case_id']
     winner, refused = order
@@ -694,6 +728,20 @@ def _expected_associations(spec, source, output):
                 for kind, pointer in (('credit_claim', 'credit/claim'), ('advance_view', 'credit/views/1'),
                                       ('shared_exposure', 'shared_exposure')):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
+            if family == PAID_GROUP_CLAIM_FAMILY:
+                case_id, group_id = PAID_GROUP_CLAIM_CASES[i]
+                _, sibling_id = PAID_GROUP_CLAIM_CASES[1 - i]
+                receipt_ref = prefix + '/settlement_receipt'
+                _check(case['selected_group_id'] == group_id and case['receipt_ref'] == receipt_ref,
+                       'paid group case source association: ' + case_id)
+                entry.update(source_group_ref=f'{ipath}#/inputs/order/groups/{i}', receipt_ref=receipt_ref)
+                for kind, pointer in (
+                    ('sibling_settlement', f'economics/orders/{PAID_GROUP_ORDER_ID}/groups/{sibling_id}/settlement'),
+                    ('offer_face', 'credit/journal/0/body/face'),
+                    ('advance_view', 'credit/views/0'),
+                    ('shared_exposure', 'shared_exposure'),
+                ):
+                    observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{prefix}/after/{pointer}'})
             if family == REOBSERVED_COMMIT_FAMILY and i < 2:
                 observations.append({'case_id': case['case_id'], 'kind': 'settlement_journal_entry',
                                      'ref': f'{prefix}/after/settlement/journal/{3 + i}'})
@@ -881,6 +929,9 @@ def validate_index(document, read=_read):
         if family == FREE_PAID_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], FREE_PAID_SOURCE_PINS, 'free/paid group', read))
             _check_free_paid_groups(source, pack['entries'], documents)
+        if family == PAID_GROUP_CLAIM_FAMILY:
+            _pinned_sources(source['source_pins'], PAID_GROUP_CLAIM_SOURCE_PINS, 'paid group claim', read)
+            _check_paid_group_claim_receipts(pack['entries'], documents)
         if family == OVERLAPPING_REFUNDS_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
                                              'overlapping refund', read))
@@ -1014,11 +1065,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 528)
-        self.assertEqual(len(self.document['packs']), 42)
+        self.assertEqual(validate_index(self.document), 530)
+        self.assertEqual(len(self.document['packs']), 43)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 285)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 293)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1697,6 +1748,33 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                        'frozen face source receipt association: original_commit_face')
         self._detached(pack_index, 'input', swap_faces,
                        'frozen face journaled offer association: original_commit_face')
+
+    def test_paid_group_claim_source_crossed_receipts(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == PAID_GROUP_CLAIM_FAMILY)
+        path = FIXTURES + PAID_GROUP_CLAIM_VECTORS
+        documents = {path: decode_json(_read(path).decode('utf-8'))}
+
+        def swap_refs(document):
+            first, second = document['packs'][pack_index]['entries']
+            first['receipt_ref'], second['receipt_ref'] = second['receipt_ref'], first['receipt_ref']
+            receipts = [_resolve(documents, entry['receipt_ref'])['settlement'] for entry in (first, second)]
+            self.assertEqual([receipt['gross'] for receipt in receipts], [10000, 10000])
+            self.assertNotEqual(receipts[0]['settlement_id'], receipts[1]['settlement_id'])
+
+        def swap_receipts(source):
+            first, second = source['cases']
+            first['settlement_receipt'], second['settlement_receipt'] = (
+                second['settlement_receipt'], first['settlement_receipt'])
+            for case in (first, second):
+                after = case['after']
+                self.assertEqual(case['settlement_receipt']['settlement']['gross'], 10000)
+                self.assertEqual(sum(leg['confirmed'] for leg in after['economics']['captures']['legs']), 20000)
+            first_exposure, second_exposure = (case['after']['shared_exposure']['observable'] for case in (first, second))
+            self.assertTrue(_same(first_exposure, second_exposure))
+            self.assertEqual(first_exposure['group_outstanding_exposure'], 6000)
+
+        self._reject(swap_refs, 'entry membership/association/order/type: ' + PAID_GROUP_CLAIM_FAMILY)
+        self._detached(pack_index, 'input', swap_receipts, 'paid group receipt association: commit_group_a')
 
     def test_pin_controls(self):
         for i in range(len(PACKS)):

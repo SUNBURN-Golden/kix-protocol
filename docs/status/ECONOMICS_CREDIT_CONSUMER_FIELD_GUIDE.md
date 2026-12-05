@@ -2682,3 +2682,26 @@ The persistence after release is Class B characterization CB-091. Product
 revaluation remains `UNDETERMINED` with Astra and external `kix-capital` acceptance
 remains `UNVERIFIED`. Shared exposure stays `NOT_BOUND` with `repair=NONE` and
 `authorizes_exposure=false`. [CB-091](CLASS_B_CHARACTERIZATION_INDEX.md) · [Vector pack](../../reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#frozen-face-after-close) · [Builder validation](../../validation/2026-12-05-plan-capital-frozen-face-after-close/README.md)
+
+## Capital paid group claim source
+
+One synthetic order has two paid KRW groups, each with a fully confirmed
+10,000 KRW capture. The two replays share the complete post-capture view, then
+commit different groups. [Common capture checkpoint](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/captured)
+
+| Selected group | Settlement receipt | Sibling settlement | Offer journal face | Shared exposure |
+| --- | --- | --- | --- | --- |
+| `group-a` | [Committed receipt for A](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/settlement_receipt) | [`group-b` authorized, null claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/economics/orders/order-capital-paid-groups/groups/group-b/settlement) | [A's 10,000 KRW claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/journal/0/body/face) | [One claim, 6,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `group-b` | [Committed receipt for B](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/settlement_receipt) | [`group-a` authorized, null claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/economics/orders/order-capital-paid-groups/groups/group-a/settlement) | [B's 10,000 KRW claim](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/credit/journal/0/body/face) | [One claim, 6,000 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/shared_exposure) |
+
+Use the case's `selected_group_id` to find the Economics group. Its
+`settlementId` matches the receipt's `settlement_id` and the frozen face's
+`claim_id`. Its `tradeId` matches the face's `trade_id`. The first F04 journal
+entry preserves the complete claim from that receipt. Both histories reuse
+`advance-p-1` and `draw-p-1`, so the advance and draw IDs alone cannot identify
+the source across the two histories. [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#paid-group-claim-source)
+
+The observer reports `NOT_BOUND` and `repair=NONE`. The observer limit comes
+from the synthetic fixture. Product limits remain `UNDETERMINED` with Astra,
+legal responsibility remains `UNDETERMINED` with User/legal, and external
+Capital acceptance remains `UNVERIFIED`. [Builder validation](../../validation/2026-12-05-plan-capital-paid-group-claim-source/README.md)

@@ -7284,6 +7284,92 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_paid_group_claim_source",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json",
+        "sha256": "00f80709707adc83dc802ef2c1e71ebaa26077c07068ec94ca92e38d8cd236e1",
+        "gitBlob": "509a73887eee02a4a961c76ab74c485dac84287f"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json",
+        "sha256": "00f80709707adc83dc802ef2c1e71ebaa26077c07068ec94ca92e38d8cd236e1",
+        "gitBlob": "509a73887eee02a4a961c76ab74c485dac84287f"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_paid_group_claim_source.py",
+        "symbol": "CapitalPaidGroupClaimSourceTests.test_paid_group_claim_source"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital paid group claim source"
+        }
+      ],
+      "limitations": [
+        "Both Class B histories capture 20,000 KRW. Only the selected group commits and its receipt supplies the frozen F04 face. Shared exposure reports one claim and 6,000 KRW outstanding in each history.",
+        "The limit is a synthetic fixture input. Product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "commit_group_a",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/expected_result",
+          "source_group_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/inputs/order/groups/0",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/settlement_receipt"
+        },
+        {
+          "case_id": "commit_group_b",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/expected_result",
+          "source_group_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/inputs/order/groups/1",
+          "receipt_ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/settlement_receipt"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "commit_group_a",
+          "kind": "sibling_settlement",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/economics/orders/order-capital-paid-groups/groups/group-b/settlement"
+        },
+        {
+          "case_id": "commit_group_a",
+          "kind": "offer_face",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/journal/0/body/face"
+        },
+        {
+          "case_id": "commit_group_a",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "commit_group_a",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "commit_group_b",
+          "kind": "sibling_settlement",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/economics/orders/order-capital-paid-groups/groups/group-a/settlement"
+        },
+        {
+          "case_id": "commit_group_b",
+          "kind": "offer_face",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/credit/journal/0/body/face"
+        },
+        {
+          "case_id": "commit_group_b",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/credit/views/0"
+        },
+        {
+          "case_id": "commit_group_b",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/1/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
