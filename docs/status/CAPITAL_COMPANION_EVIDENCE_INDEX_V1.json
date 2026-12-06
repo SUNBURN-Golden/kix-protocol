@@ -7459,6 +7459,178 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_statement_movement_scope",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json",
+        "sha256": "dafd6a72e591ed0c8c0e08fd912ef296fc1179210e37a72b1ccac56c6e35a4e7",
+        "gitBlob": "b597f4d3f4a0903fd677921f6e3f61028f05da9b"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json",
+        "sha256": "dafd6a72e591ed0c8c0e08fd912ef296fc1179210e37a72b1ccac56c6e35a4e7",
+        "gitBlob": "b597f4d3f4a0903fd677921f6e3f61028f05da9b"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_statement_movement_scope.py",
+        "symbol": "CapitalStatementMovementScopeTests.test_paired_histories"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital statement movement scope"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic evidence attributes each lookup, commit and frozen advance to its own settlement. Both histories report 90,000 KRW outstanding in the same synthetic group.",
+        "External cash reconciliation remains UNDETERMINED pending provider evidence. The observer limit is a fixture input. Product limits remain UNDETERMINED with Astra. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "shared_movement_id",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-a",
+          "kind": "source_lookup",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/source_calls/0"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-a",
+          "kind": "statement_record",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/records/0"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-a",
+          "kind": "commit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/commit_receipts/0"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-a",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/frozen_claims/0"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-a",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/advance_views/0"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-b",
+          "kind": "source_lookup",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/source_calls/1"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-b",
+          "kind": "statement_record",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/records/1"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-b",
+          "kind": "commit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/commit_receipts/1"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-b",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/frozen_claims/1"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "settlement_id": "claim-h1-b",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/advance_views/1"
+        },
+        {
+          "case_id": "shared_movement_id",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/shared_exposure"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-a",
+          "kind": "source_lookup",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/source_calls/0"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-a",
+          "kind": "statement_record",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/records/0"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-a",
+          "kind": "commit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/commit_receipts/0"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-a",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/frozen_claims/0"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-a",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/advance_views/0"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-b",
+          "kind": "source_lookup",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/source_calls/1"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-b",
+          "kind": "statement_record",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/records/1"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-b",
+          "kind": "commit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/commit_receipts/1"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-b",
+          "kind": "frozen_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/frozen_claims/1"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "settlement_id": "claim-h1-b",
+          "kind": "advance_view",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/advance_views/1"
+        },
+        {
+          "case_id": "distinct_movement_ids",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
