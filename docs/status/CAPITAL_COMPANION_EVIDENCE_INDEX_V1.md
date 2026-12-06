@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 47
+read-only discovery metadata for `kix-capital`. It associates 48
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -93,7 +93,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_statement_movement_scope | self_contained_comparisons | 2 | 22 |
 | capital_sibling_draw_reads | self_contained_comparisons | 2 | 10 |
 | capital_payout_distribution_gate | self_contained_comparisons | 2 | 12 |
-| **Total** | | **537** | **347** |
+| capital_refund_reserved_cash | self_contained_comparisons | 2 | 22 |
+| **Total** | | **539** | **369** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -877,6 +878,25 @@ Both cases start from the same pinned F04 draw and reach `COMPLETED`.
 
 The index rejects exchanged effect pointers even though both pointers resolve.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_payout_distribution_gate.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-distribution-gate)
+
+## Refund with reserved cash
+
+`capital_refund_reserved_cash` pins the same vector pack as input and output.
+Both cases submit the same full refund once after distribution and completion.
+The index exposes pool cash before and after the call, then the F03 claim,
+both effect slots, effect bindings, group bookkeeping, the frozen F04 claim
+and journal, shared exposure, and the reconciliation handoff.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json)
+
+| Case | Available cash at entry | Result at the refund call | F03 and F04 |
+| --- | ---: | --- | --- |
+| `no_payout` | 10,000 KRW | `FULL` with a local refund intent in `OUTCOME_UNKNOWN`. Group becomes `REFUNDED`. [Control](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0) | 10,000 KRW refund outstanding, zero mock acceptance, and 6,000 KRW F04 exposure outstanding. |
+| `payout_prepared` | 300 KRW | `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`. The 9,700 KRW payout stays `PREPARED` and unsent. The refund effect is absent and the group stays `COMPLETED`. [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1) | The same 10,000 KRW refund remains outstanding with zero mock acceptance and the same 6,000 KRW F04 exposure. Manual reconciliation is required with zero retries. |
+
+The validator rejects a detached pack that substitutes the pre-refund claim
+for the refused case's post-call claim even after both artifact pins are
+recomputed and the claim pointer still resolves.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_reserved_cash.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-reserved-cash)
 
 ## Read-only consumption
 

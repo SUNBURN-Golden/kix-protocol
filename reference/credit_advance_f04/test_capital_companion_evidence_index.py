@@ -64,6 +64,20 @@ PAYOUT_DISTRIBUTION_GATE_SOURCE_PINS = (
     (PAYOUT_EXPOSURE_VECTORS, '72ed3a2d982684dc76f6dfba69b9d6008a9f0c15f4d643550a4665664f650b05'),
 )
 PAYOUT_DRAW_CHECKPOINT = PAYOUT_EXPOSURE_VECTORS + '#/cases/0/expected_result/ok/checkpoints/0'
+REFUND_RESERVED_CASH_FAMILY = 'capital_refund_reserved_cash'
+REFUND_RESERVED_CASH_VECTORS = 'capital_refund_reserved_cash_vectors_v1.json'
+PAYOUT_DISTRIBUTION_VECTORS = FIXTURES + PAYOUT_DISTRIBUTION_GATE_VECTORS
+REFUND_EFFECT_VECTORS = FIXTURES + 'capital_refund_effect_checkpoints_vectors_v1.json'
+REFUND_RESERVED_CASH_SOURCE_PINS = (
+    (PAYOUT_DISTRIBUTION_VECTORS, '5ba6f454aaf7113d319d4ced0d97a769e57effc6c9d0f3424d262b367135943e'),
+    *PAYOUT_DISTRIBUTION_GATE_SOURCE_PINS,
+    (REFUND_EFFECT_VECTORS, '35a8fc1433ee69ecef2e37aee8798772adc8f794600b492c99b362eece8c6ca2'),
+)
+REFUND_RESERVED_CASH_CHECKPOINTS = {
+    'distributed_completion': PAYOUT_DISTRIBUTION_VECTORS + '#/cases/1',
+    'drawn': PAYOUT_DRAW_CHECKPOINT,
+    'refund_intent': REFUND_EFFECT_VECTORS + '#/cases/0/expected_result/ok/checkpoints/1',
+}
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
@@ -308,6 +322,10 @@ PACKS = (
      PAYOUT_DISTRIBUTION_GATE_VECTORS, PAYOUT_DISTRIBUTION_GATE_VECTORS,
      'test_capital_payout_distribution_gate.py', 'CapitalPayoutDistributionGateTests.test_paired_replay',
      'Capital payout distribution gate', ('direct_completion', 'distributed_completion'), ()),
+    (REFUND_RESERVED_CASH_FAMILY, 'self_contained_comparisons',
+     REFUND_RESERVED_CASH_VECTORS, REFUND_RESERVED_CASH_VECTORS,
+     'test_capital_refund_reserved_cash.py', 'CapitalRefundReservedCashTests.test_paired_replay',
+     'Capital refund reserved cash', ('no_payout', 'payout_prepared'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -573,6 +591,13 @@ LIMITATIONS = {
         'Distribution before completion supports an unsent organizer intent with zero applied and 6,000 KRW still outstanding in F04.',
         'The payee order and observer limit are fixture inputs. Product priority and limits remain UNDETERMINED with Astra. '
         'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
+    REFUND_RESERVED_CASH_FAMILY: [
+        'Class B evidence ends at one refund call per case. The payout reservation leaves 300 KRW available. '
+        'The refusal retains the 10,000 KRW F03 obligation and the prepared payout and requires manual reconciliation.',
+        'Both cases retain 6,000 KRW outstanding in F04. Product priority, repayment policy and limits are '
+        'UNDETERMINED with Astra. Legal responsibility is UNDETERMINED with User/legal. '
+        'External Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -858,6 +883,21 @@ def _expected_associations(spec, source, output):
                     ('shared_exposure', 'after/shared_exposure'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
+            if family == REFUND_RESERVED_CASH_FAMILY:
+                for kind, pointer in (
+                    ('cash_before', 'before/cash'),
+                    ('cash_after', 'after/cash'),
+                    ('settlement_claim', 'after/settlement/claim'),
+                    ('refund_effect', 'after/refund_effect'),
+                    ('payout_effect', 'after/payout_effect'),
+                    ('effect_bindings', 'after/effectBindings'),
+                    ('group_bookkeeping', 'after/group'),
+                    ('credit_claim', 'after/credit/claim'),
+                    ('credit_journal', 'after/credit/journal'),
+                    ('shared_exposure', 'after/shared_exposure'),
+                    ('handoff', 'handoff'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
                 case_id = case['case_id']
                 members = case['requests']['members']
@@ -1133,6 +1173,25 @@ def validate_index(document, read=_read):
             _check(source['checkpoint_ref'] == PAYOUT_DRAW_CHECKPOINT, 'payout draw checkpoint association')
             _check(_resolve(documents, PAYOUT_DRAW_CHECKPOINT)['step_id'] == 'drawn', 'payout drawn step identity')
         _check(_same(pack['observations'], observations), 'supplemental observation association')
+        if family == REFUND_RESERVED_CASH_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], REFUND_RESERVED_CASH_SOURCE_PINS,
+                                             'refund reserved cash', read))
+            _check(_same(source['checkpoint_refs'], REFUND_RESERVED_CASH_CHECKPOINTS),
+                   'refund reserved cash checkpoint association')
+            for ref in REFUND_RESERVED_CASH_CHECKPOINTS.values():
+                _resolve(documents, ref)
+            refusal = _resolve(documents, expected[1]['result_ref'])
+            _check(_same(refusal, {'error': {'type': 'EconomicsLocalError',
+                                             'code': 'REFUND_INSUFFICIENT_CONFIRMED_FUNDS'}}),
+                   'reserved cash refusal result')
+            claim_ref, = (row['ref'] for row in observations
+                          if row['case_id'] == 'payout_prepared' and row['kind'] == 'settlement_claim')
+            claim = _resolve(documents, claim_ref)
+            _check(type(claim) is dict and _same(
+                [claim.get(key) for key in ('refund_face', 'refund_outstanding', 'refund_accepted',
+                                            'pg_adjustment_outstanding', 'refund_bearer_policy')],
+                [10000, 10000, 0, 0, 'FIXTURE_FULL_GROSS_RECLASS'],
+            ), 'reserved cash refusal must retain the full F03 obligation')
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
             _check(_same(source['source_pins'], [pin]), 'Commerce receipt source pin')
@@ -1284,11 +1343,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 537)
-        self.assertEqual(len(self.document['packs']), 47)
+        self.assertEqual(validate_index(self.document), 539)
+        self.assertEqual(len(self.document['packs']), 48)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 347)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 369)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1727,6 +1786,15 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             lambda d: d.__setitem__('checkpoint_ref', distributed_ref),
             'payout draw checkpoint association',
         )
+
+    def test_reserved_cash_refusal_erased_obligation(self):
+        def erase_obligation(source):
+            refused = source['cases'][1]
+            refused['after']['settlement']['claim'] = refused['before']['settlement']['claim']
+
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == REFUND_RESERVED_CASH_FAMILY)
+        self._detached(pack_index, 'output', erase_obligation,
+                       'reserved cash refusal must retain the full F03 obligation')
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'
