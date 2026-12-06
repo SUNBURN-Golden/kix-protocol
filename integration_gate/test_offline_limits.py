@@ -5359,6 +5359,113 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         ])
         return results
 
+    def test_resale_payment_checkpoints(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        path = COMMERCE_FIXTURES / 'commerce_resale_payment_checkpoints_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-resale-payment-checkpoints/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        for name, suffix in (('input', 'inputs'), ('outcome', 'receipts')):
+            expected_path = path.with_name(f'commerce_payment_ref_scope_{suffix}_v1.json')
+            self.assertEqual(sources[name]['path'], expected_path.relative_to(ROOT).as_posix())
+        self.assertEqual(sources['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        inputs, outputs, transport = (
+            self._read_handoff_source(sources[name]) for name in ('input', 'outcome', 'binding_index')
+        )
+        self.assertEqual(outputs['fixture'], sources['input'])
+        source, = inputs['cases']
+        golden, = outputs['cases']
+        self.assertEqual((fixture['case_id'], source['id'], golden['id']), ('payment-ref-scope',) * 3)
+        self.assertEqual((len(source['steps']), len(golden['steps'])), (16, 16))
+        outcomes = golden['steps']
+        self.assertEqual(outcomes[9]['rejection_code'], 'PAYMENT_BINDING_CONFLICT')
+        self.assertEqual([point['step_id'] for point in fixture['checkpoints']],
+                         ['reuse-primary', 'resale-payment', 'transfer'])
+        reservation = outcomes[5]['receipt']['reservation']
+        self.assertEqual((reservation['phase'], reservation['payment_ref'], reservation['issuance_id']),
+                         ('ISSUED', 'ab' * 32, 'issue-1'))
+
+        booking_key = {'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256, 'method': 'POST',
+                       'path': LOCAL_CALL_PATH, 'query': 'get_booking'}
+        matches = [i for i, row in enumerate(transport['bindings'])
+                   if all(row[field] == value for field, value in booking_key.items())]
+        self.assertEqual(matches, [1])
+        booking_binding = transport['bindings'][1]
+        self.assertEqual((booking_binding['request_subject'], booking_binding['grants']),
+                         ('body.reservation_id', 'none'))
+        profile, = (row for row in transport['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+        openapi, listing_contracts = self._release_replay_read_contracts(transport, ((11, 'get_listing'),))
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+
+        def check_journal_hashes(observation, before, after):
+            self.assertEqual(observation['journal_sha256'], {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in snapshot.items()}
+                for label, snapshot in (('before', before), ('after', after))
+            })
+
+        for position, (step, outcome) in enumerate(zip(source['steps'], outcomes, strict=True)):
+            input_ref = f"{sources['input']['path']}#/cases/0/steps/{position}/body"
+            self._dispatch_issuance_history_step(gate, step, outcome, input_ref)
+            if position not in (9, 10, 11):
+                continue
+            with self.subTest(checkpoint=step['id']):
+                checkpoint = fixture['checkpoints'][position - 9]
+                self.assertEqual((checkpoint['step_id'], checkpoint['action'], checkpoint['input_ref']),
+                                 (step['id'], step['action'], input_ref))
+                self.assertEqual(checkpoint['write_outcome_refs'], {
+                    outcomes[i]['id']: f"{sources['outcome']['path']}#/cases/0/steps/{i}/"
+                                       + ('rejection_code' if i == 9 else 'receipt')
+                    for i in (4, 5, 8, *range(9, position + 1))
+                })
+                observations = checkpoint['observations']
+                self.assertEqual(set(observations), {'get_booking', 'get_listing'})
+                booking = observations['get_booking']
+                self.assertEqual(booking['binding_key'], booking_key)
+                self.assertEqual(booking['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/1')
+                query_input = {'action': 'get_booking', 'body': {'reservation_id': 'reserve-1'}}
+                request = {'operationId': f"op-resale-payment-checkpoints-{step['id']}",
+                           'actor': 'buyer-1', **query_input}
+                self._assert_outcome(booking['request'], request)
+                before = commerce.snapshot(gate.fsm)
+                status, response, dispatch = self._route_read(gate, 'POST', LOCAL_CALL_PATH, request)
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged(step, before, after)
+                check_journal_hashes(booking, before, after)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self.assertEqual(len(before['reservation'][1]), 6)
+                self._assert_outcome((status, response), (200, {
+                    **SETTLEMENT_READ_ENVELOPE, 'query': 'get_booking',
+                    'query_digest': hashlib.sha256(commerce.canonical(query_input).encode()).hexdigest(),
+                    'accepted_through': {'journal_entries': 6, 'logical_time_ms': 1000000},
+                    'result': reservation,
+                }))
+                self._assert_outcome((status, response), (booking['http_status'], booking['response']))
+
+                receipt = outcomes[8 if position == 9 else position]['receipt']
+                listing = receipt['listing']
+                expected = (
+                    ('LISTED', None, 'buyer-1', 1, None, False),
+                    ('PAYMENT_NOTED', 'cd' * 32, 'buyer-1', 1, None, False),
+                    ('TRANSFERRED', 'cd' * 32, 'buyer-2', 2, 'transfer-1', True),
+                )[position - 9]
+                self._assert_outcome(tuple(listing[field] for field in (
+                    'phase', 'payment_ref', 'holder_role', 'current_version', 'transfer_id', 'ownership_transferred',
+                )), expected)
+                listing_read = observations['get_listing']
+                self._check_release_replay_read(
+                    gate, listing_read, {'actor': 'buyer-1', 'listing_id': 'list-1'},
+                    listing, position - 6, listing_contracts['get_listing'], openapi, logical_time_ms=1000000,
+                )
+                check_journal_hashes(listing_read, after, commerce.snapshot(gate.fsm))
+
     def test_cross_show_payment_reads(self):
         from integration_gate.constants import LOCAL_CALL_PATH
 
