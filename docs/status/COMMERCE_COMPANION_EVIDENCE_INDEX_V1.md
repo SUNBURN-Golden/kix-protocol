@@ -1072,6 +1072,37 @@ Run the socket-free replay from the repository root.
 PYTHONPATH=. python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_replacement_admission_reads
 ```
 
+## Admission authorization expiry cutoff
+
+Two fresh socket-free replays start with the same [payment receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/4/receipt),
+[issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/5/receipt)
+and [original authorization receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/8/receipt)
+for `admit-1` at `gate-a`. Each sends the same complete [`consume-late` request](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/consume_request) once.
+The admission clock is the only input difference.
+
+| Checkpoint and write outcome | Booking read | Admission read | Right version and consume | Reservation / admission entries |
+|---|---|---|---|---|
+| 1,119,999 ms, before consume · [clock receipt](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/branches/before-expiry/clock_receipt) | [`ADMISSION_AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/0/observations/get_booking/response) | [`AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/0/observations/get_admission/response) | 1 · `null`, authorization live | 9 / 4 |
+| 1,119,999 ms, after consume · [`CONSUMED_ONCE`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/branches/before-expiry/consume_receipt) | [`CONSUMED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/1/observations/get_booking/response) | [`CONSUMED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/1/observations/get_admission/response) | 2 · `consume-late` | 10 / 5 |
+| 1,120,000 ms, before consume · [clock receipt](../../reference/booking_resale_admission/fixtures/commerce_temporal_receipts_v1.json#/cases/2/steps/9/receipt) | [`ADMISSION_AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/2/observations/get_booking/response) | [`AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/2/observations/get_admission/response) | 1 · `null`, authorization expired | 9 / 4 |
+| 1,120,000 ms, after consume · [HTTP 422 `ADMISSION_EXPIRED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/branches/at-expiry/consume_refusal) | [`ADMISSION_AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/3/observations/get_booking/response) | [`AUTHORIZED`](../../reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json#/checkpoints/3/observations/get_admission/response) | 1 · `null`, authorization expired | 9 / 4 |
+
+The successful consume appends one matching entry to each bound journal.
+The exact-expiry refusal preserves all five machine snapshots and both
+read responses. Each of the eight HTTP 200 reads preserves all five
+machine states and journals. The two `read-model-reference-1` bindings
+carry `HOLD_SEMANTIC` and `grants: "none"`. The index rejects an exchange
+of the success and refusal references even when both pointers resolve
+and the modified fixture pins match.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5) ·
+[Read pairs](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/73) ·
+[Focused replay and validation](../../validation/2026-12-06-plan-commerce-admission-expiry-cutoff/README.md)
+
+The cutoff is evidence for the in-memory fixture. Production authorization
+TTL, clock policy, provider terms and legal or accounting effects remain
+`UNDETERMINED`. External Commerce acceptance remains `UNVERIFIED`.
+
 ## Admission journal after transfer
 
 Both cases pin the same accepted four-entry admission journal. The entry for

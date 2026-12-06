@@ -101,6 +101,9 @@ ORIGINAL_BOOKING_READS = (
 REPLACEMENT_ADMISSION_READS = (
     'reference/booking_resale_admission/fixtures/commerce_replacement_admission_reads_v1.json'
 )
+ADMISSION_EXPIRY_CUTOFF = (
+    'reference/booking_resale_admission/fixtures/commerce_admission_expiry_cutoff_v1.json'
+)
 CROSS_TICKET_ADMISSION = (
     'reference/booking_resale_admission/fixtures/commerce_cross_ticket_admission_id_v1.json'
 )
@@ -464,7 +467,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
     resale_payment = fixture_path == RESALE_PAYMENT_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
-    replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
+    admission_checkpoints = fixture_path in (REPLACEMENT_ADMISSION_READS, ADMISSION_EXPIRY_CUTOFF)
     cross_ticket = fixture_path in (CROSS_TICKET_ADMISSION, CROSS_TICKET_CONSUME)
     cross_listing = fixture_path == CROSS_LISTING_TRANSFER
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
@@ -481,7 +484,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('outcome_ref')
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if (original_booking or replacement_admission or cross_ticket or cross_listing or cross_show_payment or
+    if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
             resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
             buyer_relist or payment_to_entry):
         fields.update({'input_ref', 'write_outcome_refs'})
@@ -666,12 +669,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = ORIGINAL_BOOKING_BINDINGS
         recovery_statuses = {}
-    elif replacement_admission:
-        _check(fixture['record_schema_version'] == 'kix-commerce-replacement-admission-reads/1' and
-               fixture['case_id'] == replaced_admission.CASE and
-               [checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
-               [step_id for _, step_id, _ in REPLACEMENT_ADMISSION_CHECKPOINTS],
-               'replacement admission checkpoint identity/order')
+    elif admission_checkpoints:
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = REPLACEMENT_ADMISSION_BINDINGS
         recovery_statuses = {}
@@ -827,7 +825,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
-        if replacement_admission or cross_ticket or payment_to_entry:
+        if admission_checkpoints or cross_ticket or payment_to_entry:
             subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
             _check(binding['request_subject'] == subject, 'local-call admission read subject')
         if closed_resale or cross_listing:
@@ -839,7 +837,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
             _check(binding['request_subject'] == subject[query], 'buyer relist read subject association')
-        if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket or payment_to_entry:
+        if reserve_b or booking_show or local_booking or admission_checkpoints or cross_ticket or payment_to_entry:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -1574,6 +1572,11 @@ def _validate_original_booking_read_pair(pair, checkpoint_index, pack, documents
 def _validate_replacement_admission_read_pair(pair, checkpoint_index, pack, documents, read):
     fixture = _validate_read_pair(pair, REPLACEMENT_ADMISSION_READS, 'test_replacement_admission_reads',
                                   checkpoint_index, read)
+    _check(fixture['record_schema_version'] == 'kix-commerce-replacement-admission-reads/1' and
+           fixture['case_id'] == replaced_admission.CASE and
+           [checkpoint['step_id'] for checkpoint in fixture['checkpoints']] ==
+           [step_id for _, step_id, _ in REPLACEMENT_ADMISSION_CHECKPOINTS],
+           'replacement admission checkpoint identity/order')
     sources = fixture['sources']
     temporal_path = replaced_admission.TEMPORAL_RECEIPTS
     _check(set(sources) == {'input', 'outcome', 'temporal_receipts', 'binding_index'} and
@@ -1650,6 +1653,128 @@ def _validate_replacement_admission_read_pair(pair, checkpoint_index, pack, docu
         }), f'replacement admission {step_id} {query} checkpoint envelope')
         _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
                f'replacement admission {step_id} {query} journal digests')
+
+
+def _validate_admission_expiry_cutoff(pairs, pack, documents, read):
+    fixtures = [_validate_read_pair(pair, ADMISSION_EXPIRY_CUTOFF, 'test_admission_expiry_cutoff', index, read)
+                for index, pair in enumerate(pairs)]
+    fixture = fixtures[0]
+    _check(all(_same(pair['fixture'], pairs[0]['fixture']) for pair in pairs), 'expiry cutoff fixture pins')
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources',
+                           'consume_request', 'branches', 'checkpoints'} and
+           fixture['record_schema_version'] == 'kix-commerce-admission-expiry-cutoff/1' and
+           fixture['case_id'] == 'expired-authorization-replacement', 'expiry cutoff fixture identity')
+    _check(all(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }) for pair in pairs), 'expiry cutoff source pins')
+
+    docs = {**documents, ADMISSION_EXPIRY_CUTOFF: fixture}
+    input_case = pack['input']['path'] + '#/cases/2'
+    output_case = pack['output']['path'] + '#/cases/2'
+    _check(all(_resolve(docs, ref)['id'] == fixture['case_id'] for ref in (input_case, output_case)),
+           'expiry cutoff temporal case')
+    original_refs = {
+        name: f'{output_case}/steps/{position}/receipt'
+        for name, position in (('payment_receipt', 4), ('issuance_receipt', 5), ('authorization_receipt', 8))
+    }
+    payment, issuance, authorization = (_resolve(docs, ref) for ref in original_refs.values())
+    expires_ms = authorization['admission']['expires_ms']
+    clock_input = f'{input_case}/steps/9/body'
+    clock_outcome = f'{output_case}/steps/9/receipt'
+    consume_input = f'{input_case}/steps/10/body'
+    refusal_ref = f'{output_case}/steps/10/rejection_code'
+    consume_body = _resolve(docs, consume_input)
+    _check(_same(fixture['consume_request'], {
+        'operationId': 'op-admission-expiry-cutoff-consume-late', 'actor': 'fixture-actor',
+        'action': 'admission_consume', 'body': consume_body,
+    }), 'expiry cutoff common consume envelope')
+
+    early_path = ADMISSION_EXPIRY_CUTOFF + '#/branches/before-expiry'
+    early_body, early_clock, success_ref = (f'{early_path}/{field}'
+                                          for field in ('clock_body', 'clock_receipt', 'consume_receipt'))
+    _check(set(fixture['branches']) == {'before-expiry', 'at-expiry'} and
+           set(fixture['branches']['before-expiry']) == {'clock_body', 'clock_receipt', 'consume_receipt'} and
+           set(fixture['branches']['at-expiry']) == {'consume_refusal'}, 'expiry cutoff branch fields')
+    clock_body = _resolve(docs, clock_input)
+    clock_receipt = _resolve(docs, clock_outcome)
+    _check(_same(clock_body['now_ms'], expires_ms) and _same(clock_receipt['logical_time_ms'], expires_ms) and
+           _same(_resolve(docs, early_body), {**clock_body, 'now_ms': expires_ms - 1}) and
+           _same(_resolve(docs, early_clock), {**clock_receipt, 'logical_time_ms': expires_ms - 1}),
+           'expiry cutoff clock boundary')
+    success = _resolve(docs, success_ref)
+    evidence = success['evidence']
+    _check(success['applied'] == 'consume' and success['duplicate'] is False and
+           _same(success['logical_time_ms'], expires_ms - 1) and evidence['decision'] == 'CONSUMED_ONCE' and
+           _same(evidence['version_after'], 2) and all(
+               evidence[key] == consume_body[key] for key in ('right_id', 'consume_id', 'gate_role', 'request')
+           ), 'expiry cutoff successful receipt')
+    refusal_code = _resolve(docs, refusal_ref)
+    _check(refusal_code == 'ADMISSION_EXPIRED' and _same(fixture['branches']['at-expiry']['consume_refusal'], {
+        'http_status': 422, 'response': {'error': refusal_code, 'rejected': True},
+    }), 'expiry cutoff refusal')
+
+    checkpoints = fixture['checkpoints']
+    expected = (
+        ('before-expiry', 'before-consume', early_body, early_clock),
+        ('before-expiry', 'after-consume', consume_input, success_ref),
+        ('at-expiry', 'before-consume', clock_input, clock_outcome),
+        ('at-expiry', 'after-consume', consume_input, refusal_ref),
+    )
+    _check(len(checkpoints) == len(expected), 'expiry cutoff checkpoint coverage')
+    for index, (pair, checkpoint, (branch, stage, input_ref, outcome_ref)) in enumerate(
+        zip(pairs, checkpoints, expected, strict=True)
+    ):
+        _check(set(checkpoint) == {'branch', 'stage', 'input_ref', 'write_outcome_refs', 'observations'} and
+               (checkpoint['branch'], checkpoint['stage']) == (branch, stage), 'expiry cutoff checkpoint identity')
+        _check(pair['input_ref'] == checkpoint['input_ref'] == input_ref, 'expiry cutoff checkpoint input')
+        expected_refs = {**original_refs, 'checkpoint': outcome_ref}
+        _check(_same(pair['write_outcome_refs'], expected_refs) and
+               _same(checkpoint['write_outcome_refs'], expected_refs), 'expiry cutoff branch outcome association')
+
+        expired, consumed = branch == 'at-expiry', outcome_ref == success_ref
+        now_ms = expires_ms - int(not expired)
+        right = success['right'] if consumed else {**authorization['right'],
+                                                   'admission_id': None if expired else authorization['right']['admission_id']}
+        credential = success['credential'] if consumed else {**authorization['credential'],
+                                                              'admission_id': right['admission_id'],
+                                                              'admission_expired': expired}
+        observations = checkpoint['observations']
+        journals = observations['get_booking']['journal_sha256']['before']
+        _check(set(journals) == {'reservation', 'resale', 'admission', 'settlement', 'credit'} and
+               all(re.fullmatch('[0-9a-f]{64}', digest) for digest in journals.values()),
+               'expiry cutoff journal coverage')
+        for query, body, count in (
+            ('get_booking', {'reservation_id': 'reserve-1'}, 9),
+            ('get_admission', {'right_id': 'issue-1'}, 4),
+        ):
+            observation = observations[query]
+            digest_input = {'action': query, 'body': body}
+            _check(set(observation) == {'binding_key', 'binding_ref', 'request', 'http_status',
+                                       'response', 'journal_sha256'} and _same(observation['request'], {
+                'operationId': f'op-replacement-admission-{query.replace("_", "-")}',
+                'actor': 'buyer-1', **digest_input,
+            }), 'expiry cutoff read request association')
+            response = observation['response']
+            result = response['result']
+            _check(_same(response, {
+                'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+                'query': query, 'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+                'accepted_through': {'journal_entries': count + int(consumed), 'logical_time_ms': now_ms},
+                'result': result,
+            }), f'expiry cutoff checkpoint {index} {query} envelope')
+            _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+                   f'expiry cutoff checkpoint {index} {query} journal digests')
+        booking = observations['get_booking']['response']['result']
+        _check(_same(booking['right'], right) and
+               _same([booking[key] for key in ('reservation_id', 'payment_ref', 'issuance_id')],
+                     [payment['reservation']['reservation_id'], payment['reservation']['payment_ref'],
+                      issuance['reservation']['issuance_id']]) and
+               _same(booking['admission_expired'], expired) and
+               booking['consume_id'] == credential['consume_id'], 'expiry cutoff booking links')
+        _check(_same(observations['get_admission']['response']['result'], credential),
+               'expiry cutoff admission links')
+    _check(_same(checkpoints[2]['observations'], checkpoints[3]['observations']),
+           'expiry cutoff refusal observations')
 
 
 def _validate_cross_ticket_admission(pair, checkpoint_index, read):
@@ -2488,7 +2613,7 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 73,
+    _check(type(read_pairs) is list and len(read_pairs) == 77,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2540,6 +2665,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_payment_to_entry_pairs(read_pairs[64:70], read)
     for checkpoint_index, pair in enumerate(read_pairs[70:73]):
         _validate_resale_payment_checkpoint(pair, checkpoint_index, packs['payment_ref_scope'], documents, read)
+    _validate_admission_expiry_cutoff(read_pairs[73:77], packs['temporal'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -3218,6 +3344,26 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = pin
         with self.assertRaisesRegex(AssertionError, 'replacement admission authorize get_booking checkpoint result'):
             validate_index(document, read=lambda path: raw if path == REPLACEMENT_ADMISSION_READS else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_admission_expiry_cutoff_rejects_swapped_outcome_refs(self):
+        document = copy.deepcopy(self.document)
+        pairs = document['read_pairs'][73:77]
+        fixture = journey._decode(_read(ADMISSION_EXPIRY_CUTOFF))
+        early, expiry = (pairs[index]['write_outcome_refs']['checkpoint'] for index in (1, 3))
+        temporal_path = temporal.GOLDEN.relative_to(ROOT).as_posix()
+        sources = {ADMISSION_EXPIRY_CUTOFF: fixture, temporal_path: journey._decode(_read(temporal_path))}
+        self.assertEqual(_resolve(sources, early)['evidence']['decision'], 'CONSUMED_ONCE')
+        self.assertEqual(_resolve(sources, expiry), 'ADMISSION_EXPIRED')
+        for index, ref in ((1, expiry), (3, early)):
+            pairs[index]['write_outcome_refs']['checkpoint'] = ref
+            fixture['checkpoints'][index]['write_outcome_refs']['checkpoint'] = ref
+        raw = _canonical(fixture).encode()
+        pin = journey._pin(ADMISSION_EXPIRY_CUTOFF, raw)
+        for pair in pairs:
+            pair['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'expiry cutoff branch outcome association'):
+            validate_index(document, read=lambda path: raw if path == ADMISSION_EXPIRY_CUTOFF else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_cross_ticket_admission_id_rejects_swapped_admission_responses(self):
