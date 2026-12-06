@@ -47,6 +47,12 @@ bytes each transport hashes.
 [Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
 [Query digest validation](../validation/2026-11-29-plan-producer-read-query-digests/README.md)
 
+The presentation companion pins distinct UTF-8 digests for canonically equivalent
+Hangul labels on both transports and checks the holder comparison against the
+same transferred fixture right.
+[Unicode digest vectors](../sdk/conformance/vectors/commerce-unicode-read-digests.vectors.json) ·
+[Unicode digest validation](../validation/2026-12-06-plan-plan-producer-unicode-read-digests/README.md)
+
 The missing-subject requests pin the complete refusal replies and verify zero
 journal appends across both transports.
 [Read refusal validation](../validation/2026-12-01-plan-producer-read-refusals-by-transport/README.md)
