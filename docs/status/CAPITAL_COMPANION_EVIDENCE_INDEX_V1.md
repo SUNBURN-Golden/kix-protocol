@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 48
+read-only discovery metadata for `kix-capital`. It associates 49
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -94,7 +94,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_sibling_draw_reads | self_contained_comparisons | 2 | 10 |
 | capital_payout_distribution_gate | self_contained_comparisons | 2 | 12 |
 | capital_refund_reserved_cash | self_contained_comparisons | 2 | 22 |
-| **Total** | | **539** | **369** |
+| capital_refund_leg_order | self_contained_comparisons | 2 | 18 |
+| **Total** | | **541** | **387** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -897,6 +898,28 @@ The validator rejects a detached pack that substitutes the pre-refund claim
 for the refused case's post-call claim even after both artifact pins are
 recomputed and the claim pointer still resolves.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_reserved_cash.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-reserved-cash)
+
+## Refund leg order
+
+`capital_refund_leg_order` pins the same vector as input and output. Its
+SHA-256 is `aa46816bea1aefabd0277c50a271dde1309c439c8bdacc58a43959e7eb44e468`
+and its Git blob is `aab7458a0428bea4fbb36bea45f1d313de2d90f0`.
+The validator checks the vector's `source_pins` against the raw bytes of the
+bundle, the F04 input, and the discounted-line refund predecessor.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json) · [Bundle](../../reference/economics/fixtures/bundle_order.json) · [F04 input](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json) · [Predecessor](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json)
+
+| Case | Ordered input | Complete result | First and second refund reservations |
+| --- | --- | --- | --- |
+| `leg_1_first` | [`leg-1`, `leg-2`](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0) | [Five checkpoints](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result) | 2,188 KRW on `leg-1`, 2,187 KRW on `leg-2` |
+| `leg_2_first` | [`leg-2`, `leg-1`](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1) | [Five checkpoints](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result) | 2,188 KRW on `leg-2`, 2,187 KRW on `leg-1` |
+
+Each case indexes `line_a_allocation`, `original_route` and `refund_reserved`
+for each `leg_id`, plus `settlement_claim`, `drawn_credit` and
+`refund_bound_credit`. The plan order selects the allocation and route
+positions. The validator checks the route's own leg ID and rejects exchanged
+route pointers even when both resolve. Both cases record a 4,375 KRW requester
+obligation and the same frozen F04 snapshot with 6,000 KRW outstanding.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_leg_order.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-leg-order)
 
 ## Read-only consumption
 
