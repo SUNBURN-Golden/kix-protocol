@@ -872,6 +872,73 @@ class ReadQueryDigestTests(_BoundResaleReadCase):
                 if query == 'get_settlement':
                     self.assertEqual(result[result_field]['settlement_id'], 'settle-read-1')
 
+    def test_unicode_presentation_read_digests(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        vector_path = COMMERCE_VECTORS / 'commerce-unicode-read-digests.vectors.json'
+        record = json.loads(vector_path.read_bytes())
+        self.assertEqual(record['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        profiles = {row['profile_revision']: row for row in index['profiles']}
+        resale = profiles['commerce-resale-read-transport-1']
+        manifest = self._pinned_json(resale['manifest_path'], resale['manifest_sha256'])
+        replay, source = self._pinned_resale_replay(
+            manifest, 'reference/read_model/vectors/resale-read-transport.json',
+        )
+        gate = self._enable_inline_reads(self._replay_bound_resale(replay, source), resale_only=False)
+
+        query = 'get_presentation'
+        labels = {'current': 'buyer-2', 'hangul-nfc': '\uac00', 'hangul-nfd': '\u1100\u1161'}
+        transports = (
+            (profiles['read-model-reference-1'], LOCAL_CALL_PATH, 'result'),
+            (resale, f'/x-kix-contract-only/read/{query}', 'body'),
+        )
+        key_fields = ('manifest_sha256', 'method', 'path', 'query')
+        vectors = record['vectors']
+        self.assertEqual(len(vectors), len(transports) * len(labels))
+        control, = (row['request'] for row in replay['bound_reads'] if row['id'] == 'presentation-current')
+        self.assertEqual(control, {'actor': 'buyer-2', 'right_id': 'issue-1', 'version': 2, 'holder_role': 'buyer-2'})
+        for profile, path, result_field in transports:
+            method = 'POST'
+            key = (profile['manifest_sha256'], method, path, query)
+            bindings = [row for row in index['bindings'] if tuple(row[field] for field in key_fields) == key]
+            self.assertEqual(len(bindings), 1, key)
+            cases = [row for row in vectors if tuple(row[field] for field in key_fields) == key]
+            self.assertCountEqual([row['case_id'] for row in cases], list(labels), key)
+            digests = {}
+            for row in cases:
+                case_id, request = row['case_id'], row['request']
+                with self.subTest(binding=key, case=case_id):
+                    label = labels[case_id]
+                    expected_request = {**control, 'holder_role': label}
+                    if path == LOCAL_CALL_PATH:
+                        actor = expected_request.pop('actor')
+                        expected_request = {
+                            'operationId': 'query-digest-get_presentation',
+                            'actor': actor,
+                            'action': query,
+                            'body': expected_request,
+                        }
+                    self.assertEqual(request, expected_request)
+                    before = commerce.snapshot(gate.fsm)
+                    status, reply, _ = self._route_read(gate, method, path, request)
+                    self.assertEqual(commerce.snapshot(gate.fsm), before)
+                    self.assertEqual(status, 200, reply)
+                    self.assertEqual(reply['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                    self.assertEqual(reply['query_digest'], row['query_digest'])
+                    presentation = reply[result_field]['presentation']
+                    self.assertEqual(presentation['right_id'], control['right_id'])
+                    self.assertEqual(presentation['version'], control['version'])
+                    self.assertEqual(presentation['holder_role'], label)
+                    self.assertEqual(presentation['current_version'], control['version'])
+                    self.assertEqual(presentation['current_holder_role'], control['holder_role'])
+                    matches = row['expected']['matches_current_right']
+                    self.assertIs(matches, case_id == 'current')
+                    self.assertIs(presentation['matches_current_right'], matches)
+                    digests[case_id] = reply['query_digest']
+            if 'hangul-nfc' in digests and 'hangul-nfd' in digests:
+                self.assertNotEqual(digests['hangul-nfc'], digests['hangul-nfd'], key)
+
 
 class ResalePointResponseTests(_BoundResaleReadCase):
     def test_bound_point_response_schemas(self):

@@ -52,6 +52,7 @@ const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
+const COMMERCE_UNICODE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-unicode-read-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_READ_RECOVERY_ISOLATION_VECTORS = "sdk/conformance/vectors/commerce-read-recovery-isolation.vectors.json";
 const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json";
@@ -3209,6 +3210,21 @@ test("published watermark refusal pair", () => {
   ].map(([variant, query, http_status, expectation]) => ({ variant, query, expected: { http_status, ...expectation } })));
 });
 
+function readQueryDigestBytes({ query, request }, isLocal) {
+  if (isLocal) {
+    assert.equal(request.action, query);
+    return canonicalBytes({ action: request.action, body: request.body });
+  }
+  return canonicalBytes({ query, input: request });
+}
+
+function checkReadQueryDigest(vector, isLocal) {
+  const key = readBindingKey(vector);
+  const bytes = readQueryDigestBytes(vector, isLocal);
+  assert.equal(Buffer.from(bytes).toString("hex"), vector.hash_input_utf8_hex, `hash input mismatch: ${key}`);
+  assert.equal(sha256Hex(bytes), vector.query_digest, `query digest mismatch: ${key}`);
+}
+
 test("paired read query digests", () => {
   const { vectors, ...header } = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS));
   assert.deepEqual(header, {
@@ -3236,32 +3252,87 @@ test("paired read query digests", () => {
   assert.equal(byKey.size, vectors.length, "duplicate digest vector key");
   assert.deepEqual(new Set(byKey.keys()), new Set(pairs.flat()));
 
-  function checkDigest(vector) {
-    const { manifest_sha256, query, request, hash_input_utf8_hex, query_digest } = vector;
-    const key = readBindingKey(vector);
-    const isLocal = manifest_sha256 === transports[0];
-    if (isLocal) {
-      assert.equal(request.action, query, key);
-    }
-    const input = isLocal ? { action: request.action, body: request.body } : { query, input: request };
-    const bytes = canonicalBytes(input);
-    assert.equal(Buffer.from(bytes).toString("hex"), hash_input_utf8_hex, `hash input mismatch: ${key}`);
-    assert.equal(sha256Hex(bytes), query_digest, `query digest mismatch: ${key}`);
-  }
-
   for (const [localKey, resaleKey] of pairs) {
     const local = byKey.get(localKey);
     const resale = byKey.get(resaleKey);
-    checkDigest(local);
-    checkDigest(resale);
-    for (const [vector, other] of [[local, resale], [resale, local]]) {
-      assert.throws(() => checkDigest({ ...vector, query_digest: other.query_digest }), {
+    for (const [vector, other, isLocal] of [[local, resale, true], [resale, local, false]]) {
+      checkReadQueryDigest(vector, isLocal);
+      assert.throws(() => checkReadQueryDigest({ ...vector, query_digest: other.query_digest }, isLocal), {
         code: "ERR_ASSERTION",
         message: /^query digest mismatch:/,
         actual: vector.query_digest,
         expected: other.query_digest,
       });
     }
+  }
+});
+
+test("unicode presentation read digests", () => {
+  const { vectors, ...header } = JSON.parse(read(COMMERCE_UNICODE_READ_DIGEST_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-unicode-read-digests/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const paired = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS)).vectors;
+  const query = "get_presentation";
+  const labels = { current: "buyer-2", "hangul-nfc": "\uAC00", "hangul-nfd": "\u1100\u1161" };
+  const transports = [
+    [READ_MODEL_REVISION, "/x-kix-contract-only/local-call", true],
+    [RESALE_REVISION, `/x-kix-contract-only/read/${query}`, false],
+  ];
+  assert.equal(vectors.length, transports.length * Object.keys(labels).length);
+
+  for (const [revision, path, isLocal] of transports) {
+    const matchingProfiles = profiles.filter((profile) => profile.profile_revision === revision);
+    assert.equal(matchingProfiles.length, 1, revision);
+    const { manifest_path, manifest_sha256 } = matchingProfiles[0];
+    const manifestBytes = read(manifest_path);
+    assert.equal(sha256Hex(manifestBytes), manifest_sha256, revision);
+    const manifest = JSON.parse(manifestBytes);
+    assert.ok(manifest.vectors.every(({ path }) => path !== COMMERCE_UNICODE_READ_DIGEST_VECTORS), revision);
+
+    const key = readBindingKey({ manifest_sha256, method: "POST", path, query });
+    assert.equal(bindings.filter((row) => readBindingKey(row) === key).length, 1, key);
+    const controls = paired.filter((row) => readBindingKey(row) === key);
+    assert.equal(controls.length, 1, key);
+    const [control] = controls;
+    const cases = vectors.filter((row) => readBindingKey(row) === key);
+    assert.deepEqual(cases.map(({ case_id }) => case_id).sort(), Object.keys(labels).sort(), key);
+
+    const presentation = (request) => isLocal ? request.body : request;
+    for (const vector of cases) {
+      const { case_id, expected, ...digestVector } = vector;
+      const request = structuredClone(control.request);
+      presentation(request).holder_role = labels[case_id];
+      assert.deepEqual(vector.request, request, `${key} ${case_id}`);
+      assert.deepEqual(expected, { matches_current_right: case_id === "current" });
+      if (case_id === "current") {
+        assert.deepEqual(digestVector, control, key);
+      }
+      checkReadQueryDigest(vector, isLocal);
+    }
+
+    const nfc = cases.find(({ case_id }) => case_id === "hangul-nfc");
+    const nfd = cases.find(({ case_id }) => case_id === "hangul-nfd");
+    assert.equal(presentation(nfd.request).holder_role.normalize("NFC"), presentation(nfc.request).holder_role);
+    assert.notEqual(nfc.query_digest, nfd.query_digest, key);
+
+    for (const vector of [nfc, nfd]) {
+      const request = structuredClone(vector.request);
+      const body = presentation(request);
+      body.holder_role = body.holder_role.normalize("NFC");
+      const digest = sha256Hex(readQueryDigestBytes({ ...vector, request }, isLocal));
+      assert.equal(digest, nfc.query_digest, key);
+    }
+    assert.throws(() => checkReadQueryDigest({ ...nfd, query_digest: nfc.query_digest }, isLocal), {
+      code: "ERR_ASSERTION",
+      message: /^query digest mismatch:/,
+      actual: nfd.query_digest,
+      expected: nfc.query_digest,
+    });
   }
 });
 

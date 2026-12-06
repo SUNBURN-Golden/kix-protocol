@@ -1,0 +1,127 @@
+{
+  "record_schema_version": "kix-commerce-unicode-read-digests/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "vectors": [
+    {
+      "case_id": "current",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "request": {
+        "operationId": "query-digest-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "issue-1",
+          "version": 2,
+          "holder_role": "buyer-2"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f70726573656e746174696f6e222c22626f6479223a7b22686f6c6465725f726f6c65223a2262757965722d32222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d7d",
+      "query_digest": "5ceb3ebc021b327af621d16b6f06f898dbebf7f2710d7edff03da686529aee42",
+      "expected": {
+        "matches_current_right": true
+      }
+    },
+    {
+      "case_id": "current",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1",
+        "version": 2,
+        "holder_role": "buyer-2"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c22686f6c6465725f726f6c65223a2262757965722d32222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d2c227175657279223a226765745f70726573656e746174696f6e227d",
+      "query_digest": "c9a947ce0b50299962f0e7b4189d36f3674820b1c4ad8be0591111ed3eb8283f",
+      "expected": {
+        "matches_current_right": true
+      }
+    },
+    {
+      "case_id": "hangul-nfc",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "request": {
+        "operationId": "query-digest-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "issue-1",
+          "version": 2,
+          "holder_role": "가"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f70726573656e746174696f6e222c22626f6479223a7b22686f6c6465725f726f6c65223a22eab080222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d7d",
+      "query_digest": "1628e34957d6ea8e56e63c9f1ad0844f5f885e16eef88089dd6ac3793a46075a",
+      "expected": {
+        "matches_current_right": false
+      }
+    },
+    {
+      "case_id": "hangul-nfc",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1",
+        "version": 2,
+        "holder_role": "가"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c22686f6c6465725f726f6c65223a22eab080222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d2c227175657279223a226765745f70726573656e746174696f6e227d",
+      "query_digest": "5de6fafeb59f58b28e7d683a376e9f3f26e563037e05458eaa84443b07fe5937",
+      "expected": {
+        "matches_current_right": false
+      }
+    },
+    {
+      "case_id": "hangul-nfd",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "request": {
+        "operationId": "query-digest-get_presentation",
+        "actor": "buyer-2",
+        "action": "get_presentation",
+        "body": {
+          "right_id": "issue-1",
+          "version": 2,
+          "holder_role": "가"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f70726573656e746174696f6e222c22626f6479223a7b22686f6c6465725f726f6c65223a22e18480e185a1222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d7d",
+      "query_digest": "24beb169f131626dc8b14b2f8e7434763e16c7570c1b3bee9e7a87c979443c65",
+      "expected": {
+        "matches_current_right": false
+      }
+    },
+    {
+      "case_id": "hangul-nfd",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "request": {
+        "actor": "buyer-2",
+        "right_id": "issue-1",
+        "version": 2,
+        "holder_role": "가"
+      },
+      "hash_input_utf8_hex": "7b22696e707574223a7b226163746f72223a2262757965722d32222c22686f6c6465725f726f6c65223a22e18480e185a1222c2272696768745f6964223a2269737375652d31222c2276657273696f6e223a327d2c227175657279223a226765745f70726573656e746174696f6e227d",
+      "query_digest": "e7039fb97996b3f68a1b97dd51968399139e0fe63dff236e75648832a8614e1a",
+      "expected": {
+        "matches_current_right": false
+      }
+    }
+  ]
+}
