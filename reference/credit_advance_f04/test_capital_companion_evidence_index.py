@@ -57,6 +57,13 @@ STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS = (
 )
 SIBLING_DRAW_FAMILY = 'capital_sibling_draw_reads'
 SIBLING_DRAW_VECTORS = 'capital_sibling_draw_reads_vectors_v1.json'
+PAYOUT_DISTRIBUTION_GATE_FAMILY = 'capital_payout_distribution_gate'
+PAYOUT_DISTRIBUTION_GATE_VECTORS = 'capital_payout_distribution_gate_vectors_v1.json'
+PAYOUT_EXPOSURE_VECTORS = FIXTURES + 'capital_payout_exposure_vectors_v1.json'
+PAYOUT_DISTRIBUTION_GATE_SOURCE_PINS = (
+    (PAYOUT_EXPOSURE_VECTORS, '72ed3a2d982684dc76f6dfba69b9d6008a9f0c15f4d643550a4665664f650b05'),
+)
+PAYOUT_DRAW_CHECKPOINT = PAYOUT_EXPOSURE_VECTORS + '#/cases/0/expected_result/ok/checkpoints/0'
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
@@ -297,6 +304,10 @@ PACKS = (
     (SIBLING_DRAW_FAMILY, 'self_contained_comparisons', SIBLING_DRAW_VECTORS, SIBLING_DRAW_VECTORS,
      'test_capital_sibling_draw_reads.py', 'CapitalSiblingDrawReadTests.test_socket_free_replay',
      'Capital sibling draw reads', ('before_draw_c', 'after_draw_c'), ()),
+    (PAYOUT_DISTRIBUTION_GATE_FAMILY, 'self_contained_comparisons',
+     PAYOUT_DISTRIBUTION_GATE_VECTORS, PAYOUT_DISTRIBUTION_GATE_VECTORS,
+     'test_capital_payout_distribution_gate.py', 'CapitalPayoutDistributionGateTests.test_paired_replay',
+     'Capital payout distribution gate', ('direct_completion', 'distributed_completion'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -556,6 +567,12 @@ LIMITATIONS = {
         'Class B synthetic evidence attributes the 100,000 KRW draw to adv-p1-c and counts the claim reservation once.',
         'The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED.',
         'Product limits and netting remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal.',
+    ],
+    PAYOUT_DISTRIBUTION_GATE_FAMILY: [
+        'Both groups complete from the same frozen synthetic draw. Direct completion refuses payout preparation. '
+        'Distribution before completion supports an unsent organizer intent with zero applied and 6,000 KRW still outstanding in F04.',
+        'The payee order and observer limit are fixture inputs. Product priority and limits remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -831,6 +848,16 @@ def _expected_associations(spec, source, output):
                 observations.extend(_competing_draw_observations(case, prefix, order))
             if family == SIBLING_DRAW_FAMILY:
                 observations.extend(_sibling_draw_observations(case, prefix, (10, 11)[i]))
+            if family == PAYOUT_DISTRIBUTION_GATE_FAMILY:
+                for kind, pointer in (
+                    ('allocations', 'settlement_receipt/allocations'),
+                    ('settlement_claim', 'after/settlement/claim'),
+                    ('payout_effect', 'after/effect'),
+                    ('credit_claim', 'after/credit/claim'),
+                    ('credit_journal', 'after/credit/journal'),
+                    ('shared_exposure', 'after/shared_exposure'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
                 case_id = case['case_id']
                 members = case['requests']['members']
@@ -1100,6 +1127,11 @@ def validate_index(document, read=_read):
         if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
             _pinned_sources(source['source_pins'], STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS, 'statement movement', read)
             _check_statement_movement_receipts(pack['observations'], expected, documents)
+        if family == PAYOUT_DISTRIBUTION_GATE_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], PAYOUT_DISTRIBUTION_GATE_SOURCE_PINS,
+                                             'payout distribution gate', read))
+            _check(source['checkpoint_ref'] == PAYOUT_DRAW_CHECKPOINT, 'payout draw checkpoint association')
+            _check(_resolve(documents, PAYOUT_DRAW_CHECKPOINT)['step_id'] == 'drawn', 'payout drawn step identity')
         _check(_same(pack['observations'], observations), 'supplemental observation association')
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
@@ -1252,11 +1284,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 535)
-        self.assertEqual(len(self.document['packs']), 46)
+        self.assertEqual(validate_index(self.document), 537)
+        self.assertEqual(len(self.document['packs']), 47)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 335)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 347)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1667,6 +1699,34 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, fence['ref'])['step_id'], 'FENCED_FAILURE')
 
         self._reject(swap_final_checkpoints, 'supplemental observation association')
+
+    def test_payout_distribution_gate_crossed_effect_references(self):
+        def swap_effects(document):
+            pack = next(p for p in document['packs'] if p['id'] == PAYOUT_DISTRIBUTION_GATE_FAMILY)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            direct, distributed = (row for row in pack['observations'] if row['kind'] == 'payout_effect')
+            self.assertIsNone(_resolve(documents, direct['ref']))
+            self.assertEqual(_resolve(documents, distributed['ref'])['state'], 'PREPARED')
+            direct['ref'], distributed['ref'] = distributed['ref'], direct['ref']
+
+        self._reject(swap_effects, 'supplemental observation association')
+
+    def test_payout_distribution_gate_source_controls(self):
+        document = copy.deepcopy(self.document)
+        parent = next(p for p in document['packs'] if p['id'] == 'capital_payout_exposure')
+        drifted = _read(PAYOUT_EXPOSURE_VECTORS) + b' '
+        parent['input'] = parent['output'] = _pin(PAYOUT_EXPOSURE_VECTORS, drifted)
+        with self.assertRaisesRegex(AssertionError, 'payout distribution gate source digest drift'):
+            validate_index(document, lambda path: drifted if path == PAYOUT_EXPOSURE_VECTORS else _read(path))
+
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == PAYOUT_DISTRIBUTION_GATE_FAMILY)
+        distributed_ref = PAYOUT_DRAW_CHECKPOINT.rsplit('/', 1)[0] + '/1'
+        self._detached(
+            pack_index, 'input',
+            lambda d: d.__setitem__('checkpoint_ref', distributed_ref),
+            'payout draw checkpoint association',
+        )
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'

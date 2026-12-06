@@ -1168,3 +1168,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-06 Capital sibling draw reads — 위치 안내만
 
 - Three advance reads report the same frozen claim after `draw-c`. Only `adv-p1-c` carries a draw ID and 100,000 KRW of synthetic exposure, and the projection counts the claim reservation once. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-reads) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#sibling-draw-reads) · [Builder validation](../validation/2026-12-06-plan-capital-sibling-draw-reads/README.md)
+
+## 2026-12-06 Capital payout distribution gate — 위치 안내만
+
+- Both synthetic groups reach `COMPLETED` from the same frozen F04 draw. Direct completion returns `PAYOUT_NOT_DISTRIBUTED` with no effect. Distribution before completion supports a 9,700 KRW organizer intent with zero applied. Both cases retain 6,000 KRW in outstanding F04 exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-distribution-gate) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-distribution-gate) · [Builder validation](../validation/2026-12-06-plan-capital-payout-distribution-gate/README.md)

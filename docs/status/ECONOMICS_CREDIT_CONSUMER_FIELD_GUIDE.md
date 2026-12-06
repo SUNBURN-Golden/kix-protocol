@@ -2154,8 +2154,8 @@ organizer-then-platform order and leaves both obligations at zero outstanding.
 The settlement claim remains identical through group completion and every
 payout checkpoint.
 
-Group completion allows preparation of the organizer allocation on
-`BANK_PAYOUT_FIXTURE`. The single `FIRST_SEND_INTENT` receipt keeps the
+After distribution and group completion, the replay prepares the organizer
+allocation on `BANK_PAYOUT_FIXTURE`. The single `FIRST_SEND_INTENT` receipt keeps the
 prepared effect's idempotency key and requires a worker claim. The replay
 submits explicit synthetic observations for `provider-eff-1`. Amounts in
 the table are confirmed, funds observed and applied, in KRW.
@@ -2181,6 +2181,34 @@ External `kix-capital` acceptance remains `UNVERIFIED`. Product limits
 remain `UNDETERMINED` with Astra and legal responsibility remains
 `UNDETERMINED` with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-exposure) · [Builder validation](../../validation/2026-11-29-plan-capital-payout-exposure/README.md)
+
+## Capital payout distribution gate
+
+Both branches rebuild the same committed 10,000 KRW settlement for
+`order-1/group-1` and restore the four-entry F04 journal from the pinned
+`drawn` checkpoint. Both complete the group and attempt once to prepare
+`eff-1` for the organizer's 9,700 KRW allocation.
+[Pinned draw](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0)
+
+| Case | Preparation after `COMPLETED` | Organizer/platform distributed (KRW) | Organizer/platform outstanding (KRW) |
+| --- | --- | ---: | ---: |
+| `direct_completion` | `PAYOUT_NOT_DISTRIBUTED`. Effects, effect bindings and prepared amounts are empty. | 0 / 0 | 9,700 / 300 |
+| `distributed_completion` | `PREPARED`. The intent cites the organizer allocation. Confirmed, funds and applied amounts are all zero. | 9,700 / 300 | 0 / 0 |
+
+The settlement receipt has the same 9,700 and 300 KRW allocations in both
+branches. The distributed branch uses the fixture's organizer-then-platform
+order. Both endpoints retain the same frozen F04 face and the same `offer`,
+`approve`, `bind_settlement` and `draw` entries. Shared exposure reports
+6,000 KRW outstanding and zero repaid, with 10,000 KRW open, 6,000 reserved
+and 4,000 residual. The completion-only control predicts eligibility in both
+branches and fails on the direct preparation.
+
+This source-informed Class B replay ends at local payout preparation.
+The payee order and limit are synthetic fixture inputs. The shared observer
+reports `NOT_BOUND` and `repair=NONE`. External `kix-capital` acceptance remains
+`UNVERIFIED`. Product priority and limits are `UNDETERMINED` with Astra.
+Legal responsibility is `UNDETERMINED` with the User and legal counsel.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-distribution-gate) · [Builder validation](../../validation/2026-12-06-plan-capital-payout-distribution-gate/README.md)
 
 ## Capital payout conflict exposure
 

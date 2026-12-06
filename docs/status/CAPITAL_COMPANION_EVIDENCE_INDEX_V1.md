@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 46
+read-only discovery metadata for `kix-capital`. It associates 47
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -92,7 +92,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_cross_group_capture_id | self_contained_comparisons | 1 | 10 |
 | capital_statement_movement_scope | self_contained_comparisons | 2 | 22 |
 | capital_sibling_draw_reads | self_contained_comparisons | 2 | 10 |
-| **Total** | | **535** | **335** |
+| capital_payout_distribution_gate | self_contained_comparisons | 2 | 12 |
+| **Total** | | **537** | **347** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -859,6 +860,23 @@ The index checks each read's cut, query and subject, including the two frozen
 siblings with zero exposure. The replay symbol is
 `CapitalSiblingDrawReadTests.test_socket_free_replay`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_sibling_draw_reads.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-reads)
+
+## Payout distribution gate
+
+`capital_payout_distribution_gate` pins one vector pack as both input and
+output. Its SHA-256 is
+`5ba6f454aaf7113d319d4ced0d97a769e57effc6c9d0f3424d262b367135943e`
+and its Git blob is `5e99d79e8888b9493053584cc6e65b63f46c8b7f`.
+Both cases start from the same pinned F04 draw and reach `COMPLETED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json) · [Pinned draw](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0)
+
+| Case | Prepare result | Settlement observations | F04 observations |
+| --- | --- | --- | --- |
+| `direct_completion` | [`PAYOUT_NOT_DISTRIBUTED`](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/expected_result) and [null effect](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/effect) | [Allocations](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/settlement_receipt/allocations) and [claim with 9,700 / 300 KRW outstanding](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/settlement/claim) | [Frozen claim](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/credit/claim), [journal](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/credit/journal) and [6,000 KRW shared exposure outstanding](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `distributed_completion` | [9,700 KRW organizer allocation receipt](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/expected_result) and [`PREPARED` effect with zero applied](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/effect) | [Allocations](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/settlement_receipt/allocations) and [claim with 9,700 / 300 KRW distributed](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/settlement/claim) | [Frozen claim](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/credit/claim), [journal](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/credit/journal) and [6,000 KRW shared exposure outstanding](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/shared_exposure) |
+
+The index rejects exchanged effect pointers even though both pointers resolve.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_payout_distribution_gate.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-payout-distribution-gate)
 
 ## Read-only consumption
 
