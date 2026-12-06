@@ -930,6 +930,31 @@ User-owned, and external acceptance `UNVERIFIED`. The semantic grant for
 `commerce-fixture-8ba7f6c-1` covers the steps and outcomes listed in its
 qualification table. [Scoped fixture qualification](COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.md)
 
+### Booking and listing at the resale payment checkpoints
+
+On one in-memory gate, the replay reads `reserve-1` and `list-1` immediately
+after each write outcome. All three booking replies return the original
+`ISSUED` reservation for `buyer-1`, its primary payment reference (`ab`
+repeated 32 times), and `issue-1`. The seller's listing reply reports the
+current holder of `issue-1`. Its `current_version` is the holder's right
+version, and its `version` records the version at listing.
+
+| Checkpoint and original outcome | Listing phase | Resale payment reference | Holder / current version | Transfer ID | Full replies |
+|---|---|---|---|---|---|
+| [`reuse-primary` refusal](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/9/rejection_code) · `PAYMENT_BINDING_CONFLICT` | `LISTED` | null | `buyer-1` / 1 | null | [Booking](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/0/observations/get_booking/response) · [Listing](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/0/observations/get_listing/response) |
+| [`resale-payment` receipt](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/10/receipt) | `PAYMENT_NOTED` | `cd` repeated 32 times | `buyer-1` / 1 | null | [Booking](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/1/observations/get_booking/response) · [Listing](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/1/observations/get_listing/response) |
+| [`transfer` receipt](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/11/receipt) | `TRANSFERRED` | `cd` repeated 32 times | `buyer-2` / 2 | `transfer-1` | [Booking](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/2/observations/get_booking/response) · [Listing](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json#/checkpoints/2/observations/get_listing/response) |
+
+`get_booking` uses local-call with grant `none` and `HOLD_SEMANTIC`.
+The dedicated `get_listing` uses the `local fixture resale reads only` grant.
+All six reads return HTTP 200. The refusal and each read append zero entries
+across all five journals. Replacing the payment checkpoint's listing reply
+with the transfer reply fails the index's receipt comparison.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Companion read pairs](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/70) ·
+[Builder validation](../../validation/2026-12-06-plan-commerce-resale-payment-checkpoints/README.md)
+
 ## Resale buyer-hold release
 
 `resale_buyer_release` records one 16-step history. A wrong-buyer release

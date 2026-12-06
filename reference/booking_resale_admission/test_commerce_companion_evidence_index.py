@@ -91,6 +91,10 @@ ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
 CROSS_SHOW_PAYMENT_READS = (
     'reference/booking_resale_admission/fixtures/commerce_cross_show_payment_reads_v1.json'
 )
+RESALE_PAYMENT_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json'
+)
+RESALE_PAYMENT_CHECKPOINTS = ('reuse-primary', 'resale-payment', 'transfer')
 ORIGINAL_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_original_booking_after_resale_v1.json'
 )
@@ -458,6 +462,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     refused_transfer = fixture_path == REFUSED_TRANSFER_RECOVERY
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
+    resale_payment = fixture_path == RESALE_PAYMENT_READS
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     replacement_admission = fixture_path == REPLACEMENT_ADMISSION_READS
     cross_ticket = fixture_path in (CROSS_TICKET_ADMISSION, CROSS_TICKET_CONSUME)
@@ -469,7 +474,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
     payment_to_entry = fixture_path == PAYMENT_TO_ENTRY_READS
     booking_and_holder = issuance_collision or original_booking
-    indexed_request = booking_and_holder or cross_show_payment
+    indexed_request = booking_and_holder or cross_show_payment or resale_payment
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
@@ -477,7 +482,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if (original_booking or replacement_admission or cross_ticket or cross_listing or cross_show_payment or
-            after_consume or after_delisting or relisted_ticket or closed_resale or buyer_relist or payment_to_entry):
+            resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
+            buyer_relist or payment_to_entry):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -499,6 +505,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif resale_payment:
+        _check((fixture['record_schema_version'], fixture['case_id']) ==
+               ('kix-commerce-resale-payment-checkpoints/1', 'payment-ref-scope') and
+               tuple(point['step_id'] for point in fixture['checkpoints']) == RESALE_PAYMENT_CHECKPOINTS,
+               'resale payment checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = {'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+                             'get_listing': LISTING_READ_BINDINGS['get_listing']}
         recovery_statuses = {}
     elif payment_to_entry:
         _check((fixture['record_schema_version'], fixture['case_id']) ==
@@ -818,6 +833,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if closed_resale or cross_listing:
             subject = {'get_listing': 'listing_id', 'get_right': 'right_id', 'get_credential': 'body.right_id'}
             _check(binding['request_subject'] == subject[query], 'resale read subject association')
+        if resale_payment and query == 'get_listing':
+            _check(binding['request_subject'] == 'listing_id', 'resale payment listing read subject')
         if buyer_relist:
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
@@ -1944,6 +1961,70 @@ def _validate_cross_show_payment_reads(pair, pack, documents, read):
                'cross-show payment journal digest association')
 
 
+def _validate_resale_payment_checkpoint(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, RESALE_PAYMENT_READS, 'test_resale_payment_checkpoints', checkpoint_index, read)
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'checkpoints'},
+           'resale payment fixture fields')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'resale payment source pins')
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    _check(set(checkpoint) == {'step_id', 'action', 'input_ref', 'write_outcome_refs', 'observations'},
+           'resale payment checkpoint fields')
+    writes = {entry['step_id']: entry for entry in pack['entries'] if entry['case_id'] == fixture['case_id']}
+    step_id = checkpoint['step_id']
+    write = writes[step_id]
+    _check(checkpoint['action'] == write['action'] and
+           checkpoint['input_ref'] == pair['input_ref'] == write['input_ref'], 'resale payment input association')
+    _resolve(documents, pair['input_ref'])
+    names = ('payment', 'issue', 'list', *RESALE_PAYMENT_CHECKPOINTS[:checkpoint_index + 1])
+    refs = {name: writes[name]['outcome_ref'] + '/' + writes[name]['outcome_kind'] for name in names}
+    _check(_same(pair['write_outcome_refs'], refs) and _same(checkpoint['write_outcome_refs'], refs),
+           'resale payment write outcome references')
+    outcomes = {name: _resolve(documents, ref) for name, ref in refs.items()}
+    _check(outcomes['reuse-primary'] == 'PAYMENT_BINDING_CONFLICT', 'resale payment refusal association')
+
+    booking = checkpoint['observations']['get_booking']
+    listing = checkpoint['observations']['get_listing']
+    journals = booking['journal_sha256']['before']
+    _check(set(journals) == {'reservation', 'resale', 'settlement', 'admission', 'credit'} and
+           all(isinstance(digest, str) and re.fullmatch(r'[0-9a-f]{64}', digest) for digest in journals.values()),
+           'resale payment journal digests')
+    for observation in (booking, listing):
+        _check(set(observation) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256'},
+               'resale payment observation fields')
+        _check(_same(observation['journal_sha256'], {'before': journals, 'after': journals}),
+               'resale payment journal digest association')
+
+    envelope = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
+    query_input = {'action': 'get_booking', 'body': {'reservation_id': 'reserve-1'}}
+    _check(_same(booking['request'], {'operationId': f'op-resale-payment-checkpoints-{step_id}',
+                                     'actor': 'buyer-1', **query_input}), 'resale payment booking request association')
+    issue = outcomes['issue']
+    _check(_same(booking['response'], {
+        **envelope, 'query': 'get_booking',
+        'query_digest': hashlib.sha256(_canonical(query_input).encode()).hexdigest(),
+        'accepted_through': {'journal_entries': 6, 'logical_time_ms': issue['logical_time_ms']},
+        'result': issue['reservation'],
+    }), f'resale payment {step_id} booking response differs from issuance receipt')
+
+    request = {'actor': 'buyer-1', 'listing_id': 'list-1'}
+    _check(_same(listing['request'], request), 'resale payment listing request association')
+    receipt = outcomes['list' if checkpoint_index == 0 else step_id]
+    response = listing['response']
+    _check(_same(response['body'], receipt['listing']),
+           f'resale payment {step_id} listing body differs from checkpoint receipt')
+    _check(_same(response, {
+        **envelope,
+        'query_digest': hashlib.sha256(_canonical({'query': 'get_listing', 'input': request}).encode()).hexdigest(),
+        'accepted_through': {
+            'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>',
+            'logical_time_ms': receipt['logical_time_ms'], 'journal_entries': 3 + checkpoint_index,
+        },
+        'body': receipt['listing'],
+    }), f'resale payment {step_id} listing response association')
+
+
 def _validate_closed_resale_ticket(pairs, pack, documents, read):
     before, after = (_validate_read_pair(pair, CLOSED_RESALE_TICKET, 'test_closed_resale_ticket', i, read)
                      for i, pair in enumerate(pairs))
@@ -2407,7 +2488,7 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 70,
+    _check(type(read_pairs) is list and len(read_pairs) == 73,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2457,6 +2538,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_cross_listing_transfer(read_pairs[60:62], read)
     _validate_buyer_relist_after_close(read_pairs[62:64], read_pairs[59], packs['temporal'], documents, read)
     _validate_payment_to_entry_pairs(read_pairs[64:70], read)
+    for checkpoint_index, pair in enumerate(read_pairs[70:73]):
+        _validate_resale_payment_checkpoint(pair, checkpoint_index, packs['payment_ref_scope'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -2572,6 +2655,20 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_complete_index(self):
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_resale_payment_checkpoints_reject_transfer_response_at_payment(self):
+        fixture = journey._decode(_read(RESALE_PAYMENT_READS))
+        _, payment, transfer = fixture['checkpoints']
+        payment['observations']['get_listing']['response'] = copy.deepcopy(
+            transfer['observations']['get_listing']['response']
+        )
+        raw = _canonical(fixture).encode('utf-8')
+        document = copy.deepcopy(self.document)
+        for pair in document['read_pairs'][70:73]:
+            pair['fixture'] = journey._pin(RESALE_PAYMENT_READS, raw)
+        with self.assertRaisesRegex(AssertionError, 'resale-payment listing body differs from checkpoint receipt'):
+            validate_index(document, read=lambda path: raw if path == RESALE_PAYMENT_READS else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_payment_to_entry_rejects_post_adoption_credential_at_refusal(self):
