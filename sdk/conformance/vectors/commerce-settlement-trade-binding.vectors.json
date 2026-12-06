@@ -1,0 +1,60 @@
+{
+  "record_schema_version": "kix-commerce-settlement-trade-binding/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "routes_ref": "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json#/routes",
+  "setup_target": "booking-resale/accept-A",
+  "actor": "organizer-1",
+  "cases": [
+    {
+      "id": "exact-exception",
+      "listing_id": "listing-A",
+      "settlement_id": "settle-resale",
+      "trade_id": "trade-resale-A",
+      "expected": {
+        "by-listing-id": {"http_status": 200},
+        "by-settlement-id": {"http_status": 200}
+      }
+    },
+    {
+      "id": "listing-only",
+      "listing_id": "listing-B",
+      "settlement_id": "settle-resale",
+      "trade_id": "trade-resale-A",
+      "expected": {
+        "by-listing-id": {"http_status": 404, "body": {"error": "NOT_FOUND", "rejected": true}},
+        "by-settlement-id": {"http_status": 200}
+      }
+    },
+    {
+      "id": "settlement-only",
+      "listing_id": "listing-A",
+      "settlement_id": "settle-resale-B",
+      "trade_id": "trade-resale-A",
+      "expected": {
+        "by-listing-id": {"http_status": 404, "body": {"error": "NOT_FOUND", "rejected": true}},
+        "by-settlement-id": {"http_status": 200}
+      }
+    },
+    {
+      "id": "trade-only",
+      "listing_id": "listing-A",
+      "settlement_id": "settle-resale",
+      "trade_id": "trade-resale-B",
+      "expected": {
+        "by-listing-id": {"http_status": 404, "body": {"error": "NOT_FOUND", "rejected": true}},
+        "by-settlement-id": {"http_status": 200}
+      }
+    },
+    {
+      "id": "ordinary-equality",
+      "listing_id": "listing-B",
+      "settlement_id": "settle-resale",
+      "trade_id": "listing-B",
+      "expected": {
+        "by-listing-id": {"http_status": 200},
+        "by-settlement-id": {"http_status": 200}
+      }
+    }
+  ]
+}

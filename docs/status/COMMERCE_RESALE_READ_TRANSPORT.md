@@ -180,6 +180,33 @@ External Commerce acceptance remains `UNVERIFIED`.
 [Settlement subject collision vectors](../../sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json) ·
 [Builder validation](../../validation/2026-12-06-plan-producer-settlement-subject-collision/README.md)
 
+### Settlement trade binding
+
+On a fresh socket-free gate for each row, replay the accepted setup for
+`booking-resale/accept-A` through `bind-resale`, then run
+`settle-resale-commit`. Substitute only the three identifiers in the pinned
+write bodies where they occur. Check the `BOUND` listing receipt and the
+committed claim before reading as the same organizer, `organizer-1`.
+
+| Case | Listing ID | Settlement ID | Trade ID | By listing ID | By settlement ID |
+| --- | --- | --- | --- | --- | --- |
+| Exact exception | `listing-A` | `settle-resale` | `trade-resale-A` | 200 | 200 |
+| Listing only | `listing-B` | `settle-resale` | `trade-resale-A` | 404 `NOT_FOUND` | 200 |
+| Settlement only | `listing-A` | `settle-resale-B` | `trade-resale-A` | 404 `NOT_FOUND` | 200 |
+| Trade only | `listing-A` | `settle-resale` | `trade-resale-B` | 404 `NOT_FOUND` | 200 |
+| Ordinary equality | `listing-B` | `settle-resale` | `listing-B` | 200 | 200 |
+
+Every HTTP 200 reply carries the row's `COMMITTED` view, movement `mv-resale`,
+and a claim with the row's settlement and trade IDs, 12,000 KRW in synthetic
+confirmed cash, and `funds_executed: false`. All ten requests preserve the
+state and full journals of reservation, resale, settlement, admission, and
+credit. Resolve both routes by manifest digest, method, path, and query.
+`commerce-resale-read-transport-1` grants `local fixture resale reads only`.
+`read-model-reference-1` has grant `none` and status `HOLD_SEMANTIC`.
+[Settlement trade binding vectors](../../sdk/conformance/vectors/commerce-settlement-trade-binding.vectors.json) ·
+[Published read bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
+[Builder validation](../../validation/2026-12-06-plan-producer-settlement-trade-binding/README.md)
+
 ### Watermark use at the committed checkpoint
 
 After `initiate`, `bind`, `authorize`, `capture`, and `commit`, both organizer
