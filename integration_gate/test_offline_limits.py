@@ -5275,6 +5275,119 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             responses[query] = response
         return responses
 
+    def test_admission_expiry_cutoff(self):
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_admission_expiry_cutoff_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-admission-expiry-cutoff/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'input': f'{base}/commerce_temporal_inputs_v1.json',
+            'outcome': f'{base}/commerce_temporal_receipts_v1.json',
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs = self._read_handoff_source(sources['input'])['cases'][2]
+        outcome = self._read_handoff_source(sources['outcome'])
+        self.assertEqual(outcome['fixture'], sources['input'])
+        golden = outcome['cases'][2]
+        self.assertEqual((fixture['case_id'], inputs['id'], golden['id']),
+                         ('expired-authorization-replacement',) * 3)
+        steps, outcomes = inputs['steps'], golden['steps']
+        self.assertEqual([step['id'] for step in steps[:11]], [
+            'reservation-clock', 'show', 'hold', 'confirm', 'payment', 'issue',
+            'admission-clock', 'admission-adopt', 'authorize', 'admission-expire', 'consume-late',
+        ])
+        expires_ms = outcomes[8]['receipt']['admission']['expires_ms']
+        self.assertEqual(steps[9]['body']['now_ms'], expires_ms)
+        self.assertEqual(outcomes[10]['rejection_code'], 'ADMISSION_EXPIRED')
+
+        published = self._read_handoff_source(sources['binding_index'])
+        profile, = (row for row in published['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+
+        def vector(step):
+            return {'id': step['id'], 'envelope': {
+                'operationId': 'op-admission-expiry-cutoff-' + step['id'],
+                'actor': 'fixture-actor', 'action': step['action'], 'body': step['body'],
+            }}
+
+        def dispatch(gate, request, expected):
+            status, payload, observation = self._parse_and_dispatch(gate, request)
+            self._assert_outcome((status, payload), expected)
+            self.assertEqual(observation['journalDecision'], 'inactive')
+            return payload
+
+        def read_pair(gate, checkpoint, now_ms):
+            views = {
+                'reservation': gate.fsm.machines['reservation'].view('reserve-1'),
+                'credential': gate.fsm.machines['admission'].view('issue-1'),
+            }
+            return self._check_replacement_admission_read_pair(
+                gate, checkpoint, published['bindings'], views, now_ms,
+            )
+
+        consume = vector(steps[10])
+        self._assert_outcome(fixture['consume_request'], consume['envelope'])
+        early_before, early_after, expiry_before, expiry_after = fixture['checkpoints']
+        for branch, before_read, after_read in (
+            ('before-expiry', early_before, early_after),
+            ('at-expiry', expiry_before, expiry_after),
+        ):
+            with self.subTest(branch=branch):
+                early = branch == 'before-expiry'
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+                self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+                for step, result in zip(steps[:9], outcomes[:9], strict=True):
+                    self.assertEqual((step['id'], step['action']), (result['id'], result['action']))
+                    dispatch(gate, vector(step), (200, result['receipt']))
+
+                now_ms = expires_ms - int(early)
+                clock = deepcopy(steps[9])
+                clock['body']['now_ms'] = now_ms
+                branch_data = fixture['branches'][branch]
+                if early:
+                    self._assert_outcome(clock['body'], branch_data['clock_body'])
+                clock_receipt = branch_data['clock_receipt'] if early else outcomes[9]['receipt']
+                dispatch(gate, vector(clock), (200, clock_receipt))
+                self.assertEqual(clock_receipt['logical_time_ms'], now_ms)
+
+                before_responses = read_pair(gate, before_read, now_ms)
+                before = commerce.snapshot(gate.fsm)
+                for machine, count in (('reservation', 9), ('admission', 4)):
+                    journal = before[machine][1]
+                    self.assertEqual(len(journal), count, machine)
+                    self.assertFalse(any(entry['op'] == 'consume' for entry in journal), machine)
+
+                if early:
+                    receipt = dispatch(gate, consume, (200, branch_data['consume_receipt']))
+                    self._check_cross_ticket_consume_append(consume, receipt, before, commerce.snapshot(gate.fsm))
+                else:
+                    refusal = branch_data['consume_refusal']
+                    self._assert_outcome(refusal, {
+                        'http_status': 422, 'response': {'error': outcomes[10]['rejection_code'], 'rejected': True},
+                    })
+                    dispatch(gate, consume, (refusal['http_status'], refusal['response']))
+                    self._assert_unchanged(consume, before, commerce.snapshot(gate.fsm))
+
+                after_responses = read_pair(gate, after_read, now_ms)
+                if not early:
+                    self._assert_outcome(after_responses, before_responses)
+                for responses, consumed in ((before_responses, False), (after_responses, early)):
+                    booking = responses['get_booking']['result']
+                    admission = responses['get_admission']['result']
+                    consume_id = consume['envelope']['body']['consume_id'] if consumed else None
+                    version = 2 if consumed else 1
+                    self._assert_outcome(
+                        (booking['phase'], booking['right']['version'], booking['consume_id'],
+                         booking['admission_expired'], admission['phase'], admission['version'],
+                         admission['consume_id'], admission['admission_expired']),
+                        ('CONSUMED' if consumed else 'ADMISSION_AUTHORIZED', version, consume_id, not early,
+                         'CONSUMED' if consumed else 'AUTHORIZED', version, consume_id, not early),
+                    )
+
     def test_paid_expiry_reads(self):
         from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
 
