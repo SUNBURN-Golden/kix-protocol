@@ -7631,6 +7631,115 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_sibling_draw_reads",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json",
+        "sha256": "08e1d8fe30bb1fb67d6e7c6f63a1487cfacfb754c91ffdaab611a32a72f0455a",
+        "gitBlob": "8e4a4095b5b55294fe624739bda397137258dccb"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json",
+        "sha256": "08e1d8fe30bb1fb67d6e7c6f63a1487cfacfb754c91ffdaab611a32a72f0455a",
+        "gitBlob": "8e4a4095b5b55294fe624739bda397137258dccb"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_sibling_draw_reads.py",
+        "symbol": "CapitalSiblingDrawReadTests.test_socket_free_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital sibling draw reads"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic evidence attributes the 100,000 KRW draw to adv-p1-c and counts the claim reservation once.",
+        "The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED.",
+        "Product limits and netting remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal."
+      ],
+      "entries": [
+        {
+          "case_id": "before_draw_c",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "after_draw_c",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "before_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-a",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "before_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-b",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "before_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-c",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "before_draw_c",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "before_draw_c",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/projection"
+        },
+        {
+          "case_id": "after_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-a",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-b",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_draw_c",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-p1-c",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_draw_c",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_draw_c",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/projection"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
