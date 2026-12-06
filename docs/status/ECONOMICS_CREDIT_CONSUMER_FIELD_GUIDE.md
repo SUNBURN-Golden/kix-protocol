@@ -2465,6 +2465,36 @@ Astra. Legal debtor identity remains `UNDETERMINED` with the User and legal
 counsel. External Capital acceptance remains `UNVERIFIED`.
 [Builder validation](../../validation/2026-12-07-plan-capital-refund-leg-order/README.md)
 
+## Capital refund evidence gate
+
+Each case starts at the discounted bundle's `drawn` checkpoint in its own
+session and submits the same 4,375 KRW `line-a` proposal. The five refusals
+each omit one authorization key from `request.arguments.authorization`.
+[Draw checkpoint](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/3/expected_result/ok) · [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_evidence_gate.py)
+
+| Omitted authorization key | Result |
+| --- | --- |
+| `CONFIRMED_ORIGINAL_PAYMENTS` | `REFUND_EVIDENCE_FIELDS` |
+| `CURRENT_LINE_RIGHT_STATE` | `REFUND_EVIDENCE_FIELDS` |
+| `REFUND_POLICY_AUTHORITY` | `REFUND_EVIDENCE_FIELDS` |
+| `UNRESOLVED_REFUND_RESERVATIONS` | `REFUND_EVIDENCE_FIELDS` |
+| `CURRENT_PROVIDER_REFUNDABLE_CAPACITY` | `REFUND_EVIDENCE_FIELDS` |
+| All five references supplied | `PARTIAL` receipt with bearer `REQUESTER` |
+
+Each refusal preserves the committed claim with zero refund face, an empty
+`refundedLines` list and an empty `refundReserved` map. The complete request
+binds the 4,375 KRW requester obligation with zero mock acceptance, records
+`line-a`, and reserves 2,409 KRW on `leg-1` and 1,966 KRW on `leg-2`.
+Every case retains the same frozen F04 claim, advance view, journal and state
+digest, with 8,900 KRW of open face, 6,000 KRW outstanding and zero repaid.
+[Complete predecessor receipt and views](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-evidence-gate)
+
+This source-informed Class B trace ends at synthetic refund binding. External
+Capital acceptance remains `UNVERIFIED`. Refund–credit netting, limit
+recalculation and product terms remain `UNDETERMINED` with Astra. Legal debtor
+identity remains `UNDETERMINED` with the User and legal counsel.
+[Builder validation](../../validation/2026-12-07-plan-capital-refund-evidence-gate/README.md)
+
 ## Capital overlapping line refunds
 
 Each synthetic history reconstructs the discounted bundle through the same

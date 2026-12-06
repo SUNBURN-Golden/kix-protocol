@@ -23,10 +23,10 @@ REFUND_CONSERVATION = 'customerRefund + sponsor reversal must equal grossReverse
 
 
 @contextmanager
-def _refund_bound_session(bundle_input=None):
-    """Keep the discounted bundle session open at the first refund binding."""
+def _drawn_session(bundle_input=None):
+    """Keep the discounted bundle session open at the draw checkpoint."""
     # Economics prepends sibling reference paths. Import it after F04 discovery.
-    from reference.economics import quotes, support
+    from reference.economics import support
     from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
 
     fixture = support.load_fixture(Path(BUNDLE).name) if bundle_input is None else bundle_input
@@ -66,7 +66,22 @@ def _refund_bound_session(bundle_input=None):
         credit.bind_settlement(advance_id, idempotency_key=advance_id + ':bind', settlement_id=settlement_id)
         draw = credit.draw(advance_id, idempotency_key=advance_id + ':draw', draw_id=advance['draw_id'])
         drawn = {'receipt': draw, 'credit': _credit_snapshot(credit, [advance_id], claim_id)}
+        cases = [{'case_id': case_id, 'expected_result': {'ok': result}} for case_id, result in (
+            ('quoted', quoted), ('captures_confirmed', confirmed), ('committed', committed), ('drawn', drawn),
+        )]
+        yield session, assets, credit, (order_id, group_id), cases
 
+
+@contextmanager
+def _refund_bound_session(bundle_input=None):
+    """Keep the discounted bundle session open at the first refund binding."""
+    from reference.economics import quotes, support
+    from test_economics_credit_consumer_vectors import _credit_snapshot
+
+    with _drawn_session(bundle_input) as (session, assets, credit, (order_id, group_id), cases):
+        settlement = cases[2]['expected_result']['ok']['settlement']
+        claim_id = settlement['claim']['claim_id']
+        advance_id = cases[3]['expected_result']['ok']['receipt']['credit']['advance_id']
         group = session.view(order_id)['orders'][order_id]['groups'][group_id]
         same(settlement, group['settlement'])
         line_ids = ['line-a']
@@ -82,10 +97,7 @@ def _refund_bound_session(bundle_input=None):
             'refundedLines': group['refundedLines'], 'refundReserved': group['refundReserved'],
             'credit': _credit_snapshot(credit, [advance_id], claim_id),
         }
-        cases = [{'case_id': case_id, 'expected_result': {'ok': result}} for case_id, result in (
-            ('quoted', quoted), ('captures_confirmed', confirmed), ('committed', committed),
-            ('drawn', drawn), ('refund_bound', refund_bound),
-        )]
+        cases.append({'case_id': 'refund_bound', 'expected_result': {'ok': refund_bound}})
         yield session, assets, credit, cases
 
 
