@@ -1158,3 +1158,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-06 Capital statement movement scope — 위치 안내만
 
 - A repeated statement movement label resolves to two settlement-qualified mock records. Both histories retain two separate frozen F04 claims and report 90,000 KRW outstanding. External cash reconciliation remains `UNDETERMINED` pending provider evidence. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-statement-movement-scope) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#statement-movement-scope) · [Builder validation](../validation/2026-12-06-plan-capital-statement-movement-scope/README.md)
+
+## 2026-12-06 Capital sibling draw reads — 위치 안내만
+
+- Three advance reads report the same frozen claim after `draw-c`. Only `adv-p1-c` carries a draw ID and 100,000 KRW of synthetic exposure, and the projection counts the claim reservation once. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-reads) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#sibling-draw-reads) · [Builder validation](../validation/2026-12-06-plan-capital-sibling-draw-reads/README.md)

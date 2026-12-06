@@ -2748,3 +2748,32 @@ same sum still holds. [Replay verifier](../../reference/credit_advance_f04/test_
 The 120,000 KRW group limit is an H1 fixture input. Product limits remain
 `UNDETERMINED` with Astra, and external Capital acceptance remains `UNVERIFIED`.
 External cash reconciliation remains `UNDETERMINED` pending provider evidence.
+
+## Capital sibling draw reads
+
+The socket-free P1 replay reads three advances and `claim-1` immediately after
+`approve-c`, then repeats the reads after `draw-c` and before `cancel-c-late`.
+Both point queries use the contract-only local-call binding for
+`read-model-reference-1`, which retains `HOLD_SEMANTIC` and grants `none`.
+[Transport bindings](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#sibling-draw-reads)
+
+| Subject | Before `draw-c` | After `draw-c` |
+| --- | --- | --- |
+| `adv-p1-a` | `REJECTED`, unfrozen, null draw ID, 0 KRW | `REJECTED`, frozen, null draw ID, 0 KRW |
+| `adv-p1-b` | `CANCELLED`, unfrozen, null draw ID, 0 KRW | `CANCELLED`, frozen, null draw ID, 0 KRW |
+| `adv-p1-c` | `APPROVED`, unfrozen, null draw ID, 0 KRW | `DRAWN`, frozen, `draw-p1-c`, 100,000 KRW drawn and outstanding |
+| `claim-1` | HTTP 422 `UNKNOWN_CLAIM` | 100,000 KRW open, 100,000 KRW reserved, 0 KRW unreserved |
+
+After the draw, all three advance views repeat the reservation because they
+reference the same frozen claim. Use the advance ID and its draw ID to
+attribute exposure, and count the reservation once from the claim read.
+Repayment is zero at both cuts. The reads leave all five machines' state and
+journals intact. Only `draw-c` advances the credit watermark from 7 to 8.
+The companion rejects exposure attributed to every frozen sibling and a
+reservation total of 300,000 KRW.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json)
+
+This Class B evidence uses synthetic KRW. External Capital acceptance remains
+`UNVERIFIED`. Product limits and netting remain `UNDETERMINED` with Astra.
+Legal responsibility remains `UNDETERMINED` with User/legal.
+[Builder validation](../../validation/2026-12-06-plan-capital-sibling-draw-reads/README.md)

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 45
+read-only discovery metadata for `kix-capital`. It associates 46
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -91,7 +91,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_paid_group_claim_source | self_contained_comparisons | 2 | 8 |
 | capital_cross_group_capture_id | self_contained_comparisons | 1 | 10 |
 | capital_statement_movement_scope | self_contained_comparisons | 2 | 22 |
-| **Total** | | **533** | **325** |
+| capital_sibling_draw_reads | self_contained_comparisons | 2 | 10 |
+| **Total** | | **535** | **335** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -840,6 +841,24 @@ Both observations report 90,000 KRW outstanding. The index rejects exchanged
 commit pointers and receipt payloads even when both movement labels and gross
 amounts match. External cash reconciliation is `UNDETERMINED` pending provider
 evidence. [Shared labels](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/shared_exposure) · [Distinct labels](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/shared_exposure) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-statement-movement-scope)
+
+## Sibling draw reads
+
+`capital_sibling_draw_reads` indexes four routed reads and one projection at
+each cut of P1. Its self-contained artifact is pinned by SHA-256
+`08e1d8fe30bb1fb67d6e7c6f63a1487cfacfb754c91ffdaab611a32a72f0455a`
+and Git blob `8e4a4095b5b55294fe624739bda397137258dccb`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json)
+
+| Cut | Advance reads | Claim read | Projection |
+| --- | --- | --- | --- |
+| `before_draw_c` | [A, B and C](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads) all have zero exposure | [`UNKNOWN_CLAIM`](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3) | [Zero draws and reservations](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/projection) |
+| `after_draw_c` | [A, B and C](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads) all report a frozen snapshot | [`claim-1`](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3) | [C alone owns the draw, with 100,000 KRW outstanding and one claim reservation](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/1/expected_result/ok/projection) |
+
+The index checks each read's cut, query and subject, including the two frozen
+siblings with zero exposure. The replay symbol is
+`CapitalSiblingDrawReadTests.test_socket_free_replay`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_sibling_draw_reads.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-reads)
 
 ## Read-only consumption
 
