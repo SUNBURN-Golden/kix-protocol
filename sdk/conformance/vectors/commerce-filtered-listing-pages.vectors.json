@@ -1,0 +1,64 @@
+{
+  "record_schema_version": "kix-commerce-filtered-listing-pages/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/list_open_listings",
+  "query": "list_open_listings",
+  "setup_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+  "shows": [
+    { "show_id": "show-filtered-page", "capacity": 5 }
+  ],
+  "listings": [
+    { "listing_id": "f-05", "show_id": "show-filtered-page", "slot": 0 },
+    { "listing_id": "f-04", "show_id": "show-filtered-page", "slot": 1 },
+    { "listing_id": "f-03", "show_id": "show-filtered-page", "slot": 2 },
+    { "listing_id": "f-02", "show_id": "show-filtered-page", "slot": 3 },
+    { "listing_id": "f-01", "show_id": "show-filtered-page", "slot": 4 }
+  ],
+  "writes": [
+    {
+      "action": "resale_hold_buy",
+      "body": {
+        "listing_id": "f-05",
+        "buyer_role": "buyer-B",
+        "hold_id": "filtered-page-hold-f-05",
+        "idempotency_key": "filtered-page-hold-buy-f-05"
+      },
+      "expected_phase": "BUY_HELD"
+    },
+    {
+      "action": "resale_cancel_listing",
+      "body": {
+        "listing_id": "f-03",
+        "seller_role": "holder-f-03",
+        "idempotency_key": "filtered-page-cancel-listing-f-03"
+      },
+      "expected_phase": "CANCELLED"
+    }
+  ],
+  "cases": [
+    {
+      "id": "page-one",
+      "request": { "actor": "viewer", "limit": 2 },
+      "expected_ids": ["f-04", "f-02"],
+      "truncated": true,
+      "cursor_present": true
+    },
+    {
+      "id": "page-two",
+      "request": { "actor": "viewer", "limit": 2 },
+      "cursor_from": { "id": "page-one", "path": "/body/next_cursor" },
+      "expected_ids": ["f-01"],
+      "truncated": false,
+      "cursor_present": false
+    }
+  ],
+  "control": {
+    "id": "slice-before-filter",
+    "base": "page-one",
+    "expected_ids": ["f-04"]
+  }
+}
