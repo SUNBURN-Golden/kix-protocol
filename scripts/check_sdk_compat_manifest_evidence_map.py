@@ -18,6 +18,31 @@ REPRO = 'validation/2026-10-26-plan-sdk-compat-manifest-clause-evidence/repro_c4
 TEST = 'sdk/conformance/conformance.test.mjs'
 CHECK = 'scripts/check_sdk_client.py'
 ORDER_TEST = TEST + '::manifest verifier reports failures in contract order'
+NEGATIVE_TEST = TEST + '::manifest-v1 verifier negative vectors reject exactly one fault each'
+NEGATIVE_VECTORS = 'sdk/conformance/vectors/manifest-verifier-negative.vectors.json'
+# Each case pins the mutation path, the key to add (if any), and its sole diagnostic.
+MANIFEST_NEGATIVE_CASES = {
+    'C2-SCHEMA-VERSION': {
+        'manifest-schema-version-drift':
+            ('manifest_schema_version', None, 'manifest_schema_version drift'),
+    },
+    'C2-PRODUCER': {
+        'producer-field-set-drift': ('producer', 'unexpected', 'producer field set drift'),
+        'producer-repository-drift': ('producer.repository', None, 'repository drift'),
+        'producer-source-commit-drift':
+            ('producer.source_commit', None, 'source commit or tree is not a git id'),
+        'producer-source-tree-drift':
+            ('producer.source_tree', None, 'source commit or tree is not a git id'),
+        'producer-protocol-domain-drift': ('producer.protocol_domain', None, 'protocol_domain drift'),
+        'producer-contract-schema-version-drift':
+            ('producer.contract_schema_version', None, 'contract_schema_version drift'),
+    },
+    'C2-SDK-OUTPUT': {
+        'sdk-output-field-set-drift': ('sdk_output', 'unexpected', 'sdk_output field set drift'),
+        'sdk-output-path-drift': ('sdk_output.path', None, 'sdk_output path drift'),
+        'sdk-output-bytes-drift': ('sdk_output.sha256', None, 'sdk_output bytes drift'),
+    },
+}
 ORDER_ANCHORS = (
     b'manifest = parseStrict(manifestBytes)',
     b'errors.push("manifest field set drift")',
@@ -30,8 +55,11 @@ ORDER_ANCHORS = (
     b'errors.push(`vector bytes drift: ${vector.name}`)',
     b'errors.push("manifest sidecar digest drift")',
 )
-VECTORS = {f'sdk/conformance/vectors/{name}.vectors.json'
-           for name in ('canonical-encoding', 'mixed-input')}
+VECTORS = {
+    NEGATIVE_VECTORS,
+    'sdk/conformance/vectors/canonical-encoding.vectors.json',
+    'sdk/conformance/vectors/mixed-input.vectors.json',
+}
 CODE = {VERIFIER, 'sdk/generate/generate_client.mjs',
         'sdk/generate/generate_manifest.mjs', 'sdk/package.json'}
 JSON_FILES = {f'sdk/compat/{folder}/{name}.json'
@@ -153,6 +181,23 @@ def git_blob_sha(data):
     return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
 
 
+def negative_case_problem(document, matches, expected):
+    if not matches:
+        return 'missing vector case'
+    if len(matches) != 1:
+        return 'vector case is not unique'
+    if document.get('expect') != {'kind': 'BOOTSTRAP', 'revision': 'bootstrap-2'}:
+        return 'expected BOOTSTRAP bootstrap-2 vector context'
+    if expected is not None:
+        path, key, error = expected
+        operation = 'set' if key is None else 'add'
+        case = matches[0]
+        if (case.get('surface'), case.get('op'), case.get('path'), case.get('key'),
+                case.get('expect_errors')) != ('manifest', operation, path, key, [error]):
+            return f'expected manifest {operation} at {path}, key={key!r}, with sole diagnostic {error!r}'
+    return None
+
+
 def find_problems(map_text, contract, root=ROOT, files=None):
     """Inject repo-relative bytes/None via files without any disk mutation."""
     files = {} if files is None else files
@@ -233,16 +278,22 @@ def find_problems(map_text, contract, root=ROOT, files=None):
                 diagnostic = 'missing cited def'
                 executable |= valid
             elif path in VECTORS or path in JSON_FILES:
+                diagnostic = 'missing vector case' if path in VECTORS else 'missing JSON key'
                 try:
                     document = json.loads(source)
                     if path in VECTORS:
-                        valid = name in [case['name'] for case in document['cases']]
+                        matches = [case for case in document['cases'] if case['name'] == name]
+                        if path == NEGATIVE_VECTORS:
+                            expected = MANIFEST_NEGATIVE_CASES.get(ident, {}).get(name)
+                            diagnostic = negative_case_problem(document, matches, expected)
+                            valid = diagnostic is None
+                        else:
+                            valid = bool(matches)
                         executable |= valid
                     else:
                         valid = isinstance(document, dict) and name in document
                 except (ValueError, KeyError, TypeError):
                     valid = False
-                diagnostic = 'missing vector case' if path in VECTORS else 'missing JSON key'
             else:
                 valid = name in source
                 diagnostic = 'missing code anchor'
@@ -291,6 +342,20 @@ def find_problems(map_text, contract, root=ROOT, files=None):
                 problems.append(ident + ': NOT_COVERED needs no evidence, gap and owner')
         if ident == 'C4-CHECK-ORDER' and (status != 'COVERED' or ORDER_TEST not in cites):
             problems.append(ident + ': requires COVERED and the order regression citation')
+        if ident in MANIFEST_NEGATIVE_CASES:
+            if status != 'COVERED' or NEGATIVE_TEST not in cites:
+                problems.append(ident + ': requires COVERED and the manifest negative-vector test citation')
+            prefix = NEGATIVE_VECTORS + '::'
+            names = {cite.removeprefix(prefix) for cite in cites if cite.startswith(prefix)}
+            expected = MANIFEST_NEGATIVE_CASES[ident]
+            for name in sorted(names - expected.keys()):
+                problems.append(f'{ident}: unexpected companion case {name}')
+            for name in sorted(expected.keys() - names):
+                problems.append(f'{ident}: missing companion citation {name}')
+            for name, (path, key, error) in expected.items():
+                field = f'`{path}`' if key is None else f'`{key}` in `{path}`'
+                if f'{field} gives `{error}`' not in normalized(cells[CLAUSE]):
+                    problems.append(f'{ident}: missing field/diagnostic pair for {name}')
         if ident == 'C3-SEMANTIC-KIND-DEFERRED' and owner != 'contract-compatibility-profile':
             problems.append(ident + ': owner must stay contract-compatibility-profile')
     want = 'Counts: rows=%d ' % len(rows) + ' '.join('%s=%d' % (s, counts[s]) for s in STATUSES)
@@ -418,6 +483,47 @@ def self_test(map_text, contract):
         case(label, files={TEST: data}, reason=reason)
     path = 'sdk/conformance/vectors/canonical-encoding.vectors.json'
     case('invalid vector JSON', files={path: b'{'}, reason='missing vector case')
+
+    schema = 'C2-SCHEMA-VERSION'
+    producer = 'C2-PRODUCER'
+    schema_case = 'manifest-schema-version-drift'
+    commit_case = 'producer-source-commit-drift'
+    schema_cite = NEGATIVE_VECTORS + '::' + schema_case
+    commit_cite = NEGATIVE_VECTORS + '::' + commit_case
+    schema_evidence = split_row(_row_line(map_text, schema))[EVIDENCE]
+    cell('wrong companion case on schema row', schema, EVIDENCE,
+         schema_evidence.replace(schema_cite, NEGATIVE_VECTORS + '::sdk-output-path-drift'),
+         schema + ': unexpected companion case sdk-output-path-drift')
+    cell('missing companion citation', schema, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(schema_evidence) if cite != schema_cite),
+         schema + ': missing companion citation ' + schema_case)
+    cell('missing executing test citation', schema, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(schema_evidence) if cite != NEGATIVE_TEST),
+         schema + ': requires COVERED and the manifest negative-vector test citation')
+    cell('wrong documented schema diagnostic', schema, CLAUSE,
+         split_row(_row_line(map_text, schema))[CLAUSE].replace('manifest_schema_version drift', 'other drift'),
+         schema + ': missing field/diagnostic pair for ' + schema_case)
+
+    negative_vectors = json.loads((ROOT / NEGATIVE_VECTORS).read_bytes())
+    vector_cases = negative_vectors['cases']
+    schema_vector = next(item for item in vector_cases if item['name'] == schema_case)
+    for label, document, reason in (
+        ('missing cited companion case',
+         {**negative_vectors, 'cases': [item for item in vector_cases if item['name'] != schema_case]},
+         f'{schema}: {schema_cite}: missing vector case'),
+        ('duplicated cited companion case', {**negative_vectors, 'cases': vector_cases + [schema_vector]},
+         f'{schema}: {schema_cite}: vector case is not unique'),
+        ('wrong companion revision', {**negative_vectors, 'expect': {'kind': 'BOOTSTRAP', 'revision': 'bootstrap-1'}},
+         f'{schema}: {schema_cite}: expected BOOTSTRAP bootstrap-2 vector context'),
+        ('commit case exercises tree with the same diagnostic',
+         {**negative_vectors, 'cases': [
+             {**item, 'path': 'producer.source_tree'} if item['name'] == commit_case else item
+             for item in vector_cases
+         ]},
+         f'{producer}: {commit_cite}: expected manifest set at producer.source_commit'),
+    ):
+        case(label, files={NEGATIVE_VECTORS: json.dumps(document).encode()}, reason=reason)
+
     for label, text, source, files, reason in cases:
         problems = find_problems(text, source, files=files)
         if not any(reason in p for p in problems):
