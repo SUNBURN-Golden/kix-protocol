@@ -87,6 +87,9 @@ def _replay(inputs, drawn, case_id, *, distribute):
         same(group_before['settlement'], group['settlement'])
         if 'error' in result:
             same(before, view)
+            # The order view only exposes effects that have a binding.
+            if session._core.snapshot()['effects']:
+                raise AssertionError('refused payout left effects in the Core snapshot')
         else:
             same([effect_id], list(view['effects']))
             same({effect_id: {'orderId': order_id, 'groupId': group_id,

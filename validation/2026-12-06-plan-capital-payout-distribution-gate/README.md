@@ -13,7 +13,7 @@ commits.
 | Requirement | Existing coverage | Classification and added evidence |
 | --- | --- | --- |
 | Both group completion paths | `reference/economics/test_allocation.py::PayoutCapTest.test_payout_requires_distribution` completes directly. `CapitalPayoutExposureTests.test_payout_exposure` completes after distribution. | Sufficient for the individual transitions. The paired replay checks both receipts and public phases from the same frozen draw. |
-| Direct payout refusal and no effect | `PayoutCapTest.test_payout_requires_distribution` checks the refusal with a 1 KRW request. | Partial. The replay checks the exact typed refusal for 9,700 KRW and compares the entire public view across preparation, including empty effect maps and prepared amounts. |
+| Direct payout refusal and no effect | `PayoutCapTest.test_payout_requires_distribution` checks the refusal with a 1 KRW request. | Partial. The replay checks the exact typed refusal for 9,700 KRW, compares the public view across preparation, and checks that the underlying Core effect store is empty after refusal. |
 | Organizer allocation and prepared effect | `AllocationTest.test_faces_match_fsm_and_core_and_conserve`, `AllocationTest.test_distribution_w0_caller_order`, `PayoutLifecycleTest.test_send_is_stored_local_intent_not_transmission` and the parent payout replay. | Sufficient for individual allocation, ordering and prepared-intent behavior. The paired replay ties the prepared receipt and sole effect to the organizer allocation while retaining zero confirmed, funds and applied amounts. |
 | Frozen F04 claim, journal and exposure | The parent `reference/credit_advance_f04/test_capital_payout_exposure.py` preserves the frozen claim across distribution and later effect observations. | Partial. The two new endpoints compare the same complete F04 snapshot and exposure against the draw and show the live payee amounts on both branches. |
 | Completion-only inference and companion navigation | Existing index controls exercise crossed references for earlier packs. | Uncovered for this pair. The replay rejects the completion-only prediction on the direct path. The index rejects swapped effect pointers, a drifted source pin and a pointer to the distribution checkpoint. |
@@ -27,7 +27,7 @@ intent with zero applied amount. Both preserve the frozen 10,000 KRW face
 and 6,000 KRW outstanding with zero repaid.
 [Paired vector](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json) · [Capital companion index](../../docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-distribution-gate)
 
-## Commands and results
+## Initial builder commands and results
 
 Python tests and checkers used Python 3.12.15 with `PYTHONPATH=.` and
 `PYTHONDONTWRITEBYTECODE=1`. Inline fixture generation also added
@@ -83,9 +83,9 @@ Python tests and checkers used Python 3.12.15 with `PYTHONPATH=.` and
 ## Deviations and delivery gates
 
 The supervisor's offline instruction supersedes the startup fetch. Main
-freshness is limited to the supplied local tracking ref. The implementation
-and final task SHAs are pending the supervisor's commit. The merge and
-post-merge fields are inapplicable to this worktree handoff.
+freshness is limited to the supplied local tracking ref. The final task SHA
+is pending the supervisor's fix commit. The merge and post-merge fields are
+inapplicable to this worktree handoff.
 
 The new replay now imports the captured settlement reader inside the replay.
 The reader's module imports Economics, which prepends sibling reference paths
@@ -115,3 +115,17 @@ legal compliance are outside that scope. Shared exposure is `NOT_BOUND`
 with `repair=NONE`. Product priority and limits remain `UNDETERMINED`
 with Astra. Legal responsibility remains `UNDETERMINED` with the User
 and legal counsel. External `kix-capital` acceptance remains `UNVERIFIED`.
+
+## PR fix round 1
+
+The review fix starts from implementation commit
+`d0e2f41e20c7d9315f0f688a5e071753eaceb29f`. The order view selects effects by
+their bindings. An in-memory control stored `eff-1` through the payout desk
+without registering a binding, then raised `PAYOUT_NOT_DISTRIBUTED`. The
+original replay accepted the refusal and reported a null effect. The updated
+replay rejected the same control because the Core effect snapshot contained
+`eff-1` after the single preparation attempt. The checked-in vector still
+matches the successful replay byte for byte.
+
+The supervisor will commit the fix. The final SHA, independent review and
+both exact-head CI results belong in the PR closure record.
