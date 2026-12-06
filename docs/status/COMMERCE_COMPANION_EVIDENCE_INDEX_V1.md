@@ -393,6 +393,48 @@ fees, compensation and provider terms remain `UNDETERMINED`.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_initial_hold_loss
 ```
 
+## Booking state after a lost confirmation reply
+
+Both histories replay the same setup through the accepted hold of slot 0
+for `reserve-A` at `show-journey`. Both callers attempt the pinned
+`booking-resale/order-A` confirmation once and record
+`op-booking-resale-order-A` as `UNKNOWN` with a null receipt and zero retries.
+The producer evidence includes the complete first confirmation receipt for
+the accepted history.
+
+| Loss point | `get_booking` for `reserve-A` | `get_show` for slot 0 | `get_operation_recovery` | Reservation watermark |
+|---|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/79) | `HELD`, null `order_id` and `quote_ref`, 1 accepted entry | `RESERVED` by `reserve-A` | `UNKNOWN`, `retry_granted=false` | 3 entries |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/80) | `CONFIRMED`, `order-A`, `quote-A`, 2 accepted entries | `RESERVED` by `reserve-A` | `UNKNOWN`, `retry_granted=false` | 4 entries |
+
+All six reads return HTTP 200 and append zero entries across the five fixture
+journals. The booking and show reads report logical time `1000000` ms. Both
+show reads have a null slot right and `payment_ref_count=0`. Both booking
+reads have null payment, issuance, right and admission fields. Booking and show
+use `POST /x-kix-contract-only/local-call` with `read-model-reference-1`,
+`grants=none` and `HOLD_SEMANTIC`.
+
+Recovery uses `POST /x-kix-contract-only/read/get_operation_recovery` with
+`commerce-resale-read-transport-1` and its `local fixture resale reads only`
+grant. It requests a cut with the original write actor, operation ID and
+the `reservation_confirm` subject `order_id=order-A`. The booking read
+establishes the observed booking state. Receipt recovery stays `UNKNOWN`
+and the caller's retry fence remains in place. External Commerce acceptance
+remains `UNVERIFIED`. Product TTLs, fees, compensation and provider terms
+remain `UNDETERMINED`.
+
+[Paired fixture](../../reference/booking_resale_admission/fixtures/commerce_confirmation_loss_reads_v1.json) ·
+[First receipt index](COMMERCE_FULL_RECEIPT_INDEX_V1.json) ·
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Show binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0) ·
+[Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15) ·
+[Socket-free replay](../../integration_gate/test_offline_limits.py) ·
+[Builder validation](../../validation/2026-12-07-plan-commerce-confirmation-loss-reads/README.md)
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_confirmation_loss_reads
+```
+
 ## Booking and show reads after a lost cancellation reply
 
 Two `read_pairs` entries replay one attempt of `booking-refund/cancel-C` per

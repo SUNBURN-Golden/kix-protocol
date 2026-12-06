@@ -4839,6 +4839,162 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                           'admission_id', 'consume_id'):
                 self.assertIsNone(booking[field], field)
 
+    def test_confirmation_loss_reads(self):
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_confirmation_loss_reads_v1.json').read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-confirmation-loss-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+
+        vector_pin = fixture['source_vector']
+        target_id, hold_id = 'booking-resale/order-A', 'booking-resale/reserve-A'
+        self.assertEqual((vector_pin['path'], vector_pin['id']), (commerce.VECTORS, target_id))
+        target, = (row for row in self._read_handoff_source(vector_pin)['vectors'] if row['id'] == target_id)
+        self._assert_outcome(target, self.targets[target_id])
+        self.assertEqual(target['setup'], ['booking-resale/reservation-clock', 'booking-resale/register-show', hold_id])
+        envelope = target['envelope']
+        self.assertEqual(envelope['action'], 'reservation_confirm')
+        self.assertEqual(envelope['body']['reservation_id'], 'reserve-A')
+
+        receipt_index_path = 'docs/status/COMMERCE_FULL_RECEIPT_INDEX_V1.json'
+        for key, path in (
+            ('source_journey_receipts', commerce.RECEIPTS),
+            ('source_booking_branch_receipts', commerce.BOOKING_BRANCH_RECEIPTS),
+            ('source_receipt_index', receipt_index_path),
+            ('source_binding_index', COMMERCE_READ_TRANSPORT),
+        ):
+            self.assertEqual(fixture[key]['path'], path)
+        journey = self._read_handoff_source(fixture['source_journey_receipts'])
+        branch = self._read_handoff_source(fixture['source_booking_branch_receipts'])
+        receipt_index = self._read_handoff_source(fixture['source_receipt_index'])
+        hold_ref = f'{commerce.RECEIPTS}#/steps/2/receipt'
+        confirm_ref = f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1order-A'
+        self.assertEqual(fixture['setup_hold_receipt_ref'], hold_ref)
+        self.assertEqual(receipt_index['receipts'][hold_id], {'source_kind': 'direct', 'receipt_ref': hold_ref})
+        self.assertEqual(receipt_index['receipts'][target_id],
+                         {'source_kind': 'booking_branch_companion', 'receipt_ref': confirm_ref})
+        hold_receipt = self._pointer_value(journey, hold_ref.split('#')[1])
+        confirm_receipt = self._pointer_value(branch, confirm_ref.split('#')[1])
+        # The loss helper compares the full accepted outcome before it withholds the reply.
+        self._assert_outcome(self._expected_outcome(target), (200, confirm_receipt))
+        caller_expected = {
+            'operationId': 'op-booking-resale-order-A', 'idempotency_key': 'key-order-A',
+            'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+        }
+        self._assert_outcome(fixture['expected_caller'], caller_expected)
+        transport = self._read_handoff_source(fixture['source_binding_index'])
+
+        setup_snapshots = []
+        for case, fault_point in zip(fixture['cases'], ('before_dispatch', 'after_dispatch'), strict=True):
+            with self.subTest(case=case['id']):
+                accepted = fault_point == 'after_dispatch'
+                self.assertEqual((case['id'], case['fault_point']),
+                                 ('loss-' + fault_point.replace('_', '-'), fault_point))
+                gate, outcomes = self._replay_setup(target)
+                self._assert_outcome(outcomes[hold_id], (200, hold_receipt))
+                self._enable_inline_reads(gate, resale_only=False)
+                setup = commerce.snapshot(gate.fsm)
+                self.assertEqual(len(setup['reservation'][1]), 3)
+                setup_snapshots.append(setup)
+                evidence = case['producer_evidence']
+                self._assert_outcome(evidence['dispatches'], int(accepted))
+                self.assertEqual(evidence['hidden_receipt_ref'], confirm_ref if accepted else None)
+                self._assert_outcome(evidence['journal_delta'], {
+                    machine: int(accepted and machine == 'reservation') for machine in setup
+                })
+                with (
+                    patch.object(gate, 'perform', wraps=gate.perform) as dispatch,
+                    patch.object(gate, 'perform_read', wraps=gate.perform_read) as recovery,
+                ):
+                    caller = self._replay_write_loss(gate, target, accepted, evidence)
+                    self._assert_outcome(caller, caller_expected)
+                    self.assertEqual(dispatch.call_count, int(accepted))
+                    receipt = confirm_receipt if accepted else hold_receipt
+                    self._check_confirmation_loss_reads(gate, case, receipt, transport, envelope)
+                    self.assertEqual([call.args[2] for call in dispatch.call_args_list],
+                                     ['reservation_confirm'] * int(accepted) + ['get_booking', 'get_show'])
+                    recovery.assert_called_once()
+                    self._assert_outcome(caller, caller_expected)
+        before_setup, after_setup = setup_snapshots
+        self._assert_unchanged(target, before_setup, after_setup)
+
+    def _check_confirmation_loss_reads(self, gate, case, receipt, transport, envelope):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        accepted = case['fault_point'] == 'after_dispatch'
+        booking = receipt['reservation']
+        show = {key: value for key, value in receipt.items() if key != 'reservation'}
+        show['applied'] = 'view_show'
+        local_digest = READ_MODEL_REFERENCE_MANIFEST_SHA256
+        recovery_digest = 'a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe'
+        recovery_query = 'get_operation_recovery'
+        reads = {}
+        for query, actor, field, subject, position, result in (
+            ('get_booking', 'buyer-A', 'reservation_id', 'reserve-A', 1, booking),
+            ('get_show', 'organizer-1', 'show_id', 'show-journey', 0, show),
+        ):
+            body = {field: subject}
+            request = {'operationId': f'op-{query.replace("_", "-")}-A-{case["id"]}',
+                       'actor': actor, 'action': query, 'body': body}
+            digest_input = commerce.canonical({'action': query, 'body': body}).encode()
+            response = {
+                **SETTLEMENT_READ_ENVELOPE, 'query': query,
+                'query_digest': hashlib.sha256(digest_input).hexdigest(),
+                'accepted_through': {'journal_entries': 3 + int(accepted), 'logical_time_ms': 1000000},
+                'result': result,
+            }
+            reads[query] = (position, local_digest, LOCAL_CALL_PATH, 'none', f'body.{field}',
+                            request, response, 'inactive')
+        reads[recovery_query] = (
+            15, recovery_digest, '/x-kix-contract-only/read/get_operation_recovery',
+            'local fixture resale reads only', 'subject',
+            {'actor': envelope['actor'], 'operation_id': envelope['operationId'], 'request_cut': True,
+             'subject': {'action': envelope['action'], 'field': 'order_id', 'id': envelope['body']['order_id']}},
+            {'status': 'UNKNOWN', 'retry_granted': False}, 'read_only',
+        )
+        observations = case['observations']
+        self.assertEqual(observations.keys(), reads.keys())
+        for query, (position, digest, path, grant, subject_field, request, response, decision) in reads.items():
+            with self.subTest(query=query):
+                observation = observations[query]
+                key = {'manifest_sha256': digest, 'method': 'POST', 'path': path, 'query': query}
+                self.assertEqual(observation['binding_key'], key)
+                self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                matches = [i for i, row in enumerate(transport['bindings'])
+                           if all(row[field] == value for field, value in key.items())]
+                self.assertEqual(matches, [position])
+                row = transport['bindings'][position]
+                self.assertEqual((row['request_subject'], row['grants']), (subject_field, grant))
+                self._assert_outcome(observation['request'], request)
+
+                before = commerce.snapshot(gate.fsm)
+                status, reply, read_dispatch = self._route_read(gate, key['method'], path, observation['request'])
+                after = commerce.snapshot(gate.fsm)
+                self._assert_unchanged({'id': query}, before, after)
+                self.assertEqual(read_dispatch['journalDecision'], decision)
+                self.assertEqual(observation['journal_sha256'], {
+                    label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                            for name, (_, journal) in snapshot.items()}
+                    for label, snapshot in (('before', before), ('after', after))
+                })
+                self._assert_outcome((status, reply), (200, response))
+                self._assert_outcome((status, reply), (observation['http_status'], observation['response']))
+
+        self._assert_outcome(
+            tuple(booking[field] for field in ('phase', 'order_id', 'quote_ref', 'accepted_entries')),
+            ('CONFIRMED', 'order-A', 'quote-A', 2) if accepted else ('HELD', None, None, 1),
+        )
+        self._assert_outcome(
+            tuple(booking[field] for field in ('reservation_id', 'show_id', 'slot', 'slot_state',
+                                               'slot_reservation_id', 'terminal')),
+            ('reserve-A', 'show-journey', 0, 'RESERVED', 'reserve-A', False),
+        )
+        for field in ('payment_ref', 'issuance_id', 'right', 'slot_right_id', 'admission_id', 'consume_id'):
+            self.assertIsNone(booking[field], field)
+        self._assert_outcome(show['show']['slots'][0], {
+            'slot': 0, 'state': 'RESERVED', 'reservation_id': 'reserve-A', 'right_id': None,
+        })
+        self._assert_outcome(show['show']['payment_ref_count'], 0)
+
     def test_cancel_loss_reads(self):
         from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
 

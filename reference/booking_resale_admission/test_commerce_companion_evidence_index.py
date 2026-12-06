@@ -86,6 +86,10 @@ PAYMENT_OBSERVATION_LOST_REPLY = (
 )
 CANCEL_LOSS_READS = 'reference/booking_resale_admission/fixtures/commerce_cancel_loss_reads_v1.json'
 INITIAL_HOLD_LOSS = 'reference/booking_resale_admission/fixtures/commerce_initial_hold_loss_v1.json'
+CONFIRMATION_LOSS_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_confirmation_loss_reads_v1.json'
+)
+FULL_RECEIPT_INDEX = 'docs/status/COMMERCE_FULL_RECEIPT_INDEX_V1.json'
 CANCEL_LOST_REPLY = 'reference/booking_resale_admission/fixtures/commerce_cancel_lost_reply_v1.json'
 ISSUANCE_COLLISION_READS = 'reference/booking_resale_admission/fixtures/commerce_issuance_collision_reads_v1.json'
 ISSUANCE_COLLISION_CASES = ('distinct-issuance', 'issuance-collision')
@@ -497,6 +501,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS)
     reserve_c = fixture_path == CANCEL_LOSS_READS
     initial_hold = fixture_path == INITIAL_HOLD_LOSS
+    confirmation_loss = fixture_path == CONFIRMATION_LOSS_READS
     booking_show = fixture_path in (INITIAL_HOLD_LOSS, CANCEL_LOSS_READS, REUSED_SLOT_BOOKING_READS,
                                     PAID_EXPIRY_READS)
     if fixture_path in (RESALE_ENTRY, PRESENTATION_AFTER_CONSUME):
@@ -627,6 +632,14 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = BOOKING_SHOW_BINDINGS
         recovery_statuses = {}
+    elif confirmation_loss:
+        _check(fixture['record_schema_version'] == 'kix-commerce-confirmation-loss-reads/1' and
+               fixture['source_binding_index'] == pair['binding_index'], 'confirmation loss read pair identity')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        expected_bindings = {
+            **BOOKING_SHOW_BINDINGS, 'get_operation_recovery': ADMISSION_LOSS_BINDINGS['get_operation_recovery'],
+        }
+        recovery_statuses = {'get_operation_recovery': 'UNKNOWN'}
     elif fixture_path == REUSED_SLOT_BOOKING_READS:
         _check(fixture['record_schema_version'] == 'kix-commerce-reused-slot-booking-reads/1' and
                fixture['case_id'] == late_payment.CASE, 'reused slot read identity')
@@ -823,6 +836,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if fixture_path == REFUND_RECEIPT_RECOVERY:
             subject = 'body.settlement_id' if name == 'get_settlement' else 'subject'
             _check(binding['request_subject'] == subject, 'refund read subject association')
+        if confirmation_loss and query == 'get_operation_recovery':
+            _check(binding['request_subject'] == 'subject' and binding['manifest_sha256'] ==
+                   'a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe',
+                   'confirmation loss recovery binding')
         if refused_transfer:
             subject = 'right_id' if query == 'get_right' else 'subject'
             _check(binding['request_subject'] == subject, 'refused transfer read subject association')
@@ -830,7 +847,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             subject = 'body.right_id' if unknown_credential else 'body.reservation_id'
             _check(binding['request_subject'] == subject, f'{write_label} read subject association')
         local_booking = indexed_request and query == 'get_booking'
-        if booking_show or local_booking:
+        confirmation_point = confirmation_loss and query in BOOKING_SHOW_BINDINGS
+        if booking_show or local_booking or confirmation_point:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
         if admission_checkpoints or cross_ticket or payment_to_entry:
@@ -845,7 +863,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
             _check(binding['request_subject'] == subject[query], 'buyer relist read subject association')
-        if reserve_b or booking_show or local_booking or admission_checkpoints or cross_ticket or payment_to_entry:
+        if (reserve_b or booking_show or local_booking or confirmation_point or admission_checkpoints or
+                cross_ticket or payment_to_entry):
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -879,6 +898,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         _validate_cancel_loss_responses(fixture, case_index, read)
     if initial_hold:
         _validate_initial_hold_loss_responses(fixture, case_index, read)
+    if confirmation_loss:
+        _validate_confirmation_loss_responses(fixture, case_index, read)
     return fixture
 
 
@@ -1200,6 +1221,70 @@ def _validate_initial_hold_loss_responses(fixture, case_index, read):
             'query': query, 'query_digest': digest, 'result': result,
             'accepted_through': {'journal_entries': 2 + case_index, 'logical_time_ms': 1000000},
         }), 'initial hold loss response branch association')
+
+
+def _validate_confirmation_loss_responses(fixture, case_index, read):
+    _check(tuple((case['id'], case['fault_point']) for case in fixture['cases']) == LOSS_CASES,
+           'confirmation loss branch identity/order')
+    vector_pin = dict(fixture['source_vector'])
+    target_id = vector_pin.pop('id')
+    _check(target_id == 'booking-resale/order-A', 'confirmation loss vector identity')
+    corpus = _pin_check(vector_pin, commerce.VECTORS, read, 'confirmation loss vector')
+    targets = [row for row in corpus['vectors'] if row['id'] == target_id]
+    hold_id = 'booking-resale/reserve-A'
+    _check(len(targets) == 1 and targets[0]['envelope']['action'] == 'reservation_confirm' and
+           targets[0]['setup'] == ['booking-resale/reservation-clock', 'booking-resale/register-show', hold_id],
+           'confirmation loss target and setup association')
+    envelope = targets[0]['envelope']
+    _check(_same(fixture['expected_caller'], {
+        'operationId': envelope['operationId'], 'idempotency_key': envelope['body']['idempotency_key'],
+        'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+    }), 'confirmation loss caller observation')
+
+    hold_ref = f'{commerce.RECEIPTS}#/steps/2/receipt'
+    confirm_ref = f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-resale~1order-A'
+    receipt_index = _pin_check(fixture['source_receipt_index'], FULL_RECEIPT_INDEX, read,
+                               'confirmation loss receipt index')
+    _check(fixture['setup_hold_receipt_ref'] == hold_ref and
+           receipt_index['receipts'][hold_id] == {'source_kind': 'direct', 'receipt_ref': hold_ref} and
+           receipt_index['receipts'][target_id] == {
+               'source_kind': 'booking_branch_companion', 'receipt_ref': confirm_ref,
+           }, 'confirmation loss receipt index association')
+    documents = {
+        commerce.RECEIPTS: _pin_check(fixture['source_journey_receipts'], commerce.RECEIPTS, read,
+                                      'confirmation loss hold receipt'),
+        commerce.BOOKING_BRANCH_RECEIPTS: _pin_check(fixture['source_booking_branch_receipts'],
+                                                     commerce.BOOKING_BRANCH_RECEIPTS, read,
+                                                     'confirmation loss confirmation receipt'),
+    }
+    case = fixture['cases'][case_index]
+    evidence = case['producer_evidence']
+    _check(evidence['hidden_receipt_ref'] == (confirm_ref if case_index else None),
+           'confirmation loss hidden receipt association')
+    receipt = _resolve(documents, confirm_ref if case_index else hold_ref)
+    _check(receipt['applied'] == ('confirm' if case_index else 'hold'), 'confirmation loss receipt action')
+    show = {key: value for key, value in receipt.items() if key != 'reservation'}
+    show['applied'] = 'view_show'
+    observations = case['observations']
+    for query, actor, body, result in (
+        ('get_booking', 'buyer-A', {'reservation_id': 'reserve-A'}, receipt['reservation']),
+        ('get_show', 'organizer-1', {'show_id': 'show-journey'}, show),
+    ):
+        observation = observations[query]
+        _check(_same(observation['request'], {
+            'operationId': f'op-{query.replace("_", "-")}-A-{case["id"]}',
+            'actor': actor, 'action': query, 'body': body,
+        }), 'confirmation loss point request association')
+        digest = hashlib.sha256(_canonical({'action': query, 'body': body}).encode()).hexdigest()
+        _check(_same(observation['response'], {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': query, 'query_digest': digest, 'result': result,
+            'accepted_through': {'journal_entries': 3 + case_index, 'logical_time_ms': 1000000},
+        }), f'confirmation loss {query} response association for {case["id"]}')
+    _check(_same(observations['get_operation_recovery']['request'], {
+        'actor': envelope['actor'], 'operation_id': envelope['operationId'], 'request_cut': True,
+        'subject': {'action': envelope['action'], 'field': 'order_id', 'id': envelope['body']['order_id']},
+    }), 'confirmation loss recovery request association')
 
 
 def _validate_cancel_loss_responses(fixture, case_index, read):
@@ -2672,7 +2757,7 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 79,
+    _check(type(read_pairs) is list and len(read_pairs) == 81,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2727,6 +2812,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_admission_expiry_cutoff(read_pairs[73:77], packs['temporal'], documents, read)
     for case_index, pair in enumerate(read_pairs[77:79]):
         _validate_read_pair(pair, INITIAL_HOLD_LOSS, 'test_initial_hold_loss', case_index, read)
+    for case_index, pair in enumerate(read_pairs[79:81]):
+        _validate_read_pair(pair, CONFIRMATION_LOSS_READS, 'test_confirmation_loss_reads', case_index, read)
 
 
 def validate_index(document, read=_read):
@@ -3208,6 +3295,20 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             pair['fixture'] = journey._pin(INITIAL_HOLD_LOSS, raw)
         with self.assertRaisesRegex(AssertionError, 'initial hold loss slot 0 association for loss-before-dispatch'):
             validate_index(document, read=lambda path: raw if path == INITIAL_HOLD_LOSS else _read(path))
+        self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_confirmation_loss_rejects_swapped_booking(self):
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(CONFIRMATION_LOSS_READS))
+        before, after = (case['observations']['get_booking']['response'] for case in fixture['cases'])
+        before['result'], after['result'] = after['result'], before['result']
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][79:81]:
+            pair['fixture'] = journey._pin(CONFIRMATION_LOSS_READS, raw)
+        with self.assertRaisesRegex(
+            AssertionError, 'confirmation loss get_booking response association for loss-before-dispatch',
+        ):
+            validate_index(document, read=lambda path: raw if path == CONFIRMATION_LOSS_READS else _read(path))
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
 
     def test_cancel_loss_read_pair_controls(self):
