@@ -182,19 +182,20 @@ def git_blob_sha(data):
 
 
 def negative_case_problem(document, matches, expected):
+    if expected is None:
+        return 'companion case is not bound to this row'
     if not matches:
         return 'missing vector case'
     if len(matches) != 1:
         return 'vector case is not unique'
     if document.get('expect') != {'kind': 'BOOTSTRAP', 'revision': 'bootstrap-2'}:
         return 'expected BOOTSTRAP bootstrap-2 vector context'
-    if expected is not None:
-        path, key, error = expected
-        operation = 'set' if key is None else 'add'
-        case = matches[0]
-        if (case.get('surface'), case.get('op'), case.get('path'), case.get('key'),
-                case.get('expect_errors')) != ('manifest', operation, path, key, [error]):
-            return f'expected manifest {operation} at {path}, key={key!r}, with sole diagnostic {error!r}'
+    path, key, error = expected
+    operation = 'set' if key is None else 'add'
+    case = matches[0]
+    if (case.get('surface'), case.get('op'), case.get('path'), case.get('key'),
+            case.get('expect_errors')) != ('manifest', operation, path, key, [error]):
+        return f'expected manifest {operation} at {path}, key={key!r}, with sole diagnostic {error!r}'
     return None
 
 
@@ -348,8 +349,6 @@ def find_problems(map_text, contract, root=ROOT, files=None):
             prefix = NEGATIVE_VECTORS + '::'
             names = {cite.removeprefix(prefix) for cite in cites if cite.startswith(prefix)}
             expected = MANIFEST_NEGATIVE_CASES[ident]
-            for name in sorted(names - expected.keys()):
-                problems.append(f'{ident}: unexpected companion case {name}')
             for name in sorted(expected.keys() - names):
                 problems.append(f'{ident}: missing companion citation {name}')
             for name, (path, key, error) in expected.items():
@@ -490,10 +489,13 @@ def self_test(map_text, contract):
     commit_case = 'producer-source-commit-drift'
     schema_cite = NEGATIVE_VECTORS + '::' + schema_case
     commit_cite = NEGATIVE_VECTORS + '::' + commit_case
+    output_path_cite = NEGATIVE_VECTORS + '::sdk-output-path-drift'
+    unbound_case = f'{output_path_cite}: companion case is not bound to this row'
     schema_evidence = split_row(_row_line(map_text, schema))[EVIDENCE]
     cell('wrong companion case on schema row', schema, EVIDENCE,
-         schema_evidence.replace(schema_cite, NEGATIVE_VECTORS + '::sdk-output-path-drift'),
-         schema + ': unexpected companion case sdk-output-path-drift')
+         schema_evidence.replace(schema_cite, output_path_cite), f'{schema}: {unbound_case}')
+    cell('companion case on unmapped profile-name row', ident, EVIDENCE,
+         f'`{output_path_cite}`', f'{ident}: {unbound_case}')
     cell('missing companion citation', schema, EVIDENCE,
          ', '.join(f'`{cite}`' for cite in CITATION.findall(schema_evidence) if cite != schema_cite),
          schema + ': missing companion citation ' + schema_case)
