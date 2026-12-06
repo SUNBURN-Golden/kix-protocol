@@ -7306,6 +7306,223 @@
         "grants": "local fixture resale reads only"
       }
     }
-  }
+  },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/0/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/0/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/26/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/1/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/1/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/87/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1issue-B",
+        "wrong-adoption-payment": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/87/expected"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/2/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/2/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/30/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1issue-B",
+        "wrong-adoption-payment": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/87/expected",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/27/receipt"
+      },
+      "observations": {
+        "get_credential": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/3/observations/get_credential/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/3/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/31/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1issue-B",
+        "wrong-adoption-payment": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/87/expected",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/27/receipt",
+        "authorize-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/28/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/4/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/4/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json",
+        "sha256": "da2ac9f46578f86957c0083490c495ebfc43f7398a81c5b1316eeba470ae8350",
+        "gitBlob": "77646aeb2ac9c65c08549cf2edce6217d22d5922"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_payment_to_entry_reads"
+      },
+      "input_ref": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/32/envelope",
+      "write_outcome_refs": {
+        "order-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1order-B",
+        "wrong-primary-amount": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/84/expected",
+        "payment-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B",
+        "issue-B": "reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1issue-B",
+        "wrong-adoption-payment": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json#/vectors/87/expected",
+        "adopt-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/27/receipt",
+        "authorize-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/28/receipt",
+        "consume-B": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/29/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/5/observations/get_booking/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none"
+        },
+        "get_admission": {
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/checkpoints/5/observations/get_admission/response",
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+          "grants": "none"
+        }
+      }
+    }
   ]
 }

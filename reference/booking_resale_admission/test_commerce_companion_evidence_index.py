@@ -74,6 +74,13 @@ ISSUANCE_LOST_REPLY = (
 PAYMENT_LOSS_BOOKING_READS = (
     'reference/booking_resale_admission/fixtures/commerce_payment_loss_booking_reads_v1.json'
 )
+PAYMENT_TO_ENTRY_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json'
+)
+PAYMENT_TO_ENTRY_CUTS = (
+    ('wrong-primary-amount', 4, 0), ('payment-B', 5, 0), ('wrong-adoption-payment', 7, 1),
+    ('adopt-B', 7, 2), ('authorize-B', 8, 3), ('consume-B', 9, 4),
+)
 PAYMENT_OBSERVATION_LOST_REPLY = (
     'reference/booking_resale_admission/fixtures/commerce_payment_observation_lost_reply_v1.json'
 )
@@ -460,6 +467,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
     closed_resale = fixture_path == CLOSED_RESALE_TICKET
     buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
+    payment_to_entry = fixture_path == PAYMENT_TO_ENTRY_READS
     booking_and_holder = issuance_collision or original_booking
     indexed_request = booking_and_holder or cross_show_payment
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
@@ -469,7 +477,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if refused_transfer:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if (original_booking or replacement_admission or cross_ticket or cross_listing or cross_show_payment or
-            after_consume or after_delisting or relisted_ticket or closed_resale or buyer_relist):
+            after_consume or after_delisting or relisted_ticket or closed_resale or buyer_relist or payment_to_entry):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -491,6 +499,19 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif payment_to_entry:
+        _check((fixture['record_schema_version'], fixture['case_id']) ==
+               ('kix-commerce-payment-to-entry-reads/1', 'order-B') and
+               [point['step_id'] for point in fixture['checkpoints']] == [cut[0] for cut in PAYMENT_TO_ENTRY_CUTS],
+               'payment-to-entry checkpoint identity/order')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        if case_index < 3:
+            expected_bindings = RESERVE_B_READ_BINDINGS
+        else:
+            name = 'get_credential' if case_index == 3 else 'get_booking'
+            expected_bindings = {name: RESERVE_B_READ_BINDINGS[name],
+                                 'get_admission': ADMISSION_LOSS_BINDINGS['get_admission']}
         recovery_statuses = {}
     elif cross_listing:
         _check(fixture['record_schema_version'] == 'kix-commerce-cross-listing-transfer-id/1' and
@@ -734,7 +755,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         response = _resolve(docs, entry['response_ref'])
         binding = _resolve(docs, entry['binding_ref'])
         _check(transport['bindings'][position] is binding, 'resolved read binding association')
-        unknown_credential = reserve_b and name == 'get_credential'
+        unknown_credential = name == 'get_credential' and (reserve_b or (payment_to_entry and case_index < 3))
         transfer_point = (transfer or booking_and_holder) and query == 'get_right'
         if transfer_point:
             _validate_transfer_point(name, observation, response, binding,
@@ -744,8 +765,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'read response HTTP status')
         variants = [row for row in binding['response_envelope'] if set(row['keys']) == set(response)]
         if unknown_credential:
-            _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}),
-                   f'{write_label} credential rejection')
+            label = 'payment-to-entry' if payment_to_entry else write_label
+            _check(_same(response, {'error': 'UNKNOWN_RIGHT', 'rejected': True}), f'{label} credential rejection')
         elif name in recovery_statuses:
             status = recovery_statuses[name]
             expected = {'status': status, 'retry_granted': False}
@@ -791,7 +812,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if booking_show or local_booking:
             subject = 'body.show_id' if query == 'get_show' else 'body.reservation_id'
             _check(binding['request_subject'] == subject, 'booking/show read binding subject')
-        if replacement_admission or cross_ticket:
+        if replacement_admission or cross_ticket or payment_to_entry:
             subject = 'body.reservation_id' if query == 'get_booking' else 'body.right_id'
             _check(binding['request_subject'] == subject, 'local-call admission read subject')
         if closed_resale or cross_listing:
@@ -801,7 +822,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
             _check(binding['request_subject'] == subject[query], 'buyer relist read subject association')
-        if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket:
+        if reserve_b or booking_show or local_booking or replacement_admission or cross_ticket or payment_to_entry:
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -2268,8 +2289,125 @@ def _validate_buyer_relist_after_close(pairs, closed_pair, pack, documents, read
                'buyer relist eligibility and holder association')
 
 
+def _validate_payment_to_entry_pairs(pairs, read):
+    fixtures = [_validate_read_pair(pair, PAYMENT_TO_ENTRY_READS, 'test_payment_to_entry_reads', i, read)
+                for i, pair in enumerate(pairs)]
+    fixture = fixtures[0]
+    _check(all(_same(fixture, other) for other in fixtures[1:]), 'payment-to-entry fixture association')
+    source_paths = {
+        'vectors': commerce.VECTORS, 'booking_receipts': commerce.BOOKING_BRANCH_RECEIPTS,
+        'journey_receipts': commerce.RECEIPTS, 'binding_index': READ_TRANSPORT,
+    }
+    _check(set(fixture) == {'record_schema_version', 'normative', 'consumer', 'case_id', 'sources',
+                           'steps', 'checkpoints'} and fixture['sources'].keys() == source_paths.keys(),
+           'payment-to-entry fixture fields')
+    documents = {path: _pin_check(fixture['sources'][name], path, read, 'payment-to-entry ' + name)
+                 for name, path in source_paths.items()}
+    _check(all(_same(pair['binding_index'], fixture['sources']['binding_index']) for pair in pairs),
+           'payment-to-entry binding index pin')
+
+    writes = (
+        (22, 'reservation-clock', 0), (23, 'register-show', 1), (24, 'reserve-B', None),
+        (25, 'order-B', None), (84, 'wrong-primary-amount', 'PAYMENT_AMOUNT_MISMATCH'),
+        (26, 'payment-B', None), (28, 'issue-B', None), (29, 'admission-clock', 26),
+        (87, 'wrong-adoption-payment', 'PAYMENT_BINDING_CONFLICT'), (30, 'adopt-B', 27),
+        (31, 'authorize-B', 28), (32, 'consume-B', 29),
+    )
+    _check(len(fixture['steps']) == len(writes), 'payment-to-entry write count')
+    outcomes, write_refs = {}, {}
+    checkpoints = {point['step_id']: (pair, point, reservation, admission)
+                   for pair, point, (_, reservation, admission) in
+                   zip(pairs, fixture['checkpoints'], PAYMENT_TO_ENTRY_CUTS, strict=True)}
+    for step, (position, name, outcome) in zip(fixture['steps'], writes, strict=True):
+        vid = f'booking-admission/{name}'
+        vector_ref = f'{commerce.VECTORS}#/vectors/{position}'
+        vector = _resolve(documents, vector_ref)
+        refusal = type(outcome) is str
+        _check((step['vector_id'], vector['id'], step['input_ref']) == (vid, vid, vector_ref + '/envelope'),
+               'payment-to-entry write vector association')
+        fields = {'vector_id', 'input_ref', 'http_status', 'outcome_ref'}
+        if refusal:
+            outcome_ref = vector_ref + '/expected'
+            fields.update({'response', 'journal_entries_appended', 'journal_sha256'})
+            _check(_same(vector['expected'], {'kind': 'business-reject', 'code': outcome}) and
+                   _same(step['response'], {'error': outcome, 'rejected': True}) and
+                   _same(step['journal_entries_appended'], 0), 'payment-to-entry refusal evidence')
+        elif outcome is None:
+            outcome_ref = f'{commerce.BOOKING_BRANCH_RECEIPTS}#/receipts/booking-admission~1{name}'
+        else:
+            outcome_ref = f'{commerce.RECEIPTS}#/steps/{outcome}/receipt'
+            _check(vector['expected']['receipt_ref'] == outcome_ref, 'payment-to-entry vector receipt')
+        _check(set(step) == fields and step['outcome_ref'] == outcome_ref and
+               _same(step['http_status'], 422 if refusal else 200), 'payment-to-entry write outcome association')
+        outcomes[name] = _resolve(documents, outcome_ref)
+        if name not in ('reservation-clock', 'register-show', 'reserve-B', 'admission-clock'):
+            write_refs[name] = outcome_ref
+        if name in checkpoints:
+            pair, point, reservation, admission = checkpoints[name]
+            _check(set(point) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'} and
+                   pair['input_ref'] == point['input_ref'] == step['input_ref'] and
+                   pair['write_outcome_refs'] == point['write_outcome_refs'] == write_refs,
+                   'payment-to-entry checkpoint write association')
+            _validate_payment_to_entry_observations(point, outcomes, step, reservation, admission)
+
+
+def _validate_payment_to_entry_observations(point, outcomes, step, reservation, admission):
+    name = point['step_id']
+    observations = point['observations']
+    journals = next(iter(observations.values()))['journal_sha256']
+    _check(set(journals) == {'before', 'after'} and journals['before'] == journals['after'] and
+           set(journals['before']) == {'reservation', 'admission', 'resale', 'settlement', 'credit'} and
+           all(type(digest) is str and re.fullmatch(r'[0-9a-f]{64}', digest)
+               for digest in journals['before'].values()), 'payment-to-entry unchanged journal evidence')
+    if name.startswith('wrong-'):
+        _check(_same(step['journal_sha256'], journals), 'payment-to-entry refusal journal association')
+
+    for query, observation in observations.items():
+        booking = query == 'get_booking'
+        body = {'reservation_id': 'reserve-B'} if booking else {'right_id': 'issue-B'}
+        if query == 'get_credential':
+            body.update(version=1, holder_role='buyer-B')
+        digest_input = {'action': query, 'body': body}
+        request = {'operationId': f'op-payment-to-entry-{name}-{query.replace("_", "-")}',
+                   'actor': 'buyer-B' if booking else 'gate-1', **digest_input}
+        _check(set(observation) == {'request', 'binding_key', 'binding_ref', 'http_status', 'response',
+                                    'journal_sha256'} and _same(observation['request'], request) and
+               _same(observation['journal_sha256'], journals), 'payment-to-entry read request/journal association')
+        if query == 'get_credential' and name != 'adopt-B':
+            # The binding check already compared the complete UNKNOWN_RIGHT response.
+            continue
+        if booking:
+            source = {'wrong-primary-amount': 'order-B', 'payment-B': 'payment-B'}.get(name, 'issue-B')
+            receipt = outcomes[source]
+            result = dict(receipt['reservation'])
+            if name in ('authorize-B', 'consume-B'):
+                credential = outcomes[name]['credential']
+                consumed = name == 'consume-B'
+                result.update(phase='CONSUMED' if consumed else 'ADMISSION_AUTHORIZED',
+                              terminal=consumed, admission_id=credential['admission_id'],
+                              consume_id=credential['consume_id'], right=outcomes[name]['right'],
+                              accepted_entries=result['accepted_entries'] + (2 if consumed else 1))
+        else:
+            receipt = outcomes[name]
+            result = receipt['credential']
+            if query == 'get_credential':
+                result = {field: value for field, value in receipt.items() if field != 'right'}
+                result.update(applied='view_credential', presentation={
+                    **body, 'fresh': True, 'decision': None, 'offline_admission': False,
+                    'venue_credential_reissued': False, 'admission_routing_production': False,
+                    'external_admission': 'UNSUPPORTED',
+                })
+        _check(_same(observation['response'], {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY', 'query': query,
+            'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
+            'accepted_through': {'journal_entries': reservation if booking else admission,
+                                 'logical_time_ms': receipt['logical_time_ms']},
+            'result': result,
+        }), f'payment-to-entry {name} {query} response association')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 64,
+    _check(type(read_pairs) is list and len(read_pairs) == 70,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2318,6 +2456,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_closed_resale_ticket(read_pairs[58:60], packs['temporal'], documents, read)
     _validate_cross_listing_transfer(read_pairs[60:62], read)
     _validate_buyer_relist_after_close(read_pairs[62:64], read_pairs[59], packs['temporal'], documents, read)
+    _validate_payment_to_entry_pairs(read_pairs[64:70], read)
 
 
 def validate_index(document, read=_read):
@@ -2434,6 +2573,31 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_payment_to_entry_rejects_post_adoption_credential_at_refusal(self):
+        original = journey._decode(_read(PAYMENT_TO_ENTRY_READS))
+        for fields, diagnostic in (
+            (('http_status', 'response'), 'read response HTTP status'),
+            (('response',), 'payment-to-entry credential rejection'),
+        ):
+            with self.subTest(fields=fields):
+                fixture = copy.deepcopy(original)
+                refusal, adoption = (point['observations']['get_credential'] for point in fixture['checkpoints'][2:4])
+                for field in fields:
+                    refusal[field] = copy.deepcopy(adoption[field])
+                raw = _canonical(fixture).encode('utf-8')
+                document = copy.deepcopy(self.document)
+                for pair in document['read_pairs'][64:70]:
+                    pair['fixture'] = journey._pin(PAYMENT_TO_ENTRY_READS, raw)
+                with self.assertRaisesRegex(AssertionError, diagnostic):
+                    validate_index(document, read=lambda path: raw if path == PAYMENT_TO_ENTRY_READS else _read(path))
+
+    def test_payment_to_entry_rejects_later_credential_response_ref(self):
+        def redirect(document):
+            refusal, adoption = (pair['observations']['get_credential'] for pair in document['read_pairs'][66:68])
+            refusal['response_ref'] = adoption['response_ref']
+
+        self._reject(redirect, 'read response association')
 
     def test_presentation_after_consume_rejects_resale_match_as_venue_freshness(self):
         document = copy.deepcopy(self.document)

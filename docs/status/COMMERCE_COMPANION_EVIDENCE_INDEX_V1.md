@@ -1260,6 +1260,45 @@ PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 python3.12 -m unittest integration_gate.t
 [Complete writes and reads](../../reference/booking_resale_admission/fixtures/commerce_cross_ticket_consume_v1.json) ·
 [Builder validation](../../validation/2026-12-05-plan-commerce-cross-ticket-consume/README.md)
 
+## Order B payment refusals through venue entry
+
+One socket-free gate follows `reserve-B` in slot 1 from order confirmation
+through consumption. The fixture dispatches twelve existing `booking-admission`
+vectors in order with their original operation and idempotency keys.
+[Fixture and ordered write references](../../reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json) ·
+[Booking branch receipts](../../reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts) ·
+[Issuance receipt](../../reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1issue-B)
+
+| Indexed checkpoint | Write evidence | Read results | Reservation / admission journal entries |
+|---|---|---|---|
+| [Wrong primary amount](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/64) | [HTTP 422 `PAYMENT_AMOUNT_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/steps/4/response) | Booking `CONFIRMED`, slot `RESERVED`, with null payment reference, issuance ID and right. Credential `UNKNOWN_RIGHT`. | 4 / 0 |
+| [Valid payment](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/65) | [Payment receipt](../../reference/booking_resale_admission/fixtures/commerce_booking_branch_receipts_v1.json#/receipts/booking-admission~1payment-B) | Booking `PAYMENT_NOTED` with the original payment reference and null issuance ID. Credential `UNKNOWN_RIGHT`. | 5 / 0 |
+| [Wrong adoption payment reference](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/66) | [HTTP 422 `PAYMENT_BINDING_CONFLICT`](../../reference/booking_resale_admission/fixtures/commerce_payment_to_entry_reads_v1.json#/steps/8/response) | Booking `ISSUED` for `issue-B`, holder `buyer-B`, version 1. Credential HTTP 422 `UNKNOWN_RIGHT`. | 7 / 1 |
+| [Valid adoption](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/67) | [Adoption receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/27/receipt) | Credential and admission `ELIGIBLE` at version 1 with null admission and consume IDs. | 7 / 2 |
+| [Authorization](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/68) | [Authorization receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/28/receipt) | Booking `ADMISSION_AUTHORIZED`. Admission `AUTHORIZED` for `admit-B` at `gate-1`, version 1, with null consume ID. | 8 / 3 |
+| [Consumption](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/69) | [Consume receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/29/receipt) records `CONSUMED_ONCE` | Booking and admission `CONSUMED` with `consume-B` and admission `version_after=2`. | 9 / 4 |
+
+Both refusals and all twelve reads append zero entries across the reservation,
+admission, resale, settlement and credit journals. The index rejects the
+post-adoption credential response at the wrong-reference checkpoint even when
+all six fixture pins match the substituted bytes. It also rejects a response
+reference redirected to the later checkpoint.
+
+All three reads use `POST /x-kix-contract-only/local-call` under
+`read-model-reference-1` with grant `none` and `HOLD_SEMANTIC`. External
+Commerce acceptance remains `UNVERIFIED`.
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Credential binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6) ·
+[Admission binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5)
+
+Run the socket-free replay from the repository root.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_payment_to_entry_reads
+```
+
+[Builder validation](../../validation/2026-12-06-plan-commerce-payment-to-entry-reads/README.md)
+
 ## Credential read after resale
 
 `credential_read_after_resale` pairs the same `get_credential` request for
