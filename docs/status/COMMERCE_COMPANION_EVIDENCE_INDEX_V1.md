@@ -360,6 +360,39 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_payment_loss_booking_reads
 ```
 
+## Booking and show reads after a lost initial hold reply
+
+Both branches start from the same registered `show-journey` and attempt the
+pinned `booking-resale/reserve-A` hold once. In both, the caller records
+`op-booking-resale-reserve-A` as `UNKNOWN`, with a null receipt and zero
+retries or follow-up write calls. The read observations leave that outcome
+and its retry fence in place.
+
+| Loss point | `get_booking` for `reserve-A` | `get_show` for `show-journey`, slot 0 | Reservation journal |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/77) | HTTP 422, `UNKNOWN_RESERVATION` | HTTP 200, `FREE`, `reservation_id=null`, `right_id=null` | Zero hold entries appended. Show watermark has 2 entries. |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/78) | HTTP 200, `HELD`, `accepted_entries=1` | HTTP 200, `RESERVED` by `reserve-A`, `right_id=null` | One hold entry appended. Both watermarks have 3 entries. |
+
+The successful reads report logical time `1000000` ms. Both bindings use
+`POST /x-kix-contract-only/local-call` under `read-model-reference-1`
+with `grants=none` and `HOLD_SEMANTIC`. Each read preserves the state and
+journals of all five machines. Both show replies have
+`payment_ref_count=0`, and the held booking has null payment, issuance and
+admission identifiers. The withheld reply matches the pinned first receipt
+in full. External Commerce acceptance remains `UNVERIFIED`. Product TTLs,
+fees, compensation and provider terms remain `UNDETERMINED`.
+
+[Paired fixture](../../reference/booking_resale_admission/fixtures/commerce_initial_hold_loss_v1.json) ·
+[Pinned first receipt](../../reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/2/receipt) ·
+[Booking binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1) ·
+[Show binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/0) ·
+[Socket-free replay](../../integration_gate/test_offline_limits.py) ·
+[Builder validation](../../validation/2026-12-06-plan-commerce-initial-hold-loss/README.md)
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_initial_hold_loss
+```
+
 ## Booking and show reads after a lost cancellation reply
 
 Two `read_pairs` entries replay one attempt of `booking-refund/cancel-C` per
