@@ -7842,6 +7842,158 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_refund_reserved_cash",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json",
+        "sha256": "ae7c2bad6d8c899b371a1c8055b4e846ab3c56d9177c47ba788f01083200334d",
+        "gitBlob": "663c22f875e0d376c2f164005c5399066ecc182b"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json",
+        "sha256": "ae7c2bad6d8c899b371a1c8055b4e846ab3c56d9177c47ba788f01083200334d",
+        "gitBlob": "663c22f875e0d376c2f164005c5399066ecc182b"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_reserved_cash.py",
+        "symbol": "CapitalRefundReservedCashTests.test_paired_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund reserved cash"
+        }
+      ],
+      "limitations": [
+        "Class B evidence ends at one refund call per case. The payout reservation leaves 300 KRW available. The refusal retains the 10,000 KRW F03 obligation and the prepared payout and requires manual reconciliation.",
+        "Both cases retain 6,000 KRW outstanding in F04. Product priority, repayment policy and limits are UNDETERMINED with Astra. Legal responsibility is UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "no_payout",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "payout_prepared",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "no_payout",
+          "kind": "cash_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/before/cash"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "cash_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/cash"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/settlement/claim"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "refund_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/refund_effect"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "payout_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/payout_effect"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/effectBindings"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "group_bookkeeping",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/group"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/credit/journal"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "no_payout",
+          "kind": "handoff",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/handoff"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "cash_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/before/cash"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "cash_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/cash"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/settlement/claim"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "refund_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/refund_effect"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "payout_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/payout_effect"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/effectBindings"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "group_bookkeeping",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/group"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/credit/journal"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/after/shared_exposure"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "handoff",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/handoff"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

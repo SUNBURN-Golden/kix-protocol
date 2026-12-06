@@ -2210,6 +2210,34 @@ reports `NOT_BOUND` and `repair=NONE`. External `kix-capital` acceptance remains
 Legal responsibility is `UNDETERMINED` with the User and legal counsel.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#payout-distribution-gate) · [Builder validation](../../validation/2026-12-06-plan-capital-payout-distribution-gate/README.md)
 
+## Capital refund reserved cash
+
+Two fresh in-memory sessions distribute and complete the same synthetic
+10,000 KRW order and restore its frozen 6,000 KRW F04 draw. Only the second
+prepares the organizer's 9,700 KRW payout. Each submits the same full
+`CASH_REFUND_FIXTURE` request for `line-1` once.
+
+| Case | Pool cash / reserved / available before refund | Refund result and group state |
+| --- | --- | --- |
+| `no_payout` | 10,000 / 0 / 10,000 KRW | `FULL` and `FIRST_SEND_INTENT`, with a worker claim required. `eff-refund` is `OUTCOME_UNKNOWN` with zero confirmed, funds, or applied amounts. The group is `REFUNDED` and records a 10,000 KRW line refund reservation. |
+| `payout_prepared` | 10,000 / 9,700 / 300 KRW | `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`. `eff-1` remains `PREPARED`, unsent and zero applied, with its reservation intact. Core has no `eff-refund` and the group remains `COMPLETED` with no refunded lines or line refund reservation. |
+
+`refund_lines` binds the F03 obligation before it checks the cash available
+for reversal. Both endpoints show a 10,000 KRW face and outstanding refund,
+zero mock acceptance and PG adjustment, and organizer/platform recovery
+amounts of 9,700/300 KRW. The refusal occurs before cancellation, refund effect
+creation, or group refund bookkeeping. Treat this partial application as a
+manual reconciliation case. The replay records zero retries and stops at the
+return or refusal, before any acceptance, provider observation, or compensation.
+
+Both cases retain the frozen `offer`, `approve`, `bind_settlement`, and
+`draw` journal, with 6,000 KRW outstanding, zero repaid, and 4,000 KRW
+residual. This source-informed Class B evidence leaves product limits,
+repayment policy, and refund-versus-payout priority `UNDETERMINED` with Astra.
+Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
+External `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-with-reserved-cash) · [Builder validation](../../validation/2026-12-06-plan-plan-capital-refund-reserved-cash/README.md)
+
 ## Capital payout conflict exposure
 
 Both histories match the [parent payout replay](#capital-payout-exposure)
