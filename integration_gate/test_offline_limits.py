@@ -4337,6 +4337,93 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self.assertEqual(actions, [envelope['action']] * int(after_dispatch) +
                                      ['get_booking', 'get_credential'])
 
+    def test_payment_to_entry_reads(self):
+        fixture = json.loads((COMMERCE_FIXTURES / 'commerce_payment_to_entry_reads_v1.json').read_bytes())
+        self.assertEqual((fixture['record_schema_version'], fixture['consumer'], fixture['case_id']),
+                         ('kix-commerce-payment-to-entry-reads/1', 'kix-commerce-apps', 'order-B'))
+        self.assertIs(fixture['normative'], False)
+        source_paths = {
+            'vectors': commerce.VECTORS,
+            'booking_receipts': commerce.BOOKING_BRANCH_RECEIPTS,
+            'journey_receipts': commerce.RECEIPTS,
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        }
+        self.assertEqual(fixture['sources'].keys(), source_paths.keys())
+        for name, path in source_paths.items():
+            self.assertEqual(fixture['sources'][name]['path'], path)
+        sources = {name: self._read_handoff_source(pin) for name, pin in fixture['sources'].items()}
+        bindings = sources['binding_index']['bindings']
+        vectors = sources['vectors']['vectors']
+
+        cuts = {
+            'wrong-primary-amount': (4, 0, ('get_booking', 'get_credential')),
+            'payment-B': (5, 0, ('get_booking', 'get_credential')),
+            'wrong-adoption-payment': (7, 1, ('get_booking', 'get_credential')),
+            'adopt-B': (7, 2, ('get_credential', 'get_admission')),
+            'authorize-B': (8, 3, ('get_booking', 'get_admission')),
+            'consume-B': (9, 4, ('get_booking', 'get_admission')),
+        }
+        self.assertEqual([point['step_id'] for point in fixture['checkpoints']], list(cuts))
+        checkpoints = {point['step_id']: point for point in fixture['checkpoints']}
+
+        def journal_hashes(before, after):
+            return {
+                label: {name: hashlib.sha256(commerce.canonical(journal).encode()).hexdigest()
+                        for name, (_, journal) in snapshot.items()}
+                for label, snapshot in (('before', before), ('after', after))
+            }
+
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        order = ('reservation-clock', 'register-show', 'reserve-B', 'order-B', 'wrong-primary-amount',
+                 'payment-B', 'issue-B', 'admission-clock', 'wrong-adoption-payment', 'adopt-B',
+                 'authorize-B', 'consume-B')
+        for step, name in zip(fixture['steps'], order, strict=True):
+            with self.subTest(step=name):
+                vector_id = f'booking-admission/{name}'
+                self.assertEqual(step['vector_id'], vector_id)
+                refusal = name in ('wrong-primary-amount', 'wrong-adoption-payment')
+                vector = (self.controls if refusal else self.targets)[vector_id]
+                position = next(i for i, entry in enumerate(vectors) if entry['id'] == vector_id)
+                self.assertEqual(step['input_ref'], f'{commerce.VECTORS}#/vectors/{position}/envelope')
+                before = commerce.snapshot(gate.fsm)
+                status, response = self._check_dispatch(gate, vector)
+                after = commerce.snapshot(gate.fsm)
+                self.assertEqual(status, step['http_status'])
+                if refusal:
+                    self._assert_outcome(response, step['response'])
+                    self._assert_outcome(step['journal_entries_appended'], 0)
+                    self._assert_outcome(step['journal_sha256'], journal_hashes(before, after))
+
+                if name not in cuts:
+                    continue
+                reservation_count, admission_count, queries = cuts[name]
+                self.assertEqual({machine: len(journal) for machine, (_, journal) in after.items()}, {
+                    'reservation': reservation_count, 'admission': admission_count,
+                    'resale': 0, 'settlement': 0, 'credit': 0,
+                })
+                point = checkpoints[name]
+                self.assertEqual(point['input_ref'], step['input_ref'])
+                self.assertEqual(set(point['observations']), set(queries))
+                for query in queries:
+                    observation = point['observations'][query]
+                    key = {
+                        'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256,
+                        'method': 'POST', 'path': '/x-kix-contract-only/local-call', 'query': query,
+                    }
+                    position = {'get_booking': 1, 'get_admission': 5, 'get_credential': 6}[query]
+                    self.assertEqual(observation['binding_key'], key)
+                    self.assertEqual(observation['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                    self.assertEqual([i for i, binding in enumerate(bindings)
+                                      if all(binding[field] == value for field, value in key.items())], [position])
+                    before_read = commerce.snapshot(gate.fsm)
+                    status, response, dispatch = self._route_read(gate, key['method'], key['path'],
+                                                                  observation['request'])
+                    after_read = commerce.snapshot(gate.fsm)
+                    self._assert_unchanged({'id': query}, before_read, after_read)
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+                    self._assert_outcome(observation['journal_sha256'], journal_hashes(before_read, after_read))
+
     def test_payment_loss_booking_reads(self):
         from integration_gate.server import AdmitGate, DEFAULT_TIMEOUT_SECONDS, MAX_BODY_BYTES, MAX_IN_FLIGHT
 
