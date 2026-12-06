@@ -863,12 +863,9 @@ function runVerifierAt(root, manifestPath, kind, revision, { nodeArgs = [], env,
     [
       ...nodeArgs,
       resolve(root, VERIFIER_PATH),
-      "--manifest",
-      manifestPath,
-      "--expect-kind",
-      kind,
-      "--expect-revision",
-      revision,
+      ...(manifestPath === undefined ? [] : ["--manifest", manifestPath]),
+      ...(kind === undefined ? [] : ["--expect-kind", kind]),
+      ...(revision === undefined ? [] : ["--expect-revision", revision]),
       ...(gateInput ? ["--integration-gate-input", resolve(ROOT, gateInput)] : []),
     ],
     { cwd: root, encoding: "utf8", env },
@@ -3480,7 +3477,9 @@ test("vendored producer manifests return one verdict without changing files", ()
     };
   });
 
-  for (const { revision, kind, digest, manifestPath, profilePath, missing, gateInput, swappedGateInput } of [
+  for (const {
+    revision, kind, digest, manifestPath, profilePath, missing, gateInput, swappedGateInput, otherReadRevision,
+  } of [
     {
       revision: "bootstrap-2",
       kind: "BOOTSTRAP",
@@ -3497,8 +3496,8 @@ test("vendored producer manifests return one verdict without changing files", ()
       profilePath: COMMERCE_PROFILE,
       missing: "commerce-fixture-request-to-receipt",
     },
-    { ...localRead, swappedGateInput: resaleRead.gateInput },
-    { ...resaleRead, swappedGateInput: localRead.gateInput },
+    { ...localRead, swappedGateInput: resaleRead.gateInput, otherReadRevision: resaleRead.revision },
+    { ...resaleRead, swappedGateInput: localRead.gateInput, otherReadRevision: localRead.revision },
   ]) {
     const manifestBytes = read(manifestPath);
     const sidecarPath = `${manifestPath}.sha256`;
@@ -3519,22 +3518,42 @@ test("vendored producer manifests return one verdict without changing files", ()
       const options = detachedVerifierOptions(root);
       copyFixtures(root, files, readInput);
       const expected = expectedDetachedFixtureTree(files, readInput);
+      const copiedManifest = resolve(root, manifestPath);
+      const both = { expectKind: kind, expectRevision: revision };
 
-      function verdict(scenario, exitStatus) {
+      function assertVerdict(scenario, exitStatus, expectedVerdict, {
+        withManifest = true, expectKind, expectRevision,
+      } = {}) {
         const context = `${revision}: ${scenario}`;
         const before = snapshotFixtureTree(root);
         assert.deepEqual(before, expected, `${context}: input inventory and bytes`);
-        const result = runVerifierAt(root, resolve(root, manifestPath), kind, revision, options);
+        const result = runVerifierAt(root, withManifest ? copiedManifest : undefined, expectKind, expectRevision, options);
         assert.deepEqual(snapshotFixtureTree(root), before, `${context}: output inventory and bytes`);
-        return readVerifierVerdict(result, exitStatus, context);
+        assert.deepEqual(readVerifierVerdict(result, exitStatus, context), expectedVerdict, context);
       }
 
-      assert.deepEqual(verdict("complete bundle", 0), {
+      const success = {
         ok: true,
         manifest_sha256: digest,
         profile_kind: kind,
         profile_revision: revision,
-      });
+      };
+      assertVerdict("both matching expectations", 0, success, both);
+
+      if (otherReadRevision !== undefined) {
+        assertVerdict("no expectations", 0, success);
+        assertVerdict("matching kind only", 0, success, { expectKind: kind });
+        assertVerdict("matching revision only", 0, success, { expectRevision: revision });
+        assertVerdict("other read revision only", 1, {
+          ok: false, errors: ["profile_revision mismatch"],
+        }, { expectRevision: otherReadRevision });
+        assertVerdict("wrong kind only", 1, {
+          ok: false, errors: ["profile_kind mismatch"],
+        }, { expectKind: "BOOTSTRAP" });
+        assertVerdict("no manifest argument", 1, {
+          ok: false, errors: ["--manifest is required"],
+        }, { withManifest: false });
+      }
 
       if (swappedGateInput) {
         const copiedGate = resolve(root, gatePath);
@@ -3543,7 +3562,7 @@ test("vendored producer manifests return one verdict without changing files", ()
         const swappedGate = read(swappedGateInput);
         writeFileSync(copiedGate, swappedGate);
         expected.set(gateEntry, swappedGate);
-        assert.deepEqual(verdict("swapped gate", 1), { ok: false, errors: ["integration_gate bytes drift"] });
+        assertVerdict("swapped gate", 1, { ok: false, errors: ["integration_gate bytes drift"] }, both);
         writeFileSync(copiedGate, originalGate);
         expected.set(gateEntry, originalGate);
       }
@@ -3551,7 +3570,7 @@ test("vendored producer manifests return one verdict without changing files", ()
       const missingPath = resolve(root, missingVector.path);
       rmSync(missingPath);
       expected.delete(relative(root, missingPath));
-      assert.deepEqual(verdict("missing vector", 1), { ok: false, errors: [`${missing} unreadable: ${missingPath}`] });
+      assertVerdict("missing vector", 1, { ok: false, errors: [`${missing} unreadable: ${missingPath}`] }, both);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
