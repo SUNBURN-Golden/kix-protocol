@@ -136,6 +136,11 @@ route selects when both requests supply the literal `list-1`.
 [Settlement subject collision vectors](../sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json) ·
 [Settlement subject collision validation](../validation/2026-12-06-plan-producer-settlement-subject-collision/README.md)
 
+The settlement trade binding companion checks each of the three identifiers
+in the qualified resale exception and the ordinary listing and trade ID match.
+[Settlement trade binding vectors](../sdk/conformance/vectors/commerce-settlement-trade-binding.vectors.json) ·
+[Settlement trade binding validation](../validation/2026-12-06-plan-producer-settlement-trade-binding/README.md)
+
 The cross-transport watermark companion shows where consumers can reuse each
 `accepted_through` returned by the two committed settlement reads.
 [Cross-transport watermark vectors](../sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json) ·

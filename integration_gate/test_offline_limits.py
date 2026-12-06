@@ -1209,6 +1209,84 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
                 with self.assertRaisesRegex(AssertionError, 'settlement claim identity'):
                     assert_claim_identity(claim, expectations[route]['claim'])
 
+    def test_settlement_trade_binding(self):
+        from integration_gate.catalogue import load_catalogue
+
+        record = json.loads((COMMERCE_VECTORS / 'commerce-settlement-trade-binding.vectors.json').read_bytes())
+        route_path, pointer = record['routes_ref'].split('#')
+        phases = json.loads((ROOT / route_path).read_bytes())
+        manifest, requests, contracts = self._settlement_read_routes({
+            'binding_index': record['binding_index'],
+            'routes': self._pointer_value(phases, pointer),
+        })
+        _, source = self._pinned_resale_replay(manifest, phases['replay_ref'])
+        steps = {step['id']: step for step in source['vectors']}
+        setup = steps[record['setup_target']]['setup']
+        bind_id = 'booking-resale/bind-resale'
+        commit_id = 'booking-resale/settle-resale-commit'
+        bind_position = setup.index(bind_id)
+        self.assertGreater(setup.index(commit_id), bind_position)
+        write_ids = [*setup[:bind_position + 1], commit_id]
+        self.catalogue = load_catalogue(ROOT)
+        actor = record['actor']
+
+        for case in record['cases']:
+            with self.subTest(case=case['id']):
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+                identifiers = {field: case[field] for field in ('listing_id', 'settlement_id', 'trade_id')}
+                receipts = {}
+                for write_id in write_ids:
+                    step = steps[write_id]
+                    self.assertEqual(step['expected']['kind'], 'accept', write_id)
+                    envelope = deepcopy(step['envelope'])
+                    body = envelope['body']
+                    for field in body.keys() & identifiers.keys():
+                        body[field] = identifiers[field]
+                    status, receipt = self._local_call(gate, envelope)
+                    self.assertEqual(status, 200, (write_id, receipt))
+                    self.assertIs(receipt['duplicate'], False, write_id)
+                    receipts[write_id] = receipt
+
+                listing = receipts[bind_id]['listing']
+                self.assertEqual(listing['listing_id'], case['listing_id'])
+                self.assertEqual(listing['settlement_id'], case['settlement_id'])
+                self.assertEqual(listing['settlement_gate'], 'BOUND')
+
+                committed = receipts[commit_id]['settlement']
+                self.assertEqual(committed['settlement_id'], case['settlement_id'])
+                self.assertEqual(committed['trade_id'], case['trade_id'])
+                self.assertEqual(committed['phase'], 'COMMITTED')
+                self.assertEqual(committed['commit_movement_id'], 'mv-resale')
+                self.assertIs(committed['funds_executed'], False)
+                claim = committed['claim']
+                self.assertEqual(claim['claim_id'], case['settlement_id'])
+                self.assertEqual(claim['trade_id'], case['trade_id'])
+                self.assertEqual(claim['confirmed_cash'], 12000)
+                self.assertIs(claim['funds_executed'], False)
+
+                self.assertEqual(case['expected'].keys(), requests.keys())
+                for route_id, template in requests.items():
+                    with self.subTest(route=route_id):
+                        document, schemas, payload_field, request_schema = contracts[route_id]
+                        request = deepcopy(template['request'])
+                        request['actor'] = actor
+                        if route_id == 'by-settlement-id':
+                            request_body = request['body']
+                            request_body['settlement_id'] = case['settlement_id']
+                        else:
+                            request_body = request
+                            request_body['listing_id'] = case['listing_id']
+                        self.assertTrue(self._matches_schema(request_schema, request_body, document), request)
+
+                        expected = case['expected'][route_id]
+                        status, reply, _ = self._read_settlement_without_changes(gate, template, request)
+                        self.assertEqual(status, expected['http_status'], reply)
+                        self.assertTrue(self._matches_schema(schemas[status], reply, document), reply)
+                        if status == 200:
+                            self.assertEqual(reply[payload_field], committed)
+                        else:
+                            self.assertEqual(reply, expected['body'])
+
     def test_cross_transport_settlement_watermarks(self):
         vector_path = COMMERCE_VECTORS / 'commerce-cross-transport-watermarks.vectors.json'
         record = json.loads(vector_path.read_bytes())

@@ -58,6 +58,7 @@ const COMMERCE_READ_READINESS_VECTORS = "sdk/conformance/vectors/commerce-read-r
 const COMMERCE_RESALE_POINT_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json";
 const COMMERCE_SETTLEMENT_READ_PHASE_VECTORS = "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json";
 const COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS = "sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json";
+const COMMERCE_SETTLEMENT_TRADE_BINDING_VECTORS = "sdk/conformance/vectors/commerce-settlement-trade-binding.vectors.json";
 const COMMERCE_CROSS_TRANSPORT_WATERMARKS = "sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
@@ -2533,6 +2534,104 @@ test("settlement subject collision", () => {
     { base: local.id, op: "replace", path: "/result/claim", value_from: { id: resale.id, path: "/body/claim" } },
     { base: resale.id, op: "replace", path: "/body/claim", value_from: { id: local.id, path: "/result/claim" } },
   ]);
+});
+
+test("settlement trade binding", () => {
+  const { cases, ...header } = JSON.parse(read(COMMERCE_SETTLEMENT_TRADE_BINDING_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-settlement-trade-binding/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    routes_ref: `${COMMERCE_SETTLEMENT_READ_PHASE_VECTORS}#/routes`,
+    setup_target: "booking-resale/accept-A",
+    actor: "organizer-1",
+  });
+
+  const [phasePath, fragment] = header.routes_ref.split("#");
+  const phases = JSON.parse(read(phasePath));
+  assert.equal(phases.binding_index, header.binding_index);
+  const routes = pointerValue(phases, `#${fragment}`);
+  assert.deepEqual(routes.map(({ id }) => id), ["by-settlement-id", "by-listing-id"]);
+  const query = "get_settlement";
+  const { profiles, bindings } = JSON.parse(read(header.binding_index));
+  const manifests = new Map();
+  for (const [route, revision, path, subject, grant, semanticStatus] of [
+    [routes[0], READ_MODEL_REVISION, "/x-kix-contract-only/local-call", "body.settlement_id", "none", "HOLD_SEMANTIC"],
+    [routes[1], RESALE_REVISION, "/x-kix-contract-only/read/get_settlement", "listing_id", "local fixture resale reads only"],
+  ]) {
+    const key = readBindingKey(route);
+    assert.equal(key, readBindingKey({ manifest_sha256: route.manifest_sha256, method: "POST", path, query }));
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    assert.equal(matches[0].request_subject, subject, key);
+    assert.equal(matches[0].grants, grant, key);
+
+    const matchingProfiles = profiles.filter(({ manifest_sha256 }) => manifest_sha256 === route.manifest_sha256);
+    assert.equal(matchingProfiles.length, 1, key);
+    const profile = matchingProfiles[0];
+    assert.equal(profile.profile_revision, revision);
+    assert.equal(profile.grants, grant);
+    assert.equal(profile.semanticConsumerStatus, semanticStatus);
+    const { manifest_path, integration_gate_input, profile_path } = profile;
+    assert.equal(manifest_path, revision === RESALE_REVISION ? RESALE_MANIFEST : MANIFEST_PATH);
+    assert.equal(integration_gate_input, revision === RESALE_REVISION ? LIVE_GATE_PATH : READ_MODEL_GATE_INPUT);
+    assert.equal(profile_path, `sdk/compat/profiles/${revision}.profile.json`);
+    const verdict = readVerifierVerdict(runVerifier(manifest_path, SEMANTIC, revision, integration_gate_input), 0, revision);
+    assert.equal(verdict.ok, true);
+    assert.equal(verdict.manifest_sha256, route.manifest_sha256);
+
+    const manifest = parseStrict(read(manifest_path));
+    const publishedProfile = parseStrict(read(profile_path));
+    assert.equal(publishedProfile.grants, grant);
+    for (const { vectors } of [manifest, publishedProfile]) {
+      assert.ok(vectors.every(({ path }) => path !== COMMERCE_SETTLEMENT_TRADE_BINDING_VECTORS));
+    }
+    manifests.set(revision, manifest);
+  }
+
+  // The compatibility verifier checks the source digests before the replay is read.
+  const { vectors } = manifests.get(RESALE_REVISION);
+  assert.equal(vectors.find(({ name }) => name === "resale-read-transport").path, phases.replay_ref);
+  const replay = JSON.parse(read(phases.replay_ref));
+  const source = vectors.find(({ name }) => name === "qualified-market-setup");
+  assert.equal(source.path, replay.source);
+  assert.equal(source.path, COMMERCE_VECTORS);
+  const writes = JSON.parse(read(source.path)).vectors;
+  const steps = new Map(writes.map((step) => [step.id, step]));
+  assert.equal(steps.size, writes.length);
+  const { setup } = steps.get(header.setup_target);
+  const bindId = "booking-resale/bind-resale";
+  const commitId = "booking-resale/settle-resale-commit";
+  const bindPosition = setup.indexOf(bindId);
+  assert.ok(bindPosition >= 0 && bindPosition < setup.indexOf(commitId));
+  for (const id of [...setup.slice(0, bindPosition + 1), commitId]) {
+    assert.equal(steps.get(id).expected.kind, "accept", id);
+  }
+
+  const exception = { listing_id: "listing-A", settlement_id: "settle-resale", trade_id: "trade-resale-A" };
+  const bind = steps.get(bindId).envelope;
+  const initiate = steps.get("booking-resale/settle-resale-initiate").envelope;
+  const commit = steps.get(commitId).envelope;
+  assert.equal(bind.action, "resale_bind_settlement");
+  assert.equal(bind.body.listing_id, exception.listing_id);
+  assert.equal(bind.body.settlement_id, exception.settlement_id);
+  assert.equal(initiate.body.settlement_id, exception.settlement_id);
+  assert.equal(initiate.body.trade_id, exception.trade_id);
+  assert.equal(commit.body.settlement_id, exception.settlement_id);
+  assert.equal(steps.get("booking-resale/register-show").envelope.body.organizer_role, header.actor);
+
+  const ok = { http_status: 200 };
+  const refused = { http_status: 404, body: { error: "NOT_FOUND", rejected: true } };
+  const listingOnly = { ...exception, listing_id: "listing-B" };
+  assert.deepEqual(cases, [
+    ["exact-exception", exception, ok],
+    ["listing-only", listingOnly, refused],
+    ["settlement-only", { ...exception, settlement_id: "settle-resale-B" }, refused],
+    ["trade-only", { ...exception, trade_id: "trade-resale-B" }, refused],
+    ["ordinary-equality", { ...listingOnly, trade_id: listingOnly.listing_id }, ok],
+  ].map(([id, identifiers, byListing]) => ({
+    id, ...identifiers, expected: { "by-listing-id": byListing, "by-settlement-id": ok },
+  })));
 });
 
 test("cross-transport settlement watermarks", () => {
