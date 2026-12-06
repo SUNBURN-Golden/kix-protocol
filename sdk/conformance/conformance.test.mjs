@@ -63,6 +63,7 @@ const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerc
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_DEFAULT_LISTING_PAGE_VECTORS = "sdk/conformance/vectors/commerce-default-listing-page.vectors.json";
+const COMMERCE_FILTERED_LISTING_PAGES_VECTORS = "sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
 const COMMERCE_RECOVERY_RETENTION_VECTORS = "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json";
@@ -2740,13 +2741,12 @@ test("published open-listings page schema companion binding", () => {
   ]);
 });
 
-test("published default listing page companion binding", () => {
-  const { shows, listings, cases, ...header } = JSON.parse(read(COMMERCE_DEFAULT_LISTING_PAGE_VECTORS));
+function assertListingPageCompanionBinding(header, vectorPath, recordSchemaVersion) {
   const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
   const query = "list_open_listings";
   const path = "/x-kix-contract-only/read/list_open_listings";
   assert.deepEqual(header, {
-    record_schema_version: "kix-commerce-default-listing-page/1",
+    record_schema_version: recordSchemaVersion,
     normative: false,
     profile_revision: RESALE_REVISION,
     binding_index: COMMERCE_READ_BINDINGS,
@@ -2779,7 +2779,7 @@ test("published default listing page companion binding", () => {
   const publishedProfile = parseStrict(read(profile.profile_path));
   assert.equal(publishedProfile.grants, grant);
   for (const document of [manifest, publishedProfile]) {
-    assert.ok(document.vectors.every(({ path }) => path !== COMMERCE_DEFAULT_LISTING_PAGE_VECTORS));
+    assert.ok(document.vectors.every(({ path }) => path !== vectorPath));
   }
 
   const gatePin = manifest.contract.integration_gate;
@@ -2792,18 +2792,27 @@ test("published default listing page companion binding", () => {
   assert.equal(matches.length, 1, key);
   const [binding] = matches;
   assert.equal(binding.grants, grant);
-  const [artifact, pointer] = binding.response_ref.split("#");
-  assert.equal(artifact, gatePin.path);
   const operation = openapi.paths[path].post;
   assert.equal(operation.operationId, query);
-  assert.equal(pointerValue(openapi, `#${pointer}`), operation.responses["200"].content["application/json"].schema);
+  for (const [reference, schema] of [
+    [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+    [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+  ]) {
+    const [artifact, pointer] = reference.split("#");
+    assert.equal(artifact, gatePin.path);
+    assert.equal(pointerValue(openapi, `#${pointer}`), schema);
+  }
 
   const setupPins = manifest.vectors.filter(({ name }) => name === "pagination-setup");
   assert.equal(setupPins.length, 1);
   const [setupPin] = setupPins;
   assert.equal(setupPin.path, header.setup_ref);
   assert.equal(sha256Hex(read(setupPin.path)), setupPin.sha256);
+}
 
+test("published default listing page companion binding", () => {
+  const { shows, listings, cases, ...header } = JSON.parse(read(COMMERCE_DEFAULT_LISTING_PAGE_VECTORS));
+  assertListingPageCompanionBinding(header, COMMERCE_DEFAULT_LISTING_PAGE_VECTORS, "kix-commerce-default-listing-page/1");
   assert.deepEqual(shows, [{ show_id: "show-page-A", capacity: 11 }, { show_id: "show-page-B", capacity: 10 }]);
   const ids = Array.from({ length: 21 }, (_, i) => `page-${String(21 - i).padStart(2, "0")}`);
   assert.deepEqual(listings, ids.map((listing_id, i) => ({
@@ -2829,6 +2838,43 @@ test("published default listing page companion binding", () => {
       expected_ids: ids, truncated: false, cursor_present: false,
     },
   ]);
+});
+
+test("published filtered listing pages companion binding", () => {
+  const { shows, listings, writes, cases, control, ...header } = JSON.parse(read(COMMERCE_FILTERED_LISTING_PAGES_VECTORS));
+  assertListingPageCompanionBinding(header, COMMERCE_FILTERED_LISTING_PAGES_VECTORS, "kix-commerce-filtered-listing-pages/1");
+
+  const showId = "show-filtered-page";
+  assert.deepEqual(shows, [{ show_id: showId, capacity: 5 }]);
+  const ids = ["f-05", "f-04", "f-03", "f-02", "f-01"];
+  assert.deepEqual(listings, ids.map((listing_id, slot) => ({ listing_id, show_id: showId, slot })));
+  assert.deepEqual(writes, [
+    {
+      action: "resale_hold_buy",
+      body: {
+        listing_id: "f-05", buyer_role: "buyer-B",
+        hold_id: "filtered-page-hold-f-05", idempotency_key: "filtered-page-hold-buy-f-05",
+      },
+      expected_phase: "BUY_HELD",
+    },
+    {
+      action: "resale_cancel_listing",
+      body: { listing_id: "f-03", seller_role: "holder-f-03", idempotency_key: "filtered-page-cancel-listing-f-03" },
+      expected_phase: "CANCELLED",
+    },
+  ]);
+  const request = { actor: "viewer", limit: 2 };
+  assert.deepEqual(cases, [
+    {
+      id: "page-one", request,
+      expected_ids: ["f-04", "f-02"], truncated: true, cursor_present: true,
+    },
+    {
+      id: "page-two", request, cursor_from: { id: "page-one", path: "/body/next_cursor" },
+      expected_ids: ["f-01"], truncated: false, cursor_present: false,
+    },
+  ]);
+  assert.deepEqual(control, { id: "slice-before-filter", base: "page-one", expected_ids: ["f-04"] });
 });
 
 test("published resale point watermarks companion binding", () => {

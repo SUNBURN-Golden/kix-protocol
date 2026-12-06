@@ -163,6 +163,12 @@ The default listing page companion checks omitted and explicit limits at 20 and
 write order. [Default listing page vectors](../sdk/conformance/vectors/commerce-default-listing-page.vectors.json) ·
 [Default listing page validation](../validation/2026-12-05-plan-producer-default-listing-page/README.md)
 
+The filtered listing pages companion checks that buyer-held and cancelled rows
+are skipped before the page limit. It uses the first page's live cursor to read
+the remaining listing at the same resale snapshot.
+[Filtered listing pages vectors](../sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json) ·
+[Filtered listing pages validation](../validation/2026-12-06-plan-producer-filtered-listing-pages/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
