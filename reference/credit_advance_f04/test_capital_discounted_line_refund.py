@@ -23,13 +23,13 @@ REFUND_CONSERVATION = 'customerRefund + sponsor reversal must equal grossReverse
 
 
 @contextmanager
-def _refund_bound_session():
+def _refund_bound_session(bundle_input=None):
     """Keep the discounted bundle session open at the first refund binding."""
     # Economics prepends sibling reference paths. Import it after F04 discovery.
     from reference.economics import quotes, support
     from test_economics_credit_consumer_vectors import _CapturedSettlementReader, _credit_snapshot
 
-    fixture = support.load_fixture(Path(BUNDLE).name)
+    fixture = support.load_fixture(Path(BUNDLE).name) if bundle_input is None else bundle_input
     credit_input = load(ROOT / CREDIT_INPUT)['scenarios'][0]['inputs']
     advance = credit_input['advances'][0]
     order_id, now_ms = fixture['orderId'], fixture['nowMs']
@@ -44,10 +44,11 @@ def _refund_bound_session():
         quote, plan = group['quote'], group['plan']
         quoted = {'quote': quote, 'plan': plan}
 
+        amounts = {leg['legId']: int(leg['amount']['atoms']) for leg in bundle['legs']}
         submissions = [support.capture_and_confirm(
-            session, order_id, group_id, leg['legId'], capture_id, int(leg['amount']['atoms']),
+            session, order_id, group_id, leg_id, capture_id, amounts[leg_id],
             buyer=bundle['buyer'], now_ms=now_ms)
-            for leg, capture_id in zip(bundle['legs'], ('cap-1', 'cap-2'), strict=True)]
+            for leg_id, capture_id in (('leg-1', 'cap-1'), ('leg-2', 'cap-2'))]
         captures = session.view(order_id)['captures']
         confirmed = {'submissions': submissions, 'legs': captures['legs'],
                      'completions': captures['completions']}

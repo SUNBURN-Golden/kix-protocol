@@ -2430,6 +2430,41 @@ Refund–credit netting order, limit recalculation and product terms remain
 with the User and legal counsel. External Capital acceptance is `UNVERIFIED`.
 [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#discounted-line-refund) · [Builder validation](../../validation/2026-11-30-plan-capital-discounted-line-refund/README.md)
 
+## Capital refund leg order
+
+Two synthetic sessions confirm `leg-1` with `cap-1` and `leg-2` with `cap-2`.
+Each leg captures 4,450 KRW, and each settlement commits for 8,900 KRW. The sessions
+reverse only the payment plan's leg order. Their quotes and `quoteHash` agree.
+Each `planHash` identifies its own ordered plan, and the refund proposal carries
+both hashes. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-leg-order)
+
+| Case | Plan order | `refundReserved["leg-1"]` | `refundReserved["leg-2"]` | F03 requester obligation | F04 outstanding |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `leg_1_first` | `leg-1`, `leg-2` | 2,188 KRW | 2,187 KRW | 4,375 KRW | 6,000 KRW |
+| `leg_2_first` | `leg-2`, `leg-1` | 2,187 KRW | 2,188 KRW | 4,375 KRW | 6,000 KRW |
+
+Look up `line-a` in `quoted.plan.legs[].allocations` and match
+`refund_bound.proposal.originalRoutes[]` by `legId`. Both contain decimal
+strings for amounts. The route's `amount.atoms` matches the allocation, and
+`refundReserved[legId]` stores the corresponding integer KRW. In this
+fixture, `line-a` wins the equal fractional remainder with `line-b` on the
+first leg, so reversing the plan assigns the extra won to the other leg.
+
+The F03 claim reports integer `refund_face=4375`, `refund_outstanding=4375`
+and `refund_accepted=0`. The binding receipt has a null `effectId`, and the
+payee obligations match the committed claim. Both draws freeze 8,900 KRW of
+open face. The F04 claim, views, journal and state digest are identical at draw
+and at refund binding across both sessions. Each records integer amounts of
+6,000 KRW outstanding, zero repaid and 2,900 KRW of unreserved face.
+[F03 contract](../contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md) · [F04 contract](../contracts/CREDIT_ADVANCE_F04.md)
+
+This Class B evidence ends at synthetic binding. Provider acceptance, cash
+return, distribution and repayment are outside the replay. Refund–credit
+netting, limit recalculation and product terms remain `UNDETERMINED` with
+Astra. Legal debtor identity remains `UNDETERMINED` with the User and legal
+counsel. External Capital acceptance remains `UNVERIFIED`.
+[Builder validation](../../validation/2026-12-07-plan-capital-refund-leg-order/README.md)
+
 ## Capital overlapping line refunds
 
 Each synthetic history reconstructs the discounted bundle through the same

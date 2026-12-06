@@ -1184,3 +1184,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-06 Capital refund reserved cash — 위치 안내만
 
 - A 9,700 KRW prepared organizer payout leaves 300 KRW available and the full cash refund returns `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`. The 10,000 KRW F03 obligation survives with zero mock acceptance and requires manual reconciliation with zero retries. The control records a local refund intent in `OUTCOME_UNKNOWN`. Both cases preserve 6,000 KRW of outstanding F04 exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-reserved-cash) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-with-reserved-cash) · [Builder validation](../validation/2026-12-06-plan-plan-capital-refund-reserved-cash/README.md)
+
+## 2026-12-07 Capital refund leg order — 위치 안내만
+
+- Reversing two equal 4,450 KRW payment legs moves the extra won in the `line-a` refund to the other leg. Both histories bind the same 4,375 KRW requester obligation and preserve the frozen F04 snapshot with 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-leg-order) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-leg-order) · [Builder validation](../validation/2026-12-07-plan-capital-refund-leg-order/README.md)

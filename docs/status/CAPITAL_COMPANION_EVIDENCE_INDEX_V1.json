@@ -7994,6 +7994,150 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1/handoff"
         }
       ]
+    },
+    {
+      "id": "capital_refund_leg_order",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json",
+        "sha256": "aa46816bea1aefabd0277c50a271dde1309c439c8bdacc58a43959e7eb44e468",
+        "gitBlob": "aab7458a0428bea4fbb36bea45f1d313de2d90f0"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json",
+        "sha256": "aa46816bea1aefabd0277c50a271dde1309c439c8bdacc58a43959e7eb44e468",
+        "gitBlob": "aab7458a0428bea4fbb36bea45f1d313de2d90f0"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_leg_order.py",
+        "symbol": "CapitalRefundLegOrderTests.test_paired_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund leg order"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic evidence ends at binding the 4,375 KRW requester obligation. The first plan leg reserves 2,188 KRW, the second reserves 2,187 KRW, and F04 retains 6,000 KRW outstanding.",
+        "Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "leg_1_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "leg_2_first",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-1",
+          "kind": "line_a_allocation",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/quoted/plan/legs/0/allocations/line-a"
+        },
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-1",
+          "kind": "original_route",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/proposal/originalRoutes/0"
+        },
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-1",
+          "kind": "refund_reserved",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/refundReserved/leg-1"
+        },
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-2",
+          "kind": "line_a_allocation",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/quoted/plan/legs/1/allocations/line-a"
+        },
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-2",
+          "kind": "original_route",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/proposal/originalRoutes/1"
+        },
+        {
+          "case_id": "leg_1_first",
+          "leg_id": "leg-2",
+          "kind": "refund_reserved",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/refundReserved/leg-2"
+        },
+        {
+          "case_id": "leg_1_first",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/settlement/claim"
+        },
+        {
+          "case_id": "leg_1_first",
+          "kind": "drawn_credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/drawn/credit"
+        },
+        {
+          "case_id": "leg_1_first",
+          "kind": "refund_bound_credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/credit"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-2",
+          "kind": "line_a_allocation",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/quoted/plan/legs/0/allocations/line-a"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-2",
+          "kind": "original_route",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/proposal/originalRoutes/0"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-2",
+          "kind": "refund_reserved",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/refundReserved/leg-2"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-1",
+          "kind": "line_a_allocation",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/quoted/plan/legs/1/allocations/line-a"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-1",
+          "kind": "original_route",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/proposal/originalRoutes/1"
+        },
+        {
+          "case_id": "leg_2_first",
+          "leg_id": "leg-1",
+          "kind": "refund_reserved",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/refundReserved/leg-1"
+        },
+        {
+          "case_id": "leg_2_first",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/settlement/claim"
+        },
+        {
+          "case_id": "leg_2_first",
+          "kind": "drawn_credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/drawn/credit"
+        },
+        {
+          "case_id": "leg_2_first",
+          "kind": "refund_bound_credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/credit"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

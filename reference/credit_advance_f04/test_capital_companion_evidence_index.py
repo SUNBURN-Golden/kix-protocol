@@ -46,6 +46,8 @@ FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
 CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
+REFUND_LEG_ORDER_FAMILY = 'capital_refund_leg_order'
+REFUND_LEG_ORDER_VECTORS = 'capital_refund_leg_order_vectors_v1.json'
 COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
@@ -326,6 +328,10 @@ PACKS = (
      REFUND_RESERVED_CASH_VECTORS, REFUND_RESERVED_CASH_VECTORS,
      'test_capital_refund_reserved_cash.py', 'CapitalRefundReservedCashTests.test_paired_replay',
      'Capital refund reserved cash', ('no_payout', 'payout_prepared'), ()),
+    (REFUND_LEG_ORDER_FAMILY, 'self_contained_comparisons',
+     REFUND_LEG_ORDER_VECTORS, REFUND_LEG_ORDER_VECTORS,
+     'test_capital_refund_leg_order.py', 'CapitalRefundLegOrderTests.test_paired_replay',
+     'Capital refund leg order', ('leg_1_first', 'leg_2_first'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -599,6 +605,12 @@ LIMITATIONS = {
         'UNDETERMINED with Astra. Legal responsibility is UNDETERMINED with User/legal. '
         'External Capital acceptance remains UNVERIFIED.',
     ],
+    REFUND_LEG_ORDER_FAMILY: [
+        'Class B synthetic evidence ends at binding the 4,375 KRW requester obligation. The first plan leg '
+        'reserves 2,188 KRW, the second reserves 2,187 KRW, and F04 retains 6,000 KRW outstanding.',
+        'Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. '
+        'Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -848,6 +860,36 @@ def _sibling_draw_observations(case, prefix, cut_index):
     return observations
 
 
+def _refund_leg_order_observations(case, prefix):
+    case_id = case['case_id']
+    result = case['expected_result']['ok']
+    plan_legs = result['quoted']['plan']['legs']
+    routes = result['refund_bound']['proposal']['originalRoutes']
+    order = ('leg-1', 'leg-2') if case_id == 'leg_1_first' else ('leg-2', 'leg-1')
+    _check([leg['legId'] for leg in case['legs']] == list(order)
+           and [leg['legId'] for leg in plan_legs] == list(order),
+           'refund leg plan order: ' + case_id)
+    _check([route['legId'] for route in routes] == list(order), 'refund original route order: ' + case_id)
+
+    base = prefix + '/expected_result/ok'
+    observations = []
+    for j, leg in enumerate(plan_legs):
+        leg_id = leg['legId']
+        for kind, pointer in (
+            ('line_a_allocation', f'quoted/plan/legs/{j}/allocations/line-a'),
+            ('original_route', f'refund_bound/proposal/originalRoutes/{j}'),
+            ('refund_reserved', f'refund_bound/refundReserved/{leg_id}'),
+        ):
+            observations.append({'case_id': case_id, 'leg_id': leg_id, 'kind': kind, 'ref': f'{base}/{pointer}'})
+    for kind, pointer in (
+        ('settlement_claim', 'refund_bound/settlement/claim'),
+        ('drawn_credit', 'drawn/credit'),
+        ('refund_bound_credit', 'refund_bound/credit'),
+    ):
+        observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{base}/{pointer}'})
+    return observations
+
+
 def _expected_associations(spec, source, output):
     """Derive navigation from original shapes, never from index-supplied references."""
     family, shape, input_name, output_name, *_rest, ids, counts = spec
@@ -873,6 +915,8 @@ def _expected_associations(spec, source, output):
                 observations.extend(_competing_draw_observations(case, prefix, order))
             if family == SIBLING_DRAW_FAMILY:
                 observations.extend(_sibling_draw_observations(case, prefix, (10, 11)[i]))
+            if family == REFUND_LEG_ORDER_FAMILY:
+                observations.extend(_refund_leg_order_observations(case, prefix))
             if family == PAYOUT_DISTRIBUTION_GATE_FAMILY:
                 for kind, pointer in (
                     ('allocations', 'settlement_receipt/allocations'),
@@ -1213,6 +1257,8 @@ def validate_index(document, read=_read):
         if family == OVERLAPPING_REFUNDS_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
                                              'overlapping refund', read))
+        if family == REFUND_LEG_ORDER_FAMILY:
+            _pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS, 'refund leg order', read)
         if family == ASSET_GROUP_REFUND_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], ASSET_GROUP_REFUND_SOURCE_PINS,
                                              'asset refund', read))
@@ -1343,11 +1389,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 539)
-        self.assertEqual(len(self.document['packs']), 48)
+        self.assertEqual(validate_index(self.document), 541)
+        self.assertEqual(len(self.document['packs']), 49)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 369)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 387)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1940,6 +1987,19 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, bound['result_ref'])['error']['code'], 'LINE_ALREADY_REFUNDED:line-a')
 
         self._reject(swap_results, 'entry membership/association/order/type: ' + OVERLAPPING_REFUNDS_FAMILY)
+
+    def test_refund_leg_order_crossed_route_references(self):
+        def swap_routes(document):
+            pack = next(p for p in document['packs'] if p['id'] == REFUND_LEG_ORDER_FAMILY)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            first, second = (row for row in pack['observations']
+                             if row['case_id'] == 'leg_2_first' and row['kind'] == 'original_route')
+            first['ref'], second['ref'] = second['ref'], first['ref']
+            self.assertEqual(_resolve(documents, first['ref'])['legId'], second['leg_id'])
+            self.assertEqual(_resolve(documents, second['ref'])['legId'], first['leg_id'])
+
+        self._reject(swap_routes, 'supplemental observation association')
 
     def test_draw_restore_checkpoints_crossed_references(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == DRAW_RESTORE_FAMILY)
