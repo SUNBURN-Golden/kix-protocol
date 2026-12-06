@@ -2725,3 +2725,26 @@ with 6,000 KRW outstanding and uses its own caller-supplied exposure group label
 The source-informed Class B replay uses synthetic KRW. Shared exposure retains
 `NOT_BOUND`, `repair=NONE` and `authorizes_exposure=false`. External
 `kix-capital` acceptance remains `UNVERIFIED`. [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#cross-group-capture-id)
+
+## Capital statement movement scope
+
+Each history commits two synthetic 100,000 KRW claims on `trade-h1-a` and
+`trade-h1-b`. Follow each `(settlement_id, movement_id)` lookup to its statement
+record and accepted commit. Each commit supplies the literal F04 offer face for
+that claim. Both faces freeze with 100,000 KRW open and 60,000 KRW of confirmed
+cash on face. [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#statement-movement-scope)
+
+| History | A lookup | B lookup | Outstanding in `synthetic-h1-pool` |
+| --- | --- | --- | ---: |
+| `shared_movement_id` | `(claim-h1-a, part-1)` | `(claim-h1-b, part-1)` | 90,000 KRW |
+| `distinct_movement_ids` | `(claim-h1-a, part-1)` | `(claim-h1-b, part-1-new)` | 90,000 KRW |
+
+The group observer sums 40,000 KRW for `adv-h1-a1` and 50,000 KRW for
+`adv-h1-b1` from the same advance views in both histories. Its inputs carry
+no movement labels, so the total cannot distinguish the lookups. Collapsing
+records by movement label loses A's record in the shared-label case while the
+same sum still holds. [Replay verifier](../../reference/credit_advance_f04/test_capital_statement_movement_scope.py)
+
+The 120,000 KRW group limit is an H1 fixture input. Product limits remain
+`UNDETERMINED` with Astra, and external Capital acceptance remains `UNVERIFIED`.
+External cash reconciliation remains `UNDETERMINED` pending provider evidence.

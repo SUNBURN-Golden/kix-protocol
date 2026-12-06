@@ -49,6 +49,12 @@ OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
 COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
+STATEMENT_MOVEMENT_SCOPE_FAMILY = 'capital_statement_movement_scope'
+STATEMENT_MOVEMENT_SCOPE_VECTORS = 'capital_statement_movement_scope_vectors_v1.json'
+STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS = (
+    (FIXTURES + 'capital_cross_claim_history_v1.json', '60d6625b602743f0d4ee6a6a3f0bc7b7d9ed33f9604fdca69af51d45190e5d41'),
+    (FIXTURES + REOBSERVED_COMMIT_VECTORS, '93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44'),
+)
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
@@ -282,6 +288,10 @@ PACKS = (
     (CROSS_GROUP_CAPTURE_FAMILY, 'self_contained_comparisons', CROSS_GROUP_CAPTURE_VECTORS, CROSS_GROUP_CAPTURE_VECTORS,
      'test_capital_cross_group_capture_id.py', 'CapitalCrossGroupCaptureIdTests.test_cross_group_capture_id',
      'Capital cross-group capture ID', (CROSS_GROUP_CAPTURE_CASE,), ()),
+    (STATEMENT_MOVEMENT_SCOPE_FAMILY, 'self_contained_comparisons',
+     STATEMENT_MOVEMENT_SCOPE_VECTORS, STATEMENT_MOVEMENT_SCOPE_VECTORS,
+     'test_capital_statement_movement_scope.py', 'CapitalStatementMovementScopeTests.test_paired_histories',
+     'Capital statement movement scope', ('shared_movement_id', 'distinct_movement_ids'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -530,6 +540,13 @@ LIMITATIONS = {
         'The observer limit is synthetic. Product limits remain UNDETERMINED with Astra. '
         'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
+    STATEMENT_MOVEMENT_SCOPE_FAMILY: [
+        'Class B synthetic evidence attributes each lookup, commit and frozen advance to its own settlement. '
+        'Both histories report 90,000 KRW outstanding in the same synthetic group.',
+        'External cash reconciliation remains UNDETERMINED pending provider evidence. '
+        'The observer limit is a fixture input. Product limits remain UNDETERMINED with Astra. '
+        'External Capital acceptance remains UNVERIFIED.',
+    ],
 }
 SUPPORTING = (
     ('settlement_variance', 'SettlementVarianceContractTests', '7.11 정산 잔차(settlement variance)'),
@@ -772,6 +789,25 @@ def _expected_associations(spec, source, output):
             if family == COMPETING_DRAW_FAMILY:
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
+            if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
+                case_id = case['case_id']
+                members = case['requests']['members']
+                _check(len(members) == 2, 'statement movement member count: ' + case_id)
+                result = entry['result_ref'] + '/ok'
+                for j, member in enumerate(members):
+                    for kind, ref in (
+                        ('source_lookup', f'{result}/source_calls/{j}'),
+                        ('statement_record', f'{prefix}/records/{j}'),
+                        ('commit_receipt', f'{result}/commit_receipts/{j}'),
+                        ('frozen_claim', f'{result}/frozen_claims/{j}'),
+                        ('advance_view', f'{result}/advance_views/{j}'),
+                    ):
+                        observations.append({
+                            'case_id': case_id, 'settlement_id': member['initiate']['settlement_id'],
+                            'kind': kind, 'ref': ref,
+                        })
+                observations.append({'case_id': case_id, 'kind': 'shared_exposure',
+                                     'ref': result + '/shared_exposure'})
             if family in (REOBSERVED_COMMIT_FAMILY, DISTRIBUTION_REPLAY_FAMILY, OFFER_CUT_FAMILY):
                 for kind, pointer in (
                     ('settlement_claim', 'settlement/view/claim'),
@@ -973,6 +1009,25 @@ def _expected_associations(spec, source, output):
     return entries, observations
 
 
+def _check_statement_movement_receipts(observations, entries, documents):
+    for entry in entries:
+        case_id = entry['case_id']
+        case = _resolve(documents, entry['input_ref'])
+        rows = [row for row in observations if row.get('kind') == 'commit_receipt' and row.get('case_id') == case_id]
+        _check(len(rows) == 2, 'statement movement commit observation count: ' + case_id)
+        for row, member in zip(rows, case['requests']['members'], strict=True):
+            sid = member['initiate']['settlement_id']
+            trade_id = member['initiate']['trade_id']
+            movement_id = member['commit']['movement_id']
+            commit = _resolve(documents, row['ref'])
+            settlement = commit['settlement']
+            claim = settlement['claim']
+            _check(_same([sid, trade_id, movement_id, sid, trade_id],
+                         [settlement['settlement_id'], settlement['trade_id'],
+                          settlement['commit_movement_id'], claim['claim_id'], claim['trade_id']]),
+                   f'statement movement commit settlement/claim association: {case_id}/{sid}')
+
+
 def validate_index(document, read=_read):
     """Validate associations without executing consumers or re-running economic models."""
     _fields(document, 'record_schema_version record_kind normative consumer qualification nonClaims packs supporting_evidence', 'record')
@@ -999,8 +1054,11 @@ def validate_index(document, read=_read):
         _guide_check(pack['guide_refs'], [{'path': GUIDE, 'heading': heading}], read)
         expected, observations = _expected_associations(spec, source, output)
         _check(_same(pack['entries'], expected), 'entry membership/association/order/type: ' + family)
-        _check(_same(pack['observations'], observations), 'supplemental observation association')
         documents = {pack['input']['path']: source, pack['output']['path']: output}
+        if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
+            _pinned_sources(source['source_pins'], STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS, 'statement movement', read)
+            _check_statement_movement_receipts(pack['observations'], expected, documents)
+        _check(_same(pack['observations'], observations), 'supplemental observation association')
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
             _check(_same(source['source_pins'], [pin]), 'Commerce receipt source pin')
@@ -1152,11 +1210,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 531)
-        self.assertEqual(len(self.document['packs']), 44)
+        self.assertEqual(validate_index(self.document), 533)
+        self.assertEqual(len(self.document['packs']), 45)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
-                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 303)
+                         [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 325)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_membership_controls(self):
@@ -1771,6 +1829,31 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._reject(swap_refs, 'supplemental observation association')
         self._detached(pack_index, 'output', substitute_commit_key,
                        'reobserved commit journal identity: observe_same_movement')
+
+    def test_statement_movement_scope_crossed_commit_receipts(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == STATEMENT_MOVEMENT_SCOPE_FAMILY)
+
+        def swap_refs(document):
+            pack = document['packs'][pack_index]
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            left, right = [row for row in pack['observations']
+                           if row['case_id'] == 'shared_movement_id' and row['kind'] == 'commit_receipt']
+            left['ref'], right['ref'] = right['ref'], left['ref']
+            receipts = [_resolve(documents, row['ref']) for row in (left, right)]
+            self.assertEqual([r['applied'] for r in receipts], ['commit', 'commit'])
+            views = [r['settlement'] for r in receipts]
+            self.assertEqual([v['claim']['claim_id'] for v in views], ['claim-h1-b', 'claim-h1-a'])
+            self.assertEqual([v['gross'] for v in views], [100_000, 100_000])
+            self.assertEqual([v['commit_movement_id'] for v in views], ['part-1', 'part-1'])
+
+        def swap_receipts(source):
+            receipts = source['cases'][0]['expected_result']['ok']['commit_receipts']
+            receipts[0], receipts[1] = receipts[1], receipts[0]
+
+        diagnostic = 'statement movement commit settlement/claim association: shared_movement_id/claim-h1-a'
+        self._reject(swap_refs, diagnostic)
+        self._detached(pack_index, 'output', swap_receipts, diagnostic)
 
     def test_distribution_receipt_replay_crossed_references(self):
         path = FIXTURES + DISTRIBUTION_REPLAY_VECTORS

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 44
+read-only discovery metadata for `kix-capital`. It associates 45
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -90,7 +90,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_frozen_face_after_close | self_contained_comparisons | 2 | 8 |
 | capital_paid_group_claim_source | self_contained_comparisons | 2 | 8 |
 | capital_cross_group_capture_id | self_contained_comparisons | 1 | 10 |
-| **Total** | | **531** | **303** |
+| capital_statement_movement_scope | self_contained_comparisons | 2 | 22 |
+| **Total** | | **533** | **325** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -821,6 +822,24 @@ and trade IDs to the frozen advance and the observer's sole claim row.
 The detached control moves the confirmation to B at equal requested amounts,
 keeps totals fixed and fails the attribution check after both artifact pins are
 refreshed. [Replay verifier](../../reference/credit_advance_f04/test_capital_cross_group_capture_id.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-cross-group-capture-id)
+
+## Statement movement scope
+
+Both cases use the same pinned vector as input and output. Its SHA-256 is
+`dafd6a72e591ed0c8c0e08fd912ef296fc1179210e37a72b1ccac56c6e35a4e7`
+and its Git blob is `b597f4d3f4a0903fd677921f6e3f61028f05da9b`. [Vector pack](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json)
+
+| Case and settlement | Source lookup | Record | Commit | Frozen claim | Advance |
+| --- | --- | --- | --- | --- | --- |
+| Shared · `claim-h1-a` | [`part-1`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/source_calls/0) | [A](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/records/0) | [`commit-a` receipt](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/commit_receipts/0) | [`claim-h1-a`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/frozen_claims/0) | [40,000 KRW](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/advance_views/0) |
+| Shared · `claim-h1-b` | [`part-1`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/source_calls/1) | [B](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/records/1) | [`commit-b` receipt](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/commit_receipts/1) | [`claim-h1-b`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/frozen_claims/1) | [50,000 KRW](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/advance_views/1) |
+| Distinct · `claim-h1-a` | [`part-1`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/source_calls/0) | [A](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/records/0) | [`commit-a` receipt](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/commit_receipts/0) | [`claim-h1-a`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/frozen_claims/0) | [40,000 KRW](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/advance_views/0) |
+| Distinct · `claim-h1-b` | [`part-1-new`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/source_calls/1) | [B](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/records/1) | [`commit-b` receipt](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/commit_receipts/1) | [`claim-h1-b`](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/frozen_claims/1) | [50,000 KRW](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/advance_views/1) |
+
+Both observations report 90,000 KRW outstanding. The index rejects exchanged
+commit pointers and receipt payloads even when both movement labels and gross
+amounts match. External cash reconciliation is `UNDETERMINED` pending provider
+evidence. [Shared labels](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/shared_exposure) · [Distinct labels](../../reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/1/expected_result/ok/shared_exposure) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-statement-movement-scope)
 
 ## Read-only consumption
 
