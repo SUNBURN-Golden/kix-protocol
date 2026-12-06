@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 49
+read-only discovery metadata for `kix-capital`. It associates 50
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -95,7 +95,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_payout_distribution_gate | self_contained_comparisons | 2 | 12 |
 | capital_refund_reserved_cash | self_contained_comparisons | 2 | 22 |
 | capital_refund_leg_order | self_contained_comparisons | 2 | 18 |
-| **Total** | | **541** | **387** |
+| capital_refund_evidence_gate | self_contained_comparisons | 6 | 60 |
+| **Total** | | **547** | **447** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -920,6 +921,30 @@ positions. The validator checks the route's own leg ID and rejects exchanged
 route pointers even when both resolve. Both cases record a 4,375 KRW requester
 obligation and the same frozen F04 snapshot with 6,000 KRW outstanding.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_leg_order.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-leg-order)
+
+## Refund evidence gate
+
+`capital_refund_evidence_gate` pins the same vector as input and output.
+Its SHA-256 is `5d92f78fddc89fff9c75fb8332e4302baadd6e29ea33a3e1f0927d5ebddfa84d`
+and its Git blob is `156e8483a42866ca73a119d4510c76ba9877724f`.
+The vector pins the discounted-line refund predecessor, the economics bundle
+and the F04 input. Each case starts at the predecessor's draw.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json) · [Draw checkpoint](../../reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/3/expected_result/ok)
+
+| Case | Proposal | Result | Views |
+| --- | --- | --- | --- |
+| `omit_CONFIRMED_ORIGINAL_PAYMENTS` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/proposal) | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/expected_result/error) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/after) |
+| `omit_CURRENT_LINE_RIGHT_STATE` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/proposal) | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/expected_result/error) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/after) |
+| `omit_REFUND_POLICY_AUTHORITY` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/proposal) | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/expected_result/error) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/after) |
+| `omit_UNRESOLVED_REFUND_RESERVATIONS` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/proposal) | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/expected_result/error) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/after) |
+| `omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/proposal) | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/expected_result/error) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/after) |
+| `complete` | [Proposal](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/proposal) | [Receipt](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/expected_result/ok) | [Before](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/before) · [After](../../reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after) |
+
+The JSON index identifies the settlement claim, refunded lines, per-leg
+reservations and full F04 snapshot on both sides of each call. The validator
+rejects a detached vector that replaces a refused case's post-call claim with
+the complete case's claim, even after refreshing both artifact pins.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_evidence_gate.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-evidence-gate)
 
 ## Read-only consumption
 

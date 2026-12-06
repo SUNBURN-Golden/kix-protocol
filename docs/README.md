@@ -1189,3 +1189,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-07 Capital refund leg order — 위치 안내만
 
 - Reversing two equal 4,450 KRW payment legs moves the extra won in the `line-a` refund to the other leg. Both histories bind the same 4,375 KRW requester obligation and preserve the frozen F04 snapshot with 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-leg-order) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-leg-order) · [Builder validation](../validation/2026-12-07-plan-capital-refund-leg-order/README.md)
+
+## 2026-12-07 Capital refund evidence gate — 위치 안내만
+
+- Each of five single-key omissions returns `REFUND_EVIDENCE_FIELDS` and preserves the committed claim and refund bookkeeping. All five references bind a 4,375 KRW requester obligation with zero mock acceptance. Every case preserves the frozen F04 snapshot with 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-evidence-gate) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-evidence-gate) · [Builder validation](../validation/2026-12-07-plan-capital-refund-evidence-gate/README.md)

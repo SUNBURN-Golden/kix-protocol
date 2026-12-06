@@ -8138,6 +8138,368 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/1/expected_result/ok/refund_bound/credit"
         }
       ]
+    },
+    {
+      "id": "capital_refund_evidence_gate",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json",
+        "sha256": "5d92f78fddc89fff9c75fb8332e4302baadd6e29ea33a3e1f0927d5ebddfa84d",
+        "gitBlob": "156e8483a42866ca73a119d4510c76ba9877724f"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json",
+        "sha256": "5d92f78fddc89fff9c75fb8332e4302baadd6e29ea33a3e1f0927d5ebddfa84d",
+        "gitBlob": "156e8483a42866ca73a119d4510c76ba9877724f"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_evidence_gate.py",
+        "symbol": "CapitalRefundEvidenceGateTests.test_refund_evidence_gate"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund evidence gate"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic evidence ends at the refund evidence gate or binding. Each omission preserves the committed settlement and both refund bookkeeping views. The complete case binds 4,375 KRW with zero mock acceptance. F04 retains 6,000 KRW outstanding in every case.",
+        "Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/expected_result"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/expected_result"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/expected_result"
+        },
+        {
+          "case_id": "complete",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/proposal"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refund_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/expected_result/error"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/before/settlement/claim"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/before/refundedLines"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/before/refundReserved"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/before/credit"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/after/settlement/claim"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/after/refundedLines"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/after/refundReserved"
+        },
+        {
+          "case_id": "omit_CONFIRMED_ORIGINAL_PAYMENTS",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/after/credit"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/proposal"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refund_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/expected_result/error"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/before/settlement/claim"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/before/refundedLines"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/before/refundReserved"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/before/credit"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/after/settlement/claim"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/after/refundedLines"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/after/refundReserved"
+        },
+        {
+          "case_id": "omit_CURRENT_LINE_RIGHT_STATE",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/1/after/credit"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/proposal"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refund_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/expected_result/error"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/before/settlement/claim"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/before/refundedLines"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/before/refundReserved"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/before/credit"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/after/settlement/claim"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/after/refundedLines"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/after/refundReserved"
+        },
+        {
+          "case_id": "omit_REFUND_POLICY_AUTHORITY",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/after/credit"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/proposal"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refund_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/expected_result/error"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/before/settlement/claim"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/before/refundedLines"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/before/refundReserved"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/before/credit"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/after/settlement/claim"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/after/refundedLines"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/after/refundReserved"
+        },
+        {
+          "case_id": "omit_UNRESOLVED_REFUND_RESERVATIONS",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/3/after/credit"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/proposal"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refund_refusal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/expected_result/error"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/before/settlement/claim"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/before/refundedLines"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/before/refundReserved"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/before/credit"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/after/settlement/claim"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/after/refundedLines"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/after/refundReserved"
+        },
+        {
+          "case_id": "omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/4/after/credit"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refund_proposal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/proposal"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refund_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/expected_result/ok"
+        },
+        {
+          "case_id": "complete",
+          "kind": "settlement_claim_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/before/settlement/claim"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refunded_lines_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/before/refundedLines"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refund_reserved_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/before/refundReserved"
+        },
+        {
+          "case_id": "complete",
+          "kind": "credit_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/before/credit"
+        },
+        {
+          "case_id": "complete",
+          "kind": "settlement_claim_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after/settlement/claim"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refunded_lines_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after/refundedLines"
+        },
+        {
+          "case_id": "complete",
+          "kind": "refund_reserved_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after/refundReserved"
+        },
+        {
+          "case_id": "complete",
+          "kind": "credit_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after/credit"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

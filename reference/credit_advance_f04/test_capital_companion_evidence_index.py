@@ -48,6 +48,12 @@ CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
 REFUND_LEG_ORDER_FAMILY = 'capital_refund_leg_order'
 REFUND_LEG_ORDER_VECTORS = 'capital_refund_leg_order_vectors_v1.json'
+REFUND_EVIDENCE_GATE_FAMILY = 'capital_refund_evidence_gate'
+REFUND_EVIDENCE_GATE_VECTORS = 'capital_refund_evidence_gate_vectors_v1.json'
+REFUND_EVIDENCE_GATE_CASES = (
+    'omit_CONFIRMED_ORIGINAL_PAYMENTS', 'omit_CURRENT_LINE_RIGHT_STATE', 'omit_REFUND_POLICY_AUTHORITY',
+    'omit_UNRESOLVED_REFUND_RESERVATIONS', 'omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY', 'complete',
+)
 COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
@@ -106,7 +112,7 @@ CROSS_GROUP_CAPTURE_SOURCE_PINS = (
     (FIXTURES + PAID_GROUP_CLAIM_VECTORS, '00f80709707adc83dc802ef2c1e71ebaa26077c07068ec94ca92e38d8cd236e1'),
 )
 DISCOUNTED_LINE_VECTORS = FIXTURES + 'capital_discounted_line_refund_vectors_v1.json'
-OVERLAPPING_REFUNDS_SOURCE_PINS = (
+DISCOUNTED_LINE_SOURCE_PINS = (
     ('reference/economics/fixtures/bundle_order.json', '48171a8c2a9241c136d6559c0fcc02fd004fe36ad105b802a8950c12463469e6'),
     (FIXTURES + 'economics_credit_consumer_v1.json', '19af14b0a788a7d82cc5afce7f0f3a41e28ee0b15409442580ecaec5995eb098'),
     (DISCOUNTED_LINE_VECTORS, '230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8'),
@@ -332,6 +338,10 @@ PACKS = (
      REFUND_LEG_ORDER_VECTORS, REFUND_LEG_ORDER_VECTORS,
      'test_capital_refund_leg_order.py', 'CapitalRefundLegOrderTests.test_paired_replay',
      'Capital refund leg order', ('leg_1_first', 'leg_2_first'), ()),
+    (REFUND_EVIDENCE_GATE_FAMILY, 'self_contained_comparisons',
+     REFUND_EVIDENCE_GATE_VECTORS, REFUND_EVIDENCE_GATE_VECTORS,
+     'test_capital_refund_evidence_gate.py', 'CapitalRefundEvidenceGateTests.test_refund_evidence_gate',
+     'Capital refund evidence gate', REFUND_EVIDENCE_GATE_CASES, ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -608,6 +618,13 @@ LIMITATIONS = {
     REFUND_LEG_ORDER_FAMILY: [
         'Class B synthetic evidence ends at binding the 4,375 KRW requester obligation. The first plan leg '
         'reserves 2,188 KRW, the second reserves 2,187 KRW, and F04 retains 6,000 KRW outstanding.',
+        'Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. '
+        'Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
+    REFUND_EVIDENCE_GATE_FAMILY: [
+        'Class B synthetic evidence ends at the refund evidence gate or binding. Each omission preserves the '
+        'committed settlement and both refund bookkeeping views. The complete case binds 4,375 KRW with zero '
+        'mock acceptance. F04 retains 6,000 KRW outstanding in every case.',
         'Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. '
         'Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
@@ -917,6 +934,20 @@ def _expected_associations(spec, source, output):
                 observations.extend(_sibling_draw_observations(case, prefix, (10, 11)[i]))
             if family == REFUND_LEG_ORDER_FAMILY:
                 observations.extend(_refund_leg_order_observations(case, prefix))
+            if family == REFUND_EVIDENCE_GATE_FAMILY:
+                outcome = ('refund_receipt', 'expected_result/ok') if case['case_id'] == 'complete' else (
+                    'refund_refusal', 'expected_result/error')
+                observations.extend({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'}
+                                    for kind, pointer in (('refund_proposal', 'proposal'), outcome))
+                for cut in ('before', 'after'):
+                    for kind, pointer in (
+                        ('settlement_claim', 'settlement/claim'),
+                        ('refunded_lines', 'refundedLines'),
+                        ('refund_reserved', 'refundReserved'),
+                        ('credit', 'credit'),
+                    ):
+                        observations.append({'case_id': case['case_id'], 'kind': f'{kind}_{cut}',
+                                             'ref': f'{prefix}/{cut}/{pointer}'})
             if family == PAYOUT_DISTRIBUTION_GATE_FAMILY:
                 for kind, pointer in (
                     ('allocations', 'settlement_receipt/allocations'),
@@ -1181,6 +1212,32 @@ def _check_statement_movement_receipts(observations, entries, documents):
                    f'statement movement commit settlement/claim association: {case_id}/{sid}')
 
 
+def _check_refund_evidence_gate(source, documents):
+    predecessor = DISCOUNTED_LINE_VECTORS + '#/cases/'
+    committed = _resolve(documents, predecessor + '2/expected_result/ok/settlement')
+    drawn_ref = predecessor + '3/expected_result/ok'
+    drawn = _resolve(documents, drawn_ref)
+    bound = _resolve(documents, predecessor + '4/expected_result/ok')
+    before = dict(settlement=committed, refundedLines=[], refundReserved={}, credit=drawn['credit'])
+    bound_views = {key: bound[key] for key in before}
+    for case in source['cases']:
+        case_id = case['case_id']
+        _check(case['checkpoint_ref'] == drawn_ref, 'refund evidence drawn checkpoint: ' + case_id)
+        _check(_same(case['proposal'], bound['proposal']), 'refund evidence proposal: ' + case_id)
+        _check(_same(case['before'], before), 'refund evidence committed views: ' + case_id)
+        after = case['after']
+        if case_id == 'complete':
+            _check(_same(case['expected_result'], {'ok': bound['receipt']}) and _same(after, bound_views),
+                   'refund evidence complete receipt and views')
+        else:
+            _check(_same(case['expected_result'], {
+                'error': {'type': 'EconomicsLocalError', 'code': 'REFUND_EVIDENCE_FIELDS'},
+            }), 'refund evidence refusal result: ' + case_id)
+            _check(_same(after['settlement']['claim'], case['before']['settlement']['claim']),
+                   'refund evidence refusal must preserve the committed claim: ' + case_id)
+            _check(_same(after, before), 'refund evidence refusal must preserve the committed views: ' + case_id)
+
+
 def validate_index(document, read=_read):
     """Validate associations without executing consumers or re-running economic models."""
     _fields(document, 'record_schema_version record_kind normative consumer qualification nonClaims packs supporting_evidence', 'record')
@@ -1255,10 +1312,14 @@ def validate_index(document, read=_read):
                                              'cross-group capture', read))
             _check_cross_group_capture(source, pack['entries'][0], documents)
         if family == OVERLAPPING_REFUNDS_FAMILY:
-            documents.update(_pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS,
+            documents.update(_pinned_sources(source['source_pins'], DISCOUNTED_LINE_SOURCE_PINS,
                                              'overlapping refund', read))
         if family == REFUND_LEG_ORDER_FAMILY:
-            _pinned_sources(source['source_pins'], OVERLAPPING_REFUNDS_SOURCE_PINS, 'refund leg order', read)
+            _pinned_sources(source['source_pins'], DISCOUNTED_LINE_SOURCE_PINS, 'refund leg order', read)
+        if family == REFUND_EVIDENCE_GATE_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], DISCOUNTED_LINE_SOURCE_PINS,
+                                             'refund evidence gate', read))
+            _check_refund_evidence_gate(source, documents)
         if family == ASSET_GROUP_REFUND_FAMILY:
             documents.update(_pinned_sources(source['source_pins'], ASSET_GROUP_REFUND_SOURCE_PINS,
                                              'asset refund', read))
@@ -1389,13 +1450,23 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 541)
-        self.assertEqual(len(self.document['packs']), 49)
+        self.assertEqual(validate_index(self.document), 547)
+        self.assertEqual(len(self.document['packs']), 50)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 387)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 447)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
+
+    def test_refused_claim_substitution(self):
+        def substitute_claim(source):
+            refused, *_, complete = source['cases']
+            refused['after']['settlement']['claim'] = copy.deepcopy(complete['after']['settlement']['claim'])
+
+        pack_index = next(i for i, pack in enumerate(self.document['packs'])
+                          if pack['id'] == REFUND_EVIDENCE_GATE_FAMILY)
+        self._detached(pack_index, 'output', substitute_claim,
+                       'refund evidence refusal must preserve the committed claim: omit_CONFIRMED_ORIGINAL_PAYMENTS')
 
     def test_membership_controls(self):
         for mutate in (
