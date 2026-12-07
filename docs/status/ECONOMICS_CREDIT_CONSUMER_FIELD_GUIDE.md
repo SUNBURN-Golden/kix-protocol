@@ -2391,6 +2391,30 @@ is `UNVERIFIED`. Product limits and repayment policy remain `UNDETERMINED`
 with Astra. Legal responsibility remains `UNDETERMINED` with User/legal.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json) · [Source and movement lookup](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-movement-identity) · [Builder validation](../../validation/2026-12-01-plan-capital-refund-movement-identity/README.md)
 
+## Capital refund movement overage
+
+Both replays start with a 10,000 KRW synthetic refund fully accepted by F03,
+a cumulative 10,000 KRW `SUCCESS` report and a first 5,000 KRW cash movement.
+The second `FUNDS` report has a fresh source and a fresh movement ID in each
+session. Its amount is the only report field that differs between cases.
+
+| Case | Second report | Result | Effect state | `confirmedAmount` / `fundsAmount` / `appliedAmount` (KRW) |
+| --- | ---: | --- | --- | --- |
+| `exact_remainder` | 5,000 KRW | Completion receipt | `DONE` | 10,000 / 10,000 / 10,000 |
+| `one_krw_over` | 5,001 KRW | `SECOND_FUNDS_MOVEMENT_REQUIRES_REVIEW` | `OUTCOME_UNKNOWN` | 10,000 / 5,000 / 5,000 |
+
+Both final snapshots retain 10,000 KRW of F03 mock acceptance, zero refund
+outstanding, 10,000 KRW of PG adjustment outstanding and
+`external_return_closed=false`. The frozen F04 advances retain 6,000 and
+4,000 KRW outstanding with zero repaid. Shared exposure counts their claim
+once at 10,000 KRW. The refusal control keeps the error and attempts to book
+the refused 5,001 KRW in the detached snapshot. The amount assertion rejects it.
+
+This evidence is synthetic and source-informed, Class B. Refund-credit netting
+remains `UNDETERMINED` with Astra. The refund component is `NOT_BOUND` with
+`repair=NONE`. External `kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-movement-overage) · [Builder validation](../../validation/2026-12-07-plan-capital-refund-movement-overage/README.md)
+
 ## Capital discounted line refund
 
 One synthetic order follows the literal `bundle_order.json` through both

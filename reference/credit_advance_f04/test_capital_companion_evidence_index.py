@@ -44,6 +44,8 @@ DRAW_RESTORE_CHECKPOINTS = {
 }
 FREE_PAID_FAMILY = 'capital_free_paid_claim_boundary'
 REFUND_MOVEMENT_FAMILY = 'capital_refund_movement_identity'
+REFUND_OVERAGE_FAMILY = 'capital_refund_movement_overage'
+REFUND_OVERAGE_VECTORS = 'capital_refund_movement_overage_vectors_v1.json'
 CROSS_PAYEE_FAMILY = 'capital_cross_payee_movement'
 OVERLAPPING_REFUNDS_FAMILY = 'capital_overlapping_line_refunds'
 REFUND_LEG_ORDER_FAMILY = 'capital_refund_leg_order'
@@ -348,6 +350,9 @@ PACKS = (
      REFUND_BENEFICIARY_CONFLICT_VECTORS, REFUND_BENEFICIARY_CONFLICT_VECTORS,
      'test_capital_refund_beneficiary_conflict.py', 'CapitalRefundBeneficiaryConflictTests.test_paired_replay',
      'Capital refund beneficiary conflict', ('original_beneficiary', 'changed_beneficiary'), ()),
+    (REFUND_OVERAGE_FAMILY, 'self_contained_comparisons', REFUND_OVERAGE_VECTORS, REFUND_OVERAGE_VECTORS,
+     'test_capital_refund_movement_overage.py', 'CapitalRefundMovementOverageTests.test_refund_movement_overage',
+     'Capital refund movement overage', ('exact_remainder', 'one_krw_over'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -366,6 +371,11 @@ ORDERED_CHECKPOINTS = {
         'refund_movement_identity', ['drawn', 'refund_intent'],
         (['accept', 'status_10000', 'funds_first', 'funds_reused'],
          ['accept', 'status_10000', 'funds_first', 'funds_distinct']),
+    ),
+    REFUND_OVERAGE_FAMILY: (
+        'refund_movement_overage', ['drawn', 'refund_intent'],
+        (['accept', 'status_10000', 'funds_first', 'funds_distinct'],
+         ['accept', 'status_10000', 'funds_first', 'funds_over']),
     ),
     'capital_payout_conflict_exposure': (
         'payout_conflict', ['drawn', 'distributed', 'completed', 'prepared', 'sent'],
@@ -524,6 +534,13 @@ LIMITATIONS = {
         'A fresh source reporting the same synthetic movement leaves 5,000 KRW applied and the effect OUTCOME_UNKNOWN. '
         'A distinct movement of the same amount brings the effect to DONE. '
         'Both histories preserve F03 mock acceptance, the frozen F04 claim and 10,000 KRW outstanding with zero repaid.',
+    ],
+    REFUND_OVERAGE_FAMILY: [
+        'A fresh 5,000 KRW movement completes the synthetic refund. A 5,001 KRW report returns '
+        'SECOND_FUNDS_MOVEMENT_REQUIRES_REVIEW and leaves 5,000 KRW observed and applied in OUTCOME_UNKNOWN. '
+        'Both histories retain the full F03 mock acceptance, external_return_closed=false and frozen F04 snapshots.',
+        'Refund-credit netting remains UNDETERMINED with Astra. The refund component is NOT_BOUND and repair=NONE. '
+        'External Capital acceptance remains UNVERIFIED.',
     ],
     'capital_payout_conflict_exposure': [
         'Both synthetic observation orders require review and leave zero applied. '
@@ -1146,7 +1163,7 @@ def _expected_associations(spec, source, output):
                         'case_id': case['case_id'], 'step_id': step_id, 'kind': f'{label}_checkpoint',
                         'ref': f'{prefix}/expected_result/ok/checkpoints/{j}',
                     }
-                    if (family in (REFUND_MOVEMENT_FAMILY, CROSS_PAYEE_FAMILY)
+                    if (family in (REFUND_MOVEMENT_FAMILY, REFUND_OVERAGE_FAMILY, CROSS_PAYEE_FAMILY)
                             and step_id in order and step_id != 'accept'):
                         observation_ref = f'{ipath}#/inputs/observations/{step_id}'
                         report = _resolve({ipath: source}, observation_ref)
@@ -1154,6 +1171,13 @@ def _expected_associations(spec, source, output):
                             observation.update(source_id=report['source_id'], movement_id=report['movement_id'],
                                                observation_ref=observation_ref)
                     observations.append(observation)
+                if family == REFUND_OVERAGE_FAMILY:
+                    step_id = order[-1]
+                    final_ref = f'{prefix}/expected_result/ok/checkpoints/{len(steps) - 1}'
+                    outcome = 'error' if step_id == 'funds_over' else 'receipt'
+                    for kind in (outcome, 'effect', 'settlement', 'credit', 'shared_exposure'):
+                        observations.append({'case_id': case['case_id'], 'step_id': step_id,
+                                             'kind': kind, 'ref': f'{final_ref}/{kind}'})
             entries.append(entry)
         if family == 'capital_group_sum_boundary':
             views = source['credit_views']
@@ -1485,12 +1509,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 549)
-        self.assertEqual(len(self.document['packs']), 51)
+        self.assertEqual(validate_index(self.document), 551)
+        self.assertEqual(len(self.document['packs']), 52)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 457)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 479)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2055,6 +2079,20 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
 
         self._reject(swap_results, 'supplemental observation association')
         self._reject(mislabel_movement, 'supplemental observation association')
+
+    def test_refund_overage_crossed_final_snapshot_references(self):
+        def swap_snapshots(document):
+            pack = next(p for p in document['packs'] if p['id'] == REFUND_OVERAGE_FAMILY)
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            exact, over = (row for row in pack['observations'] if row['kind'] == kind)
+            self.assertNotEqual(exact['ref'], over['ref'])
+            self.assertTrue(_same(_resolve(documents, exact['ref']), _resolve(documents, over['ref'])))
+            exact['ref'], over['ref'] = over['ref'], exact['ref']
+
+        for kind in ('settlement', 'credit', 'shared_exposure'):
+            with self.subTest(snapshot=kind):
+                self._reject(swap_snapshots, 'supplemental observation association')
 
     def test_cross_payee_movement_crossed_final_checkpoint_references(self):
         def swap_results(document):
