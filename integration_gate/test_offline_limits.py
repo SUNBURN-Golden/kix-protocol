@@ -830,6 +830,94 @@ class ReadReadinessRefusalTests(_BoundResaleReadCase):
                     self.assertIsInstance(body['body'], dict)
 
 
+class CrossedReadEnvelopeTests(_BoundResaleReadCase):
+    def test_published_requests_on_both_routes(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        record = json.loads((COMMERCE_VECTORS / 'commerce-crossed-read-envelopes.vectors.json').read_bytes())
+        self.assertEqual(record['record_schema_version'], 'kix-commerce-crossed-read-envelopes/1')
+        self.assertIs(record['normative'], False)
+        self.assertEqual(record['binding_index'], COMMERCE_READ_TRANSPORT)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        profiles = {row['profile_revision']: row for row in index['profiles']}
+        resale = profiles['commerce-resale-read-transport-1']
+        digests = {READ_MODEL_REFERENCE_MANIFEST_SHA256, resale['manifest_sha256']}
+        queries = {'get_listing', 'get_right', 'get_presentation', 'get_settlement'}
+
+        def binding_key(row):
+            return tuple(row[field] for field in ('manifest_sha256', 'method', 'path', 'query'))
+
+        routes = [
+            binding_key(row) for row in index['bindings']
+            if row['manifest_sha256'] in digests and row['query'] in queries
+        ]
+        self.assertEqual(len(routes), 8)
+        source_path = 'sdk/conformance/vectors/commerce-read-query-digests.vectors.json'
+        source_record = json.loads((ROOT / source_path).read_bytes())
+        vectors = source_record['vectors']
+        self.assertCountEqual([binding_key(vector) for vector in vectors], routes)
+        self.assertEqual(len(set(routes)), len(routes))
+        self.assertEqual({(route[0], route[3]) for route in routes}, {
+            (digest, query) for digest in digests for query in queries
+        })
+        cases = record['cases']
+        self.assertCountEqual(
+            [(case['request_ref'], binding_key(case)) for case in cases],
+            [(f'{source_path}#/vectors/{i}', route)
+             for i, vector in enumerate(vectors) for route in routes if route[3] == vector['query']],
+        )
+
+        manifest = self._pinned_json(resale['manifest_path'], resale['manifest_sha256'])
+        replay, source = self._pinned_resale_replay(
+            manifest, 'reference/read_model/vectors/resale-read-transport.json',
+        )
+        gate = self._enable_inline_reads(self._replay_bound_resale(replay, source), resale_only=False)
+        with (
+            patch.object(gate, 'perform', wraps=gate.perform) as local_dispatch,
+            patch.object(gate, 'perform_read', wraps=gate.perform_read) as resale_dispatch,
+        ):
+            for case in cases:
+                request_ref = case['request_ref']
+                vector = self._pointer_value(source_record, request_ref.split('#')[1])
+                source_key = binding_key(vector)
+                destination = binding_key(case)
+                _, method, path, query = destination
+                with self.subTest(request_ref=request_ref, source=source_key, destination=destination):
+                    local_dispatch.reset_mock()
+                    resale_dispatch.reset_mock()
+                    gate.on_core.reset_mock()
+                    before = commerce.snapshot(gate.fsm)
+                    request = vector['request']
+                    status, reply, observation = self._route_read(gate, method, path, request)
+                    observed = {'http_status': status}
+                    if source_key == destination:
+                        self.assertEqual(status, 200, reply)
+                        self.assertEqual(reply['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                        self.assertEqual(reply['query_digest'], vector['query_digest'])
+                        if path == LOCAL_CALL_PATH:
+                            local_dispatch.assert_called_once()
+                            self.assertEqual(local_dispatch.call_args.args[:4], (
+                                request['operationId'], request['actor'], query, request['body'],
+                            ))
+                            resale_dispatch.assert_not_called()
+                        else:
+                            resale_dispatch.assert_called_once_with(query, request)
+                            local_dispatch.assert_not_called()
+                    else:
+                        error = 'ENVELOPE_UNKNOWN_FIELDS' if path == LOCAL_CALL_PATH else 'READ_REQUEST_INVALID'
+                        self.assertEqual(status, 400, reply)
+                        self.assertEqual(
+                            commerce.canonical(reply), commerce.canonical({'error': error, 'rejected': True}),
+                        )
+                        observed['body'] = reply
+                        local_dispatch.assert_not_called()
+                        resale_dispatch.assert_not_called()
+                        gate.on_core.assert_not_called()
+                        self.assertEqual(observation['journalDecision'], 'not_attempted')
+                    self.assertEqual(commerce.canonical(observed), commerce.canonical(case['expected']))
+                    self.assertEqual(commerce.snapshot(gate.fsm), before)
+
+
 class ReadQueryDigestTests(_BoundResaleReadCase):
     def test_paired_read_query_digests(self):
         from integration_gate.constants import LOCAL_CALL_PATH

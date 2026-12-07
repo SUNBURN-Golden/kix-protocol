@@ -52,6 +52,7 @@ const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
 const COMMERCE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-read-query-digests.vectors.json";
+const COMMERCE_CROSSED_READ_ENVELOPE_VECTORS = "sdk/conformance/vectors/commerce-crossed-read-envelopes.vectors.json";
 const COMMERCE_UNICODE_READ_DIGEST_VECTORS = "sdk/conformance/vectors/commerce-unicode-read-digests.vectors.json";
 const COMMERCE_READ_REFUSAL_VECTORS = "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json";
 const COMMERCE_READ_RECOVERY_ISOLATION_VECTORS = "sdk/conformance/vectors/commerce-read-recovery-isolation.vectors.json";
@@ -3260,6 +3261,59 @@ test("paired read query digests", () => {
         actual: vector.query_digest,
         expected: other.query_digest,
       });
+    }
+  }
+});
+
+test("crossed read envelopes", () => {
+  const { cases, ...header } = JSON.parse(read(COMMERCE_CROSSED_READ_ENVELOPE_VECTORS));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-commerce-crossed-read-envelopes/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+  });
+
+  const { bindings, profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const digests = new Set();
+  for (const revision of [READ_MODEL_REVISION, RESALE_REVISION]) {
+    const profile = profiles.find(({ profile_revision }) => profile_revision === revision);
+    assert.ok(profile, revision);
+    digests.add(profile.manifest_sha256);
+    for (const path of [profile.manifest_path, profile.profile_path]) {
+      const { vectors } = JSON.parse(read(path));
+      assert.ok(vectors.every((vector) => vector.path !== COMMERCE_CROSSED_READ_ENVELOPE_VECTORS), path);
+    }
+  }
+
+  const sourceRecord = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS));
+  assert.equal(sourceRecord.vectors.length, 8);
+  assert.equal(new Set(sourceRecord.vectors.map(readBindingKey)).size, 8);
+  const destinations = new Map();
+  for (const [i, source] of sourceRecord.vectors.entries()) {
+    const routes = bindings.filter((binding) => binding.query === source.query && digests.has(binding.manifest_sha256));
+    const keys = new Set(routes.map(readBindingKey));
+    assert.equal(keys.size, 2, source.query);
+    assert.ok(keys.has(readBindingKey(source)), source.query);
+    destinations.set(`${COMMERCE_READ_DIGEST_VECTORS}#/vectors/${i}`, keys);
+  }
+  for (const row of cases) {
+    const key = readBindingKey(row);
+    assert.ok(destinations.get(row.request_ref)?.delete(key), `${row.request_ref} to ${key}`);
+  }
+
+  const forwarded = [];
+  const client = createLocalCallClient({ transport: (envelope) => forwarded.push(envelope) });
+  const localPath = "/x-kix-contract-only/local-call";
+  for (const [ref, remaining] of destinations) {
+    assert.equal(remaining.size, 0, ref);
+    const { path, request } = pointerValue(sourceRecord, ref.slice(COMMERCE_READ_DIGEST_VECTORS.length));
+    const before = forwarded.length;
+    if (path === localPath) {
+      client.invoke(request);
+      assert.deepEqual(forwarded.slice(before), [request], ref);
+    } else {
+      assert.equal(rejectionCode(() => client.invoke(request)), "ENVELOPE_EXTRA", ref);
+      assert.equal(forwarded.length, before, ref);
     }
   }
 });

@@ -1,0 +1,199 @@
+{
+  "record_schema_version": "kix-commerce-crossed-read-envelopes/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "cases": [
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/0",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_listing",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/0",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "READ_REQUEST_INVALID",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/1",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_listing",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "ENVELOPE_UNKNOWN_FIELDS",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/2",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_right",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/2",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "READ_REQUEST_INVALID",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/3",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/3",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_right",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "ENVELOPE_UNKNOWN_FIELDS",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/4",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/4",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "READ_REQUEST_INVALID",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/5",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/5",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_presentation",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "ENVELOPE_UNKNOWN_FIELDS",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/6",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/6",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "READ_REQUEST_INVALID",
+          "rejected": true
+        }
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/7",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 200
+      }
+    },
+    {
+      "request_ref": "sdk/conformance/vectors/commerce-read-query-digests.vectors.json#/vectors/7",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_settlement",
+      "expected": {
+        "http_status": 400,
+        "body": {
+          "error": "ENVELOPE_UNKNOWN_FIELDS",
+          "rejected": true
+        }
+      }
+    }
+  ]
+}

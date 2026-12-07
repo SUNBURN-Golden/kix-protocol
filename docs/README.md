@@ -48,6 +48,12 @@ bytes each transport hashes.
 [Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
 [Query digest validation](../validation/2026-11-29-plan-producer-read-query-digests/README.md)
 
+The crossed-envelope companion sends each of those eight requests unchanged to
+both routes for its query. The eight intended calls return HTTP 200. The eight
+crossed calls return HTTP 400 before dispatch.
+[Crossed-envelope vectors](../sdk/conformance/vectors/commerce-crossed-read-envelopes.vectors.json) ·
+[Crossed-envelope validation](../validation/2026-12-07-plan-producer-crossed-read-envelopes/README.md)
+
 The presentation companion pins distinct UTF-8 digests for canonically equivalent
 Hangul labels on both transports and checks the holder comparison against the
 same transferred fixture right.
