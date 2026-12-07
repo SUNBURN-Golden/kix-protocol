@@ -41,7 +41,8 @@ validation records the offline lookup checks and grant boundaries.
 [Published read bindings](status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json) ·
 [Lookup validation](../validation/2026-11-28-plan-producer-read-binding-by-transport/README.md) ·
 [Detached bundle validation](../validation/2026-11-29-plan-plan-producer-vendored-read-profiles/README.md) ·
-[Verifier argument validation](../validation/2026-12-07-plan-producer-read-revision-selection/README.md).
+[Verifier argument validation](../validation/2026-12-07-plan-producer-read-revision-selection/README.md) ·
+[Explicit gate input validation](../validation/2026-12-07-plan-producer-explicit-gate-input/README.md).
 
 The four shared read names have paired fixture requests with the exact UTF-8
 bytes each transport hashes.
