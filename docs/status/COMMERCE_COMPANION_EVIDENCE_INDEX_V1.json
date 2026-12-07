@@ -7899,6 +7899,339 @@
           "response_ref": "reference/booking_resale_admission/fixtures/commerce_initial_hold_loss_v1.json#/cases/1/observations/get_show/response"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/0/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-1",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/0/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection",
+        "recipient-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/1/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-1",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/1/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection",
+        "recipient-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+        "competing-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/rejection"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/2/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-1",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/2/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/3/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection",
+        "recipient-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+        "competing-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/rejection",
+        "competing-payment": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/3/rejection"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/3/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-1",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/3/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/4/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection",
+        "recipient-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+        "competing-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/rejection",
+        "competing-payment": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/3/rejection",
+        "recipient-payment": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/4/receipt"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/4/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-1",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/4/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+        "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+        "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_competing_resale_buyer"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/5/envelope",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/8/receipt",
+        "hold-before-recipient": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection",
+        "recipient-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+        "competing-hold": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/rejection",
+        "competing-payment": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/3/rejection",
+        "recipient-payment": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/4/receipt",
+        "transfer": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/5/receipt"
+      },
+      "observations": {
+        "get_listing": {
+          "request": {
+            "actor": "buyer-1",
+            "listing_id": "list-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_listing",
+            "query": "get_listing"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/5/observations/get_listing/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-2",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/5/observations/get_right/response"
+        }
+      }
     }
   ]
 }

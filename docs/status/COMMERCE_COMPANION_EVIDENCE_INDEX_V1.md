@@ -988,6 +988,35 @@ with the transfer reply fails the index's receipt comparison.
 [Companion read pairs](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/70) ·
 [Builder validation](../../validation/2026-12-06-plan-commerce-resale-payment-checkpoints/README.md)
 
+### Competing resale buyer
+
+One socket-free gate replays the buyer-release setup through `list` and sends
+six fresh writes to `POST /x-kix-contract-only/local-call`. The listing names
+`buyer-2` as recipient throughout. The seller `buyer-1` reads `list-1` after
+every write. The current holder reads the same ticket, `issue-1`, at each
+checkpoint. Both point reads use the `local fixture resale reads only` grant
+and return HTTP 200.
+
+| Checkpoint and write outcome | Listing phase | Buyer / hold | Ticket holder / version | Accepted resale entries | Read responses |
+|---|---|---|---|---:|---|
+| [Competing hold before recipient](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/79) · [422 `RECIPIENT_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0/rejection) | `LISTED` | null / null | `buyer-1` / 1 | 3 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/0/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/0/observations/get_right/response) |
+| [Recipient takes hold](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/80) · [200 receipt](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt) | `BUY_HELD` | `buyer-2` / `hold-1` | `buyer-1` / 1 | 4 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/1/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/1/observations/get_right/response) |
+| [Fresh competing hold](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/81) · [422 `BUYER_HOLD_LOCKED`](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/2/rejection) | `BUY_HELD` | `buyer-2` / `hold-1` | `buyer-1` / 1 | 4 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/2/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/2/observations/get_right/response) |
+| [Competing payment](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/82) · [422 `BUYER_MISMATCH`](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/3/rejection) | `BUY_HELD` | `buyer-2` / `hold-1` | `buyer-1` / 1 | 4 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/3/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/3/observations/get_right/response) |
+| [Recipient payment](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/83) · [200 receipt](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/4/receipt) | `PAYMENT_NOTED` | `buyer-2` / `hold-1` | `buyer-1` / 1 | 5 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/4/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/4/observations/get_right/response) |
+| [Explicit transfer](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/84) · [200 receipt](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/5/receipt) | `TRANSFERRED` | null / null | `buyer-2` / 2 | 6 | [Listing](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/5/observations/get_listing/response) · [Right](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/5/observations/get_right/response) |
+
+The three refusals and all twelve reads preserve state and accepted journals
+across reservation, resale, settlement, admission and credit. The accepted
+payment records 10,001 KRW and the synthetic `cd` reference with
+`transfer_id=null` and `ownership_transferred=false`. The explicit
+`transfer-1` clears the hold and sets `ownership_transferred=true`. The
+index rejects the transfer's right observation at the payment checkpoint
+even when the payment watermark and request still match.
+[Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Right binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Builder validation](../../validation/2026-12-07-plan-commerce-competing-resale-buyer/README.md)
+
 ## Resale buyer-hold release
 
 `resale_buyer_release` records one 16-step history. A wrong-buyer release
