@@ -54,6 +54,8 @@ REFUND_EVIDENCE_GATE_CASES = (
     'omit_CONFIRMED_ORIGINAL_PAYMENTS', 'omit_CURRENT_LINE_RIGHT_STATE', 'omit_REFUND_POLICY_AUTHORITY',
     'omit_UNRESOLVED_REFUND_RESERVATIONS', 'omit_CURRENT_PROVIDER_REFUNDABLE_CAPACITY', 'complete',
 )
+REFUND_BENEFICIARY_CONFLICT_FAMILY = 'capital_refund_beneficiary_conflict'
+REFUND_BENEFICIARY_CONFLICT_VECTORS = 'capital_refund_beneficiary_conflict_vectors_v1.json'
 COMPETING_DRAW_FAMILY = 'capital_competing_draw_order'
 REOBSERVED_COMMIT_FAMILY = 'capital_reobserved_commit_movement'
 REOBSERVED_COMMIT_VECTORS = 'capital_reobserved_commit_movement_vectors_v1.json'
@@ -342,6 +344,10 @@ PACKS = (
      REFUND_EVIDENCE_GATE_VECTORS, REFUND_EVIDENCE_GATE_VECTORS,
      'test_capital_refund_evidence_gate.py', 'CapitalRefundEvidenceGateTests.test_refund_evidence_gate',
      'Capital refund evidence gate', REFUND_EVIDENCE_GATE_CASES, ()),
+    (REFUND_BENEFICIARY_CONFLICT_FAMILY, 'self_contained_comparisons',
+     REFUND_BENEFICIARY_CONFLICT_VECTORS, REFUND_BENEFICIARY_CONFLICT_VECTORS,
+     'test_capital_refund_beneficiary_conflict.py', 'CapitalRefundBeneficiaryConflictTests.test_paired_replay',
+     'Capital refund beneficiary conflict', ('original_beneficiary', 'changed_beneficiary'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -627,6 +633,13 @@ LIMITATIONS = {
         'mock acceptance. F04 retains 6,000 KRW outstanding in every case.',
         'Refund-credit netting, limit recalculation and product terms remain UNDETERMINED with Astra. '
         'Legal debtor identity remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
+    REFUND_BENEFICIARY_CONFLICT_FAMILY: [
+        'Class B synthetic evidence ends at accept-70. Both branches end with zero refund outstanding and '
+        'external return open. Mock acceptance and PG adjustment are 100,000 KRW in the original branch '
+        'and 30,000 KRW in the changed branch.',
+        'Refund-credit netting and product limits remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -934,6 +947,15 @@ def _expected_associations(spec, source, output):
                 observations.extend(_sibling_draw_observations(case, prefix, (10, 11)[i]))
             if family == REFUND_LEG_ORDER_FAMILY:
                 observations.extend(_refund_leg_order_observations(case, prefix))
+            if family == REFUND_BENEFICIARY_CONFLICT_FAMILY:
+                for kind, pointer in (
+                    ('bind_result', 'bind_result'),
+                    ('accept_30_result', 'accept_30_result'),
+                    ('settlement_claim', 'after/settlement/view/claim'),
+                    ('credit_claim', 'after/credit/claim'),
+                    ('shared_exposure', 'after/shared_exposure'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == REFUND_EVIDENCE_GATE_FAMILY:
                 outcome = ('refund_receipt', 'expected_result/ok') if case['case_id'] == 'complete' else (
                     'refund_refusal', 'expected_result/error')
@@ -1386,6 +1408,19 @@ def validate_index(document, read=_read):
             if shape != 'self_contained_refusals':
                 result = _resolve(documents, entry['result_ref'])
                 _check(type(result) is dict and set(result) in ({'ok'}, {'error'}), 'complete result envelope')
+                if family == REFUND_BENEFICIARY_CONFLICT_FAMILY:
+                    case_id = entry['case_id']
+                    if case_id == 'original_beneficiary':
+                        view = _resolve(documents, entry['input_ref'] + '/after/settlement/view')
+                        receipt = result.get('ok')
+                        matches = type(receipt) is dict and _same(
+                            [receipt.get('applied'), receipt.get('duplicate'), receipt.get('settlement')],
+                            ['observe_mock_cancel_acceptance', False, view],
+                        )
+                    else:
+                        matches = _same(result, {'error': {'type': 'SettlementError',
+                                                           'code': 'REFUND_ACCEPTANCE_EXCEEDS_OBLIGATION'}})
+                    _check(matches, 'refund beneficiary branch outcome: ' + case_id)
         for observation in observations:
             _resolve(documents, observation['ref'])
             if 'journal_ref' in observation:
@@ -1450,12 +1485,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 547)
-        self.assertEqual(len(self.document['packs']), 50)
+        self.assertEqual(validate_index(self.document), 549)
+        self.assertEqual(len(self.document['packs']), 51)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 447)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 457)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2071,6 +2106,23 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             self.assertEqual(_resolve(documents, second['ref'])['legId'], first['leg_id'])
 
         self._reject(swap_routes, 'supplemental observation association')
+
+    def test_refund_beneficiary_conflict_crossed_results(self):
+        family = REFUND_BENEFICIARY_CONFLICT_FAMILY
+        pack_index = next(i for i, pack in enumerate(self.document['packs']) if pack['id'] == family)
+
+        def swap_refs(document):
+            original, changed = document['packs'][pack_index]['entries']
+            original['result_ref'], changed['result_ref'] = changed['result_ref'], original['result_ref']
+
+        def swap_payloads(source):
+            original, changed = source['cases']
+            for case in (original, changed):
+                self.assertEqual(case['after']['settlement']['view']['claim']['refund_outstanding'], 0)
+            original['expected_result'], changed['expected_result'] = changed['expected_result'], original['expected_result']
+
+        self._reject(swap_refs, 'entry membership/association/order/type: ' + family)
+        self._detached(pack_index, 'output', swap_payloads, 'refund beneficiary branch outcome: original_beneficiary')
 
     def test_draw_restore_checkpoints_crossed_references(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == DRAW_RESTORE_FAMILY)

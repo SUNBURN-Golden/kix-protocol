@@ -1200,3 +1200,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-07 Capital refund evidence gate — 위치 안내만
 
 - Each of five single-key omissions returns `REFUND_EVIDENCE_FIELDS` and preserves the committed claim and refund bookkeeping. All five references bind a 4,375 KRW requester obligation with zero mock acceptance. Every case preserves the frozen F04 snapshot with 6,000 KRW outstanding. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-evidence-gate) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-evidence-gate) · [Builder validation](../validation/2026-12-07-plan-capital-refund-evidence-gate/README.md)
+
+## 2026-12-07 Capital refund beneficiary conflict — 위치 안내만
+
+- After the shared 30,000 KRW R2 obligation, changing the second beneficiary refuses the 70,000 KRW obligation and its later mock acceptance. Both branches end with zero refund outstanding, with 100,000 KRW accepted in the original and 30,000 KRW in the changed branch. External return stays open and F04 outstanding exposure stays at 100,000 KRW in both. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-beneficiary-conflict) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-beneficiary-conflict) · [Builder validation](../validation/2026-12-07-plan-capital-refund-beneficiary-conflict/README.md)
