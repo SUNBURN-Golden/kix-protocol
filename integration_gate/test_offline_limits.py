@@ -5873,6 +5873,133 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 )
                 check_journal_hashes(listing_read, after, commerce.snapshot(gate.fsm))
 
+    def test_competing_resale_buyer(self):
+        from integration_gate.constants import LOCAL_CALL_PATH
+
+        path = COMMERCE_FIXTURES / 'commerce_competing_resale_buyer_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-competing-resale-buyer/1')
+        self.assertEqual(fixture['case_id'], 'competing-resale-buyer')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        for name, suffix in (('input', 'inputs'), ('outcome', 'receipts')):
+            expected_path = path.with_name(f'commerce_resale_buyer_release_{suffix}_v1.json')
+            self.assertEqual(sources[name]['path'], expected_path.relative_to(ROOT).as_posix())
+        self.assertEqual(sources['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        inputs, outputs, transport = (
+            self._read_handoff_source(sources[name]) for name in ('input', 'outcome', 'binding_index')
+        )
+        self.assertEqual(outputs['fixture'], sources['input'])
+        source, = inputs['cases']
+        golden, = outputs['cases']
+        self.assertEqual((source['id'], golden['id']), ('resale-buyer-release',) * 2)
+        input_steps, outcome_steps = source['steps'], golden['steps']
+        input_prefix = f"{sources['input']['path']}#/cases/0/steps"
+        outcome_prefix = f"{sources['outcome']['path']}#/cases/0/steps"
+        self._assert_outcome(fixture['source_prefix'], {
+            'input_steps_ref': input_prefix, 'outcome_steps_ref': outcome_prefix, 'through_step': 8,
+        })
+        self.assertEqual((input_steps[8]['id'], input_steps[9]['id']), ('list', 'resale-hold'))
+
+        openapi, contracts = self._release_replay_read_contracts(
+            transport, ((11, 'get_listing'), (12, 'get_right')),
+        )
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+        for i, (step, outcome) in enumerate(zip(input_steps[:9], outcome_steps[:9], strict=True)):
+            self._dispatch_issuance_history_step(gate, step, outcome, f'{input_prefix}/{i}/body')
+
+        fixture_ref = path.relative_to(ROOT).as_posix()
+        outcome_refs = {'list': f'{outcome_prefix}/8/receipt'}
+        receipt = outcome_steps[8]['receipt']
+        issued_right = receipt['right']
+        expectations = (
+            ('hold-before-recipient', 9, 'buyer-3', {'buyer_role': 'buyer-3', 'hold_id': 'hold-3'},
+             'RECIPIENT_MISMATCH', 'LISTED', 3),
+            ('recipient-hold', 9, 'buyer-2', {}, None, 'BUY_HELD', 4),
+            ('competing-hold', 9, 'buyer-3', {'buyer_role': 'buyer-3', 'hold_id': 'hold-4'},
+             'BUYER_HOLD_LOCKED', 'BUY_HELD', 4),
+            ('competing-payment', 14, 'buyer-3', {'buyer_role': 'buyer-3', 'payment_ref': 'ef' * 32},
+             'BUYER_MISMATCH', 'BUY_HELD', 4),
+            ('recipient-payment', 14, 'buyer-2', {}, None, 'PAYMENT_NOTED', 5),
+            ('transfer', 15, 'buyer-2', {}, None, 'TRANSFERRED', 6),
+        )
+        for i, (step, point, expected) in enumerate(
+            zip(fixture['steps'], fixture['checkpoints'], expectations, strict=True)
+        ):
+            step_id, template, actor, overrides, error, phase, entries = expected
+            with self.subTest(step=step_id):
+                action = input_steps[template]['action']
+                body = dict(input_steps[template]['body'], **overrides)
+                body['idempotency_key'] = f'competing-resale-{step_id}'
+                envelope = step['envelope']
+                self._assert_outcome(envelope, {
+                    'operationId': f'op-competing-resale-{step_id}', 'actor': actor, 'action': action, 'body': body,
+                })
+                kind = 'rejection' if error else 'receipt'
+                self.assertEqual(set(step), {'id', 'envelope', 'http_status', kind})
+                self.assertEqual(step['id'], step_id)
+                outcome_refs[step_id] = f'{fixture_ref}#/steps/{i}/{kind}'
+                self.assertEqual(set(point), {'step_id', 'input_ref', 'write_outcome_refs', 'observations'})
+                self.assertEqual((point['step_id'], point['input_ref']),
+                                 (step_id, f'{fixture_ref}#/steps/{i}/envelope'))
+                self.assertEqual(point['write_outcome_refs'], outcome_refs)
+
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._route_read(gate, 'POST', LOCAL_CALL_PATH, envelope)
+                after = commerce.snapshot(gate.fsm)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self._assert_outcome((status, payload), (step['http_status'], step[kind]))
+                if error:
+                    self._assert_outcome((status, payload), (422, {'error': error, 'rejected': True}))
+                    self._assert_unchanged(step, before, after)
+                else:
+                    self.assertEqual(status, 200)
+                    self.assertIs(payload['duplicate'], False)
+                    commerce.check_journal(self, self.catalogue.fsm['commands'][action], body, before, after,
+                                           {'resale': 1})
+                    receipt = payload
+                self.assertEqual(len(after['resale'][1]), entries)
+
+                listing, right = receipt['listing'], receipt['right']
+                transferred = phase == 'TRANSFERRED'
+                held = phase in ('BUY_HELD', 'PAYMENT_NOTED')
+                holder, version = ('buyer-2', 2) if transferred else ('buyer-1', 1)
+                self._assert_outcome({key: listing[key] for key in (
+                    'listing_id', 'right_id', 'seller_role', 'recipient_role', 'phase', 'buyer_role', 'hold_id',
+                    'holder_role', 'current_version', 'amount', 'payment_ref', 'transfer_id', 'ownership_transferred',
+                )}, {
+                    'listing_id': 'list-1', 'right_id': 'issue-1', 'seller_role': 'buyer-1',
+                    'recipient_role': 'buyer-2', 'phase': phase, 'buyer_role': 'buyer-2' if held else None,
+                    'hold_id': 'hold-1' if held else None, 'holder_role': holder, 'current_version': version,
+                    'amount': 10001, 'payment_ref': 'cd' * 32 if phase in ('PAYMENT_NOTED', 'TRANSFERRED') else None,
+                    'transfer_id': 'transfer-1' if transferred else None, 'ownership_transferred': transferred,
+                })
+                self._assert_outcome(tuple(right[key] for key in ('right_id', 'holder_role', 'version', 'generation')),
+                                     ('issue-1', holder, version, 1))
+                if not transferred:
+                    self._assert_outcome(right, issued_right)
+
+                observations = point['observations']
+                self.assertEqual(set(observations), set(contracts))
+                right_body = observations['get_right']['response']['body']
+                ticket = right_body['ticket']
+                identity_fields = ('right_id', 'show_id', 'slot', 'holder_role', 'version')
+                self._assert_outcome(tuple(ticket[key] for key in identity_fields),
+                                     tuple(right[key] for key in identity_fields))
+                self.assertEqual((ticket['active_listing_id'], ticket['sale_phase']),
+                                 (None, None) if transferred else ('list-1', phase))
+                listing_cut = self._check_release_replay_read(
+                    gate, observations['get_listing'], {'actor': 'buyer-1', 'listing_id': 'list-1'},
+                    listing, entries, contracts['get_listing'], openapi, logical_time_ms=1000000,
+                )
+                right_cut = self._check_release_replay_read(
+                    gate, observations['get_right'], {'actor': holder, 'right_id': 'issue-1'},
+                    dict(right_body, right=right), entries, contracts['get_right'], openapi, logical_time_ms=1000000,
+                )
+                self.assertEqual(listing_cut, right_cut)
+
     def test_cross_show_payment_reads(self):
         from integration_gate.constants import LOCAL_CALL_PATH
 
