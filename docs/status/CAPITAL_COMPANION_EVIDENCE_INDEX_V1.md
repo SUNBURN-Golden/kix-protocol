@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 50
+read-only discovery metadata for `kix-capital`. It associates 51
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -96,7 +96,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_reserved_cash | self_contained_comparisons | 2 | 22 |
 | capital_refund_leg_order | self_contained_comparisons | 2 | 18 |
 | capital_refund_evidence_gate | self_contained_comparisons | 6 | 60 |
-| **Total** | | **547** | **447** |
+| capital_refund_beneficiary_conflict | self_contained_comparisons | 2 | 10 |
+| **Total** | | **549** | **457** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -945,6 +946,24 @@ reservations and full F04 snapshot on both sides of each call. The validator
 rejects a detached vector that replaces a refused case's post-call claim with
 the complete case's claim, even after refreshing both artifact pins.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_evidence_gate.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-evidence-gate)
+
+### Refund beneficiary conflict
+
+`capital_refund_beneficiary_conflict` uses one artifact for input and output.
+Its SHA-256 is `84c7fc751bd9e90cc1d6f353687412203d684b9fe6e5ee0b89542f3c3ec6f83c`
+and its Git blob is `a6a8ee9d32e542533d90587b103a8cfae089dc56`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json)
+
+| Case | Branch input | Final `accept-70` envelope |
+| --- | --- | --- |
+| `original_beneficiary` | [Original beneficiary](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0) | [Acceptance receipt](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/expected_result) |
+| `changed_beneficiary` | [Changed beneficiary](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1) | [`REFUND_ACCEPTANCE_EXCEEDS_OBLIGATION`](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/expected_result) |
+
+Each case links its binding result, 30,000 KRW acceptance, final F03 claim,
+frozen F04 claim and shared exposure. The validator rejects exchanged result
+pointers and exchanged result envelopes, including when both pins are
+refreshed and both claims have zero refund outstanding.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_beneficiary_conflict.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-beneficiary-conflict)
 
 ## Read-only consumption
 

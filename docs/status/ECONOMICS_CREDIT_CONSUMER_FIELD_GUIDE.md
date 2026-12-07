@@ -2898,3 +2898,39 @@ This Class B evidence uses synthetic KRW. External Capital acceptance remains
 `UNVERIFIED`. Product limits and netting remain `UNDETERMINED` with Astra.
 Legal responsibility remains `UNDETERMINED` with User/legal.
 [Builder validation](../../validation/2026-12-06-plan-capital-sibling-draw-reads/README.md)
+
+## Capital refund beneficiary conflict
+
+Both synthetic histories fork the cumulative-refund scenario R2 immediately
+after the first 30,000 KRW obligation. The second obligation requests
+70,000 KRW with `buyer` in the original history and `seller` in the changed
+history. Both submit the same claim-level `accept-30` and `accept-70` observations
+and end before `redistribute`.
+[R2 fork](../../reference/credit_advance_f04/fixtures/capital_refund_composition_vectors_v1.json#/scenarios/1/history/1/snapshot) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-beneficiary-conflict)
+
+| Branch and checkpoint | Outcome | Refund face (KRW) | Accepted (KRW) | Refund outstanding (KRW) | PG adjustment outstanding (KRW) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Shared `refund-30` | Bound | 30,000 | 0 | 30,000 | 0 |
+| Original `refund-70` | Bound | 100,000 | 0 | 100,000 | 0 |
+| Original `accept-30` | Accepted | 100,000 | 30,000 | 70,000 | 30,000 |
+| Original `accept-70` | Accepted | 100,000 | 100,000 | 0 | 100,000 |
+| Changed `refund-70` | `REFUND_BENEFICIARY_CONFLICT` | 30,000 | 0 | 30,000 | 0 |
+| Changed `accept-30` | Accepted | 30,000 | 30,000 | 0 | 30,000 |
+| Changed `accept-70` | `REFUND_ACCEPTANCE_EXCEEDS_OBLIGATION` | 30,000 | 30,000 | 0 | 30,000 |
+
+| Branch | Final result | F03 claim | F04 claim | Shared exposure |
+| --- | --- | --- | --- | --- |
+| `original_beneficiary` | [Receipt](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/expected_result) | [Settlement](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/settlement/view/claim) | [Frozen claim](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/credit/claim) | [Group](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/shared_exposure) |
+| `changed_beneficiary` | [Refusal](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/expected_result) | [Settlement](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/settlement/view/claim) | [Frozen claim](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/credit/claim) | [Group](../../reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/shared_exposure) |
+
+Read the face, accepted amount and PG adjustment alongside refund outstanding.
+Both cases end with zero outstanding and `external_return_closed=false`.
+The bound beneficiary remains `buyer` under `REQUESTER` in both histories.
+The frozen F04 claim retains 100,000 KRW open and reserved, with zero unreserved.
+`synthetic-r2-pool` counts that claim once across draws of 60,000 and 40,000 KRW.
+Group drawn and outstanding exposure both remain 100,000 KRW, with zero repaid.
+
+This source-informed Class B evidence leaves external Capital acceptance
+`UNVERIFIED`. Refund–credit netting and product limits remain `UNDETERMINED`
+with Astra. Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
+[Builder validation](../../validation/2026-12-07-plan-capital-refund-beneficiary-conflict/README.md)

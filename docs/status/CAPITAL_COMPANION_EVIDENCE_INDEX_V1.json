@@ -8500,6 +8500,98 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/5/after/credit"
         }
       ]
+    },
+    {
+      "id": "capital_refund_beneficiary_conflict",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json",
+        "sha256": "84c7fc751bd9e90cc1d6f353687412203d684b9fe6e5ee0b89542f3c3ec6f83c",
+        "gitBlob": "a6a8ee9d32e542533d90587b103a8cfae089dc56"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json",
+        "sha256": "84c7fc751bd9e90cc1d6f353687412203d684b9fe6e5ee0b89542f3c3ec6f83c",
+        "gitBlob": "a6a8ee9d32e542533d90587b103a8cfae089dc56"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_beneficiary_conflict.py",
+        "symbol": "CapitalRefundBeneficiaryConflictTests.test_paired_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund beneficiary conflict"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic evidence ends at accept-70. Both branches end with zero refund outstanding and external return open. Mock acceptance and PG adjustment are 100,000 KRW in the original branch and 30,000 KRW in the changed branch.",
+        "Refund-credit netting and product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "original_beneficiary",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "original_beneficiary",
+          "kind": "bind_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/bind_result"
+        },
+        {
+          "case_id": "original_beneficiary",
+          "kind": "accept_30_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/accept_30_result"
+        },
+        {
+          "case_id": "original_beneficiary",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/settlement/view/claim"
+        },
+        {
+          "case_id": "original_beneficiary",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "original_beneficiary",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "kind": "bind_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/bind_result"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "kind": "accept_30_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/accept_30_result"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/settlement/view/claim"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "changed_beneficiary",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
