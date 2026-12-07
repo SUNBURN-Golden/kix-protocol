@@ -3558,7 +3558,8 @@ test("vendored producer manifests return one verdict without changing files", ()
     assert.equal(sha256Hex(manifestBytes), digest, revision);
     assert.equal(read(sidecarPath).toString("utf8"), `${digest}\n`, revision);
     const manifest = parseStrict(manifestBytes);
-    const gatePath = manifest.contract.integration_gate.path;
+    const gateRef = manifest.contract.integration_gate;
+    const gatePath = gateRef.path;
     // Each bundle stores its indexed gate at the path the manifest declares.
     const readInput = gateInput
       ? (path) => read(path === gatePath ? gateInput : path)
@@ -3576,12 +3577,14 @@ test("vendored producer manifests return one verdict without changing files", ()
       const both = { expectKind: kind, expectRevision: revision };
 
       function assertVerdict(scenario, exitStatus, expectedVerdict, {
-        withManifest = true, expectKind, expectRevision,
+        withManifest = true, expectKind, expectRevision, explicitGateInput,
       } = {}) {
         const context = `${revision}: ${scenario}`;
         const before = snapshotFixtureTree(root);
         assert.deepEqual(before, expected, `${context}: input inventory and bytes`);
-        const result = runVerifierAt(root, withManifest ? copiedManifest : undefined, expectKind, expectRevision, options);
+        const result = runVerifierAt(root, withManifest ? copiedManifest : undefined, expectKind, expectRevision, {
+          ...options, gateInput: explicitGateInput,
+        });
         assert.deepEqual(snapshotFixtureTree(root), before, `${context}: output inventory and bytes`);
         assert.deepEqual(readVerifierVerdict(result, exitStatus, context), expectedVerdict, context);
       }
@@ -3610,15 +3613,38 @@ test("vendored producer manifests return one verdict without changing files", ()
       }
 
       if (swappedGateInput) {
+        assert.equal(gatePath, LIVE_GATE_PATH, revision);
         const copiedGate = resolve(root, gatePath);
         const gateEntry = relative(root, copiedGate);
         const originalGate = expected.get(gateEntry);
+        assert.equal(sha256Hex(originalGate), gateRef.sha256, revision);
+        assert.equal(gitBlobId(originalGate), gateRef.gitBlob, revision);
         const swappedGate = read(swappedGateInput);
+
+        const explicitGate = join(root, `integration-gate.${revision}.openapi.json`);
+        const explicitSwappedGate = join(root, `integration-gate.${otherReadRevision}.openapi.json`);
+        const explicitMissingGate = join(root, "integration-gate.missing.openapi.json");
+        for (const [path, bytes] of [[explicitGate, originalGate], [explicitSwappedGate, swappedGate]]) {
+          writeFileSync(path, bytes);
+          expected.set(relative(root, path), bytes);
+        }
+
+        const gateDrift = { ok: false, errors: ["integration_gate bytes drift"] };
         writeFileSync(copiedGate, swappedGate);
         expected.set(gateEntry, swappedGate);
-        assertVerdict("swapped gate", 1, { ok: false, errors: ["integration_gate bytes drift"] }, both);
+        assertVerdict("swapped gate", 1, gateDrift, both);
+        assertVerdict("matching explicit gate with swapped default", 0, success, {
+          ...both, explicitGateInput: explicitGate,
+        });
+
         writeFileSync(copiedGate, originalGate);
         expected.set(gateEntry, originalGate);
+        assertVerdict("swapped explicit gate with matching default", 1, gateDrift, {
+          ...both, explicitGateInput: explicitSwappedGate,
+        });
+        assertVerdict("missing explicit gate with matching default", 1, {
+          ok: false, errors: [`integration_gate unreadable: ${explicitMissingGate}`],
+        }, { ...both, explicitGateInput: explicitMissingGate });
       }
 
       const missingPath = resolve(root, missingVector.path);
