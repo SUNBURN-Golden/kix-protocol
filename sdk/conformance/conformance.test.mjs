@@ -3512,6 +3512,15 @@ const BOOTSTRAP_MANIFEST_SHA256 = "eec1750532d319ea06d8ae61bafa77316067088a84a9b
 const COMMERCE_MANIFEST_SHA256 = "76ea72c6249ec0f90cb426dfbb8efda8308610f79c4f0ac6ff0a2445cab59a4f";
 
 test("vendored producer manifests return one verdict without changing files", () => {
+  const sdkOutputPath = "sdk/generated/catalogue.ts";
+  assert.ok(Object.hasOwn(bootstrap2Inputs, sdkOutputPath), "archive must contain the 84-action catalogue");
+  const archivedSdkOutput = readBootstrap2Input(sdkOutputPath);
+  const checkoutSdkOutput = read(sdkOutputPath);
+  assert.equal(sha256Hex(archivedSdkOutput), "3162d47c51ffad755f80086850bbcbb7ae4a846c4df47ffa57b0e44f9eced0b5");
+  assert.equal(sha256Hex(checkoutSdkOutput), "65cef827fa82b137e46b66f4302f2673f512ec26484910cf5de9d9f65f387b9a");
+
+  const { manifest: commercePin } = JSON.parse(read("docs/status/COMMERCE_FULL_RECEIPT_INDEX_V1.json"));
+  assert.equal(commercePin.sha256, COMMERCE_MANIFEST_SHA256);
   const { profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
   const [localRead, resaleRead] = [
     [READ_MODEL_REVISION, "mixed-input"],
@@ -3530,6 +3539,7 @@ test("vendored producer manifests return one verdict without changing files", ()
       gateInput: pin.integration_gate_input,
     };
   });
+  assert.notEqual(localRead.digest, resaleRead.digest, "read profiles must have distinct manifest digests");
 
   for (const {
     revision, kind, digest, manifestPath, profilePath, missing, gateInput, swappedGateInput, otherReadRevision,
@@ -3596,6 +3606,23 @@ test("vendored producer manifests return one verdict without changing files", ()
         profile_revision: revision,
       };
       assertVerdict("both matching expectations", 0, success, both);
+
+      const isReadProfile = revision === READ_MODEL_REVISION || revision === RESALE_REVISION;
+      if (isReadProfile || revision === COMMERCE_REVISION) {
+        assert.equal(manifest.sdk_output.path, sdkOutputPath, revision);
+        const copiedSdkOutput = resolve(root, manifest.sdk_output.path);
+        const originalSdkOutput = readFileSync(copiedSdkOutput);
+        assert.deepEqual(originalSdkOutput, isReadProfile ? checkoutSdkOutput : archivedSdkOutput, revision);
+        assert.equal(manifest.sdk_output.sha256, sha256Hex(originalSdkOutput), revision);
+
+        const swappedSdkOutput = isReadProfile ? archivedSdkOutput : checkoutSdkOutput;
+        writeFileSync(copiedSdkOutput, swappedSdkOutput);
+        expected.set(sdkOutputPath, swappedSdkOutput);
+        assertVerdict("swapped SDK output", 1, { ok: false, errors: ["sdk_output bytes drift"] }, both);
+
+        writeFileSync(copiedSdkOutput, originalSdkOutput);
+        expected.set(sdkOutputPath, originalSdkOutput);
+      }
 
       if (otherReadRevision !== undefined) {
         assertVerdict("no expectations", 0, success);
