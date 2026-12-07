@@ -274,6 +274,24 @@ provider facts, legal and accounting effects, and economic finality remain
 
 ## Additional point-read companions
 
+The crossed-envelope companion sends the eight published query-digest requests
+unchanged to both routes for `get_listing`, `get_right`, `get_presentation`, and
+`get_settlement` on the post-transfer fixture. Each destination is identified
+by manifest SHA-256, method, path, and query. The eight intended calls return
+HTTP 200 with their published query digests. Each flat resale request sent to
+local-call returns HTTP 400 `{"error":"ENVELOPE_UNKNOWN_FIELDS","rejected":true}`.
+Each local-call envelope sent to the dedicated route returns HTTP 400
+`{"error":"READ_REQUEST_INVALID","rejected":true}`. Every crossed call stops
+before either dispatch handler or core scheduling and preserves all fixture
+states and journals. The SDK rejects each flat request with `ENVELOPE_EXTRA`
+before invoking its supplied transport.
+
+The companion sits outside both published manifests and profiles. The 94-action
+profile carries grant `none` and status `HOLD_SEMANTIC`. The dedicated profile
+carries grant `local fixture resale reads only`.
+[Crossed-envelope vectors](../../sdk/conformance/vectors/commerce-crossed-read-envelopes.vectors.json) ·
+[Builder validation](../../validation/2026-12-07-plan-producer-crossed-read-envelopes/README.md)
+
 The point watermark companion covers `get_listing`, `get_right`, `get_presentation`, and `get_settlement`. Resolve each route by manifest SHA-256, method, path, and query. Verify the `resale-read-transport` and `qualified-market-setup` input hashes in the manifest. Replay the envelopes named by `setup` in order on two fresh in-memory gates, `a` and `b`. Then run each `bound_companion` step in order using its `action` and `body`, `recovery.actor`, and `bound-<step id>` as the operation ID. Check the fixture's expected write refusals during replay. On `a`, capture the unwatermarked `seller-listing` and `settlement-organizer` replies immediately after `bind`. After `accept`, capture all four route baselines on each gate. Each capture names its gate, completed step, and `bound_reads` request ID. [Point watermark vectors](../../sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json)
 
 Run the 16 requests on gate `a`. For each case, select the route by `query` and take the fixture request at that route's `read_id`. Both reply references use `<capture-id>#<JSON Pointer>`. Copy the full `/accepted_through` object selected by `minimum_watermark_from` verbatim into `minimum_watermark`. Current and strictly earlier same-source cuts return HTTP 200 with the current body selected by `body_from` and the current `accepted_through`. The `query_digest` includes the submitted minimum. A cut from the other source on `a` or the same source at the same journal position on `b` returns HTTP 422 with the complete body `{"error":"READ_WATERMARK_UNMET","rejected":true}`. The second gate's cut has a distinct generation and the same resale logical time. Each read preserves the fixture states and journals. The companion sits outside the published manifest and profile. The published grant is `local fixture resale reads only`.
