@@ -95,6 +95,9 @@ CROSS_SHOW_PAYMENT_READS = (
 RESALE_PAYMENT_READS = (
     'reference/booking_resale_admission/fixtures/commerce_resale_payment_checkpoints_v1.json'
 )
+RESALE_PAYMENT_RECOVERY = (
+    'reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json'
+)
 RESALE_PAYMENT_CHECKPOINTS = ('reuse-primary', 'resale-payment', 'transfer')
 COMPETING_RESALE_BUYER = (
     'reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json'
@@ -478,6 +481,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
     resale_payment = fixture_path == RESALE_PAYMENT_READS
+    resale_payment_recovery = fixture_path == RESALE_PAYMENT_RECOVERY
     competing_resale = fixture_path == COMPETING_RESALE_BUYER
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     admission_checkpoints = fixture_path in (REPLACEMENT_ADMISSION_READS, ADMISSION_EXPIRY_CUTOFF)
@@ -495,8 +499,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
         fields.add('outcome_ref')
-    if refused_transfer:
+    if refused_transfer or resale_payment_recovery:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
+    if resale_payment_recovery:
+        fields.add('input_ref')
     if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
             resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
             buyer_relist or payment_to_entry or competing_resale):
@@ -533,6 +539,16 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         expected_bindings = {'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
                              'get_listing': LISTING_READ_BINDINGS['get_listing']}
         recovery_statuses = {}
+    elif resale_payment_recovery:
+        _check((fixture['record_schema_version'], fixture['case_id']) ==
+               ('kix-commerce-resale-payment-recovery/1', payment_ref_scope.CASE_ID) and
+               tuple((case['id'], case['fault_point']) for case in fixture['cases']) == LOSS_CASES,
+               'resale payment recovery branch identity/order')
+        observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
+        recovery_statuses = ({'request-cut': 'CUT_AVAILABLE', 'recover-first-receipt': 'ACCEPTED'}
+                             if case_index else {'request-cut': 'UNKNOWN'})
+        expected_bindings = dict.fromkeys(recovery_statuses, ADMISSION_LOSS_BINDINGS['get_operation_recovery'])
+        expected_bindings.update(get_listing=LISTING_READ_BINDINGS['get_listing'], get_right=TRANSFER_RIGHT_BINDING)
     elif competing_resale:
         _check((fixture['record_schema_version'], fixture['case_id']) ==
                ('kix-commerce-competing-resale-buyer/1', 'competing-resale-buyer') and
@@ -863,6 +879,9 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             _check(binding['request_subject'] == subject[query], 'resale read subject association')
         if resale_payment and query == 'get_listing':
             _check(binding['request_subject'] == 'listing_id', 'resale payment listing read subject')
+        if resale_payment_recovery:
+            subject = {'get_operation_recovery': 'subject', 'get_listing': 'listing_id', 'get_right': 'right_id'}
+            _check(binding['request_subject'] == subject[query], 'resale payment recovery read subject')
         if buyer_relist:
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
@@ -2231,6 +2250,98 @@ def _validate_resale_payment_checkpoint(pair, checkpoint_index, pack, documents,
     }), f'resale payment {step_id} listing response association')
 
 
+def _validate_resale_payment_recovery(pair, case_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, RESALE_PAYMENT_RECOVERY, 'test_resale_payment_recovery', case_index, read)
+    _check(set(fixture) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'qualifications', 'sources',
+        'input_ref', 'envelope', 'recovery_request', 'expected_caller', 'cases',
+    }, 'resale payment recovery fixture fields')
+    _check(_same(fixture['qualifications'], {
+        'product_policy': 'UNDETERMINED', 'provider_facts': 'UNDETERMINED',
+        'legal_and_accounting_effects': 'UNDETERMINED', 'economic_finality': 'UNDETERMINED',
+        'external_commerce_acceptance': 'UNVERIFIED',
+    }), 'resale payment recovery qualifications')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'resale payment recovery source pins')
+    writes = {entry['step_id']: entry for entry in pack['entries'] if entry['case_id'] == fixture['case_id']}
+    payment = writes['resale-payment']
+    _check(pair['input_ref'] == fixture['input_ref'] == payment['input_ref'], 'resale payment recovery input association')
+    body = _resolve(documents, payment['input_ref'])
+    envelope = {'operationId': 'op-issuance-history-resale-payment', 'actor': 'fixture-actor',
+                'action': payment['action'], 'body': body}
+    _check(_same(fixture['envelope'], envelope), 'resale payment recovery write envelope association')
+    identity = {'actor': envelope['actor'], 'operation_id': envelope['operationId'],
+                'subject': {'action': payment['action'], 'field': 'listing_id', 'id': body['listing_id']}}
+    _check(_same(fixture['recovery_request'], identity), 'resale payment recovery writer association')
+
+    case = fixture['cases'][case_index]
+    _check(set(case) == {'id', 'fault_point', 'caller_observation_ref', 'producer_evidence', 'observations'},
+           'resale payment recovery case fields')
+    fixture_doc = {RESALE_PAYMENT_RECOVERY: fixture}
+    caller_ref = RESALE_PAYMENT_RECOVERY + '#/expected_caller'
+    producer_ref = f'{RESALE_PAYMENT_RECOVERY}#/cases/{case_index}/producer_evidence'
+    _check(case['caller_observation_ref'] == pair['caller_observation_ref'] == caller_ref and
+           pair['producer_evidence_ref'] == producer_ref, 'resale payment recovery caller/producer references')
+    _check(_same(_resolve(fixture_doc, caller_ref), {
+        'operationId': envelope['operationId'], 'idempotency_key': body['idempotency_key'],
+        'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+    }), 'resale payment recovery caller association')
+    receipt_ref = payment['outcome_ref'] + '/receipt'
+    _check(_same(_resolve(fixture_doc, producer_ref), {
+        'dispatches': case_index, 'hidden_receipt_ref': receipt_ref if case_index else None,
+        'journal_delta': {'admission': 0, 'reservation': 0, 'resale': case_index, 'settlement': 0, 'credit': 0},
+        'appended_journal_entries': {'resale': [{
+            'op': 'observe_resale_payment', 'subject_id': body['listing_id'], 'idempotency_key': body['idempotency_key'],
+        }]} if case_index else {},
+    }), 'resale payment recovery producer association')
+
+    names = ('list', 'reuse-primary', 'resale-payment') if case_index else ('list', 'reuse-primary')
+    refs = {name: writes[name]['outcome_ref'] + '/' + writes[name]['outcome_kind'] for name in names}
+    _check(_same(pair['write_outcome_refs'], refs), 'resale payment recovery write outcome association')
+    outcomes = {name: _resolve(documents, ref) for name, ref in refs.items()}
+    _check(outcomes['reuse-primary'] == 'PAYMENT_BINDING_CONFLICT', 'resale payment recovery prefix refusal')
+    checkpoint = _resolve(documents, writes[names[-1]]['outcome_ref'])
+    listing = checkpoint['diagnostic_snapshot']['listing']
+    right = checkpoint['diagnostic_snapshot']['resale_right']
+    observations = case['observations']
+    if case_index:
+        lookup = observations['recover-first-receipt']
+        _check(lookup.get('receipt_ref') == receipt_ref and
+               _same(_resolve(documents, lookup['receipt_ref'])['listing'], listing),
+               'resale payment recovery receipt association')
+
+    cut = {'source': 'resale', 'generation': '<process-local>', 'token': '<process-local>',
+           'logical_time_ms': outcomes['list']['logical_time_ms'], 'journal_entries': 3 + case_index}
+    expected_reads = {
+        'request-cut': ({**identity, 'request_cut': True}, 'get_operation_recovery',
+                        {'status': 'CUT_AVAILABLE' if case_index else 'UNKNOWN', 'retry_granted': False}),
+        'get_listing': ({'actor': 'buyer-1', 'listing_id': 'list-1'}, 'get_listing', listing),
+        'get_right': ({'actor': 'buyer-1', 'right_id': 'issue-1'}, 'get_right', right),
+    }
+    if case_index:
+        expected_reads['recover-first-receipt'] = (
+            identity, 'get_operation_recovery', {'status': 'ACCEPTED', 'retry_granted': False},
+        )
+    for name, (request, query, result) in expected_reads.items():
+        observation = observations[name]
+        fields = {'request', 'http_status', 'response', 'binding_key', 'binding_ref'}
+        if name == 'recover-first-receipt':
+            fields.update({'through_from', 'receipt_ref'})
+        _check(set(observation) == fields and _same(observation['request'], request),
+               f'resale payment recovery {name} request association')
+        response = result
+        if result.get('status') != 'UNKNOWN':
+            digest_input = {'query': query, 'input': request}
+            digest = hashlib.sha256(_canonical(digest_input).encode()).hexdigest()
+            response = {
+                'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+                'query_digest': '<request-digest>' if name == 'recover-first-receipt' else digest,
+                'accepted_through': cut, 'body': result,
+            }
+        _check(_same(observation['response'], response), f'resale payment recovery {name} response association')
+
+
 def _validate_competing_resale_buyer(pairs, pack, documents, read):
     input_steps_ref = f"{pack['input']['path']}#/cases/0/steps"
     outcome_steps_ref = f"{pack['output']['path']}#/cases/0/steps"
@@ -2772,7 +2883,7 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 85,
+    _check(type(read_pairs) is list and len(read_pairs) == 87,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2828,6 +2939,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     for case_index, pair in enumerate(read_pairs[77:79]):
         _validate_read_pair(pair, INITIAL_HOLD_LOSS, 'test_initial_hold_loss', case_index, read)
     _validate_competing_resale_buyer(read_pairs[79:85], packs['resale_buyer_release'], documents, read)
+    for case_index, pair in enumerate(read_pairs[85:87]):
+        _validate_resale_payment_recovery(pair, case_index, packs['payment_ref_scope'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -2944,6 +3057,17 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_resale_payment_recovery_rejects_swapped_receipt(self):
+        fixture = journey._decode(_read(RESALE_PAYMENT_RECOVERY))
+        lookup = fixture['cases'][1]['observations']['recover-first-receipt']
+        lookup['receipt_ref'] = fixture['sources']['outcome']['path'] + '#/cases/0/steps/11/receipt'
+        raw = _canonical(fixture).encode('utf-8')
+        document = copy.deepcopy(self.document)
+        for pair in document['read_pairs'][85:87]:
+            pair['fixture'] = journey._pin(RESALE_PAYMENT_RECOVERY, raw)
+        with self.assertRaisesRegex(AssertionError, 'resale payment recovery receipt association'):
+            validate_index(document, read=lambda path: raw if path == RESALE_PAYMENT_RECOVERY else _read(path))
 
     def test_resale_payment_checkpoints_reject_transfer_response_at_payment(self):
         fixture = journey._decode(_read(RESALE_PAYMENT_READS))

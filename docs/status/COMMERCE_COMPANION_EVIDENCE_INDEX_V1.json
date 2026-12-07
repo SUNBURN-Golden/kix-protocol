@@ -8232,6 +8232,92 @@
           "response_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/checkpoints/5/observations/get_right/response"
         }
       }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json",
+        "sha256": "cd3dafe2071bb5b0004cc756bbda6fc08c20305e864056807411cba75a6b4adc",
+        "gitBlob": "460386f9121f44a510faaf2bdd4be6bfeb22a71c"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_resale_payment_recovery"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_inputs_v1.json#/cases/0/steps/10/body",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/expected_caller",
+      "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/producer_evidence",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/8/receipt",
+        "reuse-primary": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/9/rejection_code"
+      },
+      "observations": {
+        "request-cut": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/request-cut/response"
+        },
+        "get_listing": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/get_listing/response"
+        },
+        "get_right": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json",
+        "sha256": "cd3dafe2071bb5b0004cc756bbda6fc08c20305e864056807411cba75a6b4adc",
+        "gitBlob": "460386f9121f44a510faaf2bdd4be6bfeb22a71c"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_resale_payment_recovery"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_inputs_v1.json#/cases/0/steps/10/body",
+      "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/expected_caller",
+      "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/producer_evidence",
+      "write_outcome_refs": {
+        "list": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/8/receipt",
+        "reuse-primary": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/9/rejection_code",
+        "resale-payment": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/10/receipt"
+      },
+      "observations": {
+        "request-cut": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/request-cut/response"
+        },
+        "recover-first-receipt": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/recover-first-receipt/response"
+        },
+        "get_listing": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/get_listing/response"
+        },
+        "get_right": {
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/get_right/response"
+        }
+      }
     }
   ]
 }

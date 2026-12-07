@@ -988,6 +988,33 @@ with the transfer reply fails the index's receipt comparison.
 [Companion read pairs](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/70) ·
 [Builder validation](../../validation/2026-12-06-plan-commerce-resale-payment-checkpoints/README.md)
 
+### Resale payment receipt recovery before transfer
+
+Two fresh socket-free gates replay `payment-ref-scope` through the
+`reuse-primary` refusal, then attempt `resale-payment` for `list-1`.
+Both callers record `UNKNOWN` after one attempt, with a null receipt and
+zero follow-up write calls. The original writer requests recovery. The
+seller `buyer-1` reads the listing and right on the same gate.
+[Caller record](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/expected_caller)
+
+| Reply loss | Writer recovery | Seller listing | Seller right | Accepted resale entries |
+|---|---|---|---|---|
+| Before dispatch · [producer evidence](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/producer_evidence) | [`UNKNOWN`](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/request-cut/response) | [`LISTED`, null payment reference](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/get_listing/response) | [`buyer-1` holds `issue-1` at version 1](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/0/observations/get_right/response) | 3 → 3 |
+| After acceptance · [producer evidence](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/producer_evidence) | [`CUT_AVAILABLE`](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/request-cut/response) → [`ACCEPTED`](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/recover-first-receipt/response) with the [first payment receipt](../../reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_receipts_v1.json#/cases/0/steps/10/receipt) | [`PAYMENT_NOTED`, `cd` repeated 32 times](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/get_listing/response) | [`buyer-1` holds `issue-1` at version 1](../../reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json#/cases/1/observations/get_right/response) | 3 → 4 |
+
+Every recovery reply has `retry_granted=false`. The accepted lookup passes
+the entire live cut from the same gate and echoes that cut. Both listings
+have `transfer_id=null` and `ownership_transferred=false`. Admission receives
+zero entries, and all seven reads preserve state and journals across the
+five machines. The index rejects the later transfer receipt if substituted
+for the payment receipt.
+[Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15) ·
+[Listing binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11) ·
+[Right binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12) ·
+[Before-dispatch pair](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/85) ·
+[After-acceptance pair](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/86) ·
+[Builder validation](../../validation/2026-12-07-plan-commerce-resale-payment-recovery/README.md)
+
 ### Competing resale buyer
 
 One socket-free gate replays the buyer-release setup through `list` and sends
