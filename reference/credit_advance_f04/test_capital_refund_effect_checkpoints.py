@@ -81,9 +81,10 @@ def _credit_evidence(credit, inputs, claim_id):
     return {'credit': snapshot, 'shared_exposure': exposure}
 
 
-def _replay(inputs, case_id, observation_order):
+def _replay(inputs, case_id, observation_order, *, expected_final_refusal=None):
     # Economics prepends sibling reference paths. Import it after F04 discovery.
     from reference.economics import quotes, support
+    from common import Rejected
     from test_economics_credit_consumer_vectors import _CapturedSettlementReader
 
     order_id, group_id = inputs['order_id'], inputs['group_id']
@@ -107,7 +108,7 @@ def _replay(inputs, case_id, observation_order):
         reader = _CapturedSettlementReader({settlement_id: committed})
         credit = CreditMachine(settlement_source=reader)
 
-        def record(step_id, receipt):
+        def record(step_id, **result):
             view = session.view(order_id)
             group = view['orders'][order_id]['groups'][group_id]
             for flag in ('protocolTruth', 'productionConformance', 'productionReadiness',
@@ -115,7 +116,7 @@ def _replay(inputs, case_id, observation_order):
                          'localDurableData'):
                 same(False, view[flag])
             checkpoints.append({
-                'step_id': step_id, 'receipt': receipt, 'group_phase': group['phase'],
+                'step_id': step_id, **result, 'group_phase': group['phase'],
                 'settlement': group['settlement'], 'effect': view['effects'].get(effect_id),
                 **_credit_evidence(credit, inputs, face['claim_id']),
             })
@@ -130,20 +131,30 @@ def _replay(inputs, case_id, observation_order):
                                    settlement_id=settlement_id)
             draws.append(credit.draw(advance_id, idempotency_key=advance_id + ':draw',
                                      draw_id=advance['draw_id']))
-        record('drawn', draws)
+        record('drawn', receipt=draws)
 
         proposal = quotes.propose_line_refund(
             support.make_assets(), group['quote'], group['plan'], inputs['refund']['line_ids'],
             group['plan']['planHash'])
-        record('refund_intent', session.refund_lines(
+        record('refund_intent', receipt=session.refund_lines(
             order_id, group_id, authorization=support.authorization(proposal), **inputs['refund']))
-        for step_id in observation_order:
+        for i, step_id in enumerate(observation_order):
             if step_id == 'accept':
                 receipt = session.observe_refund_acceptance(order_id, group_id, **inputs['acceptance'])
-            else:
-                observation = {'phase': step_id, **inputs['cash_effect'], **inputs['observations'][step_id]}
+                record(step_id, receipt=receipt)
+                continue
+            observation = {'phase': step_id, **inputs['cash_effect'], **inputs['observations'][step_id]}
+            if expected_final_refusal is None or i != len(observation_order) - 1:
+                record(step_id, receipt=session.observe_effect(effect_id, **observation))
+                continue
+            try:
                 receipt = session.observe_effect(effect_id, **observation)
-            record(step_id, receipt)
+            except Rejected as error:
+                if str(error) != expected_final_refusal:
+                    raise
+                record(step_id, error={'code': str(error)})
+            else:
+                raise AssertionError(f'expected {expected_final_refusal}, got {receipt!r}')
 
     return {'case_id': case_id, 'observation_order': observation_order,
             'expected_result': {'ok': {'checkpoints': checkpoints}}}

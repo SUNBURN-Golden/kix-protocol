@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 51
+read-only discovery metadata for `kix-capital`. It associates 52
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -97,7 +97,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_leg_order | self_contained_comparisons | 2 | 18 |
 | capital_refund_evidence_gate | self_contained_comparisons | 6 | 60 |
 | capital_refund_beneficiary_conflict | self_contained_comparisons | 2 | 10 |
-| **Total** | | **549** | **457** |
+| capital_refund_movement_overage | self_contained_comparisons | 2 | 22 |
+| **Total** | | **551** | **479** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -964,6 +965,27 @@ frozen F04 claim and shared exposure. The validator rejects exchanged result
 pointers and exchanged result envelopes, including when both pins are
 refreshed and both claims have zero refund outstanding.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_beneficiary_conflict.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-beneficiary-conflict)
+
+## Refund movement overage
+
+The `capital_refund_movement_overage` input and output pins identify the same
+vector. Its SHA-256 is `5d40d2f3de520e2b2d7ea18bbfaaf7b18e01be76f783880c1ee2cf981e74e206`
+and its Git blob is `5eb3e37cd5631212525e367590afce1d29474e94`.
+Both cases fork from the pinned `distinct_movement` history after the first
+5,000 KRW movement. The final reports share source ID
+`synthetic-refund-funds-f-2` and movement ID `synthetic-return-movement-f-2`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json)
+
+| Case | Second report | Outcome | Final snapshots |
+| --- | --- | --- | --- |
+| `exact_remainder` | [5,000 KRW](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_distinct) | [`DONE` receipt](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/receipt) | [Effect](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/effect) · [F03](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/settlement) · [F04](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/credit) · [Shared exposure](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/shared_exposure) |
+| `one_krw_over` | [5,001 KRW](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_over) | [`SECOND_FUNDS_MOVEMENT_REQUIRES_REVIEW`](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/error) | [Effect](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/effect) · [F03](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/settlement) · [F04](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/credit) · [Shared exposure](../../reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/shared_exposure) |
+
+The index records six ordered checkpoints per case. The `FUNDS` entries carry
+the source ID, movement ID and input pointer. Use `case_id` to select the
+branch because both carry the same IDs. The validator rejects crossed final
+snapshot pointers even when the two snapshots have identical bytes.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_movement_overage.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-overage)
 
 ## Read-only consumption
 

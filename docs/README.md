@@ -1206,3 +1206,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-07 Capital refund beneficiary conflict — 위치 안내만
 
 - After the shared 30,000 KRW R2 obligation, changing the second beneficiary refuses the 70,000 KRW obligation and its later mock acceptance. Both branches end with zero refund outstanding, with 100,000 KRW accepted in the original and 30,000 KRW in the changed branch. External return stays open and F04 outstanding exposure stays at 100,000 KRW in both. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-beneficiary-conflict) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-beneficiary-conflict) · [Builder validation](../validation/2026-12-07-plan-capital-refund-beneficiary-conflict/README.md)
+
+## 2026-12-07 Capital refund movement overage — 위치 안내만
+
+- A fresh movement for the remaining 5,000 KRW completes the synthetic refund. A 5,001 KRW report is refused and leaves the effect `OUTCOME_UNKNOWN` with 5,000 KRW applied. Both outcomes retain the full F03 mock acceptance and frozen F04 exposure. [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-overage) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-movement-overage) · [Builder validation](../validation/2026-12-07-plan-capital-refund-movement-overage/README.md)

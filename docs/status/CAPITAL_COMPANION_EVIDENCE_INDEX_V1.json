@@ -8592,6 +8592,192 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/1/after/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_refund_movement_overage",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json",
+        "sha256": "5d40d2f3de520e2b2d7ea18bbfaaf7b18e01be76f783880c1ee2cf981e74e206",
+        "gitBlob": "5eb3e37cd5631212525e367590afce1d29474e94"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json",
+        "sha256": "5d40d2f3de520e2b2d7ea18bbfaaf7b18e01be76f783880c1ee2cf981e74e206",
+        "gitBlob": "5eb3e37cd5631212525e367590afce1d29474e94"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_movement_overage.py",
+        "symbol": "CapitalRefundMovementOverageTests.test_refund_movement_overage"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund movement overage"
+        }
+      ],
+      "limitations": [
+        "A fresh 5,000 KRW movement completes the synthetic refund. A 5,001 KRW report returns SECOND_FUNDS_MOVEMENT_REQUIRES_REVIEW and leaves 5,000 KRW observed and applied in OUTCOME_UNKNOWN. Both histories retain the full F03 mock acceptance, external_return_closed=false and frozen F04 snapshots.",
+        "Refund-credit netting remains UNDETERMINED with Astra. The refund component is NOT_BOUND and repair=NONE. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "exact_remainder",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "one_krw_over",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "exact_remainder",
+          "step_id": "drawn",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "refund_intent",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "accept",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "status_10000",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_first",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/4",
+          "source_id": "synthetic-refund-funds-f-1",
+          "movement_id": "synthetic-return-movement-f-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_first"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5",
+          "source_id": "synthetic-refund-funds-f-2",
+          "movement_id": "synthetic-return-movement-f-2",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_distinct"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/receipt"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/effect"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "settlement",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/settlement"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/credit"
+        },
+        {
+          "case_id": "exact_remainder",
+          "step_id": "funds_distinct",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/5/shared_exposure"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "drawn",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/0"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "refund_intent",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/1"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "accept",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/2"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "status_10000",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/3"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_first",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/4",
+          "source_id": "synthetic-refund-funds-f-1",
+          "movement_id": "synthetic-return-movement-f-1",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_first"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "refund_movement_overage_checkpoint",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5",
+          "source_id": "synthetic-refund-funds-f-2",
+          "movement_id": "synthetic-return-movement-f-2",
+          "observation_ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/inputs/observations/funds_over"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "error",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/error"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/effect"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "settlement",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/settlement"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "credit",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/credit"
+        },
+        {
+          "case_id": "one_krw_over",
+          "step_id": "funds_over",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/shared_exposure"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
