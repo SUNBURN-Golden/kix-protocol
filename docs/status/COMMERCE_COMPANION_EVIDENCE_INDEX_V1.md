@@ -2,7 +2,7 @@
 
 The [companion JSON](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) is a
 **non-normative, builder-authored navigation record** for `kix-commerce-apps`.
-It connects nineteen input/outcome pack families (438 steps) to replay tests
+It connects twenty input/outcome pack families (458 steps) to replay tests
 and the unchanged [consumer binding index](COMMERCE_CONSUMER_BINDING_INDEX_V1.json).
 It adds no contract, protocol interface, adapter, runtime behavior or consumer
 integration. The [development plan](../DEVELOPMENT_PLAN.md),
@@ -34,6 +34,7 @@ directory. The JSON records complete repository-relative paths and test symbols.
 | `cross_order_issuance` | `commerce_cross_order_issuance_inputs_v1.json` | `commerce_cross_order_issuance_receipts_v1.json` | `test_commerce_cross_order_issuance_vectors.py` | 2 / 2 |
 | `two_gate_admission` | `commerce_two_gate_admission_inputs_v1.json` | `commerce_two_gate_admission_receipts_v1.json` | `test_commerce_two_gate_admission_vectors.py` | 2 / 8 |
 | `credential_read_after_resale` | `commerce_credential_read_after_resale_inputs_v1.json` | `commerce_credential_read_after_resale_receipts_v1.json` | `test_commerce_credential_read_after_resale_vectors.py` | 1 / 4 |
+| `refund_after_resale_transfer` | `commerce_refund_after_resale_transfer_inputs_v1.json` | `commerce_refund_after_resale_transfer_receipts_v1.json` | `test_commerce_refund_after_resale_transfer_vectors.py` | 1 / 20 |
 
 The original replay symbol is
 `CommerceJourneyReceiptTests.test_complete_output_bytes`. Later replay classes
@@ -1499,3 +1500,53 @@ local-call response.
 [Complete outcomes](../../reference/booking_resale_admission/fixtures/commerce_credential_read_after_resale_receipts_v1.json) ·
 [Checkpoint table and replay command](../../reference/booking_resale_admission/README.md#commerce-credential-read-after-resale-vectors) ·
 [Coverage and local verification](../../validation/2026-11-28-plan-commerce-credential-read-after-resale/README.md)
+
+## Refund and partial mock cancellation acceptance after resale transfer
+
+`refund_after_resale_transfer` replays a 20-step synthetic history on one
+in-process host: primary booking (`reserve-1`, `order-1`, `buyer-1`, 10,001 KRW),
+mock settlement commit (`claim-1`), issuance (`issue-1`), separate resale and
+admission adoption, listing (`list-1`), resale payment (`buyer-2`, `cd*32`),
+explicit transfer (`transfer-1` to `buyer-2` at version 2), followed by binding
+refund `refund-1` (4,000 KRW, beneficiary `buyer-1`) to `claim-1` and observing
+a partial mock cancellation acceptance (`mock-accept-1`, 1,500 KRW). Two
+`read_pairs` checkpoints record five published reads after `bind-refund` and
+after `observe-mock-acceptance`.
+
+| Checkpoint | Original booking (`get_booking`) | Settlement (`get_settlement`) | Current holder (`get_right`) | Venue observation (`get_credential`) | Market (`list_open_listings`) |
+|---|---|---|---|---|---|
+| [After `bind-refund`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/89) | [`reserve-1` `ISSUED`, `buyer-1`, `claim-1`, right v1](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_booking/response) | [`claim-1` `COMMITTED`, face 4,000, accepted 0, outstanding 4,000, `right_cancelled=false`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_settlement/response) | [`issue-1` `buyer-2`, version 2, `ACTIVE`, `listing_id=null`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_right/response) | [Issued v1 `ELIGIBLE` / `buyer-2` v2 presentation `STALE_VERSION`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_credential/response) | [Empty open listings page](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/list_open_listings/response) |
+| [After `observe-mock-acceptance`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/90) | [`reserve-1` `ISSUED`, `buyer-1`, `claim-1`, right v1](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_booking/response) | [`claim-1` `COMMITTED`, face 4,000, accepted 1,500, outstanding 2,500, `pg_adjustment_outstanding=1500`, `right_cancelled=false`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_settlement/response) | [`issue-1` `buyer-2`, version 2, `ACTIVE`, `listing_id=null`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_right/response) | [Issued v1 `ELIGIBLE` / `buyer-2` v2 presentation `STALE_VERSION`](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_credential/response) | [Empty open listings page](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/list_open_listings/response) |
+
+`get_booking` ([binding 1](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1)),
+`get_credential` ([binding 6](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6))
+and `get_settlement` ([binding 7](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7))
+use `POST /x-kix-contract-only/local-call` under `read-model-reference-1` with
+grant `none` and `HOLD_SEMANTIC`. `list_open_listings`
+([binding 10](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10)) and
+`get_right` ([binding 12](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12))
+use `POST /x-kix-contract-only/read/<query>` under
+`commerce-resale-read-transport-1` with grant `local fixture resale reads only`.
+Both refund writes append only to the `settlement` journal (4 to 5 to 6 entries)
+while `reservation` (8), `resale` (5), `admission` (2) and `credit` (0) stay
+unchanged; every read leaves all five journals byte-identical.
+
+Characterizations under `AGENTS.md §8 B`: post-resale refund binding and partial
+mock cancellation acceptance are observed on the decoupled `SettlementMachine`
+without returning ownership (`buyer-2` keeps `issue-1` at version 2 and
+`get_right` for `buyer-1` returns 404 `NOT_FOUND`). Admission-during-refund is
+explicitly not asserted or decided (owned by
+`plan-commerce-admission-during-refund`), and zero `authorize_admission` or
+`consume` commands are dispatched. All seven pending product reads remain
+`NOT_BOUND`, compensation/legal/accounting/provider policies remain
+`UNDETERMINED` with existing owners, and external Commerce acceptance remains
+`UNVERIFIED`.
+[Canonical inputs](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json) ·
+[Complete outcomes](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json) ·
+[Read vectors](../../reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json) ·
+[Replay section](../../reference/booking_resale_admission/README.md#commerce-refund-after-resale-transfer-vectors)
+
+```sh
+python3 -B -m unittest reference.booking_resale_admission.test_commerce_refund_after_resale_transfer_vectors
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_refund_after_resale_transfer_reads
+```

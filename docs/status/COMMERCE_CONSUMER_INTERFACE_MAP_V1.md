@@ -38,8 +38,8 @@ output, or locked kernel file. It creates no command or route, resolves no
 | Owner-decided reads (`READ_MODEL_QUERIES.md`) | 13 | 11 `BOUND` (10 local-call + 1 resale route) + 2 `NOT_BOUND` (`list_shows`, `list_bookings`) | `read-model-reference-1` (`none`) for 10; `commerce-resale-read-transport-1` (`local fixture resale reads only`) for `list_open_listings`; Astra blocker for 2 |
 | Dedicated resale read routes (`POST /x-kix-contract-only/read/<query>`) | 6 | 5 data routes + 1 recovery route (`get_operation_recovery`, outside the 13); all `BOUND` | `commerce-resale-read-transport-1` (`local fixture resale reads only`) |
 | Pending Commerce product screen reads | 7 | 7 `NOT_BOUND` (0 `BOUND`) | No binding; Product/Protocol blockers |
-| Companion evidence write pack families | 19 | 438 indexed pack entries across 19 families | Non-normative companion index (`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`) |
-| Companion evidence indexed read pairs | 89 | 89 indexed read pairs across 31 read-pair fixtures | Non-normative companion index (`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`) |
+| Companion evidence write pack families | 20 | 458 indexed pack entries across 20 families | Non-normative companion index (`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`) |
+| Companion evidence indexed read pairs | 91 | 91 indexed read pairs across 32 read-pair fixtures | Non-normative companion index (`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`) |
 
 ## Dispositions
 
@@ -145,12 +145,12 @@ Every `BOUND` entry resolves to **exactly one** row in `COMMERCE_READ_BINDING_BY
 | Trade history | `NOT_BOUND` | Product/Protocol | trade-history visibility pending Product/Protocol decision |
 | Price series | `NOT_BOUND` | Product/Protocol | price-series units and windows pending Product/Protocol decision |
 
-## Companion evidence coverage (19 write pack families, 89 indexed read pairs)
+## Companion evidence coverage (20 write pack families, 91 indexed read pairs)
 
-Source: [`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) (SHA-256 `8e3842436c95b179b4dd421eab8981a8f62ee10ac0afc89e4599a0aaca3fb203`, validated by `reference/booking_resale_admission/test_commerce_companion_evidence_index.py`).
+Source: [`COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) (SHA-256 `3d0233b9bb9841979cfe16e159426e02c2ce61487ab6cd51113c2bc86628d6ce`, validated by `reference/booking_resale_admission/test_commerce_companion_evidence_index.py`).
 
-- **19 write pack families** (438 total indexed entries): `journey`, `temporal`, `historical`, `entry_resale_order`, `bound_issuance`, `bound_resale`, `resale_expiry`, `admission_cancellation`, `hold_release`, `linked_refund`, `late_payment_after_cancel`, `payment_ref_scope`, `resale_buyer_release`, `admission_replay_after_resale`, `replaced_admission_binding`, `admission_journal_after_transfer`, `cross_order_issuance`, `two_gate_admission`, `credential_read_after_resale`.
-- **89 indexed read pairs** across 31 read-pair fixtures linking write checkpoints and lost-reply histories to published transport bindings under their respective grants.
+- **20 write pack families** (458 total indexed entries): `journey`, `temporal`, `historical`, `entry_resale_order`, `bound_issuance`, `bound_resale`, `resale_expiry`, `admission_cancellation`, `hold_release`, `linked_refund`, `late_payment_after_cancel`, `payment_ref_scope`, `resale_buyer_release`, `admission_replay_after_resale`, `replaced_admission_binding`, `admission_journal_after_transfer`, `cross_order_issuance`, `two_gate_admission`, `credential_read_after_resale`, `refund_after_resale_transfer`.
+- **91 indexed read pairs** across 32 read-pair fixtures linking write checkpoints and lost-reply histories to published transport bindings under their respective grants.
 
 ## Missing-read rule
 
@@ -168,7 +168,7 @@ python3 scripts/check_commerce_consumer_interface_map.py
 python3 scripts/check_commerce_consumer_interface_map.py --self-test
 ```
 
-The stdlib checker recomputes all 12 source SHA-256 and Git-blob pins and all three manifest digests, re-derives the 84/28 write commands, 94/40/44/10 read-model catalogue, 13 owner-decided reads (11/2), 6 resale routes (5 data + 1 recovery), 7 product reads, 19 write pack families, and 89 indexed read pairs, verifies every JSON-Pointer ref resolves, enforces unique `(manifest_sha256, method, path, query)` resolution and grant matching for every `BOUND` read, and refuses duplicates, missing entries, cross-transport swaps, write-as-read substitutions, and status promotions.
+The stdlib checker recomputes all 12 source SHA-256 and Git-blob pins and all three manifest digests, re-derives the 84/28 write commands, 94/40/44/10 read-model catalogue, 13 owner-decided reads (11/2), 6 resale routes (5 data + 1 recovery), 7 product reads, 20 write pack families, and 91 indexed read pairs, verifies every JSON-Pointer ref resolves, enforces unique `(manifest_sha256, method, path, query)` resolution and grant matching for every `BOUND` read, and refuses duplicates, missing entries, cross-transport swaps, write-as-read substitutions, and status promotions.
 
 ## Non-claims
 

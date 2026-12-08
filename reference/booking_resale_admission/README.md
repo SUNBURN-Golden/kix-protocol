@@ -4848,3 +4848,35 @@ remains `UNVERIFIED`.
 PYTHONPATH=. python3.12 -B -m unittest discover -s reference/booking_resale_admission \
   -t reference/booking_resale_admission -p test_commerce_credential_read_after_resale_vectors.py -v
 ```
+
+## Commerce refund after resale transfer vectors
+
+One in-process host replays a 20-step synthetic history: reserve, observe
+primary payment (`10001` KRW), commit mock settlement `claim-1`, issue
+`issue-1`, adopt separately on resale and admission, list `list-1`, observe
+resale payment (`cd*32`), accept transfer `transfer-1` (`buyer-2`, version 2),
+bind refund `refund-1` (4,000 KRW, beneficiary `buyer-1`) to `claim-1`, and
+observe partial mock cancellation acceptance `mock-accept-1` (1,500 KRW). A
+companion socket-free gate replay captures five published reads (`get_booking`,
+`get_settlement`, `get_right`, `get_credential`, `list_open_listings`) at the
+`bind-refund` and `observe-mock-acceptance` checkpoints under their published
+transports and grants.
+
+Steps 18 and 19 append only to `settlement` while `reservation` (8), `resale`
+(5), `admission` (2) and `credit` (0) stay unchanged, and every read preserves
+all five journals byte-for-byte. Ownership remains with `buyer-2` at version 2;
+refund is not treated as returning ownership, and admission-during-refund is
+explicitly not asserted or decided (owned by
+`plan-commerce-admission-during-refund`, with zero admission authorize/consume
+commands). Post-resale refund behavior is recorded as an `AGENTS.md §8 B`
+characterization under `HOLD_SEMANTIC`, with external consumer acceptance
+`UNVERIFIED` and policy/legal/accounting/provider values `UNDETERMINED`.
+[Canonical inputs](fixtures/commerce_refund_after_resale_transfer_inputs_v1.json) ·
+[Complete outcomes](fixtures/commerce_refund_after_resale_transfer_receipts_v1.json) ·
+[Read vectors](fixtures/commerce_refund_after_resale_transfer_reads_v1.json) ·
+[Companion index](../../docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.md#refund-and-partial-mock-cancellation-acceptance-after-resale-transfer)
+
+```bash
+python3 -B -m unittest reference.booking_resale_admission.test_commerce_refund_after_resale_transfer_vectors -v
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_refund_after_resale_transfer_reads -v
+```

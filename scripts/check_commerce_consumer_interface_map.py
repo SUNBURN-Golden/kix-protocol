@@ -20,8 +20,8 @@ unmodified repository records:
   the 13);
 - ``docs/status/COMMERCE_RESALE_READ_TRANSPORT.md`` (7 product decision pending
   rows);
-- ``docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`` (19 write pack
-  families and 89 indexed read pairs);
+- ``docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`` (20 write pack
+  families and 91 indexed read pairs);
 - ``reference/v0.3-rc1/protocol_contract.json``,
   ``docs/contracts/openapi/fsm-command-contract.json``,
   ``docs/contracts/openapi/kix-protocol.contract-only.openapi.json``,
@@ -117,8 +117,8 @@ EXPECTED_COUNTS = {
     'resale_routes': 6,
     'resale_recovery_routes': 1,
     'product_reads_not_bound': 7,
-    'write_pack_families': 19,
-    'indexed_read_pairs': 89,
+    'write_pack_families': 20,
+    'indexed_read_pairs': 91,
 }
 
 TOP_KEYS = frozenset({
@@ -1752,11 +1752,11 @@ def self_test():
     r, lv, rb = clone()
     r['write_pack_families']['families'].pop()
     cases.append(('missing write pack family', (r, lv, rb),
-                  'missing write pack family: credential_read_after_resale'))
+                  'missing write pack family: refund_after_resale_transfer'))
 
     # 35. Mismatched indexed_read_pairs count
     r, lv, rb = clone()
-    r['indexed_read_pairs']['count'] = 88
+    r['indexed_read_pairs']['count'] = 90
     cases.append(('indexed_read_pairs count mismatch', (r, lv, rb),
                   'indexed_read_pairs.count mismatch'))
 

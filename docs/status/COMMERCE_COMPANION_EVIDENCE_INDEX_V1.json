@@ -4852,6 +4852,229 @@
           "binding_status": "MOCK_EVIDENCE"
         }
       ]
+    },
+    {
+      "id": "refund_after_resale_transfer",
+      "input": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json",
+        "sha256": "fcc3d7b4db796e221a32efff09001bd7c0c8eec4201564d69639f75ae449d425",
+        "gitBlob": "43d30babf6813a660cc2980d0dba8b8d6d864385"
+      },
+      "output": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json",
+        "sha256": "8b956b94cafdb46baf9dea4354eb06a97ee1ca7c00ad368af284d0f765dfa9cc",
+        "gitBlob": "0b6b6f4d9ed2626615cd403ff6cb4580feb33109"
+      },
+      "replay_test": {
+        "path": "reference/booking_resale_admission/test_commerce_refund_after_resale_transfer_vectors.py",
+        "symbol": "CommerceRefundAfterResaleTransferVectorTests.test_complete_output_bytes_and_references"
+      },
+      "limitations": [
+        "Non-normative mock evidence with semantic consumption on HOLD_SEMANTIC. Post-resale refund binding and partial mock cancellation acceptance are observed on the original settlement while ownership stays with buyer-2 at version 2 (AGENTS.md §8 B characterization).",
+        "Admission-during-refund is explicitly not asserted or decided (owned by plan-commerce-admission-during-refund), and refund is not treated as returning ownership. Compensation policy, legal refund liability, accounting and provider facts remain UNDETERMINED with existing owners."
+      ],
+      "entries": [
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "reservation-clock",
+          "action": "reservation_set_clock",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/0/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/0",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/50",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "show",
+          "action": "reservation_register_show",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/1/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/1",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/51",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "hold",
+          "action": "reservation_hold",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/2/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/2",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/52",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "confirm",
+          "action": "reservation_confirm",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/3/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/3",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/54",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "payment",
+          "action": "reservation_observe_payment",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/4/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/4",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/56",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "initiate",
+          "action": "settlement_initiate",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/5/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/5",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/40",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "settlement-authorize",
+          "action": "settlement_authorize",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/6/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/6",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/41",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "bind",
+          "action": "reservation_bind_settlement",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/7/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/7",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/57",
+          "binding_status": "BOOTSTRAP_SCHEMA_BOUND"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "capture",
+          "action": "settlement_capture",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/8/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/8",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/42",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "commit",
+          "action": "settlement_commit",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/9/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/9",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/43",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "issue-committed",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/10/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/10",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/58",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "resale-clock",
+          "action": "resale_set_clock",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/11/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/11",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/61",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "resale-adopt",
+          "action": "resale_adopt_issued",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/12/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/12",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/62",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "admission-clock",
+          "action": "admission_set_clock",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/13/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/13",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/71",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "admission-adopt",
+          "action": "admission_adopt_issued",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/14/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/14",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/72",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "list",
+          "action": "resale_list_resale",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/15/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/15",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/63",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "resale-payment",
+          "action": "resale_observe_resale_payment",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/16/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/16",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/67",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "transfer",
+          "action": "resale_accept_resale",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/17/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/17",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/69",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "bind-refund",
+          "action": "settlement_bind_refund",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/18/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/18",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/48",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "refund-after-resale-transfer",
+          "step_id": "observe-mock-acceptance",
+          "action": "settlement_observe_mock_cancel_acceptance",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/19/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/19",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/49",
+          "binding_status": "MOCK_EVIDENCE"
+        }
+      ]
     }
   ],
   "read_pairs": [
@@ -8404,6 +8627,237 @@
           "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
           "grants": "none",
           "response_ref": "reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/1/observations/get_credential/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json",
+        "sha256": "563890847def3e25867b0a88db5be3d54cc8acb4b17f4ceba019454268219424",
+        "gitBlob": "663f847d91463482b24acec01a8284ed6d8456dd"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_refund_after_resale_transfer_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/18/body",
+      "write_outcome_refs": {
+        "payment": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/4/receipt",
+        "settlement-commit": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/9/receipt",
+        "issue": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/10/receipt",
+        "resale-payment": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/16/receipt",
+        "transfer": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/17/receipt",
+        "bind-refund": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/18/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-rart-read-booking-bind-refund",
+            "actor": "buyer-1",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-1"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_booking/response"
+        },
+        "get_settlement": {
+          "request": {
+            "operationId": "op-rart-read-settlement-bind-refund",
+            "actor": "fixture-merchant",
+            "action": "get_settlement",
+            "body": {
+              "settlement_id": "claim-1"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_settlement"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_settlement/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-2",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_right/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-rart-read-credential-bind-refund",
+            "actor": "gate-a",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-1",
+              "version": 2,
+              "holder_role": "buyer-2"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/get_credential/response"
+        },
+        "list_open_listings": {
+          "request": {
+            "actor": "viewer"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/list_open_listings",
+            "query": "list_open_listings"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/0/observations/list_open_listings/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json",
+        "sha256": "563890847def3e25867b0a88db5be3d54cc8acb4b17f4ceba019454268219424",
+        "gitBlob": "663f847d91463482b24acec01a8284ed6d8456dd"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_refund_after_resale_transfer_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json#/cases/0/steps/19/body",
+      "write_outcome_refs": {
+        "payment": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/4/receipt",
+        "settlement-commit": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/9/receipt",
+        "issue": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/10/receipt",
+        "resale-payment": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/16/receipt",
+        "transfer": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/17/receipt",
+        "bind-refund": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/18/receipt",
+        "observe-mock-acceptance": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/19/receipt"
+      },
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-rart-read-booking-observe-mock-acceptance",
+            "actor": "buyer-1",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-1"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_booking/response"
+        },
+        "get_settlement": {
+          "request": {
+            "operationId": "op-rart-read-settlement-observe-mock-acceptance",
+            "actor": "fixture-merchant",
+            "action": "get_settlement",
+            "body": {
+              "settlement_id": "claim-1"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_settlement"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_settlement/response"
+        },
+        "get_right": {
+          "request": {
+            "actor": "buyer-2",
+            "right_id": "issue-1"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/get_right",
+            "query": "get_right"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_right/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-rart-read-credential-observe-mock-acceptance",
+            "actor": "gate-a",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-1",
+              "version": 2,
+              "holder_role": "buyer-2"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/get_credential/response"
+        },
+        "list_open_listings": {
+          "request": {
+            "actor": "viewer"
+          },
+          "binding_key": {
+            "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+            "method": "POST",
+            "path": "/x-kix-contract-only/read/list_open_listings",
+            "query": "list_open_listings"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10",
+          "grants": "local fixture resale reads only",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json#/checkpoints/1/observations/list_open_listings/response"
         }
       }
     }
