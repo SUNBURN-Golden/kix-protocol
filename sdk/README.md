@@ -85,14 +85,21 @@ the local-call, calculator, ticket and token-tool envelopes.
 
 `conformance/vectors/manifest-verifier-negative.vectors.json` is a companion to
 the archived `bootstrap-2` manifest. It is tracked independently of the
-manifest’s pinned vectors. `conformance/conformance.test.mjs` copies
-the verifier and its fixtures into a temporary root, applies exactly one
-mutation per case to the manifest, the `bootstrap-2` profile or the manifest
-sidecar, and requires a non-zero exit with the exact expected error set.
+manifest’s pinned vectors and preserves the original 56 cases plus 22 appended
+single-fault cases (78 total). `conformance/conformance.test.mjs` copies the
+verifier and its fixtures into a temporary root, resets the manifest,
+`bootstrap-2` profile and `toolchains.json` on each iteration, applies exactly
+one mutation per case to the manifest, the `bootstrap-2` profile (including
+absent profile), the manifest sidecar (including a no-newline digest), or
+temporary `toolchains.json` (testing a running Node major mismatch on Node 24),
+and requires a non-zero exit with the exact expected error set.
 
 Where one fault makes several checks fail, the test compares the whole error
 set after sorting. This companion suite covers unordered error sets for
-BOOTSTRAP catalogue-schema binding.
+BOOTSTRAP catalogue-schema binding only; semantic qualification remains
+deferred. A companion test (`manifest generator refuses a drifted core source`)
+also drives `generate/generate_manifest.mjs`'s core-source SHA-256/Git-blob pin
+guard inside a disposable temporary root without modifying repository outputs.
 
 ## SD1 verifier check order
 
