@@ -4,10 +4,13 @@
 Plain mode recomputes the I1-I5 exposure-mutation provenance report over all
 Capital companion families in ``docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json``
 (decoding ``canonical_state`` in place and excluding historical duplicate
-receipts per F04 §7.3), checks all source-index/contract/locked-blob pins,
-verifies zero findings and valid class B entries, and compares the result to
-the committed JSON record (``docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.json``)
-and Markdown mirror (``docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.md``).
+receipts per F04 §7.3), validates the documented cross-pack ``checkpoint_ref``
+link table by path plus sha256/git-blob, confirms every linked single-checkpoint
+unit is checked or retained with a named reason and pointer, checks all
+source-index/contract/locked-blob pins, verifies zero findings and valid class B
+entries, and compares the result to the committed JSON record
+(``docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.json``) and Markdown
+mirror (``docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.md``).
 
 ``--self-test`` runs synthetic negative controls using only in-memory copies
 and temporary fixtures; it never mutates repository files.
@@ -36,7 +39,8 @@ import capital_exposure_mutation_provenance_support as support  # noqa: E402
 
 def verify_record(record: dict, human_md: str, report: dict,
                   expected_source_index: dict,
-                  check_pins_root: Path = None) -> list:
+                  check_pins_root: Path = None,
+                  index: dict = None) -> list:
     """Compare recomputed report against committed JSON and Markdown mirror."""
     problems = []
     if report['findings']:
@@ -45,6 +49,11 @@ def verify_record(record: dict, human_md: str, report: dict,
                 'finding: %s %s %s %s: %s'
                 % (finding.pack_id, finding.ref, finding.node_pointer,
                    finding.invariant, finding.detail))
+
+    for problem in report.get('link_problems', []):
+        problems.append('link: ' + problem)
+    for problem in record.get('link_problems', []):
+        problems.append('committed link: ' + problem)
 
     expected_map = support.build_map(
         report, source_index=expected_source_index)
@@ -78,6 +87,12 @@ def verify_record(record: dict, human_md: str, report: dict,
                 (check_pins_root / locked_path).read_bytes())
             if actual_blob != expected_blob:
                 problems.append('locked blob mismatch: ' + locked_path)
+        problems.extend(support.validate_cross_pack_link_pins(
+            expected_map.get('cross_pack_links', []), check_pins_root))
+
+    if index is not None:
+        problems.extend(support.validate_linked_coverage(
+            expected_map, index))
 
     return problems
 
@@ -368,6 +383,106 @@ def self_test() -> int:
         any(item.startswith('class B [0]:') for item in p9),
     ))
 
+    # 10. A swapped cross-pack checkpoint pointer must be rejected.
+    real_index = support.load_index(ROOT)
+    swapped = copy.deepcopy(real_index)
+    draw_pack = next(
+        pack for pack in swapped['packs']
+        if pack['id'] == 'capital_draw_restore_checkpoints')
+    first, second = draw_pack['entries'][1], draw_pack['entries'][2]
+    first['checkpoint_ref'], second['checkpoint_ref'] = (
+        second['checkpoint_ref'], first['checkpoint_ref'])
+    _, swapped_problems = support.build_cross_pack_links(swapped)
+    controls.append((
+        'swapped cross-pack checkpoint pointer',
+        any('target_ref drift' in item for item in swapped_problems),
+    ))
+
+    # 11. A target pin that disagrees with the companion index must fail.
+    mutated_table = [dict(link) for link in support.CROSS_PACK_LINKS]
+    mutated_table[0]['target_sha256'] = '0' * 64
+    _, pin_problems = support.build_cross_pack_links(
+        real_index, link_table=mutated_table)
+    controls.append((
+        'cross-pack target pin mismatch',
+        any('target pin mismatch' in item for item in pin_problems),
+    ))
+
+    # 12. An undocumented checkpoint_ref must fail.
+    undocumented = copy.deepcopy(real_index)
+    draw_pack = next(
+        pack for pack in undocumented['packs']
+        if pack['id'] == 'capital_draw_restore_checkpoints')
+    draw_pack['entries'].append({
+        'case_id': 'ghost-case',
+        'input_ref': (support.DRAW_RESTORE_PATH + '#/cases/9'),
+        'result_ref': (support.DRAW_RESTORE_PATH + '#/cases/9/expected_result'),
+        'checkpoint_ref': (
+            support.LATER_STATEMENT_PATH
+            + '#/scenarios/0/setup_results/0/result/ok/settlement'),
+    })
+    _, undocumented_problems = support.build_cross_pack_links(undocumented)
+    controls.append((
+        'undocumented checkpoint_ref',
+        any('undocumented checkpoint_ref' in item
+            for item in undocumented_problems),
+    ))
+
+    # 13. A linked file whose bytes no longer match the pin must fail.
+    stale_links = [dict(link) for link in support.CROSS_PACK_LINKS]
+    stale_links[0]['target_sha256'] = '0' * 64
+    file_pin_problems = support.validate_cross_pack_link_pins(
+        stale_links, ROOT)
+    controls.append((
+        'cross-pack file pin mismatch',
+        any('sha256 pin mismatch' in item for item in file_pin_problems),
+    ))
+
+    # 14. Linked coverage must reject a retained no-preceding checkpoint and a
+    # missing unit resolution.
+    linked_links = {
+        link['source_pack']: link for link in support.CROSS_PACK_LINKS
+    }
+    fake_map = {
+        'packs': [{
+            'id': 'capital_draw_restore_checkpoints',
+            'status_counts': {
+                invariant: {'skipped_no_preceding_checkpoint': 1}
+                for invariant in support.INVARIANTS
+            },
+        }],
+        'cross_pack_links': [linked_links['capital_draw_restore_checkpoints']],
+        'linked_unit_resolutions': [],
+        'cross_pack_counts': {},
+    }
+    coverage_problems = support.validate_linked_coverage(
+        fake_map, real_index)
+    controls.append((
+        'linked coverage retains no-preceding checkpoint and misses units',
+        any('skipped_no_preceding_checkpoint' in item
+            for item in coverage_problems)
+        and any('has no link resolution' in item
+                for item in coverage_problems),
+    ))
+
+    # 15. A retained link resolution without pointer/reasons must fail.
+    empty_map = copy.deepcopy(fake_map)
+    for counts in empty_map['packs'][0]['status_counts'].values():
+        counts['skipped_no_preceding_checkpoint'] = 0
+    empty_map['linked_unit_resolutions'] = [{
+        'pack_id': 'capital_draw_restore_checkpoints',
+        'ref': support.DRAW_RESTORE_PATH + '#/cases/1/expected_result',
+        'resolution': 'retained_skip',
+        'pointer': '',
+        'retained_skip_reasons': [],
+    }]
+    empty_problems = support.validate_linked_coverage(empty_map, real_index)
+    controls.append((
+        'retained link resolution without pointer/reason',
+        any('has no pointer' in item for item in empty_problems)
+        and any('has no reason' in item for item in empty_problems),
+    ))
+
     for label, ok in controls:
         if not ok:
             print('self-test FAIL: did not detect ' + label, file=sys.stderr)
@@ -423,7 +538,8 @@ def main(argv: list) -> int:
         'gitBlob': support.git_blob_sha(raw_index),
     }
     problems = verify_record(
-        record, human_md, report, expected_source, check_pins_root=ROOT)
+        record, human_md, report, expected_source, check_pins_root=ROOT,
+        index=index)
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)

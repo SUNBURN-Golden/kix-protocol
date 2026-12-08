@@ -28,6 +28,7 @@ import capital_frozen_claim_invariant_support as c_support
 from capital_exposure_mutation_provenance_support import (
     CLASS_B_REQUIRED_KEYS,
     CONTRACTS,
+    CROSS_PACK_LINKS,
     INDEX_GIT_BLOB,
     INDEX_PATH,
     INDEX_SHA256,
@@ -44,6 +45,7 @@ from capital_exposure_mutation_provenance_support import (
     STATUSES,
     TASK,
     ClassBObservation,
+    build_cross_pack_links,
     build_map,
     build_report,
     classify_step,
@@ -57,6 +59,8 @@ from capital_exposure_mutation_provenance_support import (
     resolve,
     unit_refs,
     validate_class_b_record,
+    validate_cross_pack_link_pins,
+    validate_linked_coverage,
 )
 
 EXPECTED_COUNTS = {
@@ -639,6 +643,258 @@ class DetachedMutationTests(unittest.TestCase):
             _single_pack_index('capital_refund_leg_order'), docs, root=ROOT)
         self.assertIn(INVARIANTS[0], _finding_invariants(report))
         self.assertIn(INVARIANTS[2], _finding_invariants(report))
+
+
+class CrossPackLinkTests(unittest.TestCase):
+    LINKED_PACKS = (
+        'capital_draw_restore_checkpoints',
+        'capital_overlapping_line_refunds',
+        'capital_refund_by_asset_group',
+        'capital_frozen_face_after_close',
+    )
+    TARGET_UNITS = (
+        ('capital_frozen_face_after_close',
+         'reference/credit_advance_f04/fixtures/'
+         'capital_frozen_face_after_close_vectors_v1.json'
+         '#/after_close/credit/claim'),
+        ('capital_frozen_face_after_close',
+         'reference/credit_advance_f04/fixtures/'
+         'capital_frozen_face_after_close_vectors_v1.json'
+         '#/after_close/shared_exposure'),
+    )
+
+    def test_link_table_matches_index_checkpoint_refs(self):
+        index_refs = []
+        for pack in _INDEX['packs']:
+            for entry in pack.get('entries', []):
+                checkpoint_ref = entry.get('checkpoint_ref')
+                if isinstance(checkpoint_ref, str) and checkpoint_ref:
+                    index_refs.append(
+                        (pack['id'], entry['result_ref'], checkpoint_ref))
+        self.assertEqual(len(index_refs), len(CROSS_PACK_LINKS))
+        table = {
+            (link['source_pack'], link['source_unit_ref']): link
+            for link in CROSS_PACK_LINKS
+        }
+        for pack_id, result_ref, checkpoint_ref in index_refs:
+            self.assertIn((pack_id, result_ref), table)
+            self.assertEqual(
+                table[(pack_id, result_ref)]['target_ref'], checkpoint_ref)
+        links, problems = build_cross_pack_links(_INDEX)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(links), len(index_refs))
+
+    def test_link_pins_match_live_bytes(self):
+        links, problems = build_cross_pack_links(_INDEX)
+        self.assertEqual(problems, [])
+        self.assertEqual(validate_cross_pack_link_pins(links, ROOT), [])
+        for link in links:
+            source_raw = (ROOT / link['source_path']).read_bytes()
+            self.assertEqual(
+                hashlib.sha256(source_raw).hexdigest(),
+                link['source_sha256'], link['source_path'])
+            self.assertEqual(
+                git_blob_sha(source_raw),
+                link['source_gitBlob'], link['source_path'])
+            target_raw = (ROOT / link['target_path']).read_bytes()
+            self.assertEqual(
+                hashlib.sha256(target_raw).hexdigest(),
+                link['target_sha256'], link['target_path'])
+            self.assertEqual(
+                git_blob_sha(target_raw),
+                link['target_gitBlob'], link['target_path'])
+
+    def test_linked_families_have_no_no_preceding_checkpoint(self):
+        by_id = {pack['id']: pack for pack in _COMMITTED_MAP['packs']}
+        for pack_id in self.LINKED_PACKS:
+            for invariant in INVARIANTS:
+                self.assertEqual(
+                    by_id[pack_id]['status_counts'][invariant][
+                        'skipped_no_preceding_checkpoint'],
+                    0, (pack_id, invariant))
+
+    def test_linked_units_have_resolution(self):
+        resolutions = {}
+        for resolution in _COMMITTED_MAP['linked_unit_resolutions']:
+            resolutions.setdefault(resolution['pack_id'], {})[
+                resolution['ref']] = resolution
+        for pack_id in self.LINKED_PACKS:
+            for unit in unit_refs(_pack(pack_id)):
+                self.assertIn(
+                    unit.ref, resolutions.get(pack_id, {}), unit.ref)
+                resolution = resolutions[pack_id][unit.ref]
+                self.assertIn(
+                    resolution['resolution'], ('checked', 'retained_skip'))
+                if resolution['resolution'] == 'retained_skip':
+                    self.assertTrue(resolution['pointer'], unit.ref)
+                    self.assertTrue(
+                        resolution['retained_skip_reasons'], unit.ref)
+        self.assertEqual(
+            validate_linked_coverage(_COMMITTED_MAP, _INDEX), [])
+
+    def test_link_target_units_are_named(self):
+        by_ref = {
+            (resolution['pack_id'], resolution['ref']): resolution
+            for resolution in _COMMITTED_MAP['linked_unit_resolutions']
+        }
+        for pack_id, ref in self.TARGET_UNITS:
+            resolution = by_ref[(pack_id, ref)]
+            self.assertTrue(resolution['link_target'])
+            self.assertEqual(
+                set(resolution['statuses'].values()),
+                {'skipped_link_target'})
+            self.assertEqual(resolution['resolution'], 'retained_skip')
+            self.assertIn('skipped_link_target',
+                          resolution['retained_skip_reasons'])
+
+    def test_cross_pack_counts_reconcile(self):
+        counts = _COMMITTED_MAP['cross_pack_counts']
+        self.assertEqual(counts['links'], len(CROSS_PACK_LINKS))
+        self.assertEqual(counts['packs'], len(self.LINKED_PACKS))
+        self.assertEqual(
+            counts['linked_units_total'],
+            len(_COMMITTED_MAP['linked_unit_resolutions']))
+        self.assertEqual(
+            counts['linked_units_checked']
+            + counts['linked_units_retained_skip'],
+            counts['linked_units_total'])
+        self.assertEqual(counts['link_target_units'],
+                         len(self.TARGET_UNITS))
+        self.assertEqual(_COMMITTED_MAP['link_problems'], [])
+
+    def test_swapped_checkpoint_pointer_is_detected(self):
+        swapped = copy.deepcopy(_INDEX)
+        pack = next(
+            item for item in swapped['packs']
+            if item['id'] == 'capital_draw_restore_checkpoints')
+        first, second = pack['entries'][1], pack['entries'][2]
+        first['checkpoint_ref'], second['checkpoint_ref'] = (
+            second['checkpoint_ref'], first['checkpoint_ref'])
+        _, problems = build_cross_pack_links(swapped)
+        self.assertTrue(
+            any('target_ref drift' in problem for problem in problems),
+            problems)
+
+    def test_unpinned_target_pointer_is_rejected(self):
+        table = [dict(link) for link in CROSS_PACK_LINKS]
+        table[0]['target_path'] = (
+            'reference/credit_advance_f04/fixtures/not_pinned.json')
+        table[0]['target_ref'] = (
+            'reference/credit_advance_f04/fixtures/not_pinned.json#/node')
+        _, problems = build_cross_pack_links(_INDEX, link_table=table)
+        self.assertTrue(problems)
+        self.assertTrue(
+            any('not pinned' in problem for problem in problems), problems)
+
+    def _synthetic_link_case(self):
+        source_path = 'fixtures/synthetic_link_source.json'
+        target_path = 'fixtures/synthetic_link_target.json'
+        source_ref = source_path + '#/cases/0/expected_result'
+        target_ref = target_path + '#/after'
+        state = {
+            'advance_id': 'adv-link-1',
+            'claim_id': 'claim-link-1',
+            'phase': 'DRAWN',
+            'snapshot_frozen': True,
+            'outstanding_exposure': 6000,
+            'repaid_exposure': 0,
+            'open_face': 10000,
+            'reserved_open': 6000,
+        }
+        index = {
+            'packs': [
+                {
+                    'id': 'synthetic_linked',
+                    'shape': 'self_contained_comparisons',
+                    'input': {'path': source_path, 'sha256': '0' * 64,
+                              'gitBlob': '0' * 40},
+                    'output': {'path': source_path, 'sha256': '0' * 64,
+                               'gitBlob': '0' * 40},
+                    'entries': [{
+                        'case_id': 'linked-case',
+                        'input_ref': source_path + '#/cases/0',
+                        'result_ref': source_ref,
+                        'checkpoint_ref': target_ref,
+                    }],
+                    'observations': [],
+                },
+                {
+                    'id': 'synthetic_target',
+                    'shape': 'self_contained_comparisons',
+                    'input': {'path': target_path, 'sha256': '0' * 64,
+                              'gitBlob': '0' * 40},
+                    'output': {'path': target_path, 'sha256': '0' * 64,
+                               'gitBlob': '0' * 40},
+                    'entries': [],
+                    'observations': [],
+                },
+            ],
+        }
+        link = {
+            'link_kind': 'cross_pack',
+            'source_pack': 'synthetic_linked',
+            'source_path': source_path,
+            'source_sha256': '0' * 64,
+            'source_gitBlob': '0' * 40,
+            'source_pointer': '/cases/0/expected_result',
+            'source_unit_ref': source_ref,
+            'case_id': 'linked-case',
+            'target_pack': 'synthetic_target',
+            'target_path': target_path,
+            'target_sha256': '0' * 64,
+            'target_gitBlob': '0' * 40,
+            'target_pin_role': 'input',
+            'target_pointer': '/after',
+            'target_ref': target_ref,
+            'step_class': 'observation',
+            'step_op': 'refund_lines',
+            'classification_basis': 'synthetic linked-predecessor control',
+        }
+        docs = {
+            source_path: {'cases': [{
+                'case_id': 'linked-case',
+                'expected_result': {'ok': dict(state)},
+            }]},
+            target_path: {'after': dict(state)},
+        }
+        return index, docs, link, state
+
+    def test_matching_linked_predecessor_is_checked(self):
+        index, docs, link, _ = self._synthetic_link_case()
+        report = build_report(index, docs, link_table=[link])
+        self.assertEqual(report['findings'], [])
+        self.assertEqual(report['link_problems'], [])
+        self.assertEqual(len(report['linked_unit_resolutions']), 1)
+        resolution = report['linked_unit_resolutions'][0]
+        self.assertEqual(resolution['resolution'], 'checked')
+        self.assertEqual(resolution['retained_skip_reasons'], [])
+        self.assertEqual(
+            set(resolution['statuses'].values()), {'checked'})
+
+    def test_linked_predecessor_mutation_is_detected(self):
+        index, docs, link, state = self._synthetic_link_case()
+        state = dict(state, outstanding_exposure=5999)
+        docs['fixtures/synthetic_link_source.json']['cases'][0][
+            'expected_result']['ok'] = dict(state)
+        report = build_report(index, docs, link_table=[link])
+        self.assertTrue(report['findings'])
+        self.assertIn(
+            INVARIANTS[0],
+            {finding.invariant for finding in report['findings']})
+
+    def test_retained_resolution_without_pointer_or_reason_is_rejected(self):
+        report = build_map(_REPORT)
+        broken = copy.deepcopy(report)
+        for resolution in broken['linked_unit_resolutions']:
+            if resolution['resolution'] == 'retained_skip':
+                resolution['pointer'] = ''
+                resolution['retained_skip_reasons'] = []
+                break
+        problems = validate_linked_coverage(broken, _INDEX)
+        self.assertTrue(
+            any('has no pointer' in problem for problem in problems), problems)
+        self.assertTrue(
+            any('has no reason' in problem for problem in problems), problems)
 
 
 if __name__ == '__main__':
