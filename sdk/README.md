@@ -95,8 +95,21 @@ temporary `toolchains.json` (testing a running Node major mismatch on Node 24),
 and requires a non-zero exit with the exact expected error set.
 
 Where one fault makes several checks fail, the test compares the whole error
-set after sorting. This companion suite covers unordered error sets for
-BOOTSTRAP catalogue-schema binding only; semantic qualification remains
+set after sorting. The same companion file also carries a top-level
+`readProfiles` block exercising both published `SEMANTIC_CONFORMANCE` read
+revisions (`read-model-reference-1` and `commerce-resale-read-transport-1`,
+36 revision-specific single-fault cases each, 72 total) through
+`manifest-v1 verifier negative vectors reject revision-specific faults for both published read profiles`.
+Each read-profile run checks the unmutated tuple first at its pinned manifest
+SHA-256 and revision, verifies `SEMANTIC_CONFORMANCE grants drift` against the
+published grants map in `compat/verify_compat.mjs`, and rejects single-fault
+mutations to revision, digest, grants, `semanticConsumerStatus`, vectors,
+catalogue OpenAPI bindings, command/schema digests, sidecars, forbidden
+self-reference keys and profile fields without modifying any pinned repository
+bytes. This companion suite supplies producer-identity evidence only; semantic
+status remains `HOLD_SEMANTIC`, `read-model-reference-1` keeps `grants: "none"`,
+`commerce-resale-read-transport-1` keeps `grants: "local fixture resale reads only"`,
+and semantic qualification, N/N−1, production and audit qualification remain
 deferred. A companion test (`manifest generator refuses a drifted core source`)
 also drives `generate/generate_manifest.mjs`'s core-source SHA-256/Git-blob pin
 guard inside a disposable temporary root without modifying repository outputs.

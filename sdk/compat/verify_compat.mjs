@@ -4,7 +4,7 @@
  * Checks bytes on disk. It does not resolve source_commit in git and it does
  * not treat a profile or manifest as audit or approval evidence.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +22,15 @@ const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX40 = /^[0-9a-f]{40}$/;
 const REVISION = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+
+// Published read-profile grants pinned in sdk/compat/profiles/<revision>.profile.json
+// and docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json. Defined here rather
+// than sdk/src/manifest.ts because manifest.ts is hash-pinned in
+// docs/status/COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.json.
+export const SEMANTIC_GRANTS = Object.freeze({
+  "commerce-resale-read-transport-1": "local fixture resale reads only",
+  "read-model-reference-1": "none",
+});
 
 function argument(name) {
   const index = process.argv.indexOf(name);
@@ -281,6 +290,13 @@ function main() {
     if (profile.profile_kind === "BOOTSTRAP" && profile.grants !== BOOTSTRAP_GRANTS) {
       errors.push("BOOTSTRAP grants drift");
     }
+    if (
+      profile.profile_kind === "SEMANTIC_CONFORMANCE" &&
+      Object.hasOwn(SEMANTIC_GRANTS, profile.profile_revision) &&
+      profile.grants !== SEMANTIC_GRANTS[profile.profile_revision]
+    ) {
+      errors.push("SEMANTIC_CONFORMANCE grants drift");
+    }
     if (canonicalStringify(profile.vectors) !== canonicalStringify(manifest.vectors)) {
       errors.push("profile and manifest vectors differ");
     }
@@ -386,4 +402,22 @@ function main() {
   });
 }
 
-main();
+function isEntrypoint() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(process.argv[1]);
+  if (entry === self) {
+    return true;
+  }
+  try {
+    return realpathSync(entry) === realpathSync(self);
+  } catch {
+    return false;
+  }
+}
+
+if (isEntrypoint()) {
+  main();
+}
