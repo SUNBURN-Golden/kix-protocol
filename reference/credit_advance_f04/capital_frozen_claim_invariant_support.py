@@ -1405,8 +1405,8 @@ def render_human_map(map_record: dict) -> str:
     add('')
     add('This is a non-normative, stdlib-only assertion map. It walks every '
         'published')
-    add('reference declared by the 53 merged Capital companion families and '
-        'asserts only')
+    add('reference declared by the %d merged Capital companion families and '
+        'asserts only' % counts['packs'])
     add('the relations the F04 and F01–F03 contracts already state for '
         'fields a pack')
     add('actually carries. JSON-encoded `canonical_state` strings are '

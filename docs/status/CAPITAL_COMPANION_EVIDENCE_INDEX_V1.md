@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 53
+read-only discovery metadata for `kix-capital`. It associates 54
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -99,7 +99,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_beneficiary_conflict | self_contained_comparisons | 2 | 10 |
 | capital_refund_movement_overage | self_contained_comparisons | 2 | 22 |
 | capital_refund_after_paid_payout | self_contained_comparisons | 2 | 26 |
-| **Total** | | **553** | **505** |
+| capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
+| **Total** | | **556** | **518** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1015,6 +1016,37 @@ breakdowns even after both artifact pins are refreshed and even though
 available cash (300 KRW) and the refusal error match. Refund-versus-payout
 priority remains `UNDETERMINED` with Astra.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_paid_payout.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-after-paid-payout)
+
+## Shared-exposure reconcile completeness gap
+
+`capital_shared_exposure_reconcile_completeness` pins one self-contained
+comparison pack as both input and output. Its SHA-256 is
+`08acf40e479acd68d9c8b6069d12127e9041f00c1ca17fae40d74dcf1b6a06fe` and its Git
+blob is `e09f6d0d9441a1331ec69f040fa5ccc71b5f43d9`. Both claims reuse the R3
+setup recipe and the reconcile-freshness synthetic literals (`100,000` KRW
+gross, `15,000` KRW advance, `100,000` KRW full refund, explicit caller limit
+`100,000` KRW, tolerance `0`) in one caller-supplied shared-exposure group
+(`synthetic-completeness-pool`).
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json)
+
+| Case | Subject | Reconcile receipts | Current observation |
+| --- | --- | --- | --- |
+| `fresh_matched_zero_variance` | `claim-fresh` / `adv-fresh` | Settlement and credit `matched=true` at 4 entries; receipt digest matches current settlement. [Case 0](../../reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0) | `0` KRW variance (`ZERO`, `within_tolerance=true`), frozen `100,000` KRW face, `15,000` KRW reserved/outstanding. |
+| `stale_matched_receipt_gap` | `claim-stale` / `adv-stale` | Pre-refund settlement and credit `matched=true` at 4 entries; later full-gross `bind_refund` moves settlement to 5 entries and a new digest. [Case 1](../../reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1) | `-100,000` KRW variance (`NEGATIVE`, `within_tolerance=false`, refund component `NOT_BOUND`), unchanged frozen `100,000` KRW face and `15,000` KRW reserved/outstanding. |
+| `group_counts_both_claims_once` | `synthetic-completeness-pool` | Caller-supplied group over both drawn advances under explicit `limit=100,000`. [Case 2](../../reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2) | `claim_count=2`, `advance_count=2`, `group_open_face=200,000`, `group_reserved_open=30,000`, `group_outstanding_exposure=30,000`, `within_limit=true`. |
+
+Cases 0 and 1 expose `settlement_receipt`, `credit_receipt`,
+`settlement_variance`, `settlement_claim`, `credit_claim`, and
+`credit_journal`; Case 2 exposes `shared_exposure`. Both claims carry
+`matched=true` process-local reconcile receipts, yet a diagnostic sum taken
+only over matched rows (`0`) is distinguishable from the full-group
+observation and does not establish group reconciliation completeness. The
+validator rejects crossed result/variance pointers and a detached pack that
+substitutes a matched zero-variance claim for the stale post-refund claim even
+after both artifact pins are refreshed. Currentness, completeness and
+refund-component semantics remain `NOT_BOUND` with `repair=NONE`; owners
+remain Astra / payment provider / User/legal.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-shared-exposure-reconcile-completeness-gap)
 
 ## Read-only consumption
 

@@ -102,6 +102,28 @@ REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS = {
     'drawn': PAYOUT_DRAW_CHECKPOINT,
     'payout_done': PAYOUT_EXPOSURE_VECTORS + '#/cases/0/expected_result/ok/checkpoints/6',
 }
+SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY = 'capital_shared_exposure_reconcile_completeness'
+SHARED_EXPOSURE_RECONCILE_COMPLETENESS_VECTORS = (
+    'capital_shared_exposure_reconcile_completeness_vectors_v1.json'
+)
+SHARED_EXPOSURE_RECONCILE_COMPLETENESS_SOURCE_PINS = (
+    (FIXTURES + 'capital_operation_replay_v1.json',
+     '831125251e5e0b1767cda4dba444f2c6d391403ba975ef05f17b475eeb124599'),
+    (FIXTURES + 'capital_reconcile_freshness_v1.json',
+     'f5a59872cb5c5a72028df4803666b990e86eb615f853db37c4a2267530b1d035'),
+    (FIXTURES + 'settlement_variance_v1.json',
+     'f2db31f337bc44d5931e97f0e5c57d529e8f1f444339366b50178c304df38b76'),
+    (FIXTURES + 'shared_exposure_v1.json',
+     'cdb001701376c02cd3515bcdd939193922c960bdcaebf80ca8d3f0d7732c1c03'),
+    (BASE + 'settlement_variance.py',
+     'af5db942825f8268bde42142d343454bca3e0bb43ca417fdfb86d590e347005d'),
+    (BASE + 'shared_exposure.py',
+     'd2cb1411d1d8e68dcde7d70eec8891b64e6e999ae98228fc017625bf8a07e955'),
+    ('reference/settlement_f01_f03/settlement_fsm.py',
+     '94576ce74cf7b31e23d04beaee43e3749b959913d4f9fd4055420eff32c98b47'),
+    (BASE + 'credit_fsm.py',
+     'e8c0a76ff92131f7760f759009c4df622678743f073996818a8822b7657cb3e7'),
+)
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
@@ -369,6 +391,12 @@ PACKS = (
      REFUND_AFTER_PAID_PAYOUT_VECTORS, REFUND_AFTER_PAID_PAYOUT_VECTORS,
      'test_capital_refund_after_paid_payout.py', 'CapitalRefundAfterPaidPayoutTests.test_paired_replay',
      'Capital refund after paid payout', ('payout_prepared', 'payout_done'), ()),
+    (SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY, 'self_contained_comparisons',
+     SHARED_EXPOSURE_RECONCILE_COMPLETENESS_VECTORS, SHARED_EXPOSURE_RECONCILE_COMPLETENESS_VECTORS,
+     'test_capital_shared_exposure_reconcile_completeness.py',
+     'CapitalSharedExposureReconcileCompletenessTests.test_complete_replay',
+     'Capital shared-exposure reconcile completeness gap',
+     ('fresh_matched_zero_variance', 'stale_matched_receipt_gap', 'group_counts_both_claims_once'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -682,6 +710,19 @@ LIMITATIONS = {
         'Both cases retain frozen F04 exposure of 6,000 KRW outstanding and zero repaid. '
         'Refund-versus-payout priority, reconciliation, repayment policy and product limits remain UNDETERMINED with Astra. '
         'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
+    SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY: [
+        'Class B synthetic comparison places claim-fresh (fresh matched reconcile, 0 KRW current variance) and '
+        'claim-stale (pre-refund matched reconcile followed by a full-gross bind_refund, -100,000 KRW current variance) '
+        'in one caller-supplied shared-exposure group (synthetic-completeness-pool, explicit limit 100,000 KRW). '
+        'Both claims carry matched=true process-local receipts and unchanged frozen F04 faces (100,000 KRW open, '
+        '15,000 KRW reserved each); the group report counts both claims once (200,000 KRW open face, 30,000 KRW '
+        'reserved and outstanding exposure). A diagnostic sum taken only over matched rows (0) is not evidence of '
+        'group reconciliation completeness.',
+        'No completeness predicate, closed total, tolerance default, product limit, netting rule or new authority is '
+        'introduced. Currentness and refund-component variance remain NOT_BOUND with repair=NONE. Product limits and '
+        'tolerance remain UNDETERMINED with Astra; external cash reconciliation remains UNDETERMINED with the payment '
+        'provider; legal responsibility remains UNDETERMINED with User/legal; external Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -1054,6 +1095,21 @@ def _expected_associations(spec, source, output):
                     ('handoff', 'handoff'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
+            if family == SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY:
+                case_id = case['case_id']
+                result_base = f'{prefix}/expected_result/ok'
+                if case_id in ('fresh_matched_zero_variance', 'stale_matched_receipt_gap'):
+                    for kind, pointer in (
+                        ('settlement_receipt', 'settlement_receipt'),
+                        ('credit_receipt', 'credit_receipt'),
+                        ('settlement_variance', 'variance'),
+                        ('settlement_claim', 'snapshot/settlement/view/claim'),
+                        ('credit_claim', 'snapshot/credit/claim'),
+                        ('credit_journal', 'snapshot/credit/journal'),
+                    ):
+                        observations.append({'case_id': case_id, 'kind': kind, 'ref': f'{result_base}/{pointer}'})
+                else:
+                    observations.append({'case_id': case_id, 'kind': 'shared_exposure', 'ref': result_base})
             if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
                 case_id = case['case_id']
                 members = case['requests']['members']
@@ -1364,6 +1420,71 @@ def _check_refund_after_paid_payout(source, entries, observations, documents):
                 'refund after paid payout paid effect: ' + case_id)
 
 
+def _check_shared_exposure_reconcile_completeness(source, entries, observations, documents, read):
+    expected_pins = [{'path': path, 'sha256': digest}
+                     for path, digest in SHARED_EXPOSURE_RECONCILE_COMPLETENESS_SOURCE_PINS]
+    _check(_same(source['source_pins'], expected_pins),
+           'shared exposure reconcile completeness source pins')
+    for path, digest in SHARED_EXPOSURE_RECONCILE_COMPLETENESS_SOURCE_PINS:
+        _check(hashlib.sha256(read(path)).hexdigest() == digest,
+               'shared exposure reconcile completeness source digest drift: ' + path)
+
+    obs = {(row['case_id'], row['kind']): _resolve(documents, row['ref']) for row in observations}
+    fresh_case, stale_case, group_case = source['cases']
+    _check(fresh_case['claim_id'] == 'claim-fresh' and stale_case['claim_id'] == 'claim-stale'
+           and _same(group_case['claim_ids'], ['claim-fresh', 'claim-stale']),
+           'shared exposure reconcile completeness claim attribution')
+
+    fresh_res = _resolve(documents, entries[0]['result_ref'])['ok']
+    stale_res = _resolve(documents, entries[1]['result_ref'])['ok']
+    group_res = _resolve(documents, entries[2]['result_ref'])['ok']
+
+    for case_id, res, claim_id, expected_var, expected_sign, expected_within, expected_fresh in (
+        ('fresh_matched_zero_variance', fresh_res, 'claim-fresh', 0, 'ZERO', True, True),
+        ('stale_matched_receipt_gap', stale_res, 'claim-stale', -100_000, 'NEGATIVE', False, False),
+    ):
+        s_rec = obs[(case_id, 'settlement_receipt')]
+        c_rec = obs[(case_id, 'credit_receipt')]
+        var = obs[(case_id, 'settlement_variance')]
+        s_claim = obs[(case_id, 'settlement_claim')]
+        c_claim = obs[(case_id, 'credit_claim')]
+        _check(s_rec['matched'] is True and c_rec['matched'] is True
+               and s_rec['entry_count'] == 4 and c_rec['entry_count'] == 4,
+               'shared exposure reconcile completeness receipt flags: ' + case_id)
+        digest_same = s_rec['state_digest'] == res['snapshot']['settlement']['state_digest']
+        _check(digest_same is expected_fresh,
+               'shared exposure reconcile completeness freshness attribution: ' + case_id)
+        _check(var['claim_id'] == claim_id and s_claim['claim_id'] == claim_id
+               and c_claim['claim_id'] == claim_id,
+               'shared exposure reconcile completeness claim binding: ' + case_id)
+        _check(_same([var['variance'], var['sign'], var['within_tolerance']],
+                     [expected_var, expected_sign, expected_within]),
+               'shared exposure reconcile completeness variance attribution: ' + case_id)
+        _check(_same([c_claim['open_face'], c_claim['reserved_open'], c_claim['residual_unreserved'],
+                      c_claim['snapshot_frozen']], [100_000, 15_000, 85_000, True]),
+               'shared exposure reconcile completeness frozen claim: ' + case_id)
+        if expected_fresh:
+            _check(s_claim['refund_face'] == 0 and s_claim['fixture_reclassified'] is False
+                   and len(res['snapshot']['settlement']['journal']) == 4,
+                   'shared exposure reconcile completeness fresh settlement: ' + case_id)
+        else:
+            _check(s_claim['refund_face'] == 100_000 and s_claim['fixture_reclassified'] is True
+                   and len(res['snapshot']['settlement']['journal']) == 5,
+                   'shared exposure reconcile completeness stale settlement: ' + case_id)
+
+    shared_obs = obs[('group_counts_both_claims_once', 'shared_exposure')]
+    _check(_same(group_res, shared_obs)
+           and _same([c['claim_id'] for c in shared_obs['claims']], ['claim-fresh', 'claim-stale'])
+           and _same([shared_obs['claim_count'], shared_obs['advance_count'],
+                      shared_obs['limit'], shared_obs['within_limit']], [2, 2, 100_000, True])
+           and _same(shared_obs['observable'], {
+               'group_drawn_exposure': 30_000, 'group_repaid_exposure': 0,
+               'group_outstanding_exposure': 30_000, 'group_open_face': 200_000,
+               'group_reserved_open': 30_000, 'group_residual_unreserved': 170_000,
+           }),
+           'shared exposure reconcile completeness group report')
+
+
 def _check_refund_evidence_gate(source, documents):
     predecessor = DISCOUNTED_LINE_VECTORS + '#/cases/'
     committed = _resolve(documents, predecessor + '2/expected_result/ok/settlement')
@@ -1449,6 +1570,8 @@ def validate_index(document, read=_read):
             documents.update(_pinned_sources(source['source_pins'], REFUND_AFTER_PAID_PAYOUT_SOURCE_PINS,
                                              'refund after paid payout', read))
             _check_refund_after_paid_payout(source, expected, observations, documents)
+        if family == SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY:
+            _check_shared_exposure_reconcile_completeness(source, expected, observations, documents, read)
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
             _check(_same(source['source_pins'], [pin]), 'Commerce receipt source pin')
@@ -1619,12 +1742,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 553)
-        self.assertEqual(len(self.document['packs']), 53)
+        self.assertEqual(validate_index(self.document), 556)
+        self.assertEqual(len(self.document['packs']), 54)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 505)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 518)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2129,6 +2252,42 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                        'refund after paid payout prepared cash breakdown: payout_prepared')
         self._detached(pack_index, 'output', erase_paid_obligation,
                        'refund after paid payout must retain the full F03 obligation: payout_done')
+
+    def test_shared_exposure_reconcile_completeness_crossed_references(self):
+        pack_index = next(i for i, spec in enumerate(PACKS)
+                          if spec[0] == SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY)
+
+        def swap_result_refs(document):
+            fresh, stale, _ = document['packs'][pack_index]['entries']
+            fresh['result_ref'], stale['result_ref'] = stale['result_ref'], fresh['result_ref']
+
+        def swap_variance_refs(document):
+            fresh, stale = (row for row in document['packs'][pack_index]['observations']
+                            if row['kind'] == 'settlement_variance')
+            fresh['ref'], stale['ref'] = stale['ref'], fresh['ref']
+
+        def substitute_matched_for_stale(source):
+            fresh_ok = copy.deepcopy(source['cases'][0]['expected_result']['ok'])
+            stale_ok = source['cases'][1]['expected_result']['ok']
+            fresh_ok['variance']['claim_id'] = 'claim-stale'
+            fresh_ok['variance']['trade_id'] = 'trade-claim-stale'
+            stale_ok['variance'] = fresh_ok['variance']
+
+        def substitute_fresh_settlement_for_stale(source):
+            stale_ok = source['cases'][1]['expected_result']['ok']
+            stale_ok['snapshot']['settlement']['view'] = copy.deepcopy(
+                stale_ok['settlement_receipt']['settlement'])
+            stale_ok['snapshot']['settlement']['state_digest'] = (
+                stale_ok['settlement_receipt']['state_digest'])
+
+        self._reject(swap_result_refs,
+                     'entry membership/association/order/type: '
+                     + SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY)
+        self._reject(swap_variance_refs, 'supplemental observation association')
+        self._detached(pack_index, 'output', substitute_matched_for_stale,
+                       'shared exposure reconcile completeness variance attribution: stale_matched_receipt_gap')
+        self._detached(pack_index, 'output', substitute_fresh_settlement_for_stale,
+                       'shared exposure reconcile completeness freshness attribution: stale_matched_receipt_gap')
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'

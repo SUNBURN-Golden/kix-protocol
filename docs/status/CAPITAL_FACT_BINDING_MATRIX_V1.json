@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "2e6f930d679f3c78a718b96523a3ecee4bcce05a8c273e6ab40bff0a5cd10950",
-      "gitBlob": "356eb42d7a5817b96c957fa40b4ff886331b364d"
+      "sha256": "248f6910f66465f58df18ae226cd6a56319e5058aeb4d3d63c2a0b899609daa9",
+      "gitBlob": "03addcb3c2579c3146daba78ce4a503da359b916"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -760,6 +760,13 @@
           "anchor_kind": "observation",
           "read": "get_credit_claim",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_shared_exposure_reconcile_completeness",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/snapshot/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -998,6 +1005,15 @@
           "read_status": "NOT_BOUND",
           "owner": "Astra",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_shared_exposure_reconcile_completeness",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1172,6 +1188,15 @@
           "read_status": "NOT_BOUND",
           "owner": "payment provider",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_shared_exposure_reconcile_completeness",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/variance",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1201,11 +1226,11 @@
     }
   ],
   "summary": {
-    "family_count": 53,
+    "family_count": 54,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 121,
-    "not_bound_cell_count": 19
+    "cell_count": 124,
+    "not_bound_cell_count": 21
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",
