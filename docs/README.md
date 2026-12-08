@@ -53,6 +53,21 @@ decisions.
 [Read-name coverage record](status/COMMERCE_READ_NAME_COVERAGE_V1.md) ·
 [Read-name coverage register](status/COMMERCE_READ_NAME_COVERAGE_V1.json).
 
+The non-normative Commerce consumer interface map joins, without modifying, the
+84-command write catalogue (28 `SEMANTIC_CONFORMANCE` fixture actions, 56
+`HOLD_SEMANTIC`), the live `read-model-reference-1` 94-action catalogue (40
+core, 44 FSM, 10 point queries; `grants: "none"`, `HOLD_SEMANTIC`), the 13
+owner-decided reads (11 `BOUND`, 2 `NOT_BOUND`), the six
+`commerce-resale-read-transport-1` routes (5 data routes plus
+`get_operation_recovery` with `retry_granted: false`), the seven product screen
+reads (`NOT_BOUND`), the 19 write pack families and 89 indexed read pairs, and
+the missing-read rule refusing write-as-read substitution, cross-transport
+swaps, or fallback. External `kix-commerce-apps` acceptance remains
+`UNVERIFIED`.
+[Commerce consumer interface map](status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.md) ·
+[Commerce consumer interface map JSON](status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.json) ·
+[Builder validation](../validation/2026-12-08-plan-commerce-consumer-interface-map/README.md).
+
 The four shared read names have paired fixture requests with the exact UTF-8
 bytes each transport hashes.
 [Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
