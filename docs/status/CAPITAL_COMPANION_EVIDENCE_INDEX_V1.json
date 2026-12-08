@@ -8950,6 +8950,118 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/handoff"
         }
       ]
+    },
+    {
+      "id": "capital_shared_exposure_reconcile_completeness",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json",
+        "sha256": "08acf40e479acd68d9c8b6069d12127e9041f00c1ca17fae40d74dcf1b6a06fe",
+        "gitBlob": "e09f6d0d9441a1331ec69f040fa5ccc71b5f43d9"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json",
+        "sha256": "08acf40e479acd68d9c8b6069d12127e9041f00c1ca17fae40d74dcf1b6a06fe",
+        "gitBlob": "e09f6d0d9441a1331ec69f040fa5ccc71b5f43d9"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py",
+        "symbol": "CapitalSharedExposureReconcileCompletenessTests.test_complete_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital shared-exposure reconcile completeness gap"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic comparison places claim-fresh (fresh matched reconcile, 0 KRW current variance) and claim-stale (pre-refund matched reconcile followed by a full-gross bind_refund, -100,000 KRW current variance) in one caller-supplied shared-exposure group (synthetic-completeness-pool, explicit limit 100,000 KRW). Both claims carry matched=true process-local receipts and unchanged frozen F04 faces (100,000 KRW open, 15,000 KRW reserved each); the group report counts both claims once (200,000 KRW open face, 30,000 KRW reserved and outstanding exposure). A diagnostic sum taken only over matched rows (0) is not evidence of group reconciliation completeness.",
+        "No completeness predicate, closed total, tolerance default, product limit, netting rule or new authority is introduced. Currentness and refund-component variance remain NOT_BOUND with repair=NONE. Product limits and tolerance remain UNDETERMINED with Astra; external cash reconciliation remains UNDETERMINED with the payment provider; legal responsibility remains UNDETERMINED with User/legal; external Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "group_counts_both_claims_once",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "settlement_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/settlement_receipt"
+        },
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "credit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/credit_receipt"
+        },
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "settlement_variance",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/variance"
+        },
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/snapshot/settlement/view/claim"
+        },
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/snapshot/credit/claim"
+        },
+        {
+          "case_id": "fresh_matched_zero_variance",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/snapshot/credit/journal"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "settlement_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/settlement_receipt"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "credit_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/credit_receipt"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "settlement_variance",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/variance"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/snapshot/settlement/view/claim"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/snapshot/credit/claim"
+        },
+        {
+          "case_id": "stale_matched_receipt_gap",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/snapshot/credit/journal"
+        },
+        {
+          "case_id": "group_counts_both_claims_once",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

@@ -2999,3 +2999,50 @@ This source-informed Class B evidence leaves external Capital acceptance
 `UNVERIFIED`. Refund–credit netting and product limits remain `UNDETERMINED`
 with Astra. Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
 [Builder validation](../../validation/2026-12-07-plan-capital-refund-beneficiary-conflict/README.md)
+
+## Capital shared-exposure reconcile completeness gap
+
+This self-contained synthetic comparison places two R3-shaped claims and their
+drawn F04 advances (`claim-fresh` / `adv-fresh` and `claim-stale` /
+`adv-stale`) in one caller-supplied shared-exposure group
+(`synthetic-completeness-pool`) under explicit synthetic `limit=100,000` KRW
+and `tolerance=0`. Both claims freeze a `100,000` KRW F04 face (`95,000` KRW
+organizer + `5,000` KRW platform, `97,000` KRW confirmed cash, `3,000` KRW
+fee) and draw `15,000` KRW (`85,000` KRW residual unreserved).
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#shared-exposure-reconcile-completeness-gap)
+
+| Case | Claim / subject | Reconcile receipt state | Settlement outstanding (KRW) | Frozen F04 face / reserved (KRW) | Variance (KRW) / tolerance |
+| --- | --- | --- | ---: | ---: | --- |
+| `fresh_matched_zero_variance` | `claim-fresh` / `adv-fresh` | `matched=true` at 4 entries; receipt digest equals current settlement digest | 100,000 | 100,000 / 15,000 | `0` (`ZERO`, `within_tolerance=true`) |
+| `stale_matched_receipt_gap` | `claim-stale` / `adv-stale` | Pre-refund `matched=true` at 4 entries; later full-gross `bind_refund` appends entry 5 (`FIXTURE_FULL_GROSS_RECLASS`) and changes settlement digest | 0 | 100,000 / 15,000 | `-100,000` (`NEGATIVE`, `within_tolerance=false`) |
+| `group_counts_both_claims_once` | `synthetic-completeness-pool` | Explicit caller-supplied group over both frozen drawn views (`limit=100,000`) | — | 200,000 / 30,000 (`claim_count=2`, `advance_count=2`) | `group_outstanding_exposure=30,000`, `within_limit=true` |
+
+Both claims carry `matched=true` process-local reconcile receipts at entry
+count 4, and both frozen F04 faces, reserved sums, advance views and credit
+journals remain byte-identical across every reconcile, refund and observer
+call. On `claim-stale`, settlement journal length advances only by the single
+`bind_refund` entry (4 to 5), and replaying the original reconcile key still
+returns the historical `matched=true` receipt (`duplicate=true`,
+`applied=null`). Computing variance from the stale receipt's embedded view
+yields `0`, and summing variance only over fresh matched rows also yields `0`;
+neither sum is evidence of group reconciliation completeness, because the
+current settlement view of `claim-stale` stands at `-100,000` KRW against its
+unchanged `100,000` KRW frozen face while F04 §7.11 leaves the refund
+component `NOT_BOUND`.
+
+The replay verifier rejects detached substitutions that replace the stale
+claim's post-refund observation with a matched zero-variance observation, omit
+`claim-stale` from the group report, flip observer authority/repair flags, or
+introduce any completeness label or closed-total claim. Both observers keep
+`NOT_BOUND`, `repair=NONE`, `refund_component=NOT_BOUND`, `fail_closed=true`,
+`mutates_state=false`, `authorizes_exposure=false`, and
+`legal_debtor_bound=false`.
+
+This source-informed Class B evidence defines no completeness predicate,
+tolerance, limit, netting rule or new protocol command. Currentness and group
+reconciliation completeness remain contract-undefined (`CREDIT_ADVANCE_F04.md`
+§7.11; owner `Astra / payment provider`, recorded in
+`CLASS_B_CHARACTERIZATION_INDEX.md` as `CB-219`). Product limits and tolerance
+remain `UNDETERMINED` with Astra; legal responsibility remains `UNDETERMINED`
+with User/legal; external `kix-capital` acceptance remains `UNVERIFIED`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py) · [Builder validation](../../validation/2026-12-08-plan-capital-shared-exposure-reconcile-completeness/README.md)

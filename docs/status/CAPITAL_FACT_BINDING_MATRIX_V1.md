@@ -4,7 +4,7 @@
 **Consumer:** `kix-capital` · **Date:** 2026-12-08 · **Evidence class:** B
 
 This is a non-normative, machine-readable navigation record for integration
-step 3. It keys the eight consumer facts to the 53 merged Capital companion
+step 3. It keys the eight consumer facts to the 54 merged Capital companion
 families and to the three published point reads under
 `read-model-reference-1`. It is **not** a review, an acceptance, a grade, a
 semantic qualification or an authority to expose, mutate or execute anything.
@@ -41,13 +41,13 @@ component or refund read.
 | `settlement_obligation` | 24 | 24 | 0 | `get_settlement` | — |
 | `refund_obligation` | 15 | 15 | 0 | `get_settlement` (nested claim) | — |
 | `mock_refund_acceptance` | 9 | 9 | 0 | `get_settlement` (nested claim) | — |
-| `frozen_claim_face` | 34 | 34 | 0 | `get_credit_claim` | — |
+| `frozen_claim_face` | 35 | 35 | 0 | `get_credit_claim` | — |
 | `reserved_outstanding_exposure` | 20 | 20 | 0 | `get_credit_advance` | — |
-| `shared_exposure_group_membership_and_sum` | 6 | 0 | 6 | — | No published read exposes membership or group sum; owner Astra. |
+| `shared_exposure_group_membership_and_sum` | 7 | 0 | 7 | — | No published read exposes membership or group sum; owner Astra. |
 | `payout_effect` | 8 | 0 | 8 | — | Payout completion is provider cash; owner payment provider. |
-| `reconciliation_status` | 5 | 0 | 5 | — | Reconciliation and tolerance are not published; owner payment provider and Astra. |
+| `reconciliation_status` | 6 | 0 | 6 | — | Reconciliation and tolerance are not published; owner payment provider and Astra. |
 
-Totals: `families=53 facts=8 reads=3 cells=121 not_bound=19`.
+Totals: `families=54 facts=8 reads=3 cells=124 not_bound=21`.
 
 ## Family coverage
 
@@ -102,14 +102,15 @@ readable facts and facts with no published observation.
 | 43 | `capital_refusal` | settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
 | 44 | `capital_reobserved_commit_movement` | frozen_claim_face, settlement_obligation | BOUND |
 | 45 | `capital_resale_distribution_checkpoints` | settlement_obligation | BOUND |
-| 46 | `capital_sibling_draw_reads` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
-| 47 | `capital_split_capture_claim` | reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 48 | `capital_split_refund_movements` | mock_refund_acceptance, refund_obligation, reserved_outstanding_exposure | BOUND |
-| 49 | `capital_statement_component_identity` | frozen_claim_face, settlement_obligation | BOUND |
-| 50 | `capital_statement_movement_scope` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 51 | `capital_terminal_capacity` | reserved_outstanding_exposure | BOUND |
-| 52 | `economics_credit_consumer` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 53 | `settlement_credit_boundary` | reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 46 | `capital_shared_exposure_reconcile_completeness` | frozen_claim_face, reconciliation_status, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 47 | `capital_sibling_draw_reads` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
+| 48 | `capital_split_capture_claim` | reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 49 | `capital_split_refund_movements` | mock_refund_acceptance, refund_obligation, reserved_outstanding_exposure | BOUND |
+| 50 | `capital_statement_component_identity` | frozen_claim_face, settlement_obligation | BOUND |
+| 51 | `capital_statement_movement_scope` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 52 | `capital_terminal_capacity` | reserved_outstanding_exposure | BOUND |
+| 53 | `economics_credit_consumer` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 54 | `settlement_credit_boundary` | reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
 
 ## Owner register
 
@@ -129,7 +130,7 @@ python3 scripts/check_capital_fact_binding_matrix.py
 python3 scripts/check_capital_fact_binding_matrix.py --self-test
 ```
 
-The checker derives the 53 family ids from the merged companion index,
+The checker derives the 54 family ids from the merged companion index,
 recomputes every pin, requires every pointer to be an exact companion
 reference that resolves and matches its pinned bytes, requires every
 `NOT_BOUND` cell to name an existing owner with `repair: "NONE"`, rechecks

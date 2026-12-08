@@ -6,8 +6,8 @@
   "task": "plan-plan-capital-frozen-claim-invariants",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "2e6f930d679f3c78a718b96523a3ecee4bcce05a8c273e6ab40bff0a5cd10950",
-    "gitBlob": "356eb42d7a5817b96c957fa40b4ff886331b364d"
+    "sha256": "248f6910f66465f58df18ae226cd6a56319e5058aeb4d3d63c2a0b899609daa9",
+    "gitBlob": "03addcb3c2579c3146daba78ce4a503da359b916"
   },
   "contracts": [
     {
@@ -125,17 +125,17 @@
     }
   ],
   "counts": {
-    "packs": 53,
-    "units_total": 1058,
-    "units_checked": 834,
+    "packs": 54,
+    "units_total": 1074,
+    "units_checked": 850,
     "units_skipped": 224,
     "findings": 0,
     "class_b": 0
   },
   "status_counts": {
     "C1_open_face_decomposition": {
-      "checked": 628,
-      "skipped_missing_field": 402,
+      "checked": 636,
+      "skipped_missing_field": 410,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -143,8 +143,8 @@
       "skipped_expected_negative_input": 28
     },
     "C2_reserved_note_sum": {
-      "checked": 258,
-      "skipped_missing_field": 800,
+      "checked": 260,
+      "skipped_missing_field": 814,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -152,8 +152,8 @@
       "skipped_expected_negative_input": 0
     },
     "C3_snapshot_frozen": {
-      "checked": 497,
-      "skipped_missing_field": 444,
+      "checked": 503,
+      "skipped_missing_field": 454,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 89,
@@ -161,8 +161,8 @@
       "skipped_expected_negative_input": 28
     },
     "C4_frozen_face_not_revalued": {
-      "checked": 547,
-      "skipped_missing_field": 495,
+      "checked": 553,
+      "skipped_missing_field": 505,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 16,
       "skipped_unfrozen_pre_draw": 0,
@@ -170,8 +170,8 @@
       "skipped_expected_negative_input": 0
     },
     "C5_always_false_flags": {
-      "checked": 822,
-      "skipped_missing_field": 208,
+      "checked": 836,
+      "skipped_missing_field": 210,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -179,8 +179,8 @@
       "skipped_expected_negative_input": 28
     },
     "C6_shared_exposure_distinct_claims": {
-      "checked": 280,
-      "skipped_missing_field": 778,
+      "checked": 282,
+      "skipped_missing_field": 792,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -188,8 +188,8 @@
       "skipped_expected_negative_input": 0
     },
     "C7_settlement_obligation_arithmetic": {
-      "checked": 443,
-      "skipped_missing_field": 587,
+      "checked": 451,
+      "skipped_missing_field": 595,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -197,8 +197,8 @@
       "skipped_expected_negative_input": 28
     },
     "C8_settlement_variance_relation": {
-      "checked": 69,
-      "skipped_missing_field": 961,
+      "checked": 73,
+      "skipped_missing_field": 973,
       "skipped_no_complete_note_journal": 0,
       "skipped_single_snapshot": 0,
       "skipped_unfrozen_pre_draw": 0,
@@ -9986,6 +9986,278 @@
         "C8_settlement_variance_relation": {
           "checked": 0,
           "skipped_missing_field": 28,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        }
+      }
+    },
+    {
+      "id": "capital_shared_exposure_reconcile_completeness",
+      "shape": "self_contained_comparisons",
+      "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/53",
+      "fields": [
+        "admission_granted",
+        "bank_debit_observed",
+        "collateral_perfected",
+        "disposal_controlled",
+        "durable",
+        "economic_finality_claimed",
+        "external_pledge_complete",
+        "external_return_closed",
+        "funds_executed",
+        "interest_defined",
+        "journal",
+        "kyc_executed",
+        "legal_debtor_bound",
+        "license_granted",
+        "obligations",
+        "observable",
+        "open_face",
+        "ownership_mutated",
+        "priority_bound",
+        "regulated_product",
+        "repayment_observed",
+        "reserved_open",
+        "residual_unreserved",
+        "revenue_assigned",
+        "right_cancelled",
+        "shared_exposure_report",
+        "snapshot_frozen",
+        "ticket_ownership_authoritative",
+        "tolerance",
+        "underwriting_executed",
+        "variance",
+        "within_tolerance"
+      ],
+      "sections": [
+        {
+          "section": "self_contained_comparisons",
+          "units": 3,
+          "assertions": {
+            "C1_open_face_decomposition": "checked",
+            "C2_reserved_note_sum": "checked",
+            "C3_snapshot_frozen": "checked",
+            "C4_frozen_face_not_revalued": "checked",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "checked",
+            "C7_settlement_obligation_arithmetic": "checked",
+            "C8_settlement_variance_relation": "checked"
+          },
+          "counts": {
+            "units": 3,
+            "checked": 3,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:settlement_receipt",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "skipped_missing_field",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "skipped_missing_field",
+            "C4_frozen_face_not_revalued": "skipped_missing_field",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "checked",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:credit_receipt",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "checked",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "checked",
+            "C4_frozen_face_not_revalued": "checked",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "skipped_missing_field",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:settlement_variance",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "skipped_missing_field",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "skipped_missing_field",
+            "C4_frozen_face_not_revalued": "skipped_missing_field",
+            "C5_always_false_flags": "skipped_missing_field",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "skipped_missing_field",
+            "C8_settlement_variance_relation": "checked"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:settlement_claim",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "skipped_missing_field",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "skipped_missing_field",
+            "C4_frozen_face_not_revalued": "skipped_missing_field",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "checked",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:credit_claim",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "checked",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "checked",
+            "C4_frozen_face_not_revalued": "checked",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "skipped_missing_field",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:credit_journal",
+          "units": 2,
+          "assertions": {
+            "C1_open_face_decomposition": "skipped_missing_field",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "skipped_missing_field",
+            "C4_frozen_face_not_revalued": "skipped_missing_field",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "skipped_missing_field",
+            "C7_settlement_obligation_arithmetic": "checked",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:shared_exposure",
+          "units": 1,
+          "assertions": {
+            "C1_open_face_decomposition": "checked",
+            "C2_reserved_note_sum": "skipped_missing_field",
+            "C3_snapshot_frozen": "skipped_missing_field",
+            "C4_frozen_face_not_revalued": "skipped_missing_field",
+            "C5_always_false_flags": "checked",
+            "C6_shared_exposure_distinct_claims": "checked",
+            "C7_settlement_obligation_arithmetic": "skipped_missing_field",
+            "C8_settlement_variance_relation": "skipped_missing_field"
+          },
+          "counts": {
+            "units": 1,
+            "checked": 1,
+            "skipped": 0
+          }
+        }
+      ],
+      "counts": {
+        "units": 16,
+        "checked": 16,
+        "skipped": 0
+      },
+      "status_counts": {
+        "C1_open_face_decomposition": {
+          "checked": 8,
+          "skipped_missing_field": 8,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C2_reserved_note_sum": {
+          "checked": 2,
+          "skipped_missing_field": 14,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C3_snapshot_frozen": {
+          "checked": 6,
+          "skipped_missing_field": 10,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C4_frozen_face_not_revalued": {
+          "checked": 6,
+          "skipped_missing_field": 10,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C5_always_false_flags": {
+          "checked": 14,
+          "skipped_missing_field": 2,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C6_shared_exposure_distinct_claims": {
+          "checked": 2,
+          "skipped_missing_field": 14,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C7_settlement_obligation_arithmetic": {
+          "checked": 8,
+          "skipped_missing_field": 8,
+          "skipped_no_complete_note_journal": 0,
+          "skipped_single_snapshot": 0,
+          "skipped_unfrozen_pre_draw": 0,
+          "class_b_undefined": 0,
+          "skipped_expected_negative_input": 0
+        },
+        "C8_settlement_variance_relation": {
+          "checked": 4,
+          "skipped_missing_field": 12,
           "skipped_no_complete_note_journal": 0,
           "skipped_single_snapshot": 0,
           "skipped_unfrozen_pre_draw": 0,
