@@ -1,0 +1,166 @@
+{
+  "record_schema_version": "kix-point-query-invocation-conformance/1",
+  "normative": false,
+  "profile_revision": "read-model-reference-1",
+  "profile_path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+  "manifest_path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+  "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+  "integration_gate_input": "sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json",
+  "integration_gate_sha256": "773abae8a27666e9c16467826a9bc4de3e42f8c9256ae4edc908dcfa774ffaa5",
+  "method": "POST",
+  "path": "/x-kix-contract-only/local-call",
+  "grants": "none",
+  "semantic_consumer_status": "HOLD_SEMANTIC",
+  "subject_source": "reference/read_model/vectors",
+  "queries": [
+    {
+      "name": "get_show",
+      "machine": "reservation",
+      "subject_field": "show_id",
+      "body": {
+        "show_id": "show-a"
+      },
+      "actor": "fixture-public",
+      "operation_id": "pq-get-show-1",
+      "source_ref": "reference/read_model/vectors/reservation.json#/queries/get_show/vectors/0"
+    },
+    {
+      "name": "get_booking",
+      "machine": "reservation",
+      "subject_field": "reservation_id",
+      "body": {
+        "reservation_id": "resv-a1"
+      },
+      "actor": "buyer-1",
+      "operation_id": "pq-get-booking-1",
+      "source_ref": "reference/read_model/vectors/reservation.json#/queries/get_booking/vectors/0"
+    },
+    {
+      "name": "get_right",
+      "machine": "resale",
+      "subject_field": "right_id",
+      "body": {
+        "right_id": "right-a1"
+      },
+      "actor": "buyer-2",
+      "operation_id": "pq-get-right-1",
+      "source_ref": "reference/read_model/vectors/resale.json#/queries/get_right/vectors/0"
+    },
+    {
+      "name": "get_presentation",
+      "machine": "resale",
+      "subject_field": "right_id",
+      "body": {
+        "right_id": "right-a1",
+        "version": 2,
+        "holder_role": "buyer-2"
+      },
+      "actor": "buyer-2",
+      "operation_id": "pq-get-presentation-1",
+      "source_ref": "reference/read_model/vectors/resale.json#/queries/get_presentation/vectors/0"
+    },
+    {
+      "name": "get_listing",
+      "machine": "resale",
+      "subject_field": "listing_id",
+      "body": {
+        "listing_id": "list-r1"
+      },
+      "actor": "fixture-viewer",
+      "operation_id": "pq-get-listing-1",
+      "source_ref": "reference/read_model/vectors/resale.json#/queries/get_listing/vectors/0"
+    },
+    {
+      "name": "get_admission",
+      "machine": "admission",
+      "subject_field": "right_id",
+      "body": {
+        "right_id": "right-a2"
+      },
+      "actor": "gate-a",
+      "operation_id": "pq-get-admission-1",
+      "source_ref": "reference/read_model/vectors/admission.json#/queries/get_admission/vectors/0"
+    },
+    {
+      "name": "get_credential",
+      "machine": "admission",
+      "subject_field": "right_id",
+      "body": {
+        "right_id": "right-a6",
+        "version": 1,
+        "holder_role": "buyer-6"
+      },
+      "actor": "buyer-6",
+      "operation_id": "pq-get-credential-1",
+      "source_ref": "reference/read_model/vectors/admission.json#/queries/get_credential/vectors/0"
+    },
+    {
+      "name": "get_settlement",
+      "machine": "settlement",
+      "subject_field": "settlement_id",
+      "body": {
+        "settlement_id": "settle-1"
+      },
+      "actor": "organizer-1",
+      "operation_id": "pq-get-settlement-1",
+      "source_ref": "reference/read_model/vectors/settlement.json#/queries/get_settlement/vectors/0"
+    },
+    {
+      "name": "get_credit_advance",
+      "machine": "credit",
+      "subject_field": "advance_id",
+      "body": {
+        "advance_id": "adv-1"
+      },
+      "actor": "buyer-1",
+      "operation_id": "pq-get-credit-advance-1",
+      "source_ref": "reference/read_model/vectors/credit.json#/queries/get_credit_advance/vectors/0"
+    },
+    {
+      "name": "get_credit_claim",
+      "machine": "credit",
+      "subject_field": "claim_id",
+      "body": {
+        "claim_id": "settle-credit"
+      },
+      "actor": "buyer-1",
+      "operation_id": "pq-get-credit-claim-1",
+      "source_ref": "reference/read_model/vectors/credit.json#/queries/get_credit_claim/vectors/0"
+    }
+  ],
+  "negative_cases": [
+    {
+      "id": "missing-subject",
+      "kind": "delete-body-subject",
+      "expected_sdk_code": "MISSING_REQUIRED"
+    },
+    {
+      "id": "unknown-subject-field",
+      "kind": "add-body-field",
+      "field": "not_a_subject_field",
+      "expected_sdk_code": "UNKNOWN_FIELD"
+    },
+    {
+      "id": "unknown-top-level-field",
+      "kind": "add-envelope-field",
+      "field": "unexpected",
+      "expected_sdk_code": "ENVELOPE_EXTRA"
+    },
+    {
+      "id": "not-bound-read",
+      "kind": "replace-action",
+      "names": [
+        "list_shows",
+        "list_bookings"
+      ],
+      "expected_sdk_code": "UNKNOWN_ACTION"
+    }
+  ],
+  "non_claims": [
+    "SDK-boundary invocation only; no query, server, wire transport or storage executes.",
+    "No semantic conformance, N/N-1 compatibility, production, audit or user acceptance qualification.",
+    "grants stays 'none' and semanticConsumerStatus stays HOLD_SEMANTIC.",
+    "reference/read_model vectors remain candidate fixtures; this record adds no fixture bytes.",
+    "The seven product screen reads remain NOT_BOUND screen needs, not published action names."
+  ]
+}

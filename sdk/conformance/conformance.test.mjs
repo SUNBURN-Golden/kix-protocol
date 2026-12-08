@@ -4663,3 +4663,177 @@ test("Commerce grant lookup", async (t) => {
     }
   });
 });
+
+test("published point-query invocation conformance: positives dispatch once", () => {
+  const vectorPath = "sdk/conformance/vectors/point-query-invocation.vectors.json";
+  const vector = JSON.parse(read(vectorPath));
+  assert.equal(vector.record_schema_version, "kix-point-query-invocation-conformance/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.profile_revision, READ_MODEL_REVISION);
+  assert.equal(vector.profile_path, PROFILE_PATH);
+  assert.equal(vector.manifest_path, MANIFEST_PATH);
+  assert.equal(vector.method, "POST");
+  assert.equal(vector.path, "/x-kix-contract-only/local-call");
+  assert.equal(vector.grants, "none");
+  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
+  assert.equal(vector.subject_source, "reference/read_model/vectors");
+
+  const manifestBytes = read(MANIFEST_PATH);
+  const manifest = JSON.parse(manifestBytes);
+  assert.equal(vector.manifest_sha256, sha256Hex(manifestBytes));
+  assert.equal(vector.manifest_sha256, "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8");
+  assert.equal(manifest.profile_revision, vector.profile_revision);
+  assert.equal(manifest.profile_sha256, sha256Hex(read(PROFILE_PATH)));
+  const profile = JSON.parse(read(PROFILE_PATH));
+  assert.equal(profile.profile_revision, vector.profile_revision);
+  assert.equal(profile.grants, vector.grants);
+  assert.equal(profile.profile_kind, SEMANTIC);
+
+  assert.equal(vector.integration_gate_input, READ_MODEL_GATE_INPUT);
+  assert.equal(vector.integration_gate_sha256, sha256Hex(read(vector.integration_gate_input)));
+  assert.equal(vector.integration_gate_sha256, manifest.contract.integration_gate.sha256);
+
+  // The new vector is a standalone companion and must not change pinned producer bytes.
+  for (const published of [manifest, profile]) {
+    assert.equal(published.vectors.some(({ path }) => path === vectorPath), false, vectorPath);
+  }
+
+  const index = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const profiles = index.profiles.filter(({ profile_revision }) => profile_revision === READ_MODEL_REVISION);
+  assert.equal(profiles.length, 1);
+  const [transportProfile] = profiles;
+  assert.equal(transportProfile.manifest_sha256, vector.manifest_sha256);
+  assert.equal(transportProfile.profile_path, vector.profile_path);
+  assert.equal(transportProfile.integration_gate_input, vector.integration_gate_input);
+  assert.equal(transportProfile.grants, vector.grants);
+  assert.equal(transportProfile.semanticConsumerStatus, vector.semantic_consumer_status);
+  const bindings = index.bindings.filter((row) =>
+    row.manifest_sha256 === vector.manifest_sha256 &&
+    row.method === vector.method &&
+    row.path === vector.path);
+  assert.equal(bindings.length, 10);
+  assert.deepEqual(
+    bindings.map(({ query }) => query).sort(),
+    Object.keys(READ_COMMAND_MACHINES).sort(),
+  );
+
+  assert.deepEqual(vector.queries.map(({ name }) => name), Object.keys(READ_COMMAND_MACHINES));
+  assert.equal(new Set(vector.queries.map(({ name }) => name)).size, 10);
+
+  const calls = [];
+  const client = createLocalCallClient({
+    transport: (envelope) => {
+      calls.push(structuredClone(envelope));
+      return `dispatched-${calls.length}`;
+    },
+  });
+  for (const row of vector.queries) {
+    const {
+      name, machine, subject_field: subjectField, body, actor, operation_id: operationId, source_ref: sourceRef,
+    } = row;
+    assert.ok(COMMANDS.includes(name), name);
+    assert.equal(machine, READ_COMMAND_MACHINES[name], name);
+    const schema = COMMAND_SCHEMAS[name];
+    assert.ok(schema.required.includes(subjectField), name);
+    assert.deepEqual(Object.keys(body).sort(), [...schema.required].sort(), name);
+
+    const [sourcePath, fragment] = sourceRef.split("#");
+    const sourceVector = pointerValue(JSON.parse(read(sourcePath)), `#${fragment}`);
+    assert.equal(sourceVector.query, name, name);
+    assert.equal(sourceVector.actor, actor, name);
+    assert.deepEqual(
+      body,
+      { [subjectField]: sourceVector.input.subject_id, ...sourceVector.input.kwargs },
+      name,
+    );
+
+    const binding = bindings.find(({ query }) => query === name);
+    assert.ok(binding, name);
+    assert.equal(binding.request_subject, `body.${subjectField}`, name);
+    assert.equal(binding.grants, vector.grants, name);
+
+    const envelope = { operationId, actor, action: name, body: structuredClone(body) };
+    const before = calls.length;
+    const result = client.invoke(envelope);
+    assert.equal(calls.length, before + 1, name);
+    assert.equal(result, `dispatched-${calls.length}`, name);
+    assert.deepEqual(calls.at(-1), envelope, name);
+    assert.deepEqual(envelope.body, body, name);
+  }
+  assert.equal(calls.length, 10);
+});
+
+test("published point-query invocation conformance: negatives reject before transport", () => {
+  const vectorPath = "sdk/conformance/vectors/point-query-invocation.vectors.json";
+  const vector = JSON.parse(read(vectorPath));
+  assert.deepEqual(
+    Object.fromEntries(vector.negative_cases.map(({ id, expected_sdk_code: code }) => [id, code])),
+    {
+      "missing-subject": "MISSING_REQUIRED",
+      "unknown-subject-field": "UNKNOWN_FIELD",
+      "unknown-top-level-field": "ENVELOPE_EXTRA",
+      "not-bound-read": "UNKNOWN_ACTION",
+    },
+  );
+  const casesByKind = new Map(vector.negative_cases.map((row) => [row.kind, row]));
+  assert.equal(casesByKind.size, 4);
+
+  const replaceAction = casesByKind.get("replace-action");
+  assert.deepEqual([...replaceAction.names].sort(), ["list_bookings", "list_shows"]);
+  const coverage = JSON.parse(read("docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json"));
+  const bindings = JSON.parse(read(COMMERCE_READ_BINDINGS)).bindings;
+  for (const name of replaceAction.names) {
+    const rows = coverage.owner_decided_reads.filter((row) => row.name === name);
+    assert.equal(rows.length, 1, name);
+    assert.equal(rows[0].status, "NOT_BOUND", name);
+    assert.equal(COMMANDS.includes(name), false, name);
+    assert.equal(Object.hasOwn(READ_COMMAND_MACHINES, name), false, name);
+    assert.equal(bindings.some((row) => row.query === name), false, name);
+  }
+  // Product screen reads are NOT_BOUND needs, not published protocol action names.
+  assert.equal(coverage.product_reads.length, 7);
+  for (const { screen_need: screenNeed, status } of coverage.product_reads) {
+    assert.equal(status, "NOT_BOUND", screenNeed);
+    assert.equal(COMMANDS.includes(screenNeed), false, screenNeed);
+  }
+
+  const calls = [];
+  const client = createLocalCallClient({
+    transport: (envelope) => calls.push(structuredClone(envelope)),
+  });
+  const missing = casesByKind.get("delete-body-subject");
+  const unknownSubject = casesByKind.get("add-body-field");
+  const unknownTopLevel = casesByKind.get("add-envelope-field");
+  for (const row of vector.queries) {
+    const base = {
+      operationId: row.operation_id, actor: row.actor, action: row.name, body: structuredClone(row.body),
+    };
+
+    const withoutSubject = structuredClone(base);
+    delete withoutSubject.body[row.subject_field];
+    assert.equal(rejectionCode(() => client.invoke(withoutSubject)), missing.expected_sdk_code,
+      `${row.name}: missing subject`);
+    assert.equal(calls.length, 0, `${row.name}: missing subject`);
+
+    const extraSubject = structuredClone(base);
+    extraSubject.body[unknownSubject.field] = "fixture-extra";
+    assert.equal(rejectionCode(() => client.invoke(extraSubject)), unknownSubject.expected_sdk_code,
+      `${row.name}: unknown subject field`);
+    assert.equal(calls.length, 0, `${row.name}: unknown subject field`);
+
+    const extraTopLevel = structuredClone(base);
+    extraTopLevel[unknownTopLevel.field] = "fixture-extra";
+    assert.equal(rejectionCode(() => client.invoke(extraTopLevel)), unknownTopLevel.expected_sdk_code,
+      `${row.name}: unknown top-level field`);
+    assert.equal(calls.length, 0, `${row.name}: unknown top-level field`);
+
+    for (const action of replaceAction.names) {
+      const replaced = structuredClone(base);
+      replaced.action = action;
+      assert.equal(rejectionCode(() => client.invoke(replaced)), replaceAction.expected_sdk_code,
+        `${row.name}: ${action}`);
+      assert.equal(calls.length, 0, `${row.name}: ${action}`);
+    }
+  }
+  assert.equal(calls.length, 0);
+});
