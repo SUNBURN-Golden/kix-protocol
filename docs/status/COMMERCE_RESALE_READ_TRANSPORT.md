@@ -331,3 +331,5 @@ This profile covers the local read transport evidence. Expanded HTTP writes stil
 ## Product follow-up
 
 The seven product rows remain `NOT_BOUND` pending Product / Protocol decisions about product identity and filters, product-to-listing association, variant identifiers, quote sides and expiry, offer visibility and pagination, trade-history visibility, and price-series units and windows. Market matching also needs a product decision and is outside the six local routes.
+
+For full non-normative coverage accounting across all 13 owner-decided read names from [READ_MODEL_QUERIES.md](../contracts/READ_MODEL_QUERIES.md) (11 bound across `read-model-reference-1` and `commerce-resale-read-transport-1`; `list_shows` and `list_bookings` `NOT_BOUND` with Astra) and the seven `NOT_BOUND` product screen needs, see the [read-name coverage register](COMMERCE_READ_NAME_COVERAGE_V1.json) and [read-name coverage record](COMMERCE_READ_NAME_COVERAGE_V1.md). The `get_operation_recovery` route published here is outside those 13 owner-decided read names.

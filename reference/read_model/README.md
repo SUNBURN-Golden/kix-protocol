@@ -1,9 +1,23 @@
 # Read-model candidate fixtures
 
-**Candidate evidence pending the `read-model-reference` merge. The read-model
-implementation is not merged and these fixtures are not conformance evidence.**
+**Current publication state:** `read-model-reference-1` publishes the ten
+local-call point queries (`get_show`, `get_booking`, `get_right`,
+`get_presentation`, `get_listing`, `get_admission`, `get_credential`,
+`get_settlement`, `get_credit_advance`, `get_credit_claim`) on
+`POST /x-kix-contract-only/local-call` (`grants: "none"`, `HOLD_SEMANTIC`);
+`commerce-resale-read-transport-1` publishes `list_open_listings` on
+`POST /x-kix-contract-only/read/list_open_listings` (alongside dedicated
+fixture resale routes for `get_listing`, `get_right`, `get_presentation`,
+`get_settlement`, and `get_operation_recovery` outside the 13, with
+`grants: "local fixture resale reads only"`). `list_shows`, `list_bookings`,
+and the seven pending product screen reads remain `NOT_BOUND` (see
+[COMMERCE_READ_NAME_COVERAGE_V1.md](../../docs/status/COMMERCE_READ_NAME_COVERAGE_V1.md)
+and [COMMERCE_READ_NAME_COVERAGE_V1.json](../../docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json)).
+**The fixture vectors in `vectors/` remain candidate evidence from
+`plan-read-model-contract-fixture-prep`, not conformance evidence, and their
+bytes are unchanged.**
 
-Node `plan-read-model-contract-fixture-prep`. Contract read:
+Originating node: `plan-read-model-contract-fixture-prep`. Contract read:
 [docs/contracts/READ_MODEL_QUERIES.md](../../docs/contracts/READ_MODEL_QUERIES.md)
 draft 0.1 (13 owner-decided query names) and
 [docs/contracts/READ_MODEL_SOURCE_MAP.md](../../docs/contracts/READ_MODEL_SOURCE_MAP.md).

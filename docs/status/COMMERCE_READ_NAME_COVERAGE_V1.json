@@ -1,0 +1,222 @@
+{
+  "record_schema_version": "kix-commerce-read-name-coverage/1",
+  "normative": false,
+  "observed_origin_main": "ac4d7d68f976d4a48406865dfd5be9252bde6fe4",
+  "sources": {
+    "read_model_contract": {
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07"
+    },
+    "transport_index": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280"
+    },
+    "transport_handoff": {
+      "path": "docs/status/COMMERCE_RESALE_READ_TRANSPORT.md"
+    }
+  },
+  "summary": {
+    "owner_decided_total": 13,
+    "bound": 11,
+    "not_bound": 2,
+    "product_reads_total": 7,
+    "product_reads_not_bound": 7
+  },
+  "owner_decided_reads": [
+    {
+      "name": "get_show",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_show",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_booking",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_booking",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_right",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_right",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_presentation",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_presentation",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_listing",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_listing",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_admission",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_admission",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credential",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credential",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_settlement",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_settlement",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credit_advance",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_advance",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credit_claim",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_claim",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "list_open_listings",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "commerce-resale-read-transport-1",
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/list_open_listings",
+        "query": "list_open_listings",
+        "grants": "local fixture resale reads only"
+      }
+    },
+    {
+      "name": "list_shows",
+      "status": "NOT_BOUND",
+      "owner": "Astra",
+      "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+    },
+    {
+      "name": "list_bookings",
+      "status": "NOT_BOUND",
+      "owner": "Astra",
+      "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+    }
+  ],
+  "product_reads": [
+    {
+      "screen_need": "Product search",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "product identity and filters pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Product detail",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "product-to-listing association pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Variant selector",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "variant identifiers pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Bid and ask quotes",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "quote sides and expiry pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Offers",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "offer visibility and pagination pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Trade history",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "trade-history visibility pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Price series",
+      "status": "NOT_BOUND",
+      "owner": "Product/Protocol",
+      "blocker": "price-series units and windows pending Product/Protocol decision"
+    }
+  ],
+  "outside_owner_decided_reads": [
+    {
+      "name": "get_operation_recovery",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "reason": "published recovery route; not one of the 13 owner-decided read names"
+    }
+  ]
+}
