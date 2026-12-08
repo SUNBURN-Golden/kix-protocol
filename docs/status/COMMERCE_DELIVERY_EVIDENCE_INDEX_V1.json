@@ -220,5 +220,6 @@
     }
   ],
   "unpublished_reads_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/readQueries/items",
-  "recovery_ref": "sdk/conformance/vectors/producer-grant-selection.vectors.json#/cases/27"
+  "recovery_ref": "sdk/conformance/vectors/producer-grant-selection.vectors.json#/cases/27",
+  "loss_recovery_ref": "docs/status/COMMERCE_LOSS_RECOVERY_INDEX_V1.json"
 }
