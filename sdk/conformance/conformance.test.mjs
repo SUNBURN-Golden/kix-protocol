@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -835,11 +835,18 @@ function applyManifestCase(targetRoot, pristineManifest, item) {
 
 // A profile fault is the only intended fault: the manifest is re-sealed to the
 // mutated profile bytes so the profile digest check does not add a second one.
+// An absent-profile case removes the file while keeping the pristine manifest.
 function applyProfileCase(targetRoot, pristineManifest, pristineProfile, item) {
+  const profilePath = resolve(targetRoot, HISTORICAL_PROFILE);
+  if (item.op === "absent") {
+    assert.equal(item.absent, true, item.name);
+    rmSync(profilePath, { force: true });
+    return;
+  }
   const profile = parseStrict(pristineProfile);
   mutateDocument(profile, item);
   const profileBytes = Buffer.from(canonicalStringify(profile), "utf8");
-  writeFileSync(resolve(targetRoot, HISTORICAL_PROFILE), profileBytes);
+  writeFileSync(profilePath, profileBytes);
   const manifest = parseStrict(pristineManifest);
   manifest.profile_sha256 = sha256Hex(profileBytes);
   writeManifest(targetRoot, Buffer.from(canonicalStringify(manifest), "utf8"));
@@ -3684,6 +3691,10 @@ test("manifest-v1 verifier negative vectors reject exactly one fault each", () =
 
   const pristineManifest = read(HISTORICAL_MANIFEST);
   const pristineProfile = read(HISTORICAL_PROFILE);
+  const pristineToolchains = read("toolchains.json");
+  const expectedNodeMajor = String(JSON.parse(pristineToolchains.toString("utf8")).nodeMajor);
+  assert.equal(expectedNodeMajor, "24");
+  assert.equal(process.versions.node.split(".")[0], expectedNodeMajor);
   const inputs = [
     ...verifierFixtureFiles(HISTORICAL_MANIFEST, HISTORICAL_PROFILE, parseStrict(pristineManifest)),
     "sdk/generate/generate_manifest.mjs",
@@ -3701,6 +3712,13 @@ test("manifest-v1 verifier negative vectors reject exactly one fault each", () =
     for (const item of document.cases) {
       writeManifest(targetRoot, pristineManifest);
       writeFileSync(resolve(targetRoot, HISTORICAL_PROFILE), pristineProfile);
+      writeFileSync(resolve(targetRoot, "toolchains.json"), pristineToolchains);
+      if (item.toolchains_node_major !== undefined) {
+        assert.notEqual(process.versions.node.split(".")[0], String(item.toolchains_node_major), item.name);
+        const toolchains = JSON.parse(pristineToolchains.toString("utf8"));
+        toolchains.nodeMajor = item.toolchains_node_major;
+        writeFileSync(resolve(targetRoot, "toolchains.json"), `${JSON.stringify(toolchains, null, 2)}\n`);
+      }
       if (item.surface === "manifest") {
         applyManifestCase(targetRoot, pristineManifest, item);
       } else if (item.surface === "profile") {
@@ -3729,6 +3747,68 @@ test("manifest-v1 verifier negative vectors reject exactly one fault each", () =
     rmSync(targetRoot, { recursive: true, force: true });
   }
 
+  assert.deepEqual(digestSnapshot(), before);
+});
+
+test("manifest generator refuses a drifted core source", () => {
+  const before = digestSnapshot();
+  const sourceBefore = sha256Hex(read(SOURCE_PATH));
+  const generatorScript = "sdk/generate/generate_manifest.mjs";
+  const inputs = [
+    generatorScript,
+    "sdk/src/jsonschema.ts",
+    "sdk/package.json",
+    "toolchains.json",
+    SOURCE_PATH,
+    OPENAPI_PATH,
+    READ_MODEL_GATE_INPUT,
+    "docs/contracts/openapi/fsm-command-contract.json",
+    "sdk/generate/generate_client.mjs",
+    "sdk/generated/catalogue.ts",
+    "sdk/conformance/vectors/canonical-encoding.vectors.json",
+    "sdk/conformance/vectors/mixed-input.vectors.json",
+  ];
+  const targetRoot = mkdtempSync(join(tmpdir(), "kix-sdk-manifest-gen-"));
+  try {
+    copyFixtures(targetRoot, inputs);
+    const positiveOut = join(targetRoot, "positive-out");
+    const positive = spawnSync(
+      process.execPath,
+      [resolve(targetRoot, generatorScript), "--out-root", positiveOut],
+      { cwd: targetRoot, encoding: "utf8" },
+    );
+    assert.ifError(positive.error);
+    assert.equal(positive.signal, null);
+    assert.equal(positive.status, 0, positive.stderr || positive.stdout);
+    assert.equal(positive.stderr, "");
+    for (const outputPath of [PROFILE_PATH, MANIFEST_PATH, `${MANIFEST_PATH}.sha256`]) {
+      assert.deepEqual(readFileSync(resolve(positiveOut, outputPath)), read(outputPath), outputPath);
+    }
+
+    // Trailing JSON whitespace keeps the document parseable while changing both
+    // the SHA-256 and Git blob of the fixed core source input.
+    const mutatedSource = Buffer.concat([read(SOURCE_PATH), Buffer.from(" ", "utf8")]);
+    assert.deepEqual(JSON.parse(mutatedSource.toString("utf8")), JSON.parse(read(SOURCE_PATH).toString("utf8")));
+    writeFileSync(resolve(targetRoot, SOURCE_PATH), mutatedSource);
+
+    const negativeOut = join(targetRoot, "negative-out");
+    const negative = spawnSync(
+      process.execPath,
+      [resolve(targetRoot, generatorScript), "--out-root", negativeOut],
+      { cwd: targetRoot, encoding: "utf8" },
+    );
+    assert.ifError(negative.error);
+    assert.equal(negative.signal, null);
+    assert.equal(negative.status, 1, negative.stderr || negative.stdout);
+    assert.equal(negative.stdout, "");
+    assert.equal(negative.stderr.trim(), "generate_manifest: protocol_contract.json drifted from the core pin");
+    assert.equal(existsSync(negativeOut), false);
+    assert.equal(existsSync(resolve(targetRoot, MANIFEST_PATH)), false);
+  } finally {
+    rmSync(targetRoot, { recursive: true, force: true });
+  }
+
+  assert.equal(sha256Hex(read(SOURCE_PATH)), sourceBefore);
   assert.deepEqual(digestSnapshot(), before);
 });
 

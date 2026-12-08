@@ -17,30 +17,361 @@ VERIFIER = 'sdk/compat/verify_compat.mjs'
 REPRO = 'validation/2026-10-26-plan-sdk-compat-manifest-clause-evidence/repro_c4_check_order.py'
 TEST = 'sdk/conformance/conformance.test.mjs'
 CHECK = 'scripts/check_sdk_client.py'
+MANIFEST_GEN = 'sdk/generate/generate_manifest.mjs'
 ORDER_TEST = TEST + '::manifest verifier reports failures in contract order'
 NEGATIVE_TEST = TEST + '::manifest-v1 verifier negative vectors reject exactly one fault each'
+MANIFEST_GEN_TEST = TEST + '::manifest generator refuses a drifted core source'
 NEGATIVE_VECTORS = 'sdk/conformance/vectors/manifest-verifier-negative.vectors.json'
-# Each case pins the mutation path, the key to add (if any), and its sole diagnostic.
+BOOTSTRAP_2_DIGEST = 'eec1750532d319ea06d8ae61bafa77316067088a84a9b70d20a1f6966dfba1e0'
+
+
+def _format_errors(errors):
+    quoted = [f'`{error}`' for error in errors]
+    if len(quoted) == 1:
+        return quoted[0]
+    return ', '.join(quoted[:-1]) + ' and ' + quoted[-1]
+
+
+def _spec(surface, op, errors, *, path=None, key=None, extra=None, pairs=None):
+    errors = (errors,) if isinstance(errors, str) else tuple(errors)
+    extra = {} if extra is None else dict(extra)
+    if pairs is None:
+        rendered = _format_errors(errors)
+        if key is not None:
+            container = path or surface
+            pairs = (f'`{key}` in `{container}` gives {rendered}',)
+        elif path is not None:
+            pairs = (f'`{path}` gives {rendered}',)
+        else:
+            pairs = (rendered,)
+    else:
+        pairs = (pairs,) if isinstance(pairs, str) else tuple(pairs)
+    return {
+        'surface': surface,
+        'op': op,
+        'path': path,
+        'key': key,
+        'errors': errors,
+        'extra': extra,
+        'pairs': pairs,
+    }
+
+
+# Shared specs for companion cases cited on more than one clause row.
+_PROFILE_REV_FORMAT = _spec(
+    'manifest', 'set',
+    ('profile_revision drift', 'profile_revision mismatch',
+     'profile unreadable: <root>/sdk/compat/profiles/Bootstrap-2.profile.json'),
+    path='profile_revision', extra={'value': 'Bootstrap-2'},
+)
+_PROFILE_REV_TRAVERSAL = _spec(
+    'manifest', 'set',
+    ('profile_revision drift', 'profile_revision mismatch',
+     'profile unreadable: <root>/sdk/compat/bootstrap-2.profile.json'),
+    path='profile_revision', extra={'value': '../bootstrap-2'},
+)
+_PROFILE_REV_BACKSLASH = _spec(
+    'manifest', 'set',
+    ('profile_revision drift', 'profile_revision mismatch',
+     'profile unreadable: <root>/sdk/compat/profiles/sub\\bootstrap-2.profile.json'),
+    path='profile_revision', extra={'value': 'sub\\bootstrap-2'},
+)
+_PROFILE_FILE_MISSING = _spec(
+    'profile', 'absent',
+    'profile unreadable: <root>/sdk/compat/profiles/bootstrap-2.profile.json',
+    extra={'absent': True},
+)
+_PROFILE_SELF_REF_SHA256 = _spec(
+    'profile', 'add',
+    ('profile field set drift', 'profile self-reference field profile_sha256'),
+    path='', key='profile_sha256',
+)
+
+# Each case pins surface, op, path, key, exact expect_errors, distinguishing
+# vector fields (extra), and required clause-text pairs.
 MANIFEST_NEGATIVE_CASES = {
     'C2-SCHEMA-VERSION': {
-        'manifest-schema-version-drift':
-            ('manifest_schema_version', None, 'manifest_schema_version drift'),
+        'manifest-schema-version-drift': _spec(
+            'manifest', 'set', 'manifest_schema_version drift',
+            path='manifest_schema_version',
+        ),
+    },
+    'C2-FIELD-SET-CLOSED': {
+        'manifest-field-set-drift': _spec(
+            'manifest', 'add', 'manifest field set drift',
+            path='', key='unexpected',
+        ),
+        'manifest-missing-required-field': _spec(
+            'manifest', 'delete', ('manifest field set drift', 'generator field set drift'),
+            path='', key='generator',
+        ),
+    },
+    'C2-PROFILE-REVISION': {
+        'manifest-profile-revision-format-drift': _PROFILE_REV_FORMAT,
+        'manifest-profile-revision-mismatch': _spec(
+            'manifest', 'set',
+            ('profile_revision mismatch',
+             'profile unreadable: <root>/sdk/compat/profiles/bootstrap-9.profile.json'),
+            path='profile_revision', extra={'value': 'bootstrap-9'},
+        ),
+        'manifest-profile-revision-traversal': _PROFILE_REV_TRAVERSAL,
+        'profile-file-missing': _PROFILE_FILE_MISSING,
+    },
+    'C2-PROFILE-SHA256': {
+        'manifest-profile-digest-format-drift': _spec(
+            'manifest', 'set', ('profile_sha256 drift', 'profile bytes drift'),
+            path='profile_sha256',
+        ),
+        'profile-self-reference-profile-sha256': _PROFILE_SELF_REF_SHA256,
     },
     'C2-PRODUCER': {
-        'producer-field-set-drift': ('producer', 'unexpected', 'producer field set drift'),
-        'producer-repository-drift': ('producer.repository', None, 'repository drift'),
-        'producer-source-commit-drift':
-            ('producer.source_commit', None, 'source commit or tree is not a git id'),
-        'producer-source-tree-drift':
-            ('producer.source_tree', None, 'source commit or tree is not a git id'),
-        'producer-protocol-domain-drift': ('producer.protocol_domain', None, 'protocol_domain drift'),
-        'producer-contract-schema-version-drift':
-            ('producer.contract_schema_version', None, 'contract_schema_version drift'),
+        'producer-field-set-drift': _spec(
+            'manifest', 'add', 'producer field set drift',
+            path='producer', key='unexpected',
+        ),
+        'producer-repository-drift': _spec(
+            'manifest', 'set', 'repository drift',
+            path='producer.repository',
+        ),
+        'producer-source-commit-drift': _spec(
+            'manifest', 'set', 'source commit or tree is not a git id',
+            path='producer.source_commit',
+        ),
+        'producer-source-tree-drift': _spec(
+            'manifest', 'set', 'source commit or tree is not a git id',
+            path='producer.source_tree',
+        ),
+        'producer-protocol-domain-drift': _spec(
+            'manifest', 'set', 'protocol_domain drift',
+            path='producer.protocol_domain',
+        ),
+        'producer-contract-schema-version-drift': _spec(
+            'manifest', 'set', 'contract_schema_version drift',
+            path='producer.contract_schema_version',
+        ),
+    },
+    'C2-CONTRACT-REFS': {
+        'contract-only-path-unsafe': _spec(
+            'manifest', 'set', 'contract_only path drift',
+            path='contract.contract_only.path', extra={'value': '../escape.json'},
+        ),
+        'integration-gate-path-unsafe': _spec(
+            'manifest', 'set', 'integration_gate path drift',
+            path='contract.integration_gate.path', extra={'value': '../escape.json'},
+        ),
+        'contract-only-path-mismatch': _spec(
+            'manifest', 'set', ('contract_only bytes drift', 'contract-only JSON drift'),
+            path='contract.contract_only.path',
+            extra={'value': 'sdk/compat/manifests/manifest.bootstrap-2.json.sha256'},
+        ),
+        'integration-gate-path-mismatch': _spec(
+            'manifest', 'set', 'integration_gate bytes drift',
+            path='contract.integration_gate.path',
+            extra={'value': 'docs/contracts/openapi/kix-protocol.contract-only.openapi.json'},
+        ),
+        'contract-only-bytes-drift': _spec(
+            'manifest', 'set', ('contract_only bytes drift', 'catalogue openapi binding drift'),
+            path='contract.contract_only.sha256',
+        ),
+        'integration-gate-bytes-drift': _spec(
+            'manifest', 'set', 'integration_gate bytes drift',
+            path='contract.integration_gate.sha256',
+        ),
+        'contract-only-git-blob-drift': _spec(
+            'manifest', 'set', 'contract_only bytes drift',
+            path='contract.contract_only.gitBlob',
+        ),
+        'integration-gate-git-blob-drift': _spec(
+            'manifest', 'set', 'integration_gate bytes drift',
+            path='contract.integration_gate.gitBlob',
+        ),
+    },
+    'C2-GENERATOR': {
+        'generator-field-set-drift': _spec(
+            'manifest', 'add', 'generator field set drift',
+            path='generator', key='unexpected',
+        ),
+        'generator-path-drift': _spec(
+            'manifest', 'set', ('generator path drift', 'generator bytes drift'),
+            path='generator.path',
+        ),
+        'generator-bytes-drift': _spec(
+            'manifest', 'set', 'generator bytes drift',
+            path='generator.sha256',
+        ),
+        'generator-toolchain-drift': _spec(
+            'manifest', 'set', 'toolchain drift',
+            path='generator.toolchain', extra={'value': 'node-25', 'toolchains_node_major': None},
+        ),
+        'generator-running-node-major-mismatch': _spec(
+            'manifest', 'set', 'running node does not match toolchains.json',
+            path='generator.toolchain', extra={'value': 'node-25', 'toolchains_node_major': 25},
+        ),
     },
     'C2-SDK-OUTPUT': {
-        'sdk-output-field-set-drift': ('sdk_output', 'unexpected', 'sdk_output field set drift'),
-        'sdk-output-path-drift': ('sdk_output.path', None, 'sdk_output path drift'),
-        'sdk-output-bytes-drift': ('sdk_output.sha256', None, 'sdk_output bytes drift'),
+        'sdk-output-field-set-drift': _spec(
+            'manifest', 'add', 'sdk_output field set drift',
+            path='sdk_output', key='unexpected',
+        ),
+        'sdk-output-path-drift': _spec(
+            'manifest', 'set', 'sdk_output path drift',
+            path='sdk_output.path',
+        ),
+        'sdk-output-bytes-drift': _spec(
+            'manifest', 'set', 'sdk_output bytes drift',
+            path='sdk_output.sha256',
+        ),
+    },
+    'C2-VECTORS': {
+        'vectors-shape-not-array': _spec(
+            'manifest', 'set', ('vectors drift', 'profile and manifest vectors differ'),
+            path='vectors',
+        ),
+        'vector-field-set-drift': _spec(
+            'manifest', 'add', ('vector field set drift', 'profile and manifest vectors differ'),
+            path='vectors.0', key='unexpected',
+        ),
+        'vector-path-unsafe': _spec(
+            'manifest', 'set',
+            ('vector path drift: canonical-encoding', 'profile and manifest vectors differ'),
+            path='vectors.0.path', extra={'value': '../other.vectors.json'},
+        ),
+        'vector-path-malformed': _spec(
+            'manifest', 'set',
+            ('vector path drift: canonical-encoding', 'profile and manifest vectors differ'),
+            path='vectors.0.path', extra={'value': 7},
+        ),
+        'vector-path-missing-file': _spec(
+            'manifest', 'set',
+            ('canonical-encoding unreadable: <root>/sdk/conformance/vectors/absent.vectors.json',
+             'profile and manifest vectors differ'),
+            path='vectors.0.path',
+            extra={'value': 'sdk/conformance/vectors/absent.vectors.json'},
+        ),
+        'vector-digest-drift': _spec(
+            'manifest', 'set',
+            ('vector bytes drift: canonical-encoding', 'profile and manifest vectors differ'),
+            path='vectors.0.sha256',
+        ),
+    },
+    'C2-SIDECAR': {
+        'sidecar-missing': _spec(
+            'sidecar', 'sidecar',
+            'manifest sidecar unreadable: <root>/sdk/compat/manifests/manifest.bootstrap-2.json.sha256',
+            extra={'absent': True},
+        ),
+        'sidecar-form-drift': _spec(
+            'sidecar', 'sidecar', 'manifest sidecar form drift',
+            extra={'text': 'NOT-A-DIGEST\n'},
+        ),
+        'sidecar-missing-newline': _spec(
+            'sidecar', 'sidecar', 'manifest sidecar form drift',
+            extra={'text': BOOTSTRAP_2_DIGEST},
+        ),
+        'sidecar-digest-drift': _spec(
+            'sidecar', 'sidecar', 'manifest sidecar digest drift',
+            extra={'text': '0' * 64 + '\n'},
+        ),
+        'sidecar-repeats-manifest-field': _spec(
+            'sidecar', 'sidecar',
+            ('manifest sidecar digest drift', 'manifest contains its sidecar digest'),
+            extra={'from': 'profile_sha256'},
+        ),
+    },
+    'C2-FORBIDDEN-KEYS': {
+        'manifest-self-reference-manifest-digest': _spec(
+            'manifest', 'add', ('manifest field set drift', 'self-reference field manifest_digest'),
+            path='', key='manifest_digest',
+        ),
+        'manifest-self-reference-manifest-sha256': _spec(
+            'manifest', 'add', ('manifest field set drift', 'self-reference field manifest_sha256'),
+            path='', key='manifest_sha256',
+        ),
+        'manifest-self-reference-final-commit': _spec(
+            'manifest', 'add', ('manifest field set drift', 'self-reference field final_commit'),
+            path='', key='final_commit',
+        ),
+        'manifest-self-reference-delivery-head': _spec(
+            'manifest', 'add', ('manifest field set drift', 'self-reference field delivery_head'),
+            path='', key='delivery_head',
+        ),
+        'manifest-self-reference-consumer-head': _spec(
+            'manifest', 'add', ('manifest field set drift', 'self-reference field consumer_head'),
+            path='', key='consumer_head',
+        ),
+    },
+    'C3-PROFILE-PATH': {
+        'manifest-profile-revision-format-drift': _PROFILE_REV_FORMAT,
+        'manifest-profile-revision-traversal': _PROFILE_REV_TRAVERSAL,
+        'manifest-profile-revision-backslash': _PROFILE_REV_BACKSLASH,
+        'profile-file-missing': _PROFILE_FILE_MISSING,
+    },
+    'C3-PROFILE-FIELDS': {
+        'profile-field-set-drift': _spec(
+            'profile', 'add', 'profile field set drift',
+            path='', key='unexpected',
+        ),
+        'profile-missing-field': _spec(
+            'profile', 'delete', 'profile field set drift',
+            path='', key='non_claims',
+        ),
+    },
+    'C3-GRANTS': {
+        'profile-grants-drift': _spec(
+            'profile', 'set', 'BOOTSTRAP grants drift',
+            path='grants', extra={'value': 'other-grants'},
+            pairs=('`grants` gives `BOOTSTRAP grants drift`', '`other-grants`'),
+        ),
+        'profile-grants-semantic-none': _spec(
+            'profile', 'set', 'BOOTSTRAP grants drift',
+            path='grants', extra={'value': 'none'},
+            pairs=('`grants` gives `BOOTSTRAP grants drift`', '`none`'),
+        ),
+    },
+    'C3-SCHEMA-DIGESTS': {
+        'catalogue-openapi-binding-drift': _spec(
+            'profile', 'set', 'catalogue openapi binding drift',
+            path='catalogue.openapi_path',
+        ),
+        'catalogue-openapi-sha256-drift': _spec(
+            'profile', 'set', 'catalogue openapi binding drift',
+            path='catalogue.openapi_sha256',
+        ),
+        'schema-digest-map-drift': _spec(
+            'profile', 'delete', 'schema digest map drift',
+            path='catalogue.schema_digests', key='abort_effect',
+        ),
+        'schema-digest-map-extra': _spec(
+            'profile', 'add', 'schema digest map drift',
+            path='catalogue.schema_digests', key='unexpected_command',
+        ),
+        'schema-digest-value-drift': _spec(
+            'profile', 'set', 'schema digest drift: abort_effect',
+            path='catalogue.schema_digests.abort_effect',
+        ),
+    },
+    'C3-PROFILE-NO-SELF-REF': {
+        'profile-self-reference-profile-sha256': _PROFILE_SELF_REF_SHA256,
+        'profile-self-reference-commit': _spec(
+            'profile', 'add', ('profile field set drift', 'profile self-reference field commit'),
+            path='', key='commit',
+        ),
+        'profile-self-reference-final-commit': _spec(
+            'profile', 'add',
+            ('profile field set drift', 'profile self-reference field final_commit'),
+            path='', key='final_commit',
+        ),
+    },
+}
+TEST_BINDINGS = {
+    'C5-SOURCE-PIN-GUARD': {
+        'test': MANIFEST_GEN_TEST,
+        'diagnostic': 'protocol_contract.json drifted from the core pin',
+        'source': MANIFEST_GEN,
+        'anchors': (
+            CHECK + '::source_pin_errors',
+            MANIFEST_GEN + '::EXPECTED_SOURCE_SHA256',
+        ),
     },
 }
 ORDER_ANCHORS = (
@@ -190,12 +521,29 @@ def negative_case_problem(document, matches, expected):
         return 'vector case is not unique'
     if document.get('expect') != {'kind': 'BOOTSTRAP', 'revision': 'bootstrap-2'}:
         return 'expected BOOTSTRAP bootstrap-2 vector context'
-    path, key, error = expected
-    operation = 'set' if key is None else 'add'
     case = matches[0]
-    if (case.get('surface'), case.get('op'), case.get('path'), case.get('key'),
-            case.get('expect_errors')) != ('manifest', operation, path, key, [error]):
-        return f'expected manifest {operation} at {path}, key={key!r}, with sole diagnostic {error!r}'
+    actual = (
+        case.get('surface'),
+        case.get('op'),
+        case.get('path'),
+        case.get('key'),
+        case.get('expect_errors'),
+    )
+    want = (
+        expected['surface'],
+        expected['op'],
+        expected['path'],
+        expected['key'],
+        list(expected['errors']),
+    )
+    if actual != want:
+        return (
+            f"expected {expected['surface']} {expected['op']} at {expected['path']}, "
+            f"key={expected['key']!r}, with diagnostics {list(expected['errors'])!r}"
+        )
+    for field, want_value in expected['extra'].items():
+        if case.get(field) != want_value:
+            return f'expected {field}={want_value!r}, got {case.get(field)!r}'
     return None
 
 
@@ -351,12 +699,29 @@ def find_problems(map_text, contract, root=ROOT, files=None):
             expected = MANIFEST_NEGATIVE_CASES[ident]
             for name in sorted(expected.keys() - names):
                 problems.append(f'{ident}: missing companion citation {name}')
-            for name, (path, key, error) in expected.items():
-                field = f'`{path}`' if key is None else f'`{key}` in `{path}`'
-                if f'{field} gives `{error}`' not in normalized(cells[CLAUSE]):
+            clause = normalized(cells[CLAUSE])
+            for name, spec in expected.items():
+                if any(pair not in clause for pair in spec['pairs']):
                     problems.append(f'{ident}: missing field/diagnostic pair for {name}')
-        if ident == 'C3-SEMANTIC-KIND-DEFERRED' and owner != 'contract-compatibility-profile':
-            problems.append(ident + ': owner must stay contract-compatibility-profile')
+        if ident in TEST_BINDINGS:
+            binding = TEST_BINDINGS[ident]
+            if status != 'COVERED' or binding['test'] not in cites:
+                problems.append(f"{ident}: requires COVERED and test citation {binding['test']}")
+            for anchor in binding['anchors']:
+                if anchor not in cites:
+                    problems.append(f'{ident}: missing required anchor {anchor}')
+            diagnostic = binding['diagnostic']
+            if f'`{diagnostic}`' not in normalized(cells[CLAUSE]):
+                problems.append(f'{ident}: missing diagnostic `{diagnostic}` in clause')
+            for relpath in (binding['source'], TEST):
+                raw = read(relpath)
+                if raw is not None and diagnostic.encode('utf-8') not in raw:
+                    problems.append(f'{ident}: diagnostic `{diagnostic}` missing from {relpath}')
+        if ident == 'C3-SEMANTIC-KIND-DEFERRED':
+            if owner != 'contract-compatibility-profile':
+                problems.append(ident + ': owner must stay contract-compatibility-profile')
+            if status != 'NOT_COVERED':
+                problems.append(ident + ': status must stay NOT_COVERED')
     want = 'Counts: rows=%d ' % len(rows) + ' '.join('%s=%d' % (s, counts[s]) for s in STATUSES)
     if [line for line in map_text.splitlines() if line.startswith('Counts:')] != [want]:
         problems.append('counts mismatch: expected ' + want)
@@ -445,6 +810,7 @@ def self_test(map_text, contract):
         ('order regression citation', 'C4-CHECK-ORDER', EVIDENCE,
          '`' + TEST + '::canonical encoding vectors`', 'requires COVERED and the order regression citation'),
         ('semantic owner pin', 'C3-SEMANTIC-KIND-DEFERRED', OWNER, 'User', 'owner must stay'),
+        ('semantic status pin', 'C3-SEMANTIC-KIND-DEFERRED', STATUS, 'PARTIAL', 'status must stay NOT_COVERED'),
     ):
         cell(label, row, col, value, reason)
     for heading in HEADINGS:
@@ -509,6 +875,22 @@ def self_test(map_text, contract):
     negative_vectors = json.loads((ROOT / NEGATIVE_VECTORS).read_bytes())
     vector_cases = negative_vectors['cases']
     schema_vector = next(item for item in vector_cases if item['name'] == schema_case)
+
+    def mutate_vectors(target_name, **updates):
+        mutated = []
+        for item in vector_cases:
+            if item['name'] == target_name:
+                copy = dict(item)
+                for key_name, val in updates.items():
+                    if val is None:
+                        copy.pop(key_name, None)
+                    else:
+                        copy[key_name] = val
+                mutated.append(copy)
+            else:
+                mutated.append(item)
+        return {**negative_vectors, 'cases': mutated}
+
     for label, document, reason in (
         ('missing cited companion case',
          {**negative_vectors, 'cases': [item for item in vector_cases if item['name'] != schema_case]},
@@ -518,13 +900,78 @@ def self_test(map_text, contract):
         ('wrong companion revision', {**negative_vectors, 'expect': {'kind': 'BOOTSTRAP', 'revision': 'bootstrap-1'}},
          f'{schema}: {schema_cite}: expected BOOTSTRAP bootstrap-2 vector context'),
         ('commit case exercises tree with the same diagnostic',
-         {**negative_vectors, 'cases': [
-             {**item, 'path': 'producer.source_tree'} if item['name'] == commit_case else item
-             for item in vector_cases
-         ]},
+         mutate_vectors(commit_case, path='producer.source_tree'),
          f'{producer}: {commit_cite}: expected manifest set at producer.source_commit'),
+        ('missing-field case downgraded from delete to add',
+         mutate_vectors('manifest-missing-required-field', op='add'),
+         'C2-FIELD-SET-CLOSED: ' + NEGATIVE_VECTORS + '::manifest-missing-required-field: expected manifest delete'),
+        ('multi-error set drops second diagnostic',
+         mutate_vectors('manifest-missing-required-field', expect_errors=['manifest field set drift']),
+         'C2-FIELD-SET-CLOSED: ' + NEGATIVE_VECTORS + '::manifest-missing-required-field: expected manifest delete'),
+        ('absent-profile case loses absent flag',
+         mutate_vectors('profile-file-missing', absent=None),
+         'C2-PROFILE-REVISION: ' + NEGATIVE_VECTORS + '::profile-file-missing: expected absent=True'),
+        ('traversal revision replaced with uppercase format drift',
+         mutate_vectors('manifest-profile-revision-traversal', value='Bootstrap-2'),
+         "C2-PROFILE-REVISION: " + NEGATIVE_VECTORS + "::manifest-profile-revision-traversal: expected value='../bootstrap-2'"),
+        ('backslash revision replaced with traversal',
+         mutate_vectors('manifest-profile-revision-backslash', value='../bootstrap-2'),
+         "C3-PROFILE-PATH: " + NEGATIVE_VECTORS + "::manifest-profile-revision-backslash: expected value='sub\\\\bootstrap-2'"),
+        ('running-node case loses toolchains_node_major',
+         mutate_vectors('generator-running-node-major-mismatch', toolchains_node_major=None),
+         'C2-GENERATOR: ' + NEGATIVE_VECTORS + '::generator-running-node-major-mismatch: expected toolchains_node_major=25'),
+        ('sidecar missing-newline case regains newline',
+         mutate_vectors('sidecar-missing-newline', text=BOOTSTRAP_2_DIGEST + '\n'),
+         'C2-SIDECAR: ' + NEGATIVE_VECTORS + '::sidecar-missing-newline: expected text='),
+        ('malformed vector path becomes string',
+         mutate_vectors('vector-path-malformed', value='../other.vectors.json'),
+         'C2-VECTORS: ' + NEGATIVE_VECTORS + '::vector-path-malformed: expected value=7'),
+        ('profile grants semantic-none changed to other-grants',
+         mutate_vectors('profile-grants-semantic-none', value='other-grants'),
+         "C3-GRANTS: " + NEGATIVE_VECTORS + "::profile-grants-semantic-none: expected value='none'"),
+        ('profile delete case mutated to manifest surface',
+         mutate_vectors('profile-missing-field', surface='manifest'),
+         'C3-PROFILE-FIELDS: ' + NEGATIVE_VECTORS + '::profile-missing-field: expected profile delete'),
     ):
         case(label, files={NEGATIVE_VECTORS: json.dumps(document).encode()}, reason=reason)
+
+    forbidden_row = 'C2-FORBIDDEN-KEYS'
+    forbidden_ev = split_row(_row_line(map_text, forbidden_row))[EVIDENCE]
+    delivery_cite = NEGATIVE_VECTORS + '::manifest-self-reference-delivery-head'
+    cell('missing one of five forbidden manifest keys', forbidden_row, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(forbidden_ev) if cite != delivery_cite),
+         f'{forbidden_row}: missing companion citation manifest-self-reference-delivery-head')
+    cell('sidecar case placed on vector row', 'C2-VECTORS', EVIDENCE,
+         split_row(_row_line(map_text, 'C2-VECTORS'))[EVIDENCE] + f', `{NEGATIVE_VECTORS}::sidecar-missing`',
+         f'C2-VECTORS: {NEGATIVE_VECTORS}::sidecar-missing: companion case is not bound to this row')
+
+    c5_row = 'C5-SOURCE-PIN-GUARD'
+    c5_ev = split_row(_row_line(map_text, c5_row))[EVIDENCE]
+    c5_clause = split_row(_row_line(map_text, c5_row))[CLAUSE]
+    c5_diag = TEST_BINDINGS[c5_row]['diagnostic']
+    cell('C5 downgraded to PARTIAL', c5_row, STATUS, 'PARTIAL',
+         f'{c5_row}: requires COVERED and test citation {MANIFEST_GEN_TEST}')
+    cell('C5 missing generator negative test citation', c5_row, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(c5_ev) if cite != MANIFEST_GEN_TEST),
+         f'{c5_row}: requires COVERED and test citation {MANIFEST_GEN_TEST}')
+    cell('C5 missing EXPECTED_SOURCE_SHA256 anchor', c5_row, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(c5_ev)
+                   if cite != MANIFEST_GEN + '::EXPECTED_SOURCE_SHA256'),
+         f'{c5_row}: missing required anchor {MANIFEST_GEN}::EXPECTED_SOURCE_SHA256')
+    cell('C5 missing diagnostic in clause', c5_row, CLAUSE,
+         c5_clause.replace(c5_diag, 'other diagnostic'),
+         f'{c5_row}: missing diagnostic `{c5_diag}` in clause')
+    test_bytes = (ROOT / TEST).read_bytes()
+    gen_bytes = (ROOT / MANIFEST_GEN).read_bytes()
+    case('C5 cited generator test removed in memory',
+         files={TEST: test_bytes.replace(b'test("manifest generator refuses a drifted core source"', b'test("other"')},
+         reason=f'{c5_row}: {MANIFEST_GEN_TEST}: missing cited test')
+    case('C5 diagnostic removed from generator source in memory',
+         files={MANIFEST_GEN: gen_bytes.replace(c5_diag.encode('utf-8'), b'other message')},
+         reason=f'{c5_row}: diagnostic `{c5_diag}` missing from {MANIFEST_GEN}')
+    case('C5 diagnostic removed from conformance test in memory',
+         files={TEST: test_bytes.replace(c5_diag.encode('utf-8'), b'other message')},
+         reason=f'{c5_row}: diagnostic `{c5_diag}` missing from {TEST}')
 
     for label, text, source, files, reason in cases:
         problems = find_problems(text, source, files=files)
