@@ -8778,6 +8778,178 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/1/expected_result/ok/checkpoints/5/shared_exposure"
         }
       ]
+    },
+    {
+      "id": "capital_refund_after_paid_payout",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json",
+        "sha256": "c03696e65e9d6bfe50dda092a418a90a96f47641994ce60395cc499bfc030b30",
+        "gitBlob": "397c9672fbb7087f97ef4bbad4a287fc5ddff7e1"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json",
+        "sha256": "c03696e65e9d6bfe50dda092a418a90a96f47641994ce60395cc499bfc030b30",
+        "gitBlob": "397c9672fbb7087f97ef4bbad4a287fc5ddff7e1"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_after_paid_payout.py",
+        "symbol": "CapitalRefundAfterPaidPayoutTests.test_paired_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund after paid payout"
+        }
+      ],
+      "limitations": [
+        "Class B evidence compares the indexed PREPARED organizer payout (10,000/9,700/300 KRW pool/reserved/available) against the same payout completed to DONE via synthetic STATUS and FUNDS observations (300/0/300 KRW). Both refund calls return REFUND_INSUFFICIENT_CONFIRMED_FUNDS after binding the 10,000 KRW F03 obligation with zero mock acceptance, no refund effect and manual reconciliation required.",
+        "Both cases retain frozen F04 exposure of 6,000 KRW outstanding and zero repaid. Refund-versus-payout priority, reconciliation, repayment policy and product limits remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "payout_prepared",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "payout_done",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "payout_prepared",
+          "kind": "payout_send_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/payout_send_receipt"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "payout_observations",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/payout_observations"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "cash_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/before/cash"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "cash_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/cash"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/settlement/claim"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "refund_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/refund_effect"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "payout_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/payout_effect"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/effectBindings"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "group_bookkeeping",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/group"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/credit/journal"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "payout_prepared",
+          "kind": "handoff",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/handoff"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "payout_send_receipt",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/payout_send_receipt"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "payout_observations",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/payout_observations"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "cash_before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/before/cash"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "cash_after",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/cash"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "settlement_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/settlement/claim"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "refund_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/refund_effect"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "payout_effect",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/payout_effect"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "effect_bindings",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/effectBindings"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "group_bookkeeping",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/group"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "credit_journal",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/credit/journal"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/after/shared_exposure"
+        },
+        {
+          "case_id": "payout_done",
+          "kind": "handoff",
+          "ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1/handoff"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
