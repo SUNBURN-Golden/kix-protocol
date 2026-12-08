@@ -23,7 +23,17 @@ actually carries:
   claim capacity once, carries a caller-supplied explicit ``limit`` with no
   default, and ``within_limit == (group_outstanding_exposure <= limit)``
   (F04 §7.12).
+* C7 a settlement obligation list satisfies ``outstanding == face -
+  distributed - cancelled_unpaid`` per line, keeps every amount a non-bool
+  int in ``0 .. 10**12``, and sums obligation ``face`` to ``gross`` when the
+  parent carries both (F04 §2, mirrored by F01-F03 §4-§5).
+* C8 a settlement-variance observation computes ``variance ==
+  settlement_outstanding - credit_open_face``, gates ``within_tolerance ==
+  (abs(variance) <= tolerance)``, keeps the §7.11 sign label, the
+  SETTLEMENT_VARIANCE_NOT_BOUND mapping and the read-only flags (F04 §7.11).
 
+JSON-encoded ``canonical_state`` strings are decoded and walked in place;
+a string that does not parse stays opaque and is never treated as a pass.
 A field a pack does not carry is recorded as an explicit ``skipped_*``
 status, never silently as a pass.  A real mismatch becomes a ``Finding``
 that names the pack, the published reference and the node pointer.  The
@@ -48,7 +58,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 INDEX_PATH = 'docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json'
 MAP_PATH = 'docs/status/CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.json'
-RECORD_SCHEMA = 'kix-capital-frozen-claim-invariants-map/1'
+MAP_MD_PATH = 'docs/status/CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.md'
+RECORD_SCHEMA = 'kix-capital-frozen-claim-invariants-map/2'
 RECORD_KIND = 'NON_NORMATIVE_ASSERTION_MAP'
 RECORD_DATE = '2026-12-08'
 TASK = 'plan-plan-capital-frozen-claim-invariants'
@@ -64,7 +75,7 @@ CONTRACTS = (
         'path': 'docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md',
         'sha256': '5c783a3f74985aa3c9bdda89163a1cef02aa41816d3a319b6ef8752aab6f0ff3',
         'gitBlob': '910e4464295c41edf10669272b45047a50483941',
-        'sections': ['1'],
+        'sections': ['1', '2', '4', '5'],
     },
     {
         'path': 'docs/contracts/READ_MODEL_QUERIES.md',
@@ -81,6 +92,8 @@ INVARIANTS = (
     'C4_frozen_face_not_revalued',
     'C5_always_false_flags',
     'C6_shared_exposure_distinct_claims',
+    'C7_settlement_obligation_arithmetic',
+    'C8_settlement_variance_relation',
 )
 
 INVARIANT_DEFINITIONS = (
@@ -150,6 +163,35 @@ INVARIANT_DEFINITIONS = (
         ],
         'contract_clause': 'CREDIT_ADVANCE_F04.md §7.12',
     },
+    {
+        'id': 'C7_settlement_obligation_arithmetic',
+        'statement': (
+            'For every carried settlement obligation line, outstanding == '
+            'face - distributed - cancelled_unpaid; each amount is a '
+            'non-bool int in 0..10**12; when the parent also carries gross, '
+            'the obligation face sum equals gross.'
+        ),
+        'field_group': ['obligations', 'gross'],
+        'contract_clause': (
+            'CREDIT_ADVANCE_F04.md §2 '
+            '(mirrored by SETTLEMENT_DISTRIBUTION_F01_F03.md §4-§5)'
+        ),
+    },
+    {
+        'id': 'C8_settlement_variance_relation',
+        'statement': (
+            'For a settlement-variance observation carrying variance, '
+            'tolerance, within_tolerance and observable credit_open_face / '
+            'settlement_outstanding, variance == settlement_outstanding - '
+            'credit_open_face and within_tolerance == (abs(variance) <= '
+            'tolerance); the §7.11 sign label, mapping and read-only flags '
+            'stay as stated.'
+        ),
+        'field_group': [
+            'variance', 'tolerance', 'within_tolerance', 'observable',
+        ],
+        'contract_clause': 'CREDIT_ADVANCE_F04.md §7.11',
+    },
 )
 
 STATUSES = (
@@ -159,7 +201,42 @@ STATUSES = (
     'skipped_single_snapshot',
     'skipped_unfrozen_pre_draw',
     'class_b_undefined',
+    'skipped_expected_negative_input',
 )
+
+# Reference-only refusal codes whose expected error says the supplied input
+# view is itself invalid or unfrozen (F04 §7.11, §7.12).  Such a unit is
+# recorded as an explicit expected-negative skip, never as a pass.
+NEGATIVE_INPUT_CODES = frozenset({'VIEW_INVALID', 'VIEW_NOT_FROZEN'})
+
+TARGETED_ARGUMENT_PACKS = frozenset({'capital_refusal'})
+
+# Packs whose published result is an error envelope may still carry the
+# evaluated input snapshots under ``arguments_ref``.  Only the invariants
+# that read an input view are re-run there; C4 stays per published scenario.
+TARGETED_INVARIANTS = (
+    'C1_open_face_decomposition',
+    'C3_snapshot_frozen',
+    'C5_always_false_flags',
+    'C7_settlement_obligation_arithmetic',
+    'C8_settlement_variance_relation',
+)
+
+OBLIGATION_FIELDS = ('face', 'distributed', 'cancelled_unpaid', 'outstanding')
+SETTLEMENT_VARIANCE_FIELDS = (
+    'variance', 'tolerance', 'within_tolerance', 'observable',
+)
+SETTLEMENT_VARIANCE_MAPPING = {
+    'code': 'SETTLEMENT_VARIANCE_NOT_BOUND',
+    'contract_status': 'NOT_BOUND',
+    'repair': 'NONE',
+}
+SETTLEMENT_VARIANCE_SIGNS = {
+    'POSITIVE': lambda variance: variance > 0,
+    'NEGATIVE': lambda variance: variance < 0,
+    'ZERO': lambda variance: variance == 0,
+}
+MAX_CANONICAL_DEPTH = 8
 
 # The F04 §1 list plus the settlement §1 flags, the F04 §7.9 execution
 # flags and the F04 §7.7 ownership flags.  ``fixture_reclassified`` is not
@@ -243,6 +320,12 @@ LIMITATIONS = [
     'Packs whose published references do not carry a field are recorded '
     'as skipped_* with the exact unit count; a missing field is never '
     'counted as a pass.',
+    'JSON-encoded canonical_state strings are decoded and walked in place. '
+    'A string that does not parse stays opaque, and an expected-negative '
+    'refusal input is skipped_expected_negative_input; neither is a pass.',
+    'C7 and C8 read only the obligation and settlement-variance fields a '
+    'published shape carries.  No netting rule, waterfall, tolerance or '
+    'product limit value is chosen.',
 ]
 
 
@@ -284,6 +367,7 @@ class Unit:
     scenario: str
     ref: str
     kind: str
+    supplementary_refs: tuple = ()
 
 
 def _raw_bytes(rel_path):
@@ -365,16 +449,26 @@ def unit_refs(pack: dict) -> list:
     units = []
     seen = set()
 
-    def add(section, scenario, ref, kind):
+    def add(section, scenario, ref, kind, supplementary_refs=()):
         if ref in seen:
             return
         seen.add(ref)
-        units.append(Unit(section=section, scenario=scenario, ref=ref, kind=kind))
+        units.append(Unit(
+            section=section,
+            scenario=scenario,
+            ref=ref,
+            kind=kind,
+            supplementary_refs=tuple(supplementary_refs),
+        ))
 
+    targeted = pack['id'] in TARGETED_ARGUMENT_PACKS
     for entry in pack.get('entries', []):
         section = entry.get('section') or pack['shape']
         scenario = entry.get('scenario_id') or entry.get('case_id') or '__pack__'
-        add(section, scenario, entry['result_ref'], 'entry')
+        supplementary = ()
+        if targeted and isinstance(entry.get('arguments_ref'), str):
+            supplementary = (entry['arguments_ref'],)
+        add(section, scenario, entry['result_ref'], 'entry', supplementary)
     for observation in pack.get('observations') or []:
         kind = observation.get('kind') or 'unknown'
         scenario = (observation.get('scenario_id')
@@ -383,15 +477,33 @@ def unit_refs(pack: dict) -> list:
     return units
 
 
-def iter_nodes(value, pointer=''):
-    """Yield ``(pointer, dict)`` for every dict node, depth first."""
+def iter_nodes(value, pointer='', depth=0):
+    """Yield ``(pointer, dict)`` for every dict node, depth first.
+
+    A string under a ``canonical_state`` key is decoded as JSON when it
+    parses to an object or array.  The decoded nodes are walked in place
+    under a ``/canonical_state`` pointer segment so the same relations run
+    over serialized claim views.  A string that does not parse, or that
+    nests past ``MAX_CANONICAL_DEPTH``, stays opaque and never becomes a
+    pass by itself.
+    """
     if isinstance(value, dict):
         yield pointer, value
         for key, child in value.items():
-            yield from iter_nodes(child, pointer + '/' + _escape_token(key))
+            segment = pointer + '/' + _escape_token(key)
+            if key == 'canonical_state' and isinstance(child, str):
+                if depth < MAX_CANONICAL_DEPTH:
+                    try:
+                        decoded = json.loads(child)
+                    except (TypeError, ValueError):
+                        decoded = None
+                    if isinstance(decoded, (dict, list)):
+                        yield from iter_nodes(decoded, segment, depth + 1)
+                continue
+            yield from iter_nodes(child, segment, depth)
     elif isinstance(value, list):
         for position, child in enumerate(value):
-            yield from iter_nodes(child, pointer + '/' + str(position))
+            yield from iter_nodes(child, pointer + '/' + str(position), depth)
 
 
 def _escape_token(token: str) -> str:
@@ -738,6 +850,158 @@ def _check_c6(pack_id, ref, nodes):
     return status, findings
 
 
+def _obligation_rows(node):
+    """Return the complete obligation lines a node carries, else None.
+
+    A carried list whose lines omit one of the four arithmetic fields is
+    not a shape C7 can read; it is left as ``skipped_missing_field``.
+    """
+    rows = node.get('obligations')
+    if not isinstance(rows, list) or not rows:
+        return None
+    if not all(
+            isinstance(row, dict) and set(OBLIGATION_FIELDS) <= set(row)
+            for row in rows):
+        return None
+    return rows
+
+
+def _check_c7(pack_id, ref, nodes):
+    status = 'skipped_missing_field'
+    findings = []
+    for pointer, node in nodes:
+        rows = _obligation_rows(node)
+        if rows is None:
+            continue
+        status = 'checked'
+        amounts_readable = True
+        for index, row in enumerate(rows):
+            amounts = [row[field] for field in OBLIGATION_FIELDS]
+            if any(not _is_int(value) for value in amounts):
+                amounts_readable = False
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[6],
+                    'C7 obligations[%d] amount is not an int: %r'
+                    % (index, amounts)))
+                continue
+            if any(value < 0 or value > MONEY_MAX for value in amounts):
+                amounts_readable = False
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[6],
+                    'C7 obligations[%d] amount outside 0..10**12: %r'
+                    % (index, amounts)))
+                continue
+            if row['outstanding'] != (
+                    row['face'] - row['distributed']
+                    - row['cancelled_unpaid']):
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[6],
+                    'C7 obligations[%d].outstanding %d != face %d - '
+                    'distributed %d - cancelled_unpaid %d'
+                    % (index, row['outstanding'], row['face'],
+                       row['distributed'], row['cancelled_unpaid'])))
+        if 'gross' in node and amounts_readable:
+            gross = node['gross']
+            face_sum = sum(row['face'] for row in rows)
+            if not _is_int(gross):
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[6],
+                    'C7 gross is not an int: %r' % (gross,)))
+            elif face_sum != gross:
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[6],
+                    'C7 obligation face sum %d != gross %d'
+                    % (face_sum, gross)))
+    return status, findings
+
+
+def _variance_observable(node):
+    """Return (credit_open_face, settlement_outstanding) when C8 can read it."""
+    if not all(field in node for field in SETTLEMENT_VARIANCE_FIELDS):
+        return None
+    observable = node['observable']
+    if not isinstance(observable, dict):
+        return None
+    if not _is_int(node['variance']) or not _is_int(node['tolerance']):
+        return None
+    if not isinstance(node['within_tolerance'], bool):
+        return None
+    credit_open_face = observable.get('credit_open_face')
+    settlement_outstanding = observable.get('settlement_outstanding')
+    if not _is_int(credit_open_face) or not _is_int(settlement_outstanding):
+        return None
+    return credit_open_face, settlement_outstanding
+
+
+def _check_c8(pack_id, ref, nodes):
+    status = 'skipped_missing_field'
+    findings = []
+    for pointer, node in nodes:
+        carried = _variance_observable(node)
+        if carried is None:
+            continue
+        status = 'checked'
+        credit_open_face, settlement_outstanding = carried
+        variance = node['variance']
+        tolerance = node['tolerance']
+        expected_variance = settlement_outstanding - credit_open_face
+        if variance != expected_variance:
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 variance %d != settlement_outstanding %d - '
+                'credit_open_face %d'
+                % (variance, settlement_outstanding, credit_open_face)))
+        if tolerance < 0:
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 tolerance is negative: %d' % (tolerance,)))
+        expected_within = abs(variance) <= tolerance
+        if node['within_tolerance'] is not expected_within:
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 within_tolerance %r != (abs(variance) %d <= '
+                'tolerance %d) %r'
+                % (node['within_tolerance'], abs(variance), tolerance,
+                   expected_within)))
+        if 'sign' in node:
+            label = node['sign']
+            sign_check = SETTLEMENT_VARIANCE_SIGNS.get(label)
+            if sign_check is None or not sign_check(variance):
+                findings.append(_finding(
+                    pack_id, ref, pointer, INVARIANTS[7],
+                    'C8 sign %r does not match variance %d'
+                    % (label, variance)))
+        if 'fail_closed' in node and node['fail_closed'] is not True:
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 fail_closed is not true: %r' % (node['fail_closed'],)))
+        if ('authorizes_exposure' in node
+                and node['authorizes_exposure'] is not False):
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 authorizes_exposure is not false: %r'
+                % (node['authorizes_exposure'],)))
+        if ('mutates_state' in node
+                and node['mutates_state'] is not False):
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 mutates_state is not false: %r'
+                % (node['mutates_state'],)))
+        if ('mapping' in node
+                and node['mapping'] != SETTLEMENT_VARIANCE_MAPPING):
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 mapping is not SETTLEMENT_VARIANCE_NOT_BOUND/'
+                'NOT_BOUND/NONE: %r' % (node['mapping'],)))
+        if ('refund_component' in node
+                and node['refund_component'] != 'NOT_BOUND'):
+            findings.append(_finding(
+                pack_id, ref, pointer, INVARIANTS[7],
+                'C8 refund_component is not NOT_BOUND: %r'
+                % (node['refund_component'],)))
+    return status, findings
+
+
 def face_observations(unit: Unit, document) -> list:
     observations = []
     for pointer, node in iter_nodes(document):
@@ -793,23 +1057,77 @@ def _frozen_face_findings(pack_id, observations):
     return findings, checked_claims
 
 
-def _unit_fields(document):
+def _unit_fields(document, supplementary_documents=()):
     fields = set()
-    for _, node in iter_nodes(document):
-        if _is_amount_triple(node):
-            fields.update(AMOUNT_FIELDS)
-        if 'snapshot_frozen' in node:
-            fields.add('snapshot_frozen')
-        if isinstance(node.get('journal'), list) and isinstance(node.get('claim'), dict):
-            fields.add('journal')
-        if node.get('schema') == SHARED_EXPOSURE_SCHEMA:
-            fields.add('shared_exposure_report')
-        fields.update(flag for flag in ALWAYS_FALSE_FLAGS if flag in node)
+    documents = (document,) + tuple(supplementary_documents)
+    for source in documents:
+        for _, node in iter_nodes(source):
+            if _is_amount_triple(node):
+                fields.update(AMOUNT_FIELDS)
+            if 'snapshot_frozen' in node:
+                fields.add('snapshot_frozen')
+            if (isinstance(node.get('journal'), list)
+                    and isinstance(node.get('claim'), dict)):
+                fields.add('journal')
+            if node.get('schema') == SHARED_EXPOSURE_SCHEMA:
+                fields.add('shared_exposure_report')
+            if _obligation_rows(node) is not None:
+                fields.add('obligations')
+            if 'variance' in node:
+                fields.add('variance')
+            if 'tolerance' in node:
+                fields.add('tolerance')
+            if 'within_tolerance' in node:
+                fields.add('within_tolerance')
+            if 'observable' in node:
+                fields.add('observable')
+            fields.update(flag for flag in ALWAYS_FALSE_FLAGS if flag in node)
     return fields
 
 
-def evaluate_unit(pack_id: str, ref: str, document) -> dict:
+def _targeted_checkers():
+    return (
+        (INVARIANTS[0], _check_c1),
+        (INVARIANTS[2], _check_c3),
+        (INVARIANTS[4], _check_c5),
+        (INVARIANTS[6], _check_c7),
+        (INVARIANTS[7], _check_c8),
+    )
+
+
+def _apply_targeted_arguments(pack_id, ref, document, supplementary_documents,
+                              statuses, findings):
+    """Fold a refusal pack's published input arguments into the unit.
+
+    A refusal whose expected error declares the input view invalid or
+    unfrozen is recorded as an explicit expected-negative skip for the
+    view-reading invariants.  Otherwise the same evaluators run over the
+    published argument snapshots and can only upgrade a skip to checked.
+    """
+    if pack_id not in TARGETED_ARGUMENT_PACKS or not supplementary_documents:
+        return
+    code = document.get('code') if isinstance(document, dict) else None
+    if isinstance(code, str) and code in NEGATIVE_INPUT_CODES:
+        for invariant in TARGETED_INVARIANTS:
+            if statuses.get(invariant) != 'checked':
+                statuses[invariant] = 'skipped_expected_negative_input'
+        return
+    for supplementary in supplementary_documents:
+        nodes = list(iter_nodes(supplementary))
+        for invariant, checker in _targeted_checkers():
+            status, found = checker(pack_id, ref, nodes)
+            if status == 'checked':
+                statuses[invariant] = 'checked'
+            findings.extend(found)
+
+
+def evaluate_unit(pack_id: str, ref: str, document,
+                  supplementary_documents=()) -> dict:
     """Evaluate the per-unit invariants on one resolved reference.
+
+    ``supplementary_documents`` are the published ``arguments_ref`` inputs
+    of a targeted refusal pack.  They are folded into the same unit and
+    never create a new unit.
 
     Returns per-invariant statuses, findings, carried fields and the C4
     face observations the pack-level constancy pass needs.
@@ -817,7 +1135,7 @@ def evaluate_unit(pack_id: str, ref: str, document) -> dict:
     nodes = list(iter_nodes(document))
     statuses = {}
     findings = []
-    fields = _unit_fields(document)
+    fields = _unit_fields(document, supplementary_documents)
 
     checkers = (
         (INVARIANTS[0], _check_c1),
@@ -825,11 +1143,16 @@ def evaluate_unit(pack_id: str, ref: str, document) -> dict:
         (INVARIANTS[2], _check_c3),
         (INVARIANTS[4], _check_c5),
         (INVARIANTS[5], _check_c6),
+        (INVARIANTS[6], _check_c7),
+        (INVARIANTS[7], _check_c8),
     )
     for invariant, checker in checkers:
         status, found = checker(pack_id, ref, nodes)
         statuses[invariant] = status
         findings.extend(found)
+
+    _apply_targeted_arguments(
+        pack_id, ref, document, supplementary_documents, statuses, findings)
 
     observations = face_observations(Unit('', '__unit__', ref, 'unit'), document)
     if observations:
@@ -856,6 +1179,7 @@ def _aggregate_status(statuses):
     if 'class_b_undefined' in ranked:
         return 'class_b_undefined'
     for candidate in (
+        'skipped_expected_negative_input',
         'skipped_no_complete_note_journal',
         'skipped_unfrozen_pre_draw',
         'skipped_single_snapshot',
@@ -881,7 +1205,11 @@ def build_report(index: dict, documents: dict) -> dict:
         pack_face_observations = []
         for unit in units:
             document = resolve(ROOT, unit.ref, documents)
-            result = evaluate_unit(pack['id'], unit.ref, document)
+            supplementary = tuple(
+                resolve(ROOT, ref, documents)
+                for ref in unit.supplementary_refs)
+            result = evaluate_unit(
+                pack['id'], unit.ref, document, supplementary)
             for observation in result['face_observations']:
                 pack_face_observations.append(FaceObservation(
                     section=unit.section,
@@ -1016,20 +1344,260 @@ def render_map(map_record: dict) -> str:
         map_record, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
 
 
+STATUS_LABELS = OrderedDict((
+    ('skipped_expected_negative_input', 'skip:negative'),
+    ('skipped_no_complete_note_journal', 'skip:journal'),
+    ('skipped_unfrozen_pre_draw', 'skip:pre-draw'),
+    ('skipped_single_snapshot', 'skip:single'),
+    ('class_b_undefined', 'classb'),
+    ('skipped_missing_field', 'skip:missing'),
+))
+
+STATUS_COLUMNS = (
+    'checked',
+    'skipped_missing_field',
+    'skipped_expected_negative_input',
+    'skipped_no_complete_note_journal',
+    'skipped_unfrozen_pre_draw',
+    'skipped_single_snapshot',
+    'class_b_undefined',
+)
+
+
+def family_cell(pack, invariant):
+    """Return the family-map cell for one pack and invariant.
+
+    ``ok`` when at least one unit checked.  Otherwise the most specific
+    skip reason present, ranked negative -> journal -> pre-draw -> single
+    -> missing (class B sits beside the skips).
+    """
+    counts = pack['status_counts'][invariant]
+    if counts['checked']:
+        return 'ok'
+    for status, label in STATUS_LABELS.items():
+        if counts[status]:
+            return label
+    return 'skip:missing'
+
+
+def render_human_map(map_record: dict) -> str:
+    """Render the committed human map from the same record as the JSON."""
+    counts = map_record['counts']
+    packs = map_record['packs']
+    lines = []
+    add = lines.append
+    add('# Capital frozen-claim and shared-exposure invariant map V1 '
+        '(non-normative)')
+    add('')
+    add('**Record:** '
+        '[`CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.json`]'
+        '(CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.json) ·')
+    add('**Companion index:** '
+        '[`CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json`]'
+        '(CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) ·')
+    add('**Checker:** '
+        '[`reference/credit_advance_f04/'
+        'test_capital_frozen_claim_invariants.py`]'
+        '(../../reference/credit_advance_f04/'
+        'test_capital_frozen_claim_invariants.py) ·')
+    add('**Date:** %s · **Evidence class:** A2 regression over '
+        'non-normative companions' % map_record['record_date'])
+    add('')
+    add('This is a non-normative, stdlib-only assertion map. It walks every '
+        'published')
+    add('reference declared by the 53 merged Capital companion families and '
+        'asserts only')
+    add('the relations the F04 and F01–F03 contracts already state for '
+        'fields a pack')
+    add('actually carries. JSON-encoded `canonical_state` strings are '
+        'decoded and walked')
+    add('in place. It is **not** a review, an acceptance, a semantic')
+    add('qualification, a product decision or an authority to expose, '
+        'mutate or execute')
+    add('anything.')
+    add('')
+    add('## Counts')
+    add('')
+    add('`Counts: units_total=%d units_checked=%d units_skipped=%d '
+        'findings=%d class_b=%d packs=%d`'
+        % (counts['units_total'], counts['units_checked'],
+           counts['units_skipped'], counts['findings'],
+           counts['class_b'], counts['packs']))
+    add('')
+    add('| Metric | Value |')
+    add('|---|---:|')
+    add('| Companion packs | %d |' % counts['packs'])
+    add('| Published units walked (result refs + observation refs) | %d |'
+        % counts['units_total'])
+    add('| Units with at least one checked invariant | %d |'
+        % counts['units_checked'])
+    add('| Units with every applied invariant skipped | %d |'
+        % counts['units_skipped'])
+    add('| Findings (class C candidates) | %d |' % counts['findings'])
+    add('| Class B observations | %d |' % counts['class_b'])
+    add('')
+    add('A unit is one published reference from the companion index (an '
+        'entry')
+    add('`result_ref` or an observation `ref`). A **skipped** unit carries '
+        'no field')
+    add('the eight assertions can read; a missing field is never counted as '
+        'a pass.')
+    add('')
+    add('## Assertions')
+    add('')
+    add('| ID | Assertion | Field group | Contract |')
+    add('|---|---|---|---|')
+    for definition in map_record['invariants']:
+        short = definition['id'].split('_', 1)[0]
+        fields = ', '.join(
+            '`%s`' % field for field in definition['field_group'])
+        statement = definition['statement'].replace('|', '\\|')
+        add('| %s | %s | %s | %s |'
+            % (short, statement, fields, definition['contract_clause']))
+    add('')
+    add('### Per-invariant units')
+    add('')
+    header = '| Invariant | ' + ' | '.join(STATUS_COLUMNS) + ' |'
+    add(header)
+    add('|---|' + '---:|' * len(STATUS_COLUMNS))
+    for definition in map_record['invariants']:
+        invariant = definition['id']
+        status_counts = map_record['status_counts'][invariant]
+        short = invariant.split('_', 1)[0]
+        cells = [str(status_counts[column]) for column in STATUS_COLUMNS]
+        add('| %s | %s |' % (short, ' | '.join(cells)))
+    add('')
+    add('`skipped_unfrozen_pre_draw` is explicit, not a pass: an advance '
+        'view before its')
+    add('first accepted note (including `REJECTED`/`CANCELLED` before a '
+        'draw) has no')
+    add('frozen claim. `skipped_single_snapshot` means only one observation '
+        'of that')
+    add('claim exists in the scenario, so constancy has nothing to compare. '
+        '`skipped_expected_negative_input` is an expected refusal whose '
+        'declared code')
+    add('says the supplied view is invalid or unfrozen; the walker never '
+        'counts it as')
+    add('a pass. The full section-level map, including exact per-section '
+        'statuses and')
+    add('per-pack status histograms, is in the JSON record.')
+    add('')
+    add('## Family map')
+    add('')
+    add('`ok` = the assertion ran on at least one unit in the pack; '
+        '`skip:*` = no unit')
+    add('carried the required field (or only a pre-draw/single-snapshot '
+        'case). `skip:negative` = only expected-negative refusal inputs were')
+    add('present. `Fields` counts the invariant-bearing field names the '
+        'pack contributes.')
+    add('')
+    add('| # | Family | Units | Checked | Skipped | Fields | '
+        + ' | '.join(definition['id'].split('_', 1)[0]
+                     for definition in map_record['invariants']) + ' |')
+    add('|---:|---|---:|---:|---:|---|'
+        + '---|' * len(map_record['invariants']))
+    for position, pack in enumerate(packs, start=1):
+        cells = [family_cell(pack, definition['id'])
+                 for definition in map_record['invariants']]
+        add('| %d | `%s` | %d | %d | %d | %d | %s |'
+            % (position, pack['id'], pack['counts']['units'],
+               pack['counts']['checked'], pack['counts']['skipped'],
+               len(pack['fields']), ' | '.join(cells)))
+    add('')
+    add('## Class B and class C observations')
+    add('')
+    class_b = map_record['classBObservations']
+    findings = map_record['findings']
+    if findings or class_b:
+        add('Class C findings: %d; class B observations: %d. '
+            'See the JSON record.' % (len(findings), len(class_b)))
+    else:
+        add('No contract-stated relation was violated in this walk and no '
+            'field')
+        add('semantics were found undefined for a carried shape. The class '
+            'B registry')
+        add('in the JSON record is empty, so '
+            '`docs/status/CLASS_B_CHARACTERIZATION_INDEX.md` gains no')
+        add('row. A future mismatch is recorded with its date, exact pack '
+            'id, published')
+        add('reference and node pointer, and left unfixed; it is never '
+            'patched by editing a')
+        add('fixture or a contract.')
+    add('')
+    add('## Limitation note (one page)')
+    add('')
+    add('- **What a pass means.** A pass says a published mock envelope '
+        'satisfies the')
+    add('  named F04/F01–F03 relation at the pointer walked. It says '
+        'nothing about')
+    add('  durability, bank exactly-once, chain finality, accounting '
+        'treatment,')
+    add('  external `kix-capital` acceptance or production readiness.')
+    add('- **Only stated relations.** The walker invents no netting rule, '
+        'waterfall,')
+    add('  tolerance, product limit or legal responsibility. The '
+        'shared-exposure')
+    add('  `limit` and each variance `tolerance` are the caller-supplied '
+        'synthetic')
+    add('  literals already in the report; there is no default and no '
+        'product number.')
+    add('  Product limits remain `UNDETERMINED` with Astra.')
+    add('- **Serialized state.** JSON-encoded `canonical_state` strings are '
+        'decoded')
+    add('  and their embedded claim and obligation views are walked; a '
+        'string that')
+    add('  does not parse stays opaque and is never counted as a pass. '
+        '`state_digest`')
+    add('  values remain opaque; they are hashes, not claim views.')
+    add('- **Scenario scope.** C4 compares one claim id inside one scenario')
+    add('  (`scenario_id`/`case_id`). Two independent self-contained '
+        'comparisons may')
+    add('  reuse a claim label with different faces; that is not one frozen '
+        'claim')
+    add('  revalued.')
+    add('- **Pre-draw views.** An advance view before its first accepted '
+        'note')
+    add('  (including a pre-draw `REJECTED`/`CANCELLED`) reports')
+    add('  `snapshot_frozen: false` and is recorded '
+        '`skipped_unfrozen_pre_draw`. It is')
+    add('  not a frozen claim and is not counted as a pass.')
+    add('- **Expected-negative refusals.** A refusal whose expected error '
+        'declares')
+    add('  `VIEW_INVALID` or `VIEW_NOT_FROZEN` is recorded as')
+    add('  `skipped_expected_negative_input`, never as a pass.')
+    add('- **No external effects.** No real funds, real PG/bank/KYC call, '
+        'public')
+    add('  endpoint, Sui testnet/mainnet, storage engine or production '
+        'runtime is')
+    add('  touched. No fixture, contract, index, SDK or policy byte is '
+        'edited.')
+    add('- **Evidence boundary.** Class A2 regression over non-normative '
+        'companions.')
+    add('  Non-author exact-head review and the exact-head KTX/KIX CI runs '
+        'remain')
+    add('  separate delivery gates.')
+    add('')
+    return '\n'.join(lines)
+
+
 def current_report(root: Path = ROOT) -> tuple:
     index = load_index(root)
     documents = load_documents(index, root)
     return index, documents, build_report(index, documents)
 
 
-def write_map(path: Path = None) -> Path:
-    """Write the map file once from the current index and fixtures."""
+def write_map(path: Path = None, human_path: Path = None) -> tuple:
+    """Write the JSON map and its human mirror from the current fixtures."""
     target = Path(path) if path is not None else ROOT / MAP_PATH
+    human_target = (Path(human_path) if human_path is not None
+                    else ROOT / MAP_MD_PATH)
     _, _, report = current_report()
-    target.write_text(render_map(build_map(report)), encoding='utf-8')
-    return target
+    map_record = build_map(report)
+    target.write_text(render_map(map_record), encoding='utf-8')
+    human_target.write_text(render_human_map(map_record), encoding='utf-8')
+    return target, human_target
 
 
 if __name__ == '__main__':
     written = write_map()
-    print('wrote %s' % written)
+    print('wrote %s' % ' and '.join(str(path) for path in written))
