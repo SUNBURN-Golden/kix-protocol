@@ -1015,6 +1015,45 @@ for the payment receipt.
 [After-acceptance pair](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/86) ·
 [Builder validation](../../validation/2026-12-07-plan-commerce-resale-payment-recovery/README.md)
 
+### Lost delisting reply and venue eligibility
+
+Both histories replay `listing-cancel-before-entry` through the
+`authorize-listed` refusal and attempt `cancel-list` once. The caller
+records `UNKNOWN` with a null receipt and zero retries, then requests
+recovery using actor `fixture-actor`, operation ID `op-delisting-cancel-list`,
+and subject `resale_cancel_listing/listing_id/list-1`.
+[Caller record](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/expected_caller)
+
+| Reply loss | Recovery | Market page | Venue presentation |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/87) | [`UNKNOWN`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/0/observations/request-cut/response) | [`list-1` is `LISTED`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/0/observations/list_open_listings/response) | [`fresh=false`, `LISTING_LOCKED`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/0/observations/get_credential/response) |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/88) | [`CUT_AVAILABLE`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/1/observations/request-cut/response) → [`ACCEPTED`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/1/observations/recover-first-receipt/response) with the exact [`cancel-list` receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/12/receipt) | [Empty page](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/1/observations/list_open_listings/response) | [`fresh=true`, `decision=null`](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json#/cases/1/observations/get_credential/response) |
+
+Send `request_cut=true` on the first recovery read. On `CUT_AVAILABLE`,
+send the complete live `accepted_through` as `through` on the same gate
+and omit `request_cut`. The lookup echoes the cut. All recovery replies have
+`retry_granted=false`. Recovery and the market page use the
+`commerce-resale-read-transport-1` grant, `local fixture resale reads only`.
+The credential uses the local-call `read-model-reference-1` binding with
+grant `none` and semantic status `HOLD_SEMANTIC`.
+[Recovery binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15) ·
+[Market binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10) ·
+[Credential binding](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6)
+
+Both readings concern `issue-1` at version 1 for `buyer-1`. The credential
+is `ELIGIBLE` with null `admission_id` and `consume_id` in both histories.
+Only the accepted cancellation appends a resale journal entry. All seven
+reads preserve state and journals across the five machines. Both histories
+end before `authorize-after-cancel`.
+[Fixture](../../reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json) ·
+[Builder validation](../../validation/2026-12-08-plan-commerce-lost-delisting-receipt/README.md)
+
+Socket-free replay from the repository root
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_lost_delisting_receipt
+```
+
 ### Competing resale buyer
 
 One socket-free gate replays the buyer-release setup through `list` and sends

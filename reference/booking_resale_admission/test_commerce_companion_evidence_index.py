@@ -47,6 +47,9 @@ PRESENTATION_AFTER_CONSUME = (
 ENTRY_AFTER_DELISTING = (
     'reference/booking_resale_admission/fixtures/commerce_entry_after_delisting_v1.json'
 )
+LOST_DELISTING_RECEIPT = (
+    'reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json'
+)
 RELISTED_TICKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json'
 )
@@ -481,7 +484,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     issuance_collision = fixture_path == ISSUANCE_COLLISION_READS
     cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
     resale_payment = fixture_path == RESALE_PAYMENT_READS
-    resale_payment_recovery = fixture_path == RESALE_PAYMENT_RECOVERY
+    lost_delisting = fixture_path == LOST_DELISTING_RECEIPT
+    resale_recovery = fixture_path in (RESALE_PAYMENT_RECOVERY, LOST_DELISTING_RECEIPT)
     competing_resale = fixture_path == COMPETING_RESALE_BUYER
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     admission_checkpoints = fixture_path in (REPLACEMENT_ADMISSION_READS, ADMISSION_EXPIRY_CUTOFF)
@@ -499,9 +503,9 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
         fields.add('outcome_ref')
-    if refused_transfer or resale_payment_recovery:
+    if refused_transfer or resale_recovery:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
-    if resale_payment_recovery:
+    if resale_recovery:
         fields.add('input_ref')
     if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
             resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
@@ -539,16 +543,23 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         expected_bindings = {'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
                              'get_listing': LISTING_READ_BINDINGS['get_listing']}
         recovery_statuses = {}
-    elif resale_payment_recovery:
-        _check((fixture['record_schema_version'], fixture['case_id']) ==
-               ('kix-commerce-resale-payment-recovery/1', payment_ref_scope.CASE_ID) and
+    elif resale_recovery:
+        schema, case_id = (
+            ('kix-commerce-lost-delisting-receipt/1', 'listing-cancel-before-entry') if lost_delisting else
+            ('kix-commerce-resale-payment-recovery/1', payment_ref_scope.CASE_ID)
+        )
+        _check((fixture['record_schema_version'], fixture['case_id']) == (schema, case_id) and
                tuple((case['id'], case['fault_point']) for case in fixture['cases']) == LOSS_CASES,
-               'resale payment recovery branch identity/order')
+               'resale recovery branch identity/order')
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         recovery_statuses = ({'request-cut': 'CUT_AVAILABLE', 'recover-first-receipt': 'ACCEPTED'}
                              if case_index else {'request-cut': 'UNKNOWN'})
         expected_bindings = dict.fromkeys(recovery_statuses, ADMISSION_LOSS_BINDINGS['get_operation_recovery'])
-        expected_bindings.update(get_listing=LISTING_READ_BINDINGS['get_listing'], get_right=TRANSFER_RIGHT_BINDING)
+        if lost_delisting:
+            expected_bindings.update(list_open_listings=LISTING_READ_BINDINGS['list_open_listings'],
+                                     get_credential=RESALE_ENTRY_BINDINGS['venue_credential'])
+        else:
+            expected_bindings.update(get_listing=LISTING_READ_BINDINGS['get_listing'], get_right=TRANSFER_RIGHT_BINDING)
     elif competing_resale:
         _check((fixture['record_schema_version'], fixture['case_id']) ==
                ('kix-commerce-competing-resale-buyer/1', 'competing-resale-buyer') and
@@ -879,9 +890,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             _check(binding['request_subject'] == subject[query], 'resale read subject association')
         if resale_payment and query == 'get_listing':
             _check(binding['request_subject'] == 'listing_id', 'resale payment listing read subject')
-        if resale_payment_recovery:
-            subject = {'get_operation_recovery': 'subject', 'get_listing': 'listing_id', 'get_right': 'right_id'}
-            _check(binding['request_subject'] == subject[query], 'resale payment recovery read subject')
+        if resale_recovery:
+            subject = {'get_operation_recovery': 'subject', 'get_listing': 'listing_id', 'get_right': 'right_id',
+                       'list_open_listings': None, 'get_credential': 'body.right_id'}
+            _check(binding['request_subject'] == subject[query], 'resale recovery read subject')
         if buyer_relist:
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
@@ -1087,6 +1099,7 @@ def _validate_entry_after_delisting(pair, checkpoint_index, pack, documents, rea
                 'logical_time_ms': venue['logical_time_ms'],
             },
         }), 'delisting read envelope association')
+    return checkpoint
 
 
 def _validate_relisted_ticket_reads(pair, checkpoint_index, pack, documents, read):
@@ -2250,6 +2263,97 @@ def _validate_resale_payment_checkpoint(pair, checkpoint_index, pack, documents,
     }), f'resale payment {step_id} listing response association')
 
 
+def _validate_lost_delisting_receipt(pair, case_index, checkpoint, pack, documents, read):
+    fixture = _validate_read_pair(pair, LOST_DELISTING_RECEIPT, 'test_lost_delisting_receipt', case_index, read)
+    _check(set(fixture) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'qualifications', 'sources',
+        'input_ref', 'envelope', 'recovery_request', 'expected_caller', 'cases',
+    }, 'lost delisting fixture fields')
+    _check(_same(fixture['qualifications'], {
+        'product_policy': 'UNDETERMINED', 'provider_facts': 'UNDETERMINED', 'privacy': 'UNDETERMINED',
+        'legal_and_accounting_effects': 'UNDETERMINED', 'economic_finality': 'UNDETERMINED',
+        'external_commerce_acceptance': 'UNVERIFIED',
+    }), 'lost delisting qualifications')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'lost delisting source pins')
+    writes = {entry['step_id']: entry for entry in pack['entries'] if entry['case_id'] == fixture['case_id']}
+    cancel = writes['cancel-list']
+    _check(pair['input_ref'] == fixture['input_ref'] == cancel['input_ref'] and
+           cancel['action'] == 'resale_cancel_listing', 'lost delisting input association')
+    body = _resolve(documents, pair['input_ref'])
+    _check(_same(body, {
+        'idempotency_key': 'cancel-list', 'listing_id': 'list-1', 'seller_role': 'buyer-1',
+    }), 'lost delisting input body')
+    envelope = {'operationId': 'op-delisting-cancel-list', 'actor': 'fixture-actor',
+                'action': cancel['action'], 'body': body}
+    _check(_same(fixture['envelope'], envelope), 'lost delisting write envelope association')
+    identity = {'actor': envelope['actor'], 'operation_id': envelope['operationId'],
+                'subject': {'action': envelope['action'], 'field': 'listing_id', 'id': 'list-1'}}
+    _check(_same(fixture['recovery_request'], identity), 'lost delisting writer association')
+
+    case = fixture['cases'][case_index]
+    _check(set(case) == {'id', 'fault_point', 'caller_observation_ref', 'producer_evidence', 'observations'},
+           'lost delisting case fields')
+    fixture_doc = {LOST_DELISTING_RECEIPT: fixture}
+    caller_ref = LOST_DELISTING_RECEIPT + '#/expected_caller'
+    producer_ref = f'{LOST_DELISTING_RECEIPT}#/cases/{case_index}/producer_evidence'
+    _check(case['caller_observation_ref'] == pair['caller_observation_ref'] == caller_ref and
+           pair['producer_evidence_ref'] == producer_ref, 'lost delisting caller/producer references')
+    _check(_same(_resolve(fixture_doc, caller_ref), {
+        'operationId': envelope['operationId'], 'idempotency_key': 'cancel-list',
+        'attempts': 1, 'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+    }), 'lost delisting caller association')
+    receipt_ref = cancel['outcome_ref'] + '/receipt'
+    _check(_same(_resolve(fixture_doc, producer_ref), {
+        'dispatches': case_index, 'hidden_receipt_ref': receipt_ref if case_index else None,
+        'journal_delta': {'admission': 0, 'reservation': 0, 'resale': case_index, 'settlement': 0, 'credit': 0},
+        'appended_journal_entries': {'resale': [{
+            'op': 'cancel_listing', 'subject_id': 'list-1', 'idempotency_key': 'cancel-list',
+        }]} if case_index else {},
+    }), 'lost delisting producer association')
+
+    source_refs = dict(DELISTING_CHECKPOINTS[0][2])
+    if case_index:
+        source_refs.update(DELISTING_CHECKPOINTS[1][2])
+    prefix = pack['output']['path'] + '#/cases/0/steps/'
+    refs = {label: prefix + pointer for label, pointer in source_refs.items()}
+    _check(_same(pair['write_outcome_refs'], refs), 'lost delisting write outcome association')
+    outcomes = {name: _resolve(documents, ref) for name, ref in refs.items()}
+    _check(outcomes['authorization_refusal'] == 'LISTING_LOCKED', 'lost delisting prefix refusal')
+    observations = case['observations']
+    for query in ('list_open_listings', 'get_credential'):
+        _check(_same(observations[query], checkpoint['observations'][query]),
+               f'lost delisting {query} checkpoint association')
+
+    request = {**identity, 'request_cut': True}
+    point = observations['request-cut']
+    _check(set(point) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref'} and
+           _same(point['request'], request), 'lost delisting request-cut request association')
+    if case_index:
+        lookup = observations['recover-first-receipt']
+        _check(set(lookup) == set(point) | {'receipt_ref', 'through_from'} and _same(lookup['request'], identity),
+               'lost delisting lookup request association')
+        _check(lookup['receipt_ref'] == receipt_ref == refs['cancellation_receipt'],
+               'lost delisting receipt association')
+        receipt = _resolve(documents, lookup['receipt_ref'])
+        _check(receipt['applied'] == 'cancel_listing' and
+               _same([receipt['listing']['listing_id'], receipt['listing']['phase']], ['list-1', 'CANCELLED']),
+               'lost delisting receipt association')
+        cut = checkpoint['observations']['list_open_listings']['response']['accepted_through']
+        digest = hashlib.sha256(_canonical({'query': 'get_operation_recovery', 'input': request}).encode()).hexdigest()
+        common = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY', 'accepted_through': cut}
+        _check(_same(point['response'], {
+            **common, 'query_digest': digest, 'body': {'status': 'CUT_AVAILABLE', 'retry_granted': False},
+        }), 'lost delisting cut response association')
+        _check(_same(lookup['response'], {
+            **common, 'query_digest': '<request-digest>', 'body': {'status': 'ACCEPTED', 'retry_granted': False},
+        }), 'lost delisting lookup response association')
+    else:
+        _check(_same(point['response'], {'status': 'UNKNOWN', 'retry_granted': False}),
+               'lost delisting unknown response association')
+
+
 def _validate_resale_payment_recovery(pair, case_index, pack, documents, read):
     fixture = _validate_read_pair(pair, RESALE_PAYMENT_RECOVERY, 'test_resale_payment_recovery', case_index, read)
     _check(set(fixture) == {
@@ -2883,7 +2987,7 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 87,
+    _check(type(read_pairs) is list and len(read_pairs) == 89,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -2921,8 +3025,10 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
         _validate_replacement_admission_read_pair(pair, checkpoint_index, packs['replaced_admission_binding'],
                                                   documents, read)
     _validate_presentation_after_consume(read_pairs[44], packs['entry_resale_order'], documents, read)
-    for checkpoint_index, pair in enumerate(read_pairs[45:48]):
+    delisting_checkpoints = [
         _validate_entry_after_delisting(pair, checkpoint_index, packs['entry_resale_order'], documents, read)
+        for checkpoint_index, pair in enumerate(read_pairs[45:48])
+    ]
     for checkpoint_index, pair in enumerate(read_pairs[48:50]):
         _validate_relisted_ticket_reads(pair, checkpoint_index, packs['entry_resale_order'], documents, read)
     for checkpoint_index, pair in enumerate(read_pairs[50:53]):
@@ -2941,6 +3047,9 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     _validate_competing_resale_buyer(read_pairs[79:85], packs['resale_buyer_release'], documents, read)
     for case_index, pair in enumerate(read_pairs[85:87]):
         _validate_resale_payment_recovery(pair, case_index, packs['payment_ref_scope'], documents, read)
+    for case_index, pair in enumerate(read_pairs[87:89]):
+        _validate_lost_delisting_receipt(pair, case_index, delisting_checkpoints[case_index],
+                                        packs['entry_resale_order'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -3057,6 +3166,26 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def _reject_lost_delisting_fixture(self, fixture, diagnostic):
+        raw = _canonical(fixture).encode('utf-8')
+        document = copy.deepcopy(self.document)
+        for pair in document['read_pairs'][87:89]:
+            pair['fixture'] = journey._pin(LOST_DELISTING_RECEIPT, raw)
+        with self.assertRaisesRegex(AssertionError, diagnostic):
+            validate_index(document, read=lambda path: raw if path == LOST_DELISTING_RECEIPT else _read(path))
+
+    def test_lost_delisting_rejects_later_authorization_receipt(self):
+        fixture = journey._decode(_read(LOST_DELISTING_RECEIPT))
+        lookup = fixture['cases'][1]['observations']['recover-first-receipt']
+        lookup['receipt_ref'] = fixture['sources']['outcome']['path'] + '#/cases/0/steps/13/receipt'
+        self._reject_lost_delisting_fixture(fixture, 'lost delisting receipt association')
+
+    def test_lost_delisting_rejects_locked_credential_with_empty_market_page(self):
+        fixture = journey._decode(_read(LOST_DELISTING_RECEIPT))
+        before, after = (case['observations'] for case in fixture['cases'])
+        after['get_credential']['response']['result'] = before['get_credential']['response']['result']
+        self._reject_lost_delisting_fixture(fixture, 'lost delisting get_credential checkpoint association')
 
     def test_resale_payment_recovery_rejects_swapped_receipt(self):
         fixture = journey._decode(_read(RESALE_PAYMENT_RECOVERY))
