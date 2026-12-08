@@ -1,0 +1,1229 @@
+{
+  "record_schema_version": "kix-capital-fact-binding-matrix/1",
+  "record_kind": "NON_NORMATIVE_CONSUMER_FACT_BINDING_MATRIX",
+  "normative": false,
+  "record_date": "2026-12-08",
+  "consumer": "kix-capital",
+  "basis": {
+    "observed_origin_main": "09d839a915ea8b2f589231de3b99cccc2c634835",
+    "base_commit": "09d839a915ea8b2f589231de3b99cccc2c634835",
+    "task": "plan-plan-capital-fact-binding-matrix",
+    "dependencies": [
+      "plan-plan-capital-companion-evidence-index",
+      "plan-capital-refund-after-paid-payout",
+      "read-model-reference"
+    ],
+    "note": "Observed origin/main recorded from the node worktree at the latest main; the companion index is read only and no fixture is regenerated."
+  },
+  "qualification": {
+    "externalConsumerAcceptance": "UNVERIFIED",
+    "productLimits": {
+      "status": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    "legalResponsibility": {
+      "status": "UNDETERMINED",
+      "owner": "User/legal"
+    },
+    "observationMapping": "NOT_BOUND",
+    "refundComponent": "NOT_BOUND",
+    "repair": "NONE",
+    "authorizesExposure": false,
+    "mutatesState": false,
+    "failClosed": true,
+    "evidenceClass": "B"
+  },
+  "pins": [
+    {
+      "id": "capital_companion_evidence_index",
+      "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
+      "sha256": "2e6f930d679f3c78a718b96523a3ecee4bcce05a8c273e6ab40bff0a5cd10950",
+      "gitBlob": "356eb42d7a5817b96c957fa40b4ff886331b364d"
+    },
+    {
+      "id": "credit_advance_f04_contract",
+      "path": "docs/contracts/CREDIT_ADVANCE_F04.md",
+      "sha256": "e262f185a251a97d3387f2d39df9939c2f51bc589e5251515cb009a621fc5d6a",
+      "gitBlob": "ba7ec8c78f35cea4ca4e99962b7e3fd2d3303b91"
+    },
+    {
+      "id": "settlement_distribution_contract",
+      "path": "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md",
+      "sha256": "5c783a3f74985aa3c9bdda89163a1cef02aa41816d3a319b6ef8752aab6f0ff3",
+      "gitBlob": "910e4464295c41edf10669272b45047a50483941"
+    },
+    {
+      "id": "read_model_queries",
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07",
+      "gitBlob": "06b9ec68f9dc9dd4af4d70c236360be964a84ae1"
+    },
+    {
+      "id": "read_binding_by_transport",
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    {
+      "id": "read_model_reference_profile",
+      "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "gitBlob": "a9c998a8a485c1aa13eb83e9437d8f286d71babe"
+    },
+    {
+      "id": "read_model_reference_manifest",
+      "path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+      "sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "gitBlob": "6fab21fa2463eea1765b4d98cba7b01c4ef503b8"
+    },
+    {
+      "id": "contract_only_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    }
+  ],
+  "readBindings": {
+    "transport": "POST /x-kix-contract-only/local-call",
+    "profile_revision": "read-model-reference-1",
+    "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+    "grants": "none",
+    "semantic_status": "HOLD_SEMANTIC",
+    "reads": [
+      {
+        "name": "get_settlement",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      },
+      {
+        "name": "get_credit_advance",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      },
+      {
+        "name": "get_credit_claim",
+        "request_subject": "body.claim_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      }
+    ]
+  },
+  "facts": [
+    {
+      "id": "settlement_obligation",
+      "label": "Settlement obligation",
+      "description": "The literal settlement claim, its per-payee obligations and the accepted journal receipt that commit the F01-F03 settlement face later bound by an F04 draw.",
+      "contract_refs": [
+        "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md",
+        "docs/contracts/CREDIT_ADVANCE_F04.md"
+      ],
+      "cells": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/0/steps/3/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "economics_credit_consumer",
+          "pointer": "reference/credit_advance_f04/fixtures/economics_credit_consumer_vectors_v1.json#/scenarios/0/steps/2/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refusal",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/8/expected_error",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_operation_replay",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/setup_results/3/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_claim_history",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_claim_history_vectors_v1.json#/scenarios/0/setup_results/10/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_predraw_terminal",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/setup_results/3/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_later_statement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/6/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_resale_distribution_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_resale_distribution_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_draw_refusal_after_restore",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_draw_refusal_after_restore_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_equal_gross_claim_binding",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_equal_gross_claim_binding_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_statement_component_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_statement_component_identity_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_split_capture_claim",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_asset_claim_isolation",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/1/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_free_paid_claim_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/2/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_fully_held_statement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_by_asset_group",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_reobserved_commit_movement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/settlement/view/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_offer_distribution_cut",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/settlement/view/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_frozen_face_after_close",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_paid_group_claim_source",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_group_capture_id",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_statement_movement_scope",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/source_calls/0",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_payout_distribution_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/settlement_receipt/allocations",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_leg_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "product fee, limit and waterfall policy",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "legal debtor responsibility",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        }
+      ]
+    },
+    {
+      "id": "refund_obligation",
+      "label": "Refund obligation",
+      "description": "The requester/refund face, outstanding refund amount and bearer policy recorded on the settlement claim once a refund is bound. The refund component is not a separately published read.",
+      "contract_refs": [
+        "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md",
+        "docs/contracts/CREDIT_ADVANCE_F04.md"
+      ],
+      "cells": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/2/steps/14/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_claim_history",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_claim_history_vectors_v1.json#/scenarios/0/history/3/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_composition",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_composition_vectors_v1.json#/scenarios/0/history/1/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/0/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_commerce_refund_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_commerce_refund_checkpoints_vectors_v1.json#/cases/1/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_versus_repayment",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_discounted_line_refund",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_split_refund_movements",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_overlapping_line_refunds",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_by_asset_group",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_reserved_cash",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_leg_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result/ok/refund_bound/refundReserved/leg-1",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_evidence_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/2/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_beneficiary_conflict",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/settlement/view/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/settlement/claim",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "refund bearer and legal responsibility",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        },
+        {
+          "value": "refund netting and priority",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "confirmed cash return status",
+          "status": "UNDETERMINED",
+          "owner": "payment provider"
+        }
+      ]
+    },
+    {
+      "id": "mock_refund_acceptance",
+      "label": "Mock refund acceptance",
+      "description": "The synthetic mock acceptance of a bound refund and its local effect. No external provider acceptance or cash return is observed.",
+      "contract_refs": [
+        "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md"
+      ],
+      "cells": [
+        {
+          "family_id": "capital_refund_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/1/result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_commerce_refund_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_commerce_refund_checkpoints_vectors_v1.json#/cases/2/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_effect_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_split_refund_movements",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_movement_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_reserved_cash",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/refund_effect",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_beneficiary_conflict",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/accept_30_result",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_movement_overage",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/refund_effect",
+          "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "external provider acceptance and cash return",
+          "status": "UNDETERMINED",
+          "owner": "payment provider"
+        }
+      ]
+    },
+    {
+      "id": "frozen_claim_face",
+      "label": "Frozen claim face",
+      "description": "The first accepted credit claim face preserved by F04 after the claim is closed or re-offered; later settlement changes do not revalue it.",
+      "contract_refs": [
+        "docs/contracts/CREDIT_ADVANCE_F04.md"
+      ],
+      "cells": [
+        {
+          "family_id": "economics_credit_consumer",
+          "pointer": "reference/credit_advance_f04/fixtures/economics_credit_consumer_vectors_v1.json#/scenarios/0/steps/3/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_composition",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_composition_vectors_v1.json#/scenarios/0/setup_results/4/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_later_statement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/4/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_mixed_checkpoint_views",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_mixed_checkpoint_views_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_commerce_refund_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_commerce_refund_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_versus_repayment",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_statement_component_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_statement_component_identity_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_payout_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_asset_claim_isolation",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_effect_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_effect_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_discounted_line_refund",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_draw_restore_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_free_paid_claim_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_fully_held_statement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_fully_held_statement_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_movement_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_movement_identity_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_payout_conflict_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_payee_movement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_overlapping_line_refunds",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_by_asset_group",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_competing_draw_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/views/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_reobserved_commit_movement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_reobserved_commit_movement_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_distribution_receipt_replay",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_offer_distribution_cut",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_offer_distribution_cut_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_frozen_face_after_close",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_paid_group_claim_source",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_paid_group_claim_source_vectors_v1.json#/cases/0/after/credit/journal/0/body/face",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_group_capture_id",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_group_capture_id_vectors_v1.json#/cases/0/after/credit/journal/0/body/face",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_statement_movement_scope",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/frozen_claims/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_sibling_draw_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_payout_distribution_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_reserved_cash",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_evidence_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_beneficiary_conflict",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_beneficiary_conflict_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_movement_overage",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_movement_overage_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/credit/claim",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "credit limits, tolerance and revaluation policy",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "legal debtor identity",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        }
+      ]
+    },
+    {
+      "id": "reserved_outstanding_exposure",
+      "label": "Reserved / outstanding exposure",
+      "description": "The synthetic drawn, reserved and outstanding exposure carried by the credit advance and claim views. Values are mock bookkeeping, not bank reservations.",
+      "contract_refs": [
+        "docs/contracts/CREDIT_ADVANCE_F04.md"
+      ],
+      "cells": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/0/steps/7/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "economics_credit_consumer",
+          "pointer": "reference/credit_advance_f04/fixtures/economics_credit_consumer_vectors_v1.json#/scenarios/0/steps/6/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_operation_replay",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/setup_results/7/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_terminal_capacity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_cross_claim_history",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_claim_history_vectors_v1.json#/scenarios/0/setup_results/11/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_predraw_terminal",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/2/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_mixed_checkpoint_views",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_mixed_checkpoint_views_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_offsetting_claim_gaps",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_draw_refusal_after_restore",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_draw_refusal_after_restore_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_versus_repayment",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_versus_repayment_vectors_v1.json#/cases/1/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_split_capture_claim",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_split_capture_claim_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_discounted_line_refund",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/3/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_draw_restore_checkpoints",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_free_paid_claim_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_free_paid_claim_boundary_vectors_v1.json#/cases/1/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_split_refund_movements",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_split_refund_movements_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_competing_draw_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_competing_draw_order_vectors_v1.json#/cases/0/expected_result/ok/after/credit/views/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_statement_movement_scope",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_statement_movement_scope_vectors_v1.json#/cases/0/expected_result/ok/advance_views/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_sibling_draw_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_leg_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_leg_order_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_evidence_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_evidence_gate_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "product exposure limit and netting",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "external cash coverage",
+          "status": "UNDETERMINED",
+          "owner": "payment provider"
+        }
+      ]
+    },
+    {
+      "id": "shared_exposure_group_membership_and_sum",
+      "label": "Shared-exposure group membership and sum",
+      "description": "Caller-supplied shared-exposure membership and the aggregated sum across distinct claims. No published point read exposes real pool membership or a group sum.",
+      "contract_refs": [
+        "docs/contracts/CREDIT_ADVANCE_F04.md"
+      ],
+      "cells": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/0/steps/7/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refusal",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/18/expected_error",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_cross_claim_history",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_claim_history_vectors_v1.json#/scenarios/0/setup_results/11/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_omitted_exposure_members",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_omitted_exposure_members_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_overlapping_exposure_groups",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_overlapping_exposure_groups_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_group_sum_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/credit_views/0",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "real pool membership and group sum limit",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "legal debtor identity across claims",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        }
+      ],
+      "supporting_refs": [
+        {
+          "id": "shared_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/expected",
+          "artifact_sha256": "cdb001701376c02cd3515bcdd939193922c960bdcaebf80ca8d3f0d7732c1c03"
+        }
+      ]
+    },
+    {
+      "id": "payout_effect",
+      "label": "Payout effect",
+      "description": "Organizer/platform payout preparation, distribution and observation effects on local bookkeeping. Cash settlement is not observed.",
+      "contract_refs": [
+        "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md"
+      ],
+      "cells": [
+        {
+          "family_id": "capital_payee_order_recovery",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payee_order_recovery_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_conflict_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_cross_payee_movement",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_distribution_receipt_replay",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_distribution_gate",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/settlement_receipt/allocations",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_reserved_cash",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/cash",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/payout_send_receipt",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "payout completion and cash movement",
+          "status": "UNDETERMINED",
+          "owner": "payment provider"
+        },
+        {
+          "value": "payout priority and waterfall",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "legal responsibility for payout",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        }
+      ]
+    },
+    {
+      "id": "reconciliation_status",
+      "label": "Reconciliation status",
+      "description": "Settlement variance, reconcile/restore and handoff status between local bookkeeping and external cash. Tolerance and repair policy remain undetermined.",
+      "contract_refs": [
+        "docs/contracts/CREDIT_ADVANCE_F04.md",
+        "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md"
+      ],
+      "cells": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/5/steps/15/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_operation_replay",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/restore_checks",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_reconcile_freshness",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/5/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_offsetting_claim_gaps",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/handoff",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "payment provider",
+          "repair": "NONE"
+        }
+      ],
+      "undetermined": [
+        {
+          "value": "reconciliation tolerance and repair policy",
+          "status": "UNDETERMINED",
+          "owner": "Astra"
+        },
+        {
+          "value": "external cash reconciliation status",
+          "status": "UNDETERMINED",
+          "owner": "payment provider"
+        },
+        {
+          "value": "legal responsibility for variance",
+          "status": "UNDETERMINED",
+          "owner": "User/legal"
+        }
+      ],
+      "supporting_refs": [
+        {
+          "id": "settlement_variance",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/expected",
+          "artifact_sha256": "f2db31f337bc44d5931e97f0e5c57d529e8f1f444339366b50178c304df38b76"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "family_count": 53,
+    "fact_count": 8,
+    "read_count": 3,
+    "cell_count": 121,
+    "not_bound_cell_count": 19
+  },
+  "nonClaims": [
+    "Non-normative discovery only; no protocol interface, client or execution authority.",
+    "Source-informed Class B synthetic evidence is not clean-room verification or A2 non-author review.",
+    "External kix-capital acceptance remains UNVERIFIED; no consumer was invoked.",
+    "Product limits remain UNDETERMINED—Astra; legal responsibility UNDETERMINED—User/legal.",
+    "Frozen faces are not revalued by later settlement refunds, distribution or acceptance.",
+    "Refund obligations, recovery, PG adjustment and credit repayment remain separate; no netting is defined.",
+    "Shared exposure counts capacity once per distinct claim, checks same-claim binding agreement and requires an explicit synthetic limit. Callers select the checkpoints.",
+    "Within tolerance or limit is not acceptance, reconciliation completion or exposure authority.",
+    "Observations and refund components remain NOT_BOUND; repair=NONE; all execution flags remain false.",
+    "Snapshots and restore checks are supplemental observations, not published reads or new input commands.",
+    "Hashes establish byte identity, not authenticity, durability, bank exactly-once, chain finality or legal compliance.",
+    "No real funds, real PG/bank/KYC, public endpoints, Sui testnet/mainnet, secrets or production runtime.",
+    "Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness.",
+    "No read, command, pointer, fixture or policy value is invented.",
+    "Only the three published grants (`none`, `HOLD_SEMANTIC`) are claimed.",
+    "Group sum, payout effect and reconciliation remain NOT_BOUND, repair=NONE.",
+    "read_status BOUND records structural retrievability at a published point read; it is not a semantic observation mapping, consumer acceptance or qualification."
+  ]
+}
