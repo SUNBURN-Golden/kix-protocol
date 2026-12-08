@@ -4,7 +4,7 @@
 **Companion index:** [`CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json`](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) ·
 **Checker:** [`scripts/check_capital_exposure_mutation_provenance.py`](../../scripts/check_capital_exposure_mutation_provenance.py) ·
 **Tests:** [`reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py`](../../reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py) ·
-**Date:** 2026-12-08 · **Evidence class:** A2 regression over non-normative companions
+**Date:** 2026-12-09 · **Evidence class:** A2 regression over non-normative companions
 
 This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 55 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
 
@@ -24,6 +24,8 @@ This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5*
 
 A unit is one published reference from the companion index (an entry `result_ref` or an observation `ref`). Every skipped unit is labelled explicitly by reason in `skipped_units` of the JSON record and is never counted as a pass.
 
+`Cross-pack: links=9 packs=4 linked_units_total=37 linked_units_checked=4 linked_units_retained_skip=33 link_target_units=2`
+
 ## Assertions (I1–I5)
 
 | ID | Assertion | Field group | Contract |
@@ -36,19 +38,19 @@ A unit is one published reference from the companion index (an entry `result_ref
 
 ### Per-invariant units
 
-| Invariant | checked | skipped_missing_field | skipped_missing_identifier | skipped_no_preceding_checkpoint | skipped_no_observation_pair | skipped_unclassified_step | skipped_duplicate_checkpoint | class_b_undefined |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| I1 | 290 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
-| I2 | 290 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
-| I3 | 84 | 462 | 0 | 73 | 206 | 0 | 250 | 0 |
-| I4 | 86 | 479 | 0 | 97 | 150 | 0 | 263 | 0 |
-| I5 | 292 | 383 | 0 | 99 | 23 | 0 | 278 | 0 |
+| Invariant | checked | skipped_missing_field | skipped_missing_identifier | skipped_no_preceding_checkpoint | skipped_no_observation_pair | skipped_unclassified_step | skipped_duplicate_checkpoint | skipped_link_target | skipped_linked_predecessor_mismatch | class_b_undefined |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| I1 | 290 | 460 | 0 | 69 | 0 | 0 | 250 | 2 | 4 | 0 |
+| I2 | 290 | 460 | 0 | 69 | 0 | 0 | 250 | 2 | 4 | 0 |
+| I3 | 84 | 460 | 0 | 69 | 206 | 0 | 250 | 2 | 4 | 0 |
+| I4 | 86 | 479 | 0 | 89 | 154 | 0 | 263 | 2 | 2 | 0 |
+| I5 | 292 | 383 | 0 | 91 | 25 | 0 | 278 | 2 | 4 | 0 |
 
-Skip reasons are explicit and never count as passes: `skipped_missing_field` (required field absent), `skipped_missing_identifier` (exposure/face amount without `advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` (isolated or first checkpoint in scenario), `skipped_no_observation_pair` (credit/settlement transition outside the I3/I4 observation categories), `skipped_unclassified_step` (operation/step token outside the frozen classification sets), and `skipped_duplicate_checkpoint` (observation unit already consumed by a joined or enclosing entry checkpoint).
+Skip reasons are explicit and never count as passes: `skipped_missing_field` (required field absent), `skipped_missing_identifier` (exposure/face amount without `advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` (isolated or first checkpoint in scenario and no documented cross-pack link), `skipped_no_observation_pair` (credit/settlement transition outside the I3/I4 observation categories), `skipped_unclassified_step` (operation/step token outside the frozen classification sets), `skipped_duplicate_checkpoint` (observation unit already consumed by a joined or enclosing entry checkpoint), `skipped_link_target` (unit is itself the documented predecessor target), and `skipped_linked_predecessor_mismatch` (the documented target resolved but carried no sample for the unit `advance_id`/`claim_id`).
 
 ## Family map
 
-`ok` = the assertion ran on at least one unit in the pack; `skip:dup` / `skip:no-obs` / `skip:no-prev` / `skip:no-id` / `skip:unclass` / `skip:missing` = most specific skip reason when no unit checked that invariant. `Fields` counts the provenance-relevant field names the pack contributes.
+`ok` = the assertion ran on at least one unit in the pack; `skip:dup` / `skip:no-obs` / `skip:no-prev` / `skip:no-id` / `skip:unclass` / `skip:missing` / `skip:link-target` / `skip:link-mismatch` = most specific skip reason when no unit checked that invariant. `Fields` counts the provenance-relevant field names the pack contributes.
 
 | # | Family | Units | Checked | Skipped | Fields | I1 | I2 | I3 | I4 | I5 |
 |---:|---|---:|---:|---:|---:|---|---|---|---|---|
@@ -80,7 +82,7 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 26 | `capital_asset_claim_isolation` | 2 | 1 | 1 | 8 | ok | ok | skip:no-obs | skip:no-obs | ok |
 | 27 | `capital_refund_effect_checkpoints` | 12 | 2 | 10 | 8 | ok | ok | ok | ok | ok |
 | 28 | `capital_discounted_line_refund` | 5 | 0 | 5 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
-| 29 | `capital_draw_restore_checkpoints` | 3 | 0 | 3 | 9 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
+| 29 | `capital_draw_restore_checkpoints` | 3 | 0 | 3 | 9 | skip:link-mismatch | skip:link-mismatch | skip:link-mismatch | skip:link-mismatch | skip:link-mismatch |
 | 30 | `capital_free_paid_claim_boundary` | 4 | 2 | 2 | 8 | ok | ok | ok | ok | ok |
 | 31 | `capital_fully_held_statement` | 2 | 0 | 2 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
 | 32 | `capital_split_refund_movements` | 8 | 1 | 7 | 8 | ok | ok | ok | ok | ok |
@@ -93,7 +95,7 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 39 | `capital_reobserved_commit_movement` | 17 | 0 | 17 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
 | 40 | `capital_distribution_receipt_replay` | 10 | 0 | 10 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
 | 41 | `capital_offer_distribution_cut` | 12 | 0 | 12 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
-| 42 | `capital_frozen_face_after_close` | 10 | 0 | 10 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
+| 42 | `capital_frozen_face_after_close` | 10 | 0 | 10 | 8 | skip:link-mismatch | skip:link-mismatch | skip:link-mismatch | skip:no-obs | skip:link-mismatch |
 | 43 | `capital_paid_group_claim_source` | 10 | 0 | 10 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
 | 44 | `capital_cross_group_capture_id` | 11 | 0 | 11 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
 | 45 | `capital_statement_movement_scope` | 24 | 0 | 24 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
@@ -107,6 +109,58 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 53 | `capital_refund_after_paid_payout` | 28 | 0 | 28 | 5 | skip:missing | skip:missing | skip:missing | skip:no-prev | skip:no-prev |
 | 54 | `capital_shared_exposure_reconcile_completeness` | 16 | 2 | 14 | 9 | ok | ok | ok | ok | ok |
 | 55 | `capital_refund_after_resale_exposure` | 1 | 1 | 0 | 8 | ok | ok | ok | ok | ok |
+
+## Cross-pack checkpoint links
+
+Each link pins a source pack unit pointer and a target companion path and pointer, with both file digests. A linked unit is checked against the predecessor state carried by the target pointer, or retained with an explicit named reason and that pointer; it is never silently passed.
+
+- **1** `capital_draw_restore_checkpoints` case `capture` → `capital_later_statement` `/scenarios/0/setup_results/2/result/ok/settlement` (`observation` / `restore_checks`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json` sha256 `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b` git-blob `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`; target `reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json` sha256 `8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317` git-blob `bbbd19e8ba7db7f7617a5fe0742e1663aa336cff`; units linked=1 target=0.
+- **2** `capital_draw_restore_checkpoints` case `commit` → `capital_later_statement` `/scenarios/0/setup_results/3/result/ok/settlement` (`observation` / `restore_checks`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json` sha256 `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b` git-blob `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`; target `reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json` sha256 `8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317` git-blob `bbbd19e8ba7db7f7617a5fe0742e1663aa336cff`; units linked=1 target=0.
+- **3** `capital_draw_restore_checkpoints` case `statement-later` → `capital_later_statement` `/scenarios/0/history/2/result/ok/settlement` (`observation` / `restore_checks`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json` sha256 `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b` git-blob `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`; target `reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json` sha256 `8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317` git-blob `bbbd19e8ba7db7f7617a5fe0742e1663aa336cff`; units linked=1 target=0.
+- **4** `capital_overlapping_line_refunds` case `overlap_refused` → `capital_discounted_line_refund` `/cases/4/expected_result/ok` (`observation` / `refund_lines`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json` sha256 `b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09` git-blob `f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380`; target `reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json` sha256 `230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8` git-blob `04e1ffc17e01be64f795a96b9c762f2a8a81b531`; units linked=6 target=0.
+- **5** `capital_overlapping_line_refunds` case `line_b_bound` → `capital_discounted_line_refund` `/cases/4/expected_result/ok` (`observation` / `refund_lines`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json` sha256 `b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09` git-blob `f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380`; target `reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json` sha256 `230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8` git-blob `04e1ffc17e01be64f795a96b9c762f2a8a81b531`; units linked=6 target=0.
+- **6** `capital_refund_by_asset_group` case `token_refund_refused` → `capital_asset_claim_isolation` `/cases/0/expected_result/ok` (`observation` / `refund_lines`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json` sha256 `8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a` git-blob `44d3c521e901c0a9ae61f6c15eac84d0b7b604e0`; target `reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json` sha256 `feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2` git-blob `2c749018b7c19f2bc8684ed0b845a2208a5e66be`; units linked=6 target=0.
+- **7** `capital_refund_by_asset_group` case `krw_refund_bound` → `capital_asset_claim_isolation` `/cases/0/expected_result/ok` (`observation` / `refund_lines`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json` sha256 `8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a` git-blob `44d3c521e901c0a9ae61f6c15eac84d0b7b604e0`; target `reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json` sha256 `feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2` git-blob `2c749018b7c19f2bc8684ed0b845a2208a5e66be`; units linked=6 target=0.
+- **8** `capital_frozen_face_after_close` case `original_commit_face` → `capital_frozen_face_after_close` `/after_close` (`credit_mutation` / `draw`), link kind `same_pack`; source `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; target `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; units linked=4 target=2.
+- **9** `capital_frozen_face_after_close` case `later_distribution_face` → `capital_frozen_face_after_close` `/after_close` (`credit_non_mutation` / `draw`), link kind `same_pack`; source `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; target `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; units linked=4 target=2.
+
+### Retained linked-unit skips
+
+| Pack | Unit | Reasons | Pointer |
+|---|---|---|---|
+| `capital_draw_restore_checkpoints` | `/cases/0/expected_result` | `skipped_missing_field` | `/scenarios/0/setup_results/2/result/ok/settlement` |
+| `capital_draw_restore_checkpoints` | `/cases/1/expected_result` | `skipped_linked_predecessor_mismatch` | `/scenarios/0/setup_results/3/result/ok/settlement` |
+| `capital_draw_restore_checkpoints` | `/cases/2/expected_result` | `skipped_linked_predecessor_mismatch` | `/scenarios/0/history/2/result/ok/settlement` |
+| `capital_overlapping_line_refunds` | `/cases/0/after/settlement/claim` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/0/after/refundedLines` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/0/after/refundReserved/leg-1` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/0/after/refundReserved/leg-2` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/0/after/credit` | `skipped_duplicate_checkpoint` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/1/after/settlement/claim` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/1/after/refundedLines` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/1/after/refundReserved/leg-1` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/1/after/refundReserved/leg-2` | `skipped_missing_field` | `/cases/4/expected_result/ok` |
+| `capital_overlapping_line_refunds` | `/cases/1/after/credit` | `skipped_duplicate_checkpoint` | `/cases/4/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/0/after/economics/effectBindings` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/0/after/economics/effects` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/0/after/credit` | `skipped_duplicate_checkpoint` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/0/after/shared_exposure` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/1/after/economics/orders/order-multi/groups/group-krw/settlement/claim` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/1/after/economics/effectBindings` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/1/after/economics/effects` | `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/1/after/credit` | `skipped_duplicate_checkpoint` | `/cases/0/expected_result/ok` |
+| `capital_refund_by_asset_group` | `/cases/1/after/shared_exposure` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/cases/0/expected_result/ok` |
+| `capital_frozen_face_after_close` | `/cases/0/expected_result` | `skipped_linked_predecessor_mismatch`, `skipped_no_observation_pair` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/1/expected_result` | `skipped_missing_field` | `/after_close` |
+| `capital_frozen_face_after_close` | `/after_close/credit/claim` | `skipped_link_target` | `/after_close` |
+| `capital_frozen_face_after_close` | `/after_close/shared_exposure` | `skipped_link_target` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/0/after/credit/claim` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/0/after/credit/views/1` | `skipped_duplicate_checkpoint` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/0/after/shared_exposure` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/1/after/credit/claim` | `skipped_missing_field`, `skipped_no_observation_pair` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/1/after/credit/views/1` | `skipped_linked_predecessor_mismatch`, `skipped_no_observation_pair` | `/after_close` |
+| `capital_frozen_face_after_close` | `/cases/1/after/shared_exposure` | `skipped_missing_field`, `skipped_no_observation_pair` | `/after_close` |
 
 ## Class B and class C observations
 
@@ -122,5 +176,6 @@ No contract-stated provenance relation was violated in this walk and no undefine
 - Historical receipts with duplicate=true or applied=null (F04 §7.3) are excluded from the current-state timeline; consecutive checkpoints come from current-state snapshots and decoded canonical_state nodes.
 - JSON-encoded canonical_state strings are decoded and walked in place; strings that fail to parse stay opaque and are never counted as passes.
 - A unit missing required fields, identifiers, a preceding checkpoint, an observation pair or an explicit step classification is recorded with a named skipped_* status and never counted as a pass.
+- Cross-pack predecessor pointers are documented in one link table keyed by source pack, source unit, target path, target pointer, source and target sha256/git-blob pins. A unit whose target pointer carries no sample for its advance_id/claim_id is retained as skipped_linked_predecessor_mismatch; a unit that is itself a target pointer is retained as skipped_link_target. Neither is a pass and neither reconstructs replay, durability or external acceptance.
 - Credits, settlement obligations, frozen faces and exposures are mock observations.  No real funds, real PG/bank/KYC call, public endpoint, Sui testnet/mainnet, storage engine or production runtime is used.
 - A pass does not establish durability, bank exactly-once, chain finality, external kix-capital acceptance or production readiness.

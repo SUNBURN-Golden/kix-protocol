@@ -65,10 +65,185 @@ from capital_frozen_claim_invariant_support import (
 
 MAP_PATH = 'docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.json'
 MAP_MD_PATH = 'docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.md'
-RECORD_SCHEMA = 'kix-capital-exposure-mutation-provenance-map/1'
+RECORD_SCHEMA = 'kix-capital-exposure-mutation-provenance-map/2'
 RECORD_KIND = 'NON_NORMATIVE_ASSERTION_MAP'
-RECORD_DATE = '2026-12-08'
-TASK = 'plan-capital-exposure-mutation-provenance'
+RECORD_DATE = '2026-12-09'
+TASK = 'plan-capital-provenance-cross-pack-checkpoint'
+
+# Cross-pack checkpoint links.  A single-checkpoint comparison family names
+# the predecessor state only through an entry ``checkpoint_ref`` that points
+# into another (or the same) pinned companion pack.  The table below records
+# every such pointer on the live companion index, with the source and target
+# file pins copied from the index, so the walker can resolve the predecessor
+# without changing the index or any fixture.
+DRAW_RESTORE_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_draw_restore_checkpoints_vectors_v1.json')
+OVERLAPPING_LINE_REFUNDS_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_overlapping_line_refunds_vectors_v1.json')
+REFUND_BY_ASSET_GROUP_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_refund_by_asset_group_vectors_v1.json')
+FROZEN_FACE_AFTER_CLOSE_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_frozen_face_after_close_vectors_v1.json')
+LATER_STATEMENT_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_later_statement_vectors_v1.json')
+DISCOUNTED_LINE_REFUND_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_discounted_line_refund_vectors_v1.json')
+ASSET_CLAIM_ISOLATION_PATH = (
+    'reference/credit_advance_f04/fixtures/'
+    'capital_asset_claim_isolation_vectors_v1.json')
+
+_SOURCE_PINS = {
+    'capital_draw_restore_checkpoints': (
+        DRAW_RESTORE_PATH,
+        '0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b',
+        '0b4584cfc7ea1504a1b27b979f2a94baa0b974dc',
+    ),
+    'capital_overlapping_line_refunds': (
+        OVERLAPPING_LINE_REFUNDS_PATH,
+        'b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09',
+        'f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380',
+    ),
+    'capital_refund_by_asset_group': (
+        REFUND_BY_ASSET_GROUP_PATH,
+        '8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a',
+        '44d3c521e901c0a9ae61f6c15eac84d0b7b604e0',
+    ),
+    'capital_frozen_face_after_close': (
+        FROZEN_FACE_AFTER_CLOSE_PATH,
+        'ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902',
+        '492fce281a413d8d34ed518c71d27f6b5d5e2633',
+    ),
+}
+
+_TARGET_PINS = {
+    LATER_STATEMENT_PATH: (
+        '8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317',
+        'bbbd19e8ba7db7f7617a5fe0742e1663aa336cff',
+    ),
+    DISCOUNTED_LINE_REFUND_PATH: (
+        '230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8',
+        '04e1ffc17e01be64f795a96b9c762f2a8a81b531',
+    ),
+    ASSET_CLAIM_ISOLATION_PATH: (
+        'feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2',
+        '2c749018b7c19f2bc8684ed0b845a2208a5e66be',
+    ),
+    FROZEN_FACE_AFTER_CLOSE_PATH: (
+        'ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902',
+        '492fce281a413d8d34ed518c71d27f6b5d5e2633',
+    ),
+}
+
+
+def _cross_pack_link(link_kind, source_pack, source_unit_ref, case_id,
+                     target_pack, target_path, target_pointer,
+                     target_pin_role, step_class, step_op,
+                     classification_basis):
+    source_path, source_sha256, source_blob = _SOURCE_PINS[source_pack]
+    target_sha256, target_blob = _TARGET_PINS[target_path]
+    return {
+        'link_kind': link_kind,
+        'source_pack': source_pack,
+        'source_path': source_path,
+        'source_sha256': source_sha256,
+        'source_gitBlob': source_blob,
+        'source_pointer': source_unit_ref.partition('#')[2],
+        'source_unit_ref': source_unit_ref,
+        'case_id': case_id,
+        'target_pack': target_pack,
+        'target_path': target_path,
+        'target_sha256': target_sha256,
+        'target_gitBlob': target_blob,
+        'target_pin_role': target_pin_role,
+        'target_pointer': target_pointer,
+        'target_ref': target_path + '#' + target_pointer,
+        'step_class': step_class,
+        'step_op': step_op,
+        'classification_basis': classification_basis,
+    }
+
+
+CROSS_PACK_LINKS = (
+    _cross_pack_link(
+        'cross_pack', 'capital_draw_restore_checkpoints',
+        DRAW_RESTORE_PATH + '#/cases/0/expected_result', 'capture',
+        'capital_later_statement', LATER_STATEMENT_PATH,
+        '/scenarios/0/setup_results/2/result/ok/settlement', 'output',
+        'observation', 'restore_checks',
+        'fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore '
+        'comparison against a pinned L1 settlement checkpoint'),
+    _cross_pack_link(
+        'cross_pack', 'capital_draw_restore_checkpoints',
+        DRAW_RESTORE_PATH + '#/cases/1/expected_result', 'commit',
+        'capital_later_statement', LATER_STATEMENT_PATH,
+        '/scenarios/0/setup_results/3/result/ok/settlement', 'output',
+        'observation', 'restore_checks',
+        'fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore '
+        'comparison against a pinned L1 settlement checkpoint'),
+    _cross_pack_link(
+        'cross_pack', 'capital_draw_restore_checkpoints',
+        DRAW_RESTORE_PATH + '#/cases/2/expected_result', 'statement-later',
+        'capital_later_statement', LATER_STATEMENT_PATH,
+        '/scenarios/0/history/2/result/ok/settlement', 'output',
+        'observation', 'restore_checks',
+        'fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore '
+        'comparison against a pinned L1 settlement checkpoint'),
+    _cross_pack_link(
+        'cross_pack', 'capital_overlapping_line_refunds',
+        OVERLAPPING_LINE_REFUNDS_PATH + '#/cases/0/expected_result',
+        'overlap_refused', 'capital_discounted_line_refund',
+        DISCOUNTED_LINE_REFUND_PATH, '/cases/4/expected_result/ok', 'input',
+        'observation', 'refund_lines',
+        'fixture kind SYNTHETIC_OVERLAPPING_LINE_REFUNDS; case '
+        'request.operation = refund_lines'),
+    _cross_pack_link(
+        'cross_pack', 'capital_overlapping_line_refunds',
+        OVERLAPPING_LINE_REFUNDS_PATH + '#/cases/1/expected_result',
+        'line_b_bound', 'capital_discounted_line_refund',
+        DISCOUNTED_LINE_REFUND_PATH, '/cases/4/expected_result/ok', 'input',
+        'observation', 'refund_lines',
+        'fixture kind SYNTHETIC_OVERLAPPING_LINE_REFUNDS; case '
+        'request.operation = refund_lines'),
+    _cross_pack_link(
+        'cross_pack', 'capital_refund_by_asset_group',
+        REFUND_BY_ASSET_GROUP_PATH + '#/cases/0/expected_result',
+        'token_refund_refused', 'capital_asset_claim_isolation',
+        ASSET_CLAIM_ISOLATION_PATH, '/cases/0/expected_result/ok', 'input',
+        'observation', 'refund_lines',
+        'fixture kind SYNTHETIC_CAPITAL_REFUND_BY_ASSET_GROUP; case '
+        'request.operation = refund_lines'),
+    _cross_pack_link(
+        'cross_pack', 'capital_refund_by_asset_group',
+        REFUND_BY_ASSET_GROUP_PATH + '#/cases/1/expected_result',
+        'krw_refund_bound', 'capital_asset_claim_isolation',
+        ASSET_CLAIM_ISOLATION_PATH, '/cases/0/expected_result/ok', 'input',
+        'observation', 'refund_lines',
+        'fixture kind SYNTHETIC_CAPITAL_REFUND_BY_ASSET_GROUP; case '
+        'request.operation = refund_lines'),
+    _cross_pack_link(
+        'same_pack', 'capital_frozen_face_after_close',
+        FROZEN_FACE_AFTER_CLOSE_PATH + '#/cases/0/expected_result',
+        'original_commit_face', 'capital_frozen_face_after_close',
+        FROZEN_FACE_AFTER_CLOSE_PATH, '/after_close', 'input',
+        'credit_mutation', 'draw',
+        'fixture kind SYNTHETIC_FROZEN_FACE_AFTER_CLOSE_VECTORS; case '
+        'expected_result ok.applied = draw'),
+    _cross_pack_link(
+        'same_pack', 'capital_frozen_face_after_close',
+        FROZEN_FACE_AFTER_CLOSE_PATH + '#/cases/1/expected_result',
+        'later_distribution_face', 'capital_frozen_face_after_close',
+        FROZEN_FACE_AFTER_CLOSE_PATH, '/after_close', 'input',
+        'credit_non_mutation', 'draw',
+        'fixture kind SYNTHETIC_FROZEN_FACE_AFTER_CLOSE_VECTORS; case '
+        'expected_result error; fixture limitation FACE_SNAPSHOT_FROZEN '
+        '(draw refused with zero new exposure)'),
+)
 
 CONTRACTS = (
     {
@@ -173,6 +348,8 @@ STATUSES = (
     'skipped_no_observation_pair',
     'skipped_unclassified_step',
     'skipped_duplicate_checkpoint',
+    'skipped_link_target',
+    'skipped_linked_predecessor_mismatch',
     'class_b_undefined',
 )
 
@@ -182,7 +359,9 @@ STATUS_COLUMNS = STATUSES
 SKIP_RANK = (
     'class_b_undefined',
     'skipped_unclassified_step',
+    'skipped_linked_predecessor_mismatch',
     'skipped_no_observation_pair',
+    'skipped_link_target',
     'skipped_no_preceding_checkpoint',
     'skipped_missing_identifier',
     'skipped_duplicate_checkpoint',
@@ -192,7 +371,9 @@ SKIP_RANK = (
 STATUS_LABELS = OrderedDict((
     ('class_b_undefined', 'classb'),
     ('skipped_unclassified_step', 'skip:unclass'),
+    ('skipped_linked_predecessor_mismatch', 'skip:link-mismatch'),
     ('skipped_no_observation_pair', 'skip:no-obs'),
+    ('skipped_link_target', 'skip:link-target'),
     ('skipped_no_preceding_checkpoint', 'skip:no-prev'),
     ('skipped_missing_identifier', 'skip:no-id'),
     ('skipped_duplicate_checkpoint', 'skip:dup'),
@@ -345,6 +526,13 @@ LIMITATIONS = [
     'A unit missing required fields, identifiers, a preceding checkpoint, an '
     'observation pair or an explicit step classification is recorded with a '
     'named skipped_* status and never counted as a pass.',
+    'Cross-pack predecessor pointers are documented in one link table keyed '
+    'by source pack, source unit, target path, target pointer, source and '
+    'target sha256/git-blob pins. A unit whose target pointer carries no '
+    'sample for its advance_id/claim_id is retained as '
+    'skipped_linked_predecessor_mismatch; a unit that is itself a target '
+    'pointer is retained as skipped_link_target. Neither is a pass and '
+    'neither reconstructs replay, durability or external acceptance.',
     'Credits, settlement obligations, frozen faces and exposures are mock '
     'observations.  No real funds, real PG/bank/KYC call, public endpoint, '
     'Sui testnet/mainnet, storage engine or production runtime is used.',
@@ -436,6 +624,374 @@ def validate_class_b_record(record) -> list:
         if not isinstance(value, str) or not value.strip():
             errors.append('class B observation missing or empty %s' % key)
     return errors
+
+
+def _ref_path_pointer(ref: str) -> tuple:
+    path, separator, pointer = ref.partition('#')
+    return path, (pointer if separator else '')
+
+
+def _ref_is_within(ref: str, ancestor_ref: str) -> bool:
+    """True when ``ref`` is the same node as, or below, ``ancestor_ref``."""
+    path, pointer = _ref_path_pointer(ref)
+    ancestor_path, ancestor_pointer = _ref_path_pointer(ancestor_ref)
+    if path != ancestor_path:
+        return False
+    if ancestor_pointer in ('', '/'):
+        return True
+    return pointer == ancestor_pointer or pointer.startswith(
+        ancestor_pointer + '/')
+
+
+def _link_units(index: dict, link: dict) -> tuple:
+    """Return ``(linked_unit_refs, target_unit_refs)`` for one link."""
+    packs = {pack['id']: pack for pack in index.get('packs', [])}
+    source_pack = packs.get(link['source_pack'])
+    linked = []
+    seen = set()
+
+    def add(bucket, ref):
+        if ref not in seen:
+            seen.add(ref)
+            bucket.append(ref)
+
+    if source_pack is not None:
+        for entry in source_pack.get('entries') or []:
+            if entry.get('result_ref') == link['source_unit_ref']:
+                add(linked, entry['result_ref'])
+        for observation in source_pack.get('observations') or []:
+            if observation.get('case_id') == link['case_id']:
+                add(linked, observation['ref'])
+
+    targets = []
+    target_seen = set()
+    candidate_packs = []
+    if source_pack is not None:
+        candidate_packs.append(source_pack)
+    target_pack = packs.get(link['target_pack'])
+    if target_pack is not None and target_pack is not source_pack:
+        candidate_packs.append(target_pack)
+    for pack in candidate_packs:
+        for unit in unit_refs(pack):
+            if (_ref_is_within(unit.ref, link['target_ref'])
+                    and unit.ref not in target_seen):
+                target_seen.add(unit.ref)
+                targets.append(unit.ref)
+    return linked, targets
+
+
+def build_cross_pack_links(index: dict, link_table=None) -> tuple:
+    """Validate the documented cross-pack link table against ``index``.
+
+    The table is authoritative for which ``checkpoint_ref`` pointers are
+    understood.  Every index ``checkpoint_ref`` must be documented, every
+    documented target must match the index pointer and a pinned companion
+    path, and every source/target pin must equal the index pin.  Returns
+    ``(enriched_links, problems)``; enriched links add ``linked_unit_refs``
+    and ``target_unit_refs`` derived from the index.
+    """
+    table = list(CROSS_PACK_LINKS if link_table is None else link_table)
+    problems = []
+
+    path_pins = {}
+    for pack in index.get('packs', []):
+        for role in ('input', 'output'):
+            pin = pack.get(role)
+            if not isinstance(pin, dict):
+                continue
+            path = pin.get('path')
+            if not path:
+                continue
+            existing = path_pins.get(path)
+            if existing is None:
+                path_pins[path] = {
+                    'sha256': pin.get('sha256'),
+                    'gitBlob': pin.get('gitBlob'),
+                    'packs': [pack['id']],
+                }
+                continue
+            if (existing['sha256'] != pin.get('sha256')
+                    or existing['gitBlob'] != pin.get('gitBlob')):
+                problems.append('conflicting pins for path %s' % path)
+            if pack['id'] not in existing['packs']:
+                existing['packs'].append(pack['id'])
+
+    table_by_key = {
+        (link['source_pack'], link['source_unit_ref']): link
+        for link in table
+    }
+    table_by_case = {
+        (link['source_pack'], link['case_id']): link for link in table
+    }
+
+    present_packs = {pack['id'] for pack in index.get('packs', [])}
+    used = set()
+    enriched = []
+    for pack in index.get('packs', []):
+        for entry in pack.get('entries') or []:
+            checkpoint_ref = entry.get('checkpoint_ref')
+            if not isinstance(checkpoint_ref, str) or not checkpoint_ref:
+                continue
+            ref = entry.get('result_ref')
+            key = (pack['id'], ref)
+            link = table_by_key.get(key)
+            if link is None:
+                link = table_by_case.get((pack['id'], entry.get('case_id')))
+                if link is not None:
+                    problems.append(
+                        'source unit drift for %s: table %s != index %s'
+                        % (pack['id'], link['source_unit_ref'], ref))
+            if link is None:
+                problems.append(
+                    'undocumented checkpoint_ref %s in pack %s'
+                    % (checkpoint_ref, pack['id']))
+                continue
+            used.add((link['source_pack'], link['source_unit_ref']))
+            if link.get('target_ref') != checkpoint_ref:
+                problems.append(
+                    'target_ref drift for %s: table %s != index %s'
+                    % (ref, link.get('target_ref'), checkpoint_ref))
+
+            source_pin = pack.get('input') or {}
+            if link.get('source_path') != source_pin.get('path'):
+                problems.append(
+                    'source path drift for %s: table %s != index %s'
+                    % (pack['id'], link.get('source_path'),
+                       source_pin.get('path')))
+            if (link.get('source_sha256') != source_pin.get('sha256')
+                    or link.get('source_gitBlob')
+                    != source_pin.get('gitBlob')):
+                problems.append(
+                    'source pin drift for %s' % pack['id'])
+            source_ref_path, _, source_ref_pointer = (
+                link.get('source_unit_ref', '').partition('#'))
+            if (source_ref_path != link.get('source_path')
+                    or source_ref_pointer != link.get('source_pointer')):
+                problems.append(
+                    'source path/pointer drift for %s'
+                    % link.get('source_unit_ref'))
+
+            target_path, _, target_pointer = (
+                link.get('target_ref', '').partition('#'))
+            if (target_path != link.get('target_path')
+                    or target_pointer != link.get('target_pointer')):
+                problems.append(
+                    'target path/pointer drift for %s' % link.get('target_ref'))
+            target_pin = path_pins.get(target_path)
+            if target_pin is None:
+                problems.append(
+                    'target path %s is not pinned by any pack input/output'
+                    % target_path)
+            else:
+                if (link.get('target_sha256') != target_pin['sha256']
+                        or link.get('target_gitBlob')
+                        != target_pin['gitBlob']):
+                    problems.append(
+                        'target pin mismatch for %s' % target_path)
+                if link.get('target_pack') not in target_pin['packs']:
+                    problems.append(
+                        'target pack %s does not pin %s'
+                        % (link.get('target_pack'), target_path))
+
+            if link.get('step_class') not in (
+                    'observation', 'credit_mutation',
+                    'credit_non_mutation', 'settlement_non_mutation'):
+                problems.append(
+                    'unclassified link step_class %r'
+                    % link.get('step_class'))
+            if not link.get('step_op'):
+                problems.append('link step_op is empty for %s' % ref)
+
+            linked_refs, target_refs = _link_units(index, link)
+            record = dict(link)
+            record['linked_unit_refs'] = linked_refs
+            record['target_unit_refs'] = target_refs
+            enriched.append(record)
+
+    for link in table:
+        key = (link['source_pack'], link['source_unit_ref'])
+        if key in used:
+            continue
+        if link['source_pack'] in present_packs:
+            problems.append(
+                'stale cross-pack link %s %s'
+                % (link['source_pack'], link['source_unit_ref']))
+
+    return enriched, problems
+
+
+def validate_cross_pack_link_pins(links, root: Path = ROOT) -> list:
+    """Re-hash every linked source and target file against the table pins."""
+    problems = []
+    for link in links:
+        for role in ('source', 'target'):
+            path = link.get(role + '_path')
+            expected_sha = link.get(role + '_sha256')
+            expected_blob = link.get(role + '_gitBlob')
+            try:
+                raw = (Path(root) / path).read_bytes()
+            except OSError:
+                problems.append(
+                    '%s link path is unreadable: %s' % (role, path))
+                continue
+            if hashlib.sha256(raw).hexdigest() != expected_sha:
+                problems.append('%s sha256 pin mismatch: %s' % (role, path))
+            if git_blob_sha(raw) != expected_blob:
+                problems.append('%s git blob pin mismatch: %s' % (role, path))
+    return problems
+
+
+def validate_linked_coverage(map_record: dict, index: dict,
+                             links=None) -> list:
+    """Validate linked-pack coverage and retained-skip labelling."""
+    problems = []
+    if links is None:
+        links = map_record.get('cross_pack_links', [])
+    linked_ids = []
+    for pack in index.get('packs', []):
+        if any(link.get('source_pack') == pack['id'] for link in links):
+            linked_ids.append(pack['id'])
+    pack_reports = {pack['id']: pack for pack in map_record.get('packs', [])}
+    resolutions = {}
+    for resolution in map_record.get('linked_unit_resolutions', []):
+        resolutions.setdefault(resolution['pack_id'], []).append(resolution)
+
+    for pack in index.get('packs', []):
+        pack_id = pack['id']
+        if pack_id not in linked_ids:
+            continue
+        report = pack_reports.get(pack_id)
+        if report is None:
+            problems.append('linked pack %s has no pack report' % pack_id)
+            continue
+        for invariant, counts in report.get('status_counts', {}).items():
+            if counts.get('skipped_no_preceding_checkpoint', 0):
+                problems.append(
+                    'linked pack %s retains skipped_no_preceding_checkpoint '
+                    'on %s' % (pack_id, invariant))
+        resolved_refs = {
+            resolution['ref']
+            for resolution in resolutions.get(pack_id, [])
+        }
+        for unit in unit_refs(pack):
+            if unit.ref not in resolved_refs:
+                problems.append(
+                    'linked pack %s unit %s has no link resolution'
+                    % (pack_id, unit.ref))
+        for resolution in resolutions.get(pack_id, []):
+            if resolution['resolution'] == 'retained_skip':
+                if not resolution.get('pointer'):
+                    problems.append(
+                        'retained link resolution %s has no pointer'
+                        % resolution['ref'])
+                if not resolution.get('retained_skip_reasons'):
+                    problems.append(
+                        'retained link resolution %s has no reason'
+                        % resolution['ref'])
+            elif resolution['resolution'] != 'checked':
+                problems.append(
+                    'link resolution %s has unknown resolution %r'
+                    % (resolution['ref'], resolution['resolution']))
+
+    counts = map_record.get('cross_pack_counts', {})
+    if counts:
+        all_resolutions = [
+            resolution
+            for rows in resolutions.values() for resolution in rows
+        ]
+        checked = sum(
+            1 for resolution in all_resolutions
+            if resolution['resolution'] == 'checked')
+        if counts.get('linked_units_total') != len(all_resolutions):
+            problems.append('cross-pack linked_units_total drift')
+        if counts.get('linked_units_checked') != checked:
+            problems.append('cross-pack linked_units_checked drift')
+        if counts.get('linked_units_retained_skip') != (
+                len(all_resolutions) - checked):
+            problems.append('cross-pack linked_units_retained_skip drift')
+    return problems
+
+
+def _cross_pack_counts(index: dict, links, resolutions) -> dict:
+    linked_ids = {link['source_pack'] for link in links}
+    pack_count = sum(
+        1 for pack in index.get('packs', []) if pack['id'] in linked_ids)
+    checked = sum(
+        1 for resolution in resolutions
+        if resolution['resolution'] == 'checked')
+    target_units = sum(
+        1 for resolution in resolutions if resolution.get('link_target'))
+    return {
+        'links': len(links),
+        'packs': pack_count,
+        'linked_units_total': len(resolutions),
+        'linked_units_checked': checked,
+        'linked_units_retained_skip': len(resolutions) - checked,
+        'link_target_units': target_units,
+    }
+
+
+def _linked_statuses(pack_id: str, ref: str, snapshot: Snapshot,
+                     link: dict, documents: dict, root: Path) -> tuple:
+    """Evaluate ``snapshot`` against the link's pinned predecessor state."""
+    target_doc = resolve(root, link['target_ref'], documents)
+    target_snapshot = extract_snapshot(target_doc)
+    prev_advances = {}
+    prev_claims = {}
+    _update_timeline(prev_advances, prev_claims, target_snapshot)
+    statuses, findings = evaluate_transition(
+        pack_id, ref, prev_advances, prev_claims, snapshot,
+        link['step_class'], link['step_op'])
+    for invariant in INVARIANTS[:4]:
+        if statuses[invariant] == 'skipped_no_preceding_checkpoint':
+            statuses[invariant] = 'skipped_linked_predecessor_mismatch'
+    if any(statuses[invariant] == 'checked' for invariant in INVARIANTS[:4]):
+        statuses[INVARIANTS[4]] = 'checked'
+    else:
+        statuses[INVARIANTS[4]] = _most_specific_skip(statuses.values())
+    return statuses, findings
+
+
+def _link_target_statuses() -> dict:
+    return {invariant: 'skipped_link_target' for invariant in INVARIANTS}
+
+
+def _build_linked_resolutions(pack: dict, units, unit_statuses: dict,
+                              links) -> list:
+    link_by_ref = {}
+    for link in links:
+        for ref in link.get('linked_unit_refs', []):
+            link_by_ref.setdefault(ref, link)
+        for ref in link.get('target_unit_refs', []):
+            link_by_ref.setdefault(ref, link)
+    resolutions = []
+    for unit in units:
+        statuses = unit_statuses[unit.ref]
+        link = link_by_ref.get(unit.ref)
+        checked = any(
+            statuses[invariant] == 'checked' for invariant in INVARIANTS[:4])
+        reasons = sorted({
+            statuses[invariant]
+            for invariant in INVARIANTS
+            if statuses[invariant] != 'checked'
+        }) if not checked else []
+        resolutions.append({
+            'pack_id': pack['id'],
+            'ref': unit.ref,
+            'case_id': (unit.scenario
+                        if unit.scenario != '__pack__' else None),
+            'link_kind': link['link_kind'] if link else None,
+            'target_ref': link['target_ref'] if link else None,
+            'resolution': 'checked' if checked else 'retained_skip',
+            'statuses': {invariant: statuses[invariant]
+                         for invariant in INVARIANTS},
+            'retained_skip_reasons': reasons,
+            'pointer': (link['target_ref'] if link else unit.ref),
+            'link_target': any(
+                statuses[invariant] == 'skipped_link_target'
+                for invariant in INVARIANTS),
+        })
+    return resolutions
 
 
 def _iter_current_nodes(value, pointer='', depth=0):
@@ -903,12 +1459,17 @@ def _aggregate_section_status(statuses) -> str:
 
 
 def _evaluate_pack(pack: dict, position: int, documents: dict,
-                   root: Path = ROOT) -> dict:
+                   root: Path = ROOT, links=None) -> dict:
     pack_id = pack['id']
     shape = pack['shape']
     entries = pack.get('entries', [])
     observations = pack.get('observations') or []
     units = unit_refs(pack)
+    links = list(links or [])
+    links_by_case = {}
+    for link in links:
+        links_by_case.setdefault(link['case_id'], link)
+    link_target_refs = [link['target_ref'] for link in links]
 
     unit_statuses = {}
     unit_fields = {}
@@ -919,6 +1480,10 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
     def record(ref, statuses, fields):
         unit_statuses[ref] = statuses
         unit_fields[ref] = set(fields)
+
+    def is_link_target(ref):
+        return any(_ref_is_within(ref, target)
+                   for target in link_target_refs)
 
     if shape == 'setup_and_history':
         step_obs = {}
@@ -1232,9 +1797,17 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
 
             # 5) Single-checkpoint comparison entry (no preceding checkpoint).
             snapshot = extract_snapshot(document)
-            statuses, found = evaluate_transition(
-                pack_id, ref, {}, {}, snapshot,
-                'credit_non_mutation', 'view')
+            link = links_by_case.get(entry.get('case_id'))
+            if link is not None and is_link_target(ref):
+                statuses = _link_target_statuses()
+                found = []
+            elif link is not None:
+                statuses, found = _linked_statuses(
+                    pack_id, ref, snapshot, link, documents, root)
+            else:
+                statuses, found = evaluate_transition(
+                    pack_id, ref, {}, {}, snapshot,
+                    'credit_non_mutation', 'view')
             record(ref, statuses, snapshot.fields)
             pack_findings.extend(found)
             if snapshot.advances or snapshot.claims:
@@ -1245,6 +1818,9 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
             obs_ref = observation['ref']
             obs_doc = resolve(root, obs_ref, documents)
             obs_snap = extract_snapshot(obs_doc)
+            if is_link_target(obs_ref):
+                record(obs_ref, _link_target_statuses(), obs_snap.fields)
+                continue
             is_descendant = any(
                 obs_ref == parent or obs_ref.startswith(parent + '/')
                 for parent in evaluated_entry_refs)
@@ -1254,6 +1830,13 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
             if is_descendant or is_consumed_case:
                 record(obs_ref, _duplicate_checkpoint_statuses(obs_snap),
                        obs_snap.fields)
+                continue
+            link = links_by_case.get(observation.get('case_id'))
+            if link is not None:
+                statuses, found = _linked_statuses(
+                    pack_id, obs_ref, obs_snap, link, documents, root)
+                record(obs_ref, statuses, obs_snap.fields)
+                pack_findings.extend(found)
                 continue
             statuses, found = evaluate_transition(
                 pack_id, obs_ref, {}, {}, obs_snap,
@@ -1334,6 +1917,8 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
         'findings': pack_findings,
         'skipped_units': pack_skipped_units,
         'class_b_observations': pack_class_b,
+        'linked_unit_resolutions': _build_linked_resolutions(
+            pack, units, unit_statuses, links) if links else [],
     }
 
 
@@ -1349,29 +1934,45 @@ def _totals_by_invariant(pack_reports: list) -> dict:
     return totals
 
 
-def build_report(index: dict, documents: dict, root: Path = ROOT) -> dict:
+def build_report(index: dict, documents: dict, root: Path = ROOT,
+                 link_table=None) -> dict:
     """Walk every pack in index order and return the deterministic report."""
+    links, link_problems = build_cross_pack_links(
+        index, link_table=link_table)
+    links_by_pack = {}
+    for link in links:
+        links_by_pack.setdefault(link['source_pack'], []).append(link)
+
     pack_reports = []
     all_findings = []
     all_skipped = []
     all_class_b = []
+    all_resolutions = []
     total_units = 0
     total_checked = 0
     total_skipped = 0
 
     for position, pack in enumerate(index['packs']):
-        result = _evaluate_pack(pack, position, documents, root=root)
+        result = _evaluate_pack(
+            pack, position, documents, root=root,
+            links=links_by_pack.get(pack['id'], []))
         pack_report = result['pack_report']
         pack_reports.append(pack_report)
         all_findings.extend(result['findings'])
         all_skipped.extend(result['skipped_units'])
         all_class_b.extend(result['class_b_observations'])
+        all_resolutions.extend(result['linked_unit_resolutions'])
         total_units += pack_report['counts']['units']
         total_checked += pack_report['counts']['checked']
         total_skipped += pack_report['counts']['skipped']
 
     return {
         'packs': pack_reports,
+        'cross_pack_links': links,
+        'linked_unit_resolutions': all_resolutions,
+        'cross_pack_counts': _cross_pack_counts(
+            index, links, all_resolutions),
+        'link_problems': link_problems,
         'counts': {
             'packs': len(index['packs']),
             'units_total': total_units,
@@ -1407,6 +2008,14 @@ def build_map(report: dict, source_index: dict = None) -> dict:
         'counts': dict(report['counts']),
         'status_counts': report['status_counts'],
         'packs': report['packs'],
+        'cross_pack_links': [dict(link)
+                             for link in report.get('cross_pack_links', [])],
+        'linked_unit_resolutions': [
+            dict(resolution)
+            for resolution in report.get('linked_unit_resolutions', [])
+        ],
+        'cross_pack_counts': dict(report.get('cross_pack_counts', {})),
+        'link_problems': list(report.get('link_problems', [])),
         'findings': [finding.as_record() for finding in report['findings']],
         'skipped_units': list(report['skipped_units']),
         'classBObservations': [
@@ -1496,6 +2105,16 @@ def render_human_map(map_record: dict) -> str:
         'explicitly by reason in `skipped_units` of the JSON record and is '
         'never counted as a pass.')
     add('')
+    cross = map_record.get('cross_pack_counts', {})
+    add('`Cross-pack: links=%d packs=%d linked_units_total=%d '
+        'linked_units_checked=%d linked_units_retained_skip=%d '
+        'link_target_units=%d`'
+        % (cross.get('links', 0), cross.get('packs', 0),
+           cross.get('linked_units_total', 0),
+           cross.get('linked_units_checked', 0),
+           cross.get('linked_units_retained_skip', 0),
+           cross.get('link_target_units', 0)))
+    add('')
     add('## Assertions (I1–I5)')
     add('')
     add('| ID | Assertion | Field group | Contract |')
@@ -1524,19 +2143,24 @@ def render_human_map(map_record: dict) -> str:
         '`skipped_missing_field` (required field absent), '
         '`skipped_missing_identifier` (exposure/face amount without '
         '`advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` '
-        '(isolated or first checkpoint in scenario), '
-        '`skipped_no_observation_pair` (credit/settlement transition outside '
-        'the I3/I4 observation categories), `skipped_unclassified_step` '
-        '(operation/step token outside the frozen classification sets), and '
-        '`skipped_duplicate_checkpoint` (observation unit already consumed '
-        'by a joined or enclosing entry checkpoint).')
+        '(isolated or first checkpoint in scenario and no documented '
+        'cross-pack link), `skipped_no_observation_pair` (credit/settlement '
+        'transition outside the I3/I4 observation categories), '
+        '`skipped_unclassified_step` (operation/step token outside the frozen '
+        'classification sets), `skipped_duplicate_checkpoint` (observation '
+        'unit already consumed by a joined or enclosing entry checkpoint), '
+        '`skipped_link_target` (unit is itself the documented predecessor '
+        'target), and `skipped_linked_predecessor_mismatch` (the documented '
+        'target resolved but carried no sample for the unit '
+        '`advance_id`/`claim_id`).')
     add('')
     add('## Family map')
     add('')
     add('`ok` = the assertion ran on at least one unit in the pack; '
         '`skip:dup` / `skip:no-obs` / `skip:no-prev` / `skip:no-id` / '
-        '`skip:unclass` / `skip:missing` = most specific skip reason when no '
-        'unit checked that invariant. `Fields` counts the provenance-relevant '
+        '`skip:unclass` / `skip:missing` / `skip:link-target` / '
+        '`skip:link-mismatch` = most specific skip reason when no unit '
+        'checked that invariant. `Fields` counts the provenance-relevant '
         'field names the pack contributes.')
     add('')
     add('| # | Family | Units | Checked | Skipped | Fields | '
@@ -1551,6 +2175,50 @@ def render_human_map(map_record: dict) -> str:
             % (position, pack['id'], pack['counts']['units'],
                pack['counts']['checked'], pack['counts']['skipped'],
                len(pack['fields']), ' | '.join(cells)))
+    add('')
+    add('## Cross-pack checkpoint links')
+    add('')
+    add('Each link pins a source pack unit pointer and a target companion path '
+        'and pointer, with both file digests. A linked unit is checked against '
+        'the predecessor state carried by the target pointer, or retained with '
+        'an explicit named reason and that pointer; it is never silently '
+        'passed.')
+    add('')
+    for position, link in enumerate(
+            map_record.get('cross_pack_links', []), start=1):
+        target_pointer = (link['target_ref'].partition('#')[2]
+                          or link['target_ref'])
+        add('- **%d** `%s` case `%s` → `%s` `%s` (`%s` / `%s`), link kind '
+            '`%s`; source `%s` sha256 `%s` git-blob `%s`; target `%s` '
+            'sha256 `%s` git-blob `%s`; units linked=%d target=%d.'
+            % (position, link['source_pack'], link['case_id'],
+               link['target_pack'], target_pointer, link['step_class'],
+               link['step_op'], link['link_kind'], link['source_path'],
+               link['source_sha256'], link['source_gitBlob'],
+               link['target_path'], link['target_sha256'],
+               link['target_gitBlob'],
+               len(link.get('linked_unit_refs', [])),
+               len(link.get('target_unit_refs', []))))
+    add('')
+    add('### Retained linked-unit skips')
+    add('')
+    add('| Pack | Unit | Reasons | Pointer |')
+    add('|---|---|---|---|')
+    retained = [
+        resolution
+        for resolution in map_record.get('linked_unit_resolutions', [])
+        if resolution['resolution'] == 'retained_skip'
+    ]
+    for resolution in retained:
+        reasons = ', '.join(
+            '`%s`' % reason
+            for reason in resolution['retained_skip_reasons'])
+        unit_pointer = (resolution['ref'].partition('#')[2]
+                        or resolution['ref'])
+        link_pointer = (resolution['pointer'].partition('#')[2]
+                        or resolution['pointer'])
+        add('| `%s` | `%s` | %s | `%s` |'
+            % (resolution['pack_id'], unit_pointer, reasons, link_pointer))
     add('')
     add('## Class B and class C observations')
     add('')

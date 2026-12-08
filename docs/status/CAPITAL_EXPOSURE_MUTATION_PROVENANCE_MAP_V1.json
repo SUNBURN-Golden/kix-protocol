@@ -1,9 +1,9 @@
 {
-  "record_schema_version": "kix-capital-exposure-mutation-provenance-map/1",
+  "record_schema_version": "kix-capital-exposure-mutation-provenance-map/2",
   "record_kind": "NON_NORMATIVE_ASSERTION_MAP",
   "normative": false,
-  "record_date": "2026-12-08",
-  "task": "plan-capital-exposure-mutation-provenance",
+  "record_date": "2026-12-09",
+  "task": "plan-capital-provenance-cross-pack-checkpoint",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
     "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
@@ -100,52 +100,62 @@
   "status_counts": {
     "I1_exposure_only_on_credit_transition": {
       "checked": 290,
-      "skipped_missing_field": 462,
+      "skipped_missing_field": 460,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 73,
+      "skipped_no_preceding_checkpoint": 69,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
       "skipped_duplicate_checkpoint": 250,
+      "skipped_link_target": 2,
+      "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I2_repaid_monotone_on_repayment": {
       "checked": 290,
-      "skipped_missing_field": 462,
+      "skipped_missing_field": 460,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 73,
+      "skipped_no_preceding_checkpoint": 69,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
       "skipped_duplicate_checkpoint": 250,
+      "skipped_link_target": 2,
+      "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I3_observation_leaves_exposure_unchanged": {
       "checked": 84,
-      "skipped_missing_field": 462,
+      "skipped_missing_field": 460,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 73,
+      "skipped_no_preceding_checkpoint": 69,
       "skipped_no_observation_pair": 206,
       "skipped_unclassified_step": 0,
       "skipped_duplicate_checkpoint": 250,
+      "skipped_link_target": 2,
+      "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I4_frozen_face_unchanged_on_observation": {
       "checked": 86,
       "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 97,
-      "skipped_no_observation_pair": 150,
+      "skipped_no_preceding_checkpoint": 89,
+      "skipped_no_observation_pair": 154,
       "skipped_unclassified_step": 0,
       "skipped_duplicate_checkpoint": 263,
+      "skipped_link_target": 2,
+      "skipped_linked_predecessor_mismatch": 2,
       "class_b_undefined": 0
     },
     "I5_required_fields_explicit": {
       "checked": 292,
       "skipped_missing_field": 383,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 99,
-      "skipped_no_observation_pair": 23,
+      "skipped_no_preceding_checkpoint": 91,
+      "skipped_no_observation_pair": 25,
       "skipped_unclassified_step": 0,
       "skipped_duplicate_checkpoint": 278,
+      "skipped_link_target": 2,
+      "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     }
   },
@@ -196,6 +206,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -206,6 +218,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -216,6 +230,8 @@
           "skipped_no_observation_pair": 36,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -226,6 +242,8 @@
           "skipped_no_observation_pair": 28,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -236,6 +254,8 @@
           "skipped_no_observation_pair": 11,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -286,6 +306,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -296,6 +318,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -306,6 +330,8 @@
           "skipped_no_observation_pair": 21,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -316,6 +342,8 @@
           "skipped_no_observation_pair": 15,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -326,6 +354,8 @@
           "skipped_no_observation_pair": 3,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -367,6 +397,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -377,6 +409,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -387,6 +421,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -397,6 +433,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -407,6 +445,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -522,6 +562,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 25,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -532,6 +574,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 25,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -542,6 +586,8 @@
           "skipped_no_observation_pair": 38,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 25,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -552,6 +598,8 @@
           "skipped_no_observation_pair": 30,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 25,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -562,6 +610,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 25,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -677,6 +727,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 33,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -687,6 +739,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 33,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -697,6 +751,8 @@
           "skipped_no_observation_pair": 47,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 33,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -707,6 +763,8 @@
           "skipped_no_observation_pair": 45,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 33,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -717,6 +775,8 @@
           "skipped_no_observation_pair": 4,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 33,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -816,6 +876,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -826,6 +888,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -836,6 +900,8 @@
           "skipped_no_observation_pair": 15,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -846,6 +912,8 @@
           "skipped_no_observation_pair": 10,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -856,6 +924,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -955,6 +1025,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -965,6 +1037,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -975,6 +1049,8 @@
           "skipped_no_observation_pair": 14,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -985,6 +1061,8 @@
           "skipped_no_observation_pair": 10,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -995,6 +1073,8 @@
           "skipped_no_observation_pair": 2,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1094,6 +1174,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1104,6 +1186,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1114,6 +1198,8 @@
           "skipped_no_observation_pair": 7,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1124,6 +1210,8 @@
           "skipped_no_observation_pair": 5,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1134,6 +1222,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1233,6 +1323,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1243,6 +1335,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1253,6 +1347,8 @@
           "skipped_no_observation_pair": 4,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1263,6 +1359,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1273,6 +1371,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1372,6 +1472,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 13,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1382,6 +1484,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 13,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1392,6 +1496,8 @@
           "skipped_no_observation_pair": 14,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 13,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1402,6 +1508,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1412,6 +1520,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 13,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1511,6 +1621,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1521,6 +1633,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1531,6 +1645,8 @@
           "skipped_no_observation_pair": 6,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1541,6 +1657,8 @@
           "skipped_no_observation_pair": 3,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1551,6 +1669,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1596,6 +1716,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1606,6 +1728,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1616,6 +1740,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1626,6 +1752,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1636,6 +1764,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1681,6 +1811,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1691,6 +1823,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1701,6 +1835,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1711,6 +1847,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1721,6 +1859,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1762,6 +1902,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1772,6 +1914,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1782,6 +1926,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1792,6 +1938,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1802,6 +1950,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1845,6 +1995,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1855,6 +2007,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1865,6 +2019,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1875,6 +2031,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1885,6 +2043,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -1928,6 +2088,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -1938,6 +2100,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -1948,6 +2112,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -1958,6 +2124,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -1968,6 +2136,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2013,6 +2183,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2023,6 +2195,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2033,6 +2207,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2043,6 +2219,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2053,6 +2231,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2096,6 +2276,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2106,6 +2288,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2116,6 +2300,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2126,6 +2312,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2136,6 +2324,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2202,6 +2392,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2212,6 +2404,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2222,6 +2416,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2232,6 +2428,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2242,6 +2440,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2292,6 +2492,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2302,6 +2504,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2312,6 +2516,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2322,6 +2528,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2332,6 +2540,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2382,6 +2592,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2392,6 +2604,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2402,6 +2616,8 @@
           "skipped_no_observation_pair": 2,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2412,6 +2628,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2422,6 +2640,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2472,6 +2692,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2482,6 +2704,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2492,6 +2716,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2502,6 +2728,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2512,6 +2740,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2579,6 +2809,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2589,6 +2821,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2599,6 +2833,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2609,6 +2845,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2619,6 +2857,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2662,6 +2902,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2672,6 +2914,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2682,6 +2926,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2692,6 +2938,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2702,6 +2950,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2768,6 +3018,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2778,6 +3030,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2788,6 +3042,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2798,6 +3054,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2808,6 +3066,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2858,6 +3118,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2868,6 +3130,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2878,6 +3142,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2888,6 +3154,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -2898,6 +3166,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -2964,6 +3234,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -2974,6 +3246,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -2984,6 +3258,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -2994,6 +3270,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3004,6 +3282,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3054,6 +3334,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3064,6 +3346,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3074,6 +3358,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3084,6 +3370,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3094,6 +3382,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3118,11 +3408,11 @@
           "section": "self_contained_comparisons",
           "units": 3,
           "assertions": {
-            "I1_exposure_only_on_credit_transition": "skipped_no_preceding_checkpoint",
-            "I2_repaid_monotone_on_repayment": "skipped_no_preceding_checkpoint",
-            "I3_observation_leaves_exposure_unchanged": "skipped_no_preceding_checkpoint",
-            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
-            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+            "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+            "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+            "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+            "I4_frozen_face_unchanged_on_observation": "skipped_linked_predecessor_mismatch",
+            "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
           },
           "counts": {
             "units": 3,
@@ -3141,50 +3431,60 @@
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         }
       }
@@ -3235,6 +3535,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3245,6 +3547,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3255,6 +3559,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3265,6 +3571,8 @@
           "skipped_no_observation_pair": 1,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3275,6 +3583,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3325,6 +3635,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3335,6 +3647,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3345,6 +3659,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3355,6 +3671,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3365,6 +3683,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3431,6 +3751,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3441,6 +3763,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3451,6 +3775,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3461,6 +3787,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3471,6 +3799,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 7,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3537,6 +3867,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3547,6 +3879,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3557,6 +3891,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3567,6 +3903,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3577,6 +3915,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3643,6 +3983,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3653,6 +3995,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3663,6 +4007,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3673,6 +4019,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3683,6 +4031,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3749,6 +4099,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 22,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3759,6 +4111,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 22,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3769,6 +4123,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 22,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3779,6 +4135,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 22,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3789,6 +4147,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 22,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -3919,6 +4279,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -3929,6 +4291,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -3939,6 +4303,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -3949,6 +4315,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -3959,6 +4327,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4089,6 +4459,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -4099,6 +4471,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -4109,6 +4483,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -4119,6 +4495,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -4129,6 +4507,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4276,6 +4656,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 6,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -4286,6 +4668,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 6,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -4296,6 +4680,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 6,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -4306,6 +4692,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -4316,6 +4704,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4446,6 +4836,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -4456,6 +4848,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -4466,6 +4860,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -4476,6 +4872,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -4486,6 +4884,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4600,6 +5000,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -4610,6 +5012,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -4620,6 +5024,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -4630,6 +5036,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -4640,6 +5048,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4770,6 +5180,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -4780,6 +5192,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -4790,6 +5204,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -4800,6 +5216,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 6,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -4810,6 +5228,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 6,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -4833,11 +5253,11 @@
           "section": "self_contained_comparisons",
           "units": 2,
           "assertions": {
-            "I1_exposure_only_on_credit_transition": "skipped_no_preceding_checkpoint",
-            "I2_repaid_monotone_on_repayment": "skipped_no_preceding_checkpoint",
-            "I3_observation_leaves_exposure_unchanged": "skipped_no_preceding_checkpoint",
-            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
-            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+            "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+            "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+            "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
           },
           "counts": {
             "units": 2,
@@ -4849,11 +5269,11 @@
           "section": "observations:credit_claim",
           "units": 3,
           "assertions": {
-            "I1_exposure_only_on_credit_transition": "skipped_missing_field",
-            "I2_repaid_monotone_on_repayment": "skipped_missing_field",
-            "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
-            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
-            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+            "I1_exposure_only_on_credit_transition": "skipped_link_target",
+            "I2_repaid_monotone_on_repayment": "skipped_link_target",
+            "I3_observation_leaves_exposure_unchanged": "skipped_link_target",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "skipped_no_observation_pair"
           },
           "counts": {
             "units": 3,
@@ -4865,11 +5285,11 @@
           "section": "observations:shared_exposure",
           "units": 3,
           "assertions": {
-            "I1_exposure_only_on_credit_transition": "skipped_missing_field",
-            "I2_repaid_monotone_on_repayment": "skipped_missing_field",
-            "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
-            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
-            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+            "I1_exposure_only_on_credit_transition": "skipped_link_target",
+            "I2_repaid_monotone_on_repayment": "skipped_link_target",
+            "I3_observation_leaves_exposure_unchanged": "skipped_link_target",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "skipped_no_observation_pair"
           },
           "counts": {
             "units": 3,
@@ -4881,11 +5301,11 @@
           "section": "observations:advance_view",
           "units": 2,
           "assertions": {
-            "I1_exposure_only_on_credit_transition": "skipped_no_preceding_checkpoint",
-            "I2_repaid_monotone_on_repayment": "skipped_no_preceding_checkpoint",
-            "I3_observation_leaves_exposure_unchanged": "skipped_no_preceding_checkpoint",
-            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
-            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+            "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+            "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+            "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
           },
           "counts": {
             "units": 2,
@@ -4902,52 +5322,62 @@
       "status_counts": {
         "I1_exposure_only_on_credit_transition": {
           "checked": 0,
-          "skipped_missing_field": 7,
+          "skipped_missing_field": 5,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 2,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
           "checked": 0,
-          "skipped_missing_field": 7,
+          "skipped_missing_field": 5,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 2,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
           "checked": 0,
-          "skipped_missing_field": 7,
+          "skipped_missing_field": 5,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_preceding_checkpoint": 0,
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 2,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 6,
-          "skipped_no_observation_pair": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 4,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 3,
+          "skipped_link_target": 2,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
           "checked": 0,
           "skipped_missing_field": 1,
           "skipped_missing_identifier": 0,
-          "skipped_no_preceding_checkpoint": 6,
-          "skipped_no_observation_pair": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 2,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 3,
+          "skipped_link_target": 2,
+          "skipped_linked_predecessor_mismatch": 2,
           "class_b_undefined": 0
         }
       }
@@ -5062,6 +5492,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -5072,6 +5504,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -5082,6 +5516,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -5092,6 +5528,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -5102,6 +5540,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -5312,6 +5752,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -5322,6 +5764,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -5332,6 +5776,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 1,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -5342,6 +5788,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 3,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -5352,6 +5800,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 3,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -5498,6 +5948,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -5508,6 +5960,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -5518,6 +5972,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -5528,6 +5984,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -5538,6 +5996,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 10,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -5636,6 +6096,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -5646,6 +6108,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -5656,6 +6120,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -5666,6 +6132,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -5676,6 +6144,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 9,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -5819,6 +6289,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -5829,6 +6301,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -5839,6 +6313,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -5849,6 +6325,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -5859,6 +6337,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -6082,6 +6562,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -6092,6 +6574,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -6102,6 +6586,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -6112,6 +6598,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -6122,6 +6610,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -6268,6 +6758,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -6278,6 +6770,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -6288,6 +6782,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -6298,6 +6794,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -6308,6 +6806,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 4,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -6534,6 +7034,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -6544,6 +7046,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -6554,6 +7058,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -6564,6 +7070,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -6574,6 +7082,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -6700,6 +7210,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -6710,6 +7222,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -6720,6 +7234,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -6730,6 +7246,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -6740,6 +7258,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -6902,6 +7422,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -6912,6 +7434,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -6922,6 +7446,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -6932,6 +7458,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 16,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -6942,6 +7470,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 16,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -7197,6 +7727,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -7207,6 +7739,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -7217,6 +7751,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -7227,6 +7763,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -7237,6 +7775,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -7400,6 +7940,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -7410,6 +7952,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -7420,6 +7964,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 2,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -7430,6 +7976,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -7440,6 +7988,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
@@ -7490,6 +8040,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I2_repaid_monotone_on_repayment": {
@@ -7500,6 +8052,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I3_observation_leaves_exposure_unchanged": {
@@ -7510,6 +8064,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I4_frozen_face_unchanged_on_observation": {
@@ -7520,6 +8076,8 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         },
         "I5_required_fields_explicit": {
@@ -7530,11 +8088,1014 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
         }
       }
     }
   ],
+  "cross_pack_links": [
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_draw_restore_checkpoints",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json",
+      "source_sha256": "0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b",
+      "source_gitBlob": "0b4584cfc7ea1504a1b27b979f2a94baa0b974dc",
+      "source_pointer": "/cases/0/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "capture",
+      "target_pack": "capital_later_statement",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json",
+      "target_sha256": "8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317",
+      "target_gitBlob": "bbbd19e8ba7db7f7617a5fe0742e1663aa336cff",
+      "target_pin_role": "output",
+      "target_pointer": "/scenarios/0/setup_results/2/result/ok/settlement",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/2/result/ok/settlement",
+      "step_class": "observation",
+      "step_op": "restore_checks",
+      "classification_basis": "fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore comparison against a pinned L1 settlement checkpoint",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_draw_restore_checkpoints",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json",
+      "source_sha256": "0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b",
+      "source_gitBlob": "0b4584cfc7ea1504a1b27b979f2a94baa0b974dc",
+      "source_pointer": "/cases/1/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "commit",
+      "target_pack": "capital_later_statement",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json",
+      "target_sha256": "8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317",
+      "target_gitBlob": "bbbd19e8ba7db7f7617a5fe0742e1663aa336cff",
+      "target_pin_role": "output",
+      "target_pointer": "/scenarios/0/setup_results/3/result/ok/settlement",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok/settlement",
+      "step_class": "observation",
+      "step_op": "restore_checks",
+      "classification_basis": "fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore comparison against a pinned L1 settlement checkpoint",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_draw_restore_checkpoints",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json",
+      "source_sha256": "0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b",
+      "source_gitBlob": "0b4584cfc7ea1504a1b27b979f2a94baa0b974dc",
+      "source_pointer": "/cases/2/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
+      "case_id": "statement-later",
+      "target_pack": "capital_later_statement",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json",
+      "target_sha256": "8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317",
+      "target_gitBlob": "bbbd19e8ba7db7f7617a5fe0742e1663aa336cff",
+      "target_pin_role": "output",
+      "target_pointer": "/scenarios/0/history/2/result/ok/settlement",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/2/result/ok/settlement",
+      "step_class": "observation",
+      "step_op": "restore_checks",
+      "classification_basis": "fixture kind SYNTHETIC_DRAW_RESTORE_CHECKPOINTS; draw-restore comparison against a pinned L1 settlement checkpoint",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_overlapping_line_refunds",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json",
+      "source_sha256": "b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09",
+      "source_gitBlob": "f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380",
+      "source_pointer": "/cases/0/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "overlap_refused",
+      "target_pack": "capital_discounted_line_refund",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json",
+      "target_sha256": "230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8",
+      "target_gitBlob": "04e1ffc17e01be64f795a96b9c762f2a8a81b531",
+      "target_pin_role": "input",
+      "target_pointer": "/cases/4/expected_result/ok",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "step_class": "observation",
+      "step_op": "refund_lines",
+      "classification_basis": "fixture kind SYNTHETIC_OVERLAPPING_LINE_REFUNDS; case request.operation = refund_lines",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/settlement/claim",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundedLines",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-1",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-2",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/credit"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_overlapping_line_refunds",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json",
+      "source_sha256": "b631afd8e6a25a0d9c37cc127ac45c9dd7f913516d9da6f2d6bbab787ce1be09",
+      "source_gitBlob": "f8e6ba33c87d9faf7f97a8f9d23ebbd580d76380",
+      "source_pointer": "/cases/1/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "line_b_bound",
+      "target_pack": "capital_discounted_line_refund",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json",
+      "target_sha256": "230e2a65ac6101f9212c7e7aeb8d05f449d3490acf687615c4a8b7107e7d8df8",
+      "target_gitBlob": "04e1ffc17e01be64f795a96b9c762f2a8a81b531",
+      "target_pin_role": "input",
+      "target_pointer": "/cases/4/expected_result/ok",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "step_class": "observation",
+      "step_op": "refund_lines",
+      "classification_basis": "fixture kind SYNTHETIC_OVERLAPPING_LINE_REFUNDS; case request.operation = refund_lines",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/settlement/claim",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundedLines",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-1",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-2",
+        "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/credit"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_refund_by_asset_group",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json",
+      "source_sha256": "8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a",
+      "source_gitBlob": "44d3c521e901c0a9ae61f6c15eac84d0b7b604e0",
+      "source_pointer": "/cases/0/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "token_refund_refused",
+      "target_pack": "capital_asset_claim_isolation",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json",
+      "target_sha256": "feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2",
+      "target_gitBlob": "2c749018b7c19f2bc8684ed0b845a2208a5e66be",
+      "target_pin_role": "input",
+      "target_pointer": "/cases/0/expected_result/ok",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "step_class": "observation",
+      "step_op": "refund_lines",
+      "classification_basis": "fixture kind SYNTHETIC_CAPITAL_REFUND_BY_ASSET_GROUP; case request.operation = refund_lines",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effectBindings",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effects",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/credit",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/shared_exposure"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "cross_pack",
+      "source_pack": "capital_refund_by_asset_group",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json",
+      "source_sha256": "8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a",
+      "source_gitBlob": "44d3c521e901c0a9ae61f6c15eac84d0b7b604e0",
+      "source_pointer": "/cases/1/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "krw_refund_bound",
+      "target_pack": "capital_asset_claim_isolation",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json",
+      "target_sha256": "feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2",
+      "target_gitBlob": "2c749018b7c19f2bc8684ed0b845a2208a5e66be",
+      "target_pin_role": "input",
+      "target_pointer": "/cases/0/expected_result/ok",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "step_class": "observation",
+      "step_op": "refund_lines",
+      "classification_basis": "fixture kind SYNTHETIC_CAPITAL_REFUND_BY_ASSET_GROUP; case request.operation = refund_lines",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effectBindings",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effects",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/credit",
+        "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure"
+      ],
+      "target_unit_refs": []
+    },
+    {
+      "link_kind": "same_pack",
+      "source_pack": "capital_frozen_face_after_close",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+      "source_sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+      "source_gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633",
+      "source_pointer": "/cases/0/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "original_commit_face",
+      "target_pack": "capital_frozen_face_after_close",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+      "target_sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+      "target_gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633",
+      "target_pin_role": "input",
+      "target_pointer": "/after_close",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "step_class": "credit_mutation",
+      "step_op": "draw",
+      "classification_basis": "fixture kind SYNTHETIC_FROZEN_FACE_AFTER_CLOSE_VECTORS; case expected_result ok.applied = draw",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/claim",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/views/1",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/shared_exposure"
+      ],
+      "target_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure"
+      ]
+    },
+    {
+      "link_kind": "same_pack",
+      "source_pack": "capital_frozen_face_after_close",
+      "source_path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+      "source_sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+      "source_gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633",
+      "source_pointer": "/cases/1/expected_result",
+      "source_unit_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "later_distribution_face",
+      "target_pack": "capital_frozen_face_after_close",
+      "target_path": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json",
+      "target_sha256": "ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902",
+      "target_gitBlob": "492fce281a413d8d34ed518c71d27f6b5d5e2633",
+      "target_pin_role": "input",
+      "target_pointer": "/after_close",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "step_class": "credit_non_mutation",
+      "step_op": "draw",
+      "classification_basis": "fixture kind SYNTHETIC_FROZEN_FACE_AFTER_CLOSE_VECTORS; case expected_result error; fixture limitation FACE_SNAPSHOT_FROZEN (draw refused with zero new exposure)",
+      "linked_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/expected_result",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure"
+      ],
+      "target_unit_refs": [
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
+        "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure"
+      ]
+    }
+  ],
+  "linked_unit_resolutions": [
+    {
+      "pack_id": "capital_draw_restore_checkpoints",
+      "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "capture",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/2/result/ok/settlement",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/2/result/ok/settlement",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_draw_restore_checkpoints",
+      "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "commit",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok/settlement",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+        "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+        "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+        "I4_frozen_face_unchanged_on_observation": "skipped_linked_predecessor_mismatch",
+        "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
+      },
+      "retained_skip_reasons": [
+        "skipped_linked_predecessor_mismatch"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/setup_results/3/result/ok/settlement",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_draw_restore_checkpoints",
+      "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
+      "case_id": "statement-later",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/2/result/ok/settlement",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+        "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+        "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+        "I4_frozen_face_unchanged_on_observation": "skipped_linked_predecessor_mismatch",
+        "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
+      },
+      "retained_skip_reasons": [
+        "skipped_linked_predecessor_mismatch"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json#/scenarios/0/history/2/result/ok/settlement",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "checked",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "checked",
+        "I2_repaid_monotone_on_repayment": "checked",
+        "I3_observation_leaves_exposure_unchanged": "checked",
+        "I4_frozen_face_unchanged_on_observation": "checked",
+        "I5_required_fields_explicit": "checked"
+      },
+      "retained_skip_reasons": [],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "checked",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "checked",
+        "I2_repaid_monotone_on_repayment": "checked",
+        "I3_observation_leaves_exposure_unchanged": "checked",
+        "I4_frozen_face_unchanged_on_observation": "checked",
+        "I5_required_fields_explicit": "checked"
+      },
+      "retained_skip_reasons": [],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/settlement/claim",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundedLines",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-1",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/refundReserved/leg-2",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/0/after/credit",
+      "case_id": "overlap_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+        "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+        "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/settlement/claim",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundedLines",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-1",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/refundReserved/leg-2",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_overlapping_line_refunds",
+      "ref": "reference/credit_advance_f04/fixtures/capital_overlapping_line_refunds_vectors_v1.json#/cases/1/after/credit",
+      "case_id": "line_b_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+        "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+        "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_discounted_line_refund_vectors_v1.json#/cases/4/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "checked",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "checked",
+        "I2_repaid_monotone_on_repayment": "checked",
+        "I3_observation_leaves_exposure_unchanged": "checked",
+        "I4_frozen_face_unchanged_on_observation": "checked",
+        "I5_required_fields_explicit": "checked"
+      },
+      "retained_skip_reasons": [],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "checked",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "checked",
+        "I2_repaid_monotone_on_repayment": "checked",
+        "I3_observation_leaves_exposure_unchanged": "checked",
+        "I4_frozen_face_unchanged_on_observation": "checked",
+        "I5_required_fields_explicit": "checked"
+      },
+      "retained_skip_reasons": [],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effectBindings",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/economics/effects",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/credit",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+        "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+        "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/0/after/shared_exposure",
+      "case_id": "token_refund_refused",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint",
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/orders/order-multi/groups/group-krw/settlement/claim",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effectBindings",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/economics/effects",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/credit",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+        "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+        "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_refund_by_asset_group",
+      "ref": "reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json#/cases/1/after/shared_exposure",
+      "case_id": "krw_refund_bound",
+      "link_kind": "cross_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint",
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json#/cases/0/expected_result/ok",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
+      "case_id": "original_commit_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+        "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+        "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+        "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+        "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
+      },
+      "retained_skip_reasons": [
+        "skipped_linked_predecessor_mismatch",
+        "skipped_no_observation_pair"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/expected_result",
+      "case_id": "later_distribution_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+        "I5_required_fields_explicit": "skipped_missing_field"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
+      "case_id": null,
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_link_target",
+        "I2_repaid_monotone_on_repayment": "skipped_link_target",
+        "I3_observation_leaves_exposure_unchanged": "skipped_link_target",
+        "I4_frozen_face_unchanged_on_observation": "skipped_link_target",
+        "I5_required_fields_explicit": "skipped_link_target"
+      },
+      "retained_skip_reasons": [
+        "skipped_link_target"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": true
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
+      "case_id": null,
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_link_target",
+        "I2_repaid_monotone_on_repayment": "skipped_link_target",
+        "I3_observation_leaves_exposure_unchanged": "skipped_link_target",
+        "I4_frozen_face_unchanged_on_observation": "skipped_link_target",
+        "I5_required_fields_explicit": "skipped_link_target"
+      },
+      "retained_skip_reasons": [
+        "skipped_link_target"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": true
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/claim",
+      "case_id": "original_commit_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint",
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/credit/views/1",
+      "case_id": "original_commit_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+        "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+        "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/after/shared_exposure",
+      "case_id": "original_commit_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+        "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+      },
+      "retained_skip_reasons": [
+        "skipped_duplicate_checkpoint",
+        "skipped_missing_field"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim",
+      "case_id": "later_distribution_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+        "I5_required_fields_explicit": "skipped_no_observation_pair"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field",
+        "skipped_no_observation_pair"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
+      "case_id": "later_distribution_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_linked_predecessor_mismatch",
+        "I2_repaid_monotone_on_repayment": "skipped_linked_predecessor_mismatch",
+        "I3_observation_leaves_exposure_unchanged": "skipped_linked_predecessor_mismatch",
+        "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+        "I5_required_fields_explicit": "skipped_linked_predecessor_mismatch"
+      },
+      "retained_skip_reasons": [
+        "skipped_linked_predecessor_mismatch",
+        "skipped_no_observation_pair"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    },
+    {
+      "pack_id": "capital_frozen_face_after_close",
+      "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure",
+      "case_id": "later_distribution_face",
+      "link_kind": "same_pack",
+      "target_ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "resolution": "retained_skip",
+      "statuses": {
+        "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+        "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+        "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+        "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+        "I5_required_fields_explicit": "skipped_no_observation_pair"
+      },
+      "retained_skip_reasons": [
+        "skipped_missing_field",
+        "skipped_no_observation_pair"
+      ],
+      "pointer": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close",
+      "link_target": false
+    }
+  ],
+  "cross_pack_counts": {
+    "links": 9,
+    "packs": 4,
+    "linked_units_total": 37,
+    "linked_units_checked": 4,
+    "linked_units_retained_skip": 33,
+    "link_target_units": 2
+  },
+  "link_problems": [],
   "findings": [],
   "skipped_units": [
     {
@@ -21677,61 +23238,61 @@
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/1/expected_result",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_draw_restore_checkpoints",
       "ref": "reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_free_paid_claim_boundary",
@@ -25769,31 +27330,31 @@
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/0/expected_result",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
@@ -25829,61 +27390,61 @@
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/credit/claim",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_missing_field"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/after_close/shared_exposure",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_link_target"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
@@ -25997,43 +27558,43 @@
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/claim",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
       "invariant": "I1_exposure_only_on_credit_transition",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
       "invariant": "I2_repaid_monotone_on_repayment",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
       "invariant": "I3_observation_leaves_exposure_unchanged",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/credit/views/1",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_linked_predecessor_mismatch"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
@@ -26057,13 +27618,13 @@
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure",
       "invariant": "I4_frozen_face_unchanged_on_observation",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_frozen_face_after_close",
       "ref": "reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json#/cases/1/after/shared_exposure",
       "invariant": "I5_required_fields_explicit",
-      "status": "skipped_no_preceding_checkpoint"
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_paid_group_claim_source",
@@ -33546,6 +35107,7 @@
     "Historical receipts with duplicate=true or applied=null (F04 §7.3) are excluded from the current-state timeline; consecutive checkpoints come from current-state snapshots and decoded canonical_state nodes.",
     "JSON-encoded canonical_state strings are decoded and walked in place; strings that fail to parse stay opaque and are never counted as passes.",
     "A unit missing required fields, identifiers, a preceding checkpoint, an observation pair or an explicit step classification is recorded with a named skipped_* status and never counted as a pass.",
+    "Cross-pack predecessor pointers are documented in one link table keyed by source pack, source unit, target path, target pointer, source and target sha256/git-blob pins. A unit whose target pointer carries no sample for its advance_id/claim_id is retained as skipped_linked_predecessor_mismatch; a unit that is itself a target pointer is retained as skipped_link_target. Neither is a pass and neither reconstructs replay, durability or external acceptance.",
     "Credits, settlement obligations, frozen faces and exposures are mock observations.  No real funds, real PG/bank/KYC call, public endpoint, Sui testnet/mainnet, storage engine or production runtime is used.",
     "A pass does not establish durability, bank exactly-once, chain finality, external kix-capital acceptance or production readiness."
   ]
