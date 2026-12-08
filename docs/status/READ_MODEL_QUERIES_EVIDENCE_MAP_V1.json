@@ -1,0 +1,886 @@
+{
+  "record_schema_version": "kix-read-model-queries-evidence-map/1",
+  "normative": false,
+  "observed_origin_main": "ef4b97e97595cbb421a1cc91571a773c3fdb6b72",
+  "sources": {
+    "read_model_contract": {
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07"
+    },
+    "transport_index": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280"
+    },
+    "read_name_coverage": {
+      "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+      "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2"
+    },
+    "source_map": {
+      "path": "docs/contracts/READ_MODEL_SOURCE_MAP.md",
+      "sha256": "95ca753705de807c676f442d6d7eb76526098aeba3044f04c12411186c2f6ec5"
+    },
+    "core_catalogue": {
+      "path": "reference/v0.3-rc1/protocol_contract.json",
+      "sha256": "ed827de1a8bfe7c48612473965793dcaab65137e575f862761fd160f77ae4c1e"
+    },
+    "read_catalogue": {
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d"
+    },
+    "fsm_catalogue": {
+      "path": "docs/contracts/openapi/fsm-command-contract.json",
+      "sha256": "2732173bd7a4fe71cfea4201f53261aaae59b0fe5416f64fe0a4e216ecd73f5f"
+    }
+  },
+  "catalogue_boundary": {
+    "core_commands": 40,
+    "fsm_commands": 44,
+    "read_catalogue_actions": 94,
+    "read_catalogue_core_commands": 40,
+    "read_catalogue_reads": 10,
+    "fsm_queries": 10,
+    "read_names_in_core_commands": false,
+    "list_reads_in_catalogue": false,
+    "explanation": "reference/v0.3-rc1/protocol_contract.json commands remains byte-locked at 40 core commands with zero read names. docs/contracts/openapi/fsm-command-contract.json holds 44 REPLAYABLE FSM write commands under commands and places the 10 published point queries under its separate queries key. docs/contracts/openapi/kix-protocol.contract-only.openapi.json exposes the 94-action read-model catalogue (40 core + 44 FSM + 10 point reads) under read-model-reference-1 (grants 'none', HOLD_SEMANTIC). All three list reads (list_shows, list_bookings, list_open_listings) stay NOT_IN_CATALOGUE; list_open_listings is published only as a dedicated loopback resale route under commerce-resale-read-transport-1 (grants 'local fixture resale reads only'), while list_shows and list_bookings remain NOT_BOUND."
+  },
+  "profiles": [
+    {
+      "profile_revision": "read-model-reference-1",
+      "manifest_path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "profile_path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "profile_sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "grants": "none",
+      "semantic_consumer_status": "HOLD_SEMANTIC"
+    },
+    {
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "profile_path": "sdk/compat/profiles/commerce-resale-read-transport-1.profile.json",
+      "profile_sha256": "cef261993fa1371a74d12afb9266bc179839f9cb0eb3201b86a3846f0ceb1517",
+      "grants": "local fixture resale reads only"
+    }
+  ],
+  "owner_decided_reads": [
+    {
+      "name": "get_show",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_show",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_booking",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_booking",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_right",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_right",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_presentation",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_presentation",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_listing",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_listing",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_admission",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_admission",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credential",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credential",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_settlement",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_settlement",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credit_advance",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_advance",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "get_credit_claim",
+      "kind": "point",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "read-model-reference-1",
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_claim",
+        "grants": "none"
+      }
+    },
+    {
+      "name": "list_open_listings",
+      "kind": "list",
+      "status": "BOUND",
+      "binding": {
+        "profile_revision": "commerce-resale-read-transport-1",
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/list_open_listings",
+        "query": "list_open_listings",
+        "grants": "local fixture resale reads only"
+      }
+    },
+    {
+      "name": "list_shows",
+      "kind": "list",
+      "status": "NOT_BOUND",
+      "owner": "Astra",
+      "blocker": "summary subset, visibility values, limit/default, cursor lifetime, sort key and retention remain UNDETERMINED with Astra"
+    },
+    {
+      "name": "list_bookings",
+      "kind": "list",
+      "status": "NOT_BOUND",
+      "owner": "Astra",
+      "blocker": "summary subset, visibility values, limit/default, cursor lifetime, sort key and retention remain UNDETERMINED with Astra"
+    }
+  ],
+  "dedicated_resale_routes": [
+    {
+      "query": "list_open_listings",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/list_open_listings",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": false
+    },
+    {
+      "query": "get_listing",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": false
+    },
+    {
+      "query": "get_right",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": false
+    },
+    {
+      "query": "get_presentation",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": false
+    },
+    {
+      "query": "get_settlement",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": false
+    },
+    {
+      "query": "get_operation_recovery",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "grants": "local fixture resale reads only",
+      "outside_owner_decided_reads": true
+    }
+  ],
+  "product_screen_reads": [
+    {
+      "screen_need": "Product search",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "product identity and filters pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Product detail",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "product-to-listing association pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Variant selector",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "variant identifiers pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Bid and ask quotes",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "quote sides and expiry pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Offers",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "offer visibility and pagination pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Trade history",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "trade-history visibility pending Product/Protocol decision"
+    },
+    {
+      "screen_need": "Price series",
+      "status": "NOT_BOUND",
+      "contract_status": "OUT_OF_CONTRACT",
+      "owner": "Product/Protocol",
+      "blocker": "price-series units and windows pending Product/Protocol decision"
+    }
+  ],
+  "undetermined_values": [
+    {
+      "id": "UV-VISIBILITY",
+      "contract_section": "§6",
+      "item": "Actor visibility matrix values and list summary-field subset",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "UV-LIMIT",
+      "contract_section": "§5",
+      "item": "List limit cap and default page size",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "UV-CURSOR-LIFETIME",
+      "contract_section": "§5",
+      "item": "List cursor lifetime / TTL policy",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "UV-SORT-KEY",
+      "contract_section": "§5",
+      "item": "Deterministic list sort key selection",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "UV-OPEN-PHASES",
+      "contract_section": "§2.7",
+      "item": "Contract-wide open-phases predicate for list_open_listings (NOT_BOUND)",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "UV-RETENTION",
+      "contract_section": "§5",
+      "item": "List retention period and history depth",
+      "classification": "UNDETERMINED",
+      "owner": "Astra"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "RMQ-00-CATALOGUE",
+      "contract_section": "§0",
+      "status": "exercised",
+      "evidence": [
+        "scripts/check_openapi_contract.py",
+        "scripts/check_integration_gate_openapi.py",
+        "scripts/check_read_model_source_map.py",
+        "scripts/check_read_name_coverage.py",
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-00-NO-SUBST",
+      "contract_section": "§0.1",
+      "status": "exercised",
+      "evidence": [
+        "scripts/check_read_model_source_map.py",
+        "scripts/check_openapi_contract.py",
+        "scripts/check_read_name_coverage.py",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_open_list_pagination_and_cursor_fences"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-00-COMMERCE-GAP",
+      "contract_section": "§0.2",
+      "status": "not-bound",
+      "evidence": [],
+      "gap": "External kix-commerce-apps commerce-bindings.ts signatures, arguments, fields and callers are outside this repository and remain UNVERIFIED",
+      "owner": "Commerce consumer"
+    },
+    {
+      "id": "RMQ-01-QUERY-SET",
+      "contract_section": "§1",
+      "status": "partial",
+      "evidence": [
+        "scripts/check_read_name_coverage.py",
+        "scripts/check_read_model_source_map.py",
+        "sdk/conformance/conformance.test.mjs::published read binding lookup",
+        "reference/read_model/vectors/manifest.json"
+      ],
+      "gap": "list_shows and list_bookings remain NOT_BOUND, read-model-reference-1 keeps HOLD_SEMANTIC with grants none, and list summary-subset boundary stays UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-02-LIST-SHOWS",
+      "contract_section": "§2.1",
+      "status": "not-bound",
+      "evidence": [],
+      "gap": "No list_shows method or published route exists; summary subset, visibility values, limit, cursor lifetime, sort key and retention remain UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-02-GET-SHOW",
+      "contract_section": "§2.2",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/booking_resale_admission/test_reservation_fsm.py::ReservationFsmTests::test_unbound_issue_is_memory_evidence_without_economic_finality",
+        "reference/read_model/vectors/reservation.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-BOOKING",
+      "contract_section": "§2.3",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/booking_resale_admission/test_reservation_fsm.py::ReservationFsmTests::test_expiry_does_not_release_until_an_explicit_release",
+        "reference/read_model/vectors/reservation.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-LIST-BOOKINGS",
+      "contract_section": "§2.4",
+      "status": "not-bound",
+      "evidence": [],
+      "gap": "No list_bookings method or published route exists; summary subset, visibility values, limit, cursor lifetime, sort key and retention remain UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-02-GET-RIGHT",
+      "contract_section": "§2.5",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "integration_gate/test_offline_limits.py::ResalePointResponseTests::test_bound_point_response_schemas",
+        "integration_gate/test_offline_limits.py::ReadRefusalTests::test_paired_read_refusals_by_transport",
+        "sdk/conformance/conformance.test.mjs::published resale point response schemas companion binding",
+        "reference/read_model/vectors/resale.json",
+        "sdk/conformance/vectors/commerce-resale-point-responses.vectors.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-PRESENTATION",
+      "contract_section": "§2.6",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_get_presentation_rejects_lone_unicode_surrogate",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "integration_gate/test_offline_limits.py::ResalePointResponseTests::test_bound_point_response_schemas",
+        "integration_gate/test_offline_limits.py::ReadQueryDigestTests::test_unicode_presentation_read_digests",
+        "sdk/conformance/conformance.test.mjs::unicode presentation read digests",
+        "reference/read_model/vectors/resale.json",
+        "sdk/conformance/vectors/commerce-unicode-read-digests.vectors.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-LIST-OPEN-LISTINGS",
+      "contract_section": "§2.7",
+      "status": "partial",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_open_list_pagination_and_cursor_fences",
+        "integration_gate/test_offline_limits.py::ListingPageSchemaTests::test_published_listing_page_schema",
+        "integration_gate/test_offline_limits.py::DefaultListingPageTests::test_default_listing_page",
+        "integration_gate/test_offline_limits.py::FilteredListingPagesTests::test_filtered_listing_pages",
+        "sdk/conformance/conformance.test.mjs::published open-listings page schema companion binding",
+        "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json",
+        "reference/read_model/vectors/resale.json"
+      ],
+      "gap": "Dedicated resale route is scoped to local fixture resale reads only; list_open_listings stays NOT_IN_CATALOGUE and contract-wide open-phases predicate, visibility, limit, cursor lifetime, sort key and retention stay UNDETERMINED",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-02-OPEN-PHASES",
+      "contract_section": "§2.7",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-OPEN-PHASES): contract-wide open-phases predicate remains undecided and NOT_BOUND; local resale fixture filter for attached unexpired LISTED rows does not decide the contract value",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-02-GET-LISTING",
+      "contract_section": "§2.8",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_historical_market_transfer_keeps_null_settlement",
+        "integration_gate/test_offline_limits.py::ResalePointResponseTests::test_bound_point_response_schemas",
+        "integration_gate/test_offline_limits.py::ReadRefusalTests::test_paired_read_refusals_by_transport",
+        "reference/booking_resale_admission/test_resale_fsm.py::ResaleFsmTests::test_transfer_is_idempotent_and_does_not_reissue_a_credential",
+        "reference/read_model/vectors/resale.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-ADMISSION",
+      "contract_section": "§2.9",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_issued_credential_is_consumed_once_and_replay_does_not_bump_version",
+        "reference/read_model/vectors/admission.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-CREDENTIAL",
+      "contract_section": "§2.10",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_external_sources_fail_closed_without_being_read",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_stale_presentation_answer_is_credential_stale",
+        "reference/read_model/vectors/admission.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-SETTLEMENT",
+      "contract_section": "§2.11",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_qualified_settlement_binding_preserves_distinct_trade_id",
+        "integration_gate/test_offline_limits.py::SettlementReadPhaseTests::test_paired_settlement_read_phases",
+        "integration_gate/test_offline_limits.py::SettlementReadPhaseTests::test_settlement_trade_binding",
+        "integration_gate/test_offline_limits.py::ResalePointResponseTests::test_bound_point_response_schemas",
+        "sdk/conformance/conformance.test.mjs::paired settlement read phases",
+        "reference/settlement_f01_f03/test_settlement_fsm.py::SettlementFsmTests::test_happy_path_posts_mock_economics_without_external_execution",
+        "reference/read_model/vectors/settlement.json",
+        "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-CREDIT-ADVANCE",
+      "contract_section": "§2.12",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/credit_advance_f04/test_credit_fsm.py::CreditFsmTests::test_offer_approve_draw_repay_and_close_are_mock_ledger_only",
+        "reference/credit_advance_f04/test_credit_fsm.py::CreditFsmTests::test_credit_commands_do_not_mutate_resale_ownership",
+        "reference/read_model/vectors/credit.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-02-GET-CREDIT-CLAIM",
+      "contract_section": "§2.13",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/credit_advance_f04/test_credit_fsm.py::CreditFsmTests::test_offer_approve_draw_repay_and_close_are_mock_ledger_only",
+        "reference/read_model/vectors/credit.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-03-REUSED-FIELDS",
+      "contract_section": "§3",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_reserved_envelope_keys_absent_and_flags_false",
+        "reference/booking_resale_admission/test_accepted_through.py::AcceptedThroughTests::test_clocked_machines_report_journal_and_time_without_mutation",
+        "reference/settlement_f01_f03/test_accepted_through.py::AcceptedThroughTests::test_reports_journal_length_and_omits_a_clock",
+        "reference/credit_advance_f04/test_accepted_through.py::AcceptedThroughTests::test_reports_journal_length_and_leaves_the_guard_in_place"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-03-ENVELOPE-KEYS",
+      "contract_section": "§3",
+      "status": "partial",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "integration_gate/test_offline_limits.py::ReadQueryDigestTests::test_paired_read_query_digests",
+        "integration_gate/test_offline_limits.py::CrossedReadEnvelopeTests::test_published_requests_on_both_routes",
+        "sdk/conformance/conformance.test.mjs::paired read query digests",
+        "sdk/conformance/conformance.test.mjs::crossed read envelopes",
+        "sdk/conformance/vectors/commerce-read-query-digests.vectors.json",
+        "sdk/conformance/vectors/commerce-crossed-read-envelopes.vectors.json"
+      ],
+      "gap": "Envelope keys and SHA-256 query_digest are exercised across both local transports, but contract leaves hash algorithm and wire key spellings (result vs body, accepted_through shape) pending Astra confirmation",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-03-RESERVED-OBS",
+      "contract_section": "§3",
+      "status": "partial",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_reserved_envelope_keys_absent_and_flags_false"
+      ],
+      "gap": "Absence of all seven reserved fields from the first envelope is exercised; ReadObservationV1 field definitions remain deferred",
+      "owner": "protocol-read-projection-evidence"
+    },
+    {
+      "id": "RMQ-04-ACCEPTED-ONLY",
+      "contract_section": "§4",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "reference/booking_resale_admission/test_reservation_fsm.py::ReservationFsmTests::test_restore_replays_a_lost_success_and_omits_rejections",
+        "reference/settlement_f01_f03/test_settlement_fsm.py::SettlementFsmTests::test_same_key_replays_and_a_different_body_is_rejected"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-04-CROSS-MACHINE",
+      "contract_section": "§4",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_offline_limits.py::SettlementReadPhaseTests::test_paired_settlement_read_phases",
+        "integration_gate/test_offline_limits.py::SettlementReadPhaseTests::test_settlement_subject_collision",
+        "integration_gate/test_offline_limits.py::SettlementReadPhaseTests::test_cross_transport_settlement_watermarks",
+        "integration_gate/test_offline_limits.py::ResalePointWatermarkTests::test_minimum_watermarks_on_bound_point_reads",
+        "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-04-UNKNOWN-UNAVAILABLE",
+      "contract_section": "§4",
+      "status": "exercised",
+      "evidence": [
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_external_sources_fail_closed_without_being_read",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_unavailable_ownership_or_revocation_does_not_admit",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_ticket_source_that_breaks_is_unavailable_not_silent",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_settlement_source_that_breaks_fails_closed",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/read_model/vectors/admission.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-04-NO-DURABLE-CURRENT",
+      "contract_section": "§4",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_readiness_directory_refuses_reads_without_touching_the_journal",
+        "integration_gate/test_offline_limits.py::ReadReadinessRefusalTests::test_all_published_reads_refused",
+        "sdk/conformance/conformance.test.mjs::published read readiness refusals by transport",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_reserved_envelope_keys_absent_and_flags_false",
+        "sdk/conformance/vectors/commerce-read-readiness-refusals.vectors.json"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-05-CURSOR-MECHANICS",
+      "contract_section": "§5",
+      "status": "partial",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_open_list_pagination_and_cursor_fences",
+        "integration_gate/test_offline_limits.py::ListingPageSchemaTests::test_published_listing_page_schema",
+        "integration_gate/test_offline_limits.py::DefaultListingPageTests::test_default_listing_page",
+        "integration_gate/test_offline_limits.py::FilteredListingPagesTests::test_filtered_listing_pages",
+        "sdk/conformance/vectors/commerce-default-listing-page.vectors.json",
+        "sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json",
+        "reference/read_model/vectors/resale-read-transport.json"
+      ],
+      "gap": "Exercised only on the local fixture resale route list_open_listings; list_shows and list_bookings stay NOT_BOUND and contract-wide pagination error names stay undecided",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-05-LIMIT",
+      "contract_section": "§5",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-LIMIT): contract-wide limit cap and default page size remain undecided; local resale fixture bounds (default 20, range 1-100) do not decide the contract value",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-05-CURSOR-LIFETIME",
+      "contract_section": "§5",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-CURSOR-LIFETIME): contract-wide cursor lifetime and TTL policy remain undecided; local resale fixture invalidation on write or restart implies no wall-clock TTL policy",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-05-SORT-KEY",
+      "contract_section": "§5",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-SORT-KEY): contract-wide list sort key selection for list_shows, list_bookings and list_open_listings remains undecided; local resale fixture ordering is local-fixture-only",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-05-RETENTION",
+      "contract_section": "§5",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-RETENTION): list retention period and history depth remain undecided product values",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-06-FIXTURE-ACTOR",
+      "contract_section": "§6",
+      "status": "exercised",
+      "evidence": [
+        "scripts/check_openapi_contract.py",
+        "scripts/check_integration_gate_openapi.py",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_reserved_envelope_keys_absent_and_flags_false"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-06-VISIBILITY-VALUES",
+      "contract_section": "§6",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED (UV-VISIBILITY): contract-wide actor visibility matrix values remain undecided; local-call ignores actor and local resale route rules apply to local fixtures only",
+      "owner": "Astra"
+    },
+    {
+      "id": "RMQ-06-OPERATOR-DIAG",
+      "contract_section": "§6",
+      "status": "not-bound",
+      "evidence": [],
+      "gap": "Operator diagnostic read surface is outside READ_MODEL_QUERIES.md draft 0.1 and not bound here",
+      "owner": "k-operator-evidence"
+    },
+    {
+      "id": "RMQ-06-LEGAL-PRIVACY",
+      "contract_section": "§6",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED: legal and privacy review for binding role labels to persons or accounts remains open pending tl-legal-brief",
+      "owner": "User (tl-legal-brief)"
+    },
+    {
+      "id": "RMQ-07-NON-CLAIMS-FLAGS",
+      "contract_section": "§7",
+      "status": "exercised",
+      "evidence": [
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_reserved_envelope_keys_absent_and_flags_false",
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_settlement_commit_is_not_entry_and_a_granted_flag_rejects"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-07-NO-RETRY-UNKNOWN",
+      "contract_section": "§7",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_lost_reply_recovery_never_replays_or_exposes_mismatches",
+        "integration_gate/test_offline_limits.py::ReadRecoveryIsolationTests::test_published_read_recovery_isolation",
+        "reference/booking_resale_admission/test_admission_fsm.py::AdmissionFsmTests::test_external_sources_fail_closed_without_being_read"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-07-TOSS-FACTS",
+      "contract_section": "§7",
+      "status": "undetermined",
+      "evidence": [],
+      "gap": "UNDETERMINED: Toss MID, webhook signature and live provider payment-status facts remain unconfirmed by provider through User",
+      "owner": "Toss / User"
+    },
+    {
+      "id": "RMQ-08-NON-MUTATION",
+      "contract_section": "§8",
+      "status": "exercised",
+      "evidence": [
+        "integration_gate/test_http_gate.py::ReadQueryHostTests::test_each_query_matches_the_live_view_and_does_not_mutate",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_http_gate.py::ResaleReadTransportTests::test_bound_companion_visibility_freshness_and_nonmutation",
+        "reference/booking_resale_admission/test_accepted_through.py::AcceptedThroughTests::test_clocked_machines_report_journal_and_time_without_mutation",
+        "reference/settlement_f01_f03/test_accepted_through.py::AcceptedThroughTests::test_reports_journal_length_and_omits_a_clock",
+        "reference/credit_advance_f04/test_accepted_through.py::AcceptedThroughTests::test_reports_journal_length_and_leaves_the_guard_in_place",
+        "reference/booking_resale_admission/test_read_model_fixtures.py::ReadModelFixtureTests::test_every_expected_answer_replays_against_the_generating_model",
+        "reference/credit_advance_f04/test_credit_fsm.py::CreditFsmTests::test_credit_commands_do_not_mutate_resale_ownership"
+      ],
+      "gap": "none",
+      "owner": "none"
+    },
+    {
+      "id": "RMQ-08-NO-LAZY-EXPIRY",
+      "contract_section": "§8",
+      "status": "exercised",
+      "evidence": [
+        "reference/booking_resale_admission/test_reservation_fsm.py::ReservationFsmTests::test_expiry_does_not_release_until_an_explicit_release",
+        "integration_gate/test_http_gate.py::ReadQueryLoopbackTests::test_admission_path_then_all_point_queries",
+        "integration_gate/test_offline_limits.py::ReadRefusalTests::test_paired_read_refusals_by_transport",
+        "integration_gate/test_offline_limits.py::CrossedReadEnvelopeTests::test_published_requests_on_both_routes",
+        "integration_gate/test_offline_limits.py::ReadQueryDigestTests::test_paired_read_query_digests",
+        "sdk/conformance/conformance.test.mjs::paired read refusals by transport",
+        "sdk/conformance/vectors/commerce-read-refusals-by-transport.vectors.json",
+        "scripts/check_read_model_source_map.py"
+      ],
+      "gap": "none",
+      "owner": "none"
+    }
+  ],
+  "skipped_evidence": [],
+  "non_claims": [
+    "Non-normative builder-authored clause-to-evidence map, not an Astra review, independent A2 audit, acceptance, or capability-grade change.",
+    "Static stdlib checker proves textual existence, JSON parseability, and pin consistency only; it executes no tests and proves no semantic adequacy.",
+    "No UNDETERMINED policy, visibility, limit, cursor lifetime, sort key, open-phases, retention, legal, privacy, or provider value is decided here.",
+    "No contract, catalogue, OpenAPI, SDK, manifest, profile, vector, .aiops, docs/tasks, reference/v0.3-rc1, or locked kernel byte is changed.",
+    "No claim of semantic qualification beyond published profile grants (read-model-reference-1 grants 'none' with HOLD_SEMANTIC; commerce-resale-read-transport-1 grants 'local fixture resale reads only'), external Commerce consumer acceptance (UNVERIFIED), production readiness, durability, chain finality, or real-funds execution."
+  ]
+}

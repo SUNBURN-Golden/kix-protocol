@@ -294,7 +294,8 @@ def self_test():
         print('self-test: detected ' + label)
 
     # Positive controls: multiple maps, no-map reason, alternate owner header,
-    # ownerless cross-contract table, and the split error-code table layout.
+    # ownerless cross-contract table, the split error-code table layout, and
+    # lowercase/hyphen status tokens with an Owner column.
     other = 'docs/status/OTHER_EVIDENCE_MAP.md'
     multi = changed_rollup(rollup.replace('`' + map_path + '`', '`%s`<br>`%s`' % (map_path, other))
                            .replace('`' + checker + '`', '`%s`<br>`%s`' % (checker, checker))
@@ -311,7 +312,20 @@ def self_test():
     cross_files = changed_rollup(rollup + '| `%s` | `%s` | `%s` | no owner column | `%s` |\n'
                                  % (cross_path, checker, cross_count, contract))
     cross_files[cross_path] = cross
-    for snapshot in (multi, no_map, cross_files):
+    lh_count = 'Counts: exercised=1 partial=1 not-bound=1 undetermined=1'
+    lh_source = (
+        '| ID | Clause | Evidence | Status | Gap | Owner |\n'
+        '|---|---|---|---|---|---|\n'
+        '| C1 | clause one | `scripts/check_example.py` | exercised | none | none |\n'
+        '| C2 | clause two | `scripts/check_example.py` | partial | partial gap | Astra |\n'
+        '| C3 | clause three | none | not-bound | missing route | Astra |\n'
+        '| C4 | clause four | none | undetermined | UNDETERMINED | User |\n\n'
+        + lh_count + '\n'
+    )
+    lh_row = '| `%s` | `%s` | `%s` | `%s` | Astra<br>User | none |' % (
+        contract, map_path, checker, lh_count)
+    lower_hyphen = dict(files, **{ROLLUP: rollup.replace(row, lh_row), map_path: lh_source})
+    for snapshot in (multi, no_map, cross_files, lower_hyphen):
         if check(contracts, snapshot):
             print('self-test: positive control failed', check(contracts, snapshot), file=sys.stderr)
             return 1
