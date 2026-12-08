@@ -1,0 +1,2763 @@
+{
+  "record_schema_version": "kix-commerce-consumer-interface-map/1",
+  "record_kind": "NON_NORMATIVE_CONSUMER_INTERFACE_MAP",
+  "normative": false,
+  "record_date": "2026-12-08",
+  "basis": {
+    "observed_origin_main": "5440f8d6900906a2026bb2a58694d724ed814854",
+    "base_commit": "5440f8d6900906a2026bb2a58694d724ed814854",
+    "task": "plan-commerce-consumer-interface-map",
+    "dependencies": [],
+    "note": "observed_origin_main and base_commit are the cached local worktree refs at session start; git fetch origin main was not run under the supervisor no-network constraint, so remote freshness is unverified. External kix-commerce-apps acceptance remains UNVERIFIED."
+  },
+  "sources": {
+    "consumer_binding_index": {
+      "path": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json",
+      "sha256": "41a27ed9230c9103fe137999ee61a3a0bd88a473a2e47e33019108248b7ef6c2",
+      "gitBlob": "04a40c0de2634455c6bf76ae549e154ad9f1d0e6"
+    },
+    "fixture_tuple_conformance": {
+      "path": "docs/status/COMMERCE_FIXTURE_TUPLE_CONFORMANCE_V1.json",
+      "sha256": "daf936e65421d8f35fec42afff622eeb2dfcc246f474ffd36059aa2f7b128678",
+      "gitBlob": "913244cd849bafcc6b0fd093da7deb7b62f5839e"
+    },
+    "read_model_reference_profile": {
+      "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "gitBlob": "a9c998a8a485c1aa13eb83e9437d8f286d71babe"
+    },
+    "read_binding_by_transport": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    "read_name_coverage": {
+      "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+      "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2",
+      "gitBlob": "cdf7da4500fe28c1207caf2550720e547157c124"
+    },
+    "companion_evidence_index": {
+      "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
+      "sha256": "8e3842436c95b179b4dd421eab8981a8f62ee10ac0afc89e4599a0aaca3fb203",
+      "gitBlob": "91f11233870808d568277709c9882f1a19ba39ba"
+    },
+    "read_model_queries": {
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07",
+      "gitBlob": "06b9ec68f9dc9dd4af4d70c236360be964a84ae1"
+    },
+    "resale_read_transport": {
+      "path": "docs/status/COMMERCE_RESALE_READ_TRANSPORT.md",
+      "sha256": "bfbb14b5c4e6c4abb4baa0cea6f453c63945fa6991472464c38d9d115565f643",
+      "gitBlob": "a0e4b104f962c0f94dd496b8761755040c31af91"
+    },
+    "contract_only_openapi": {
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    },
+    "integration_gate_openapi": {
+      "path": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json",
+      "sha256": "47bd95d249019adfe6cd04ccb52fd751e3279e5fa0fff658f1b8fd1bb66e3dbc",
+      "gitBlob": "18a2ac142c7c17215d0cf8e45a9bd3712cf6b1d3"
+    },
+    "protocol_contract": {
+      "path": "reference/v0.3-rc1/protocol_contract.json",
+      "sha256": "ed827de1a8bfe7c48612473965793dcaab65137e575f862761fd160f77ae4c1e",
+      "gitBlob": "619ae21c82ca3df5661bd3831613f15fa65225ff"
+    },
+    "fsm_command_contract": {
+      "path": "docs/contracts/openapi/fsm-command-contract.json",
+      "sha256": "2732173bd7a4fe71cfea4201f53261aaae59b0fe5416f64fe0a4e216ecd73f5f",
+      "gitBlob": "d3eaf469e4b3c1ffda7d7ecd5b52a84524525356"
+    }
+  },
+  "counts": {
+    "write_commands": 84,
+    "write_core": 40,
+    "write_fsm": 44,
+    "semantic_conformance": 28,
+    "hold_semantic": 56,
+    "read_model_actions": 94,
+    "read_model_core": 40,
+    "read_model_fsm": 44,
+    "read_model_point_queries": 10,
+    "owner_decided_reads": 13,
+    "owner_decided_bound": 11,
+    "owner_decided_not_bound": 2,
+    "resale_routes": 6,
+    "resale_recovery_routes": 1,
+    "product_reads_not_bound": 7,
+    "write_pack_families": 19,
+    "indexed_read_pairs": 89
+  },
+  "disposition_definitions": {
+    "SEMANTIC_CONFORMANCE": "Scoped fixture conformance under commerce-fixture-8ba7f6c-1 (grants: \"commerce-fixture-tuples-only: see commerce-fixture-qualification-table\") covering only the 28 listed actions at their listed fixture steps, contexts, and expected outcomes. It is not blanket semantic qualification, N/N-1 compatibility, external consumer acceptance, or production readiness.",
+    "HOLD_SEMANTIC": "Published and identity-pinned in the catalogue, but not qualified for semantic consumption: either the 56 non-fixture write actions under historical bootstrap-2 (grants: \"catalogue-schema-binding only\") or the 94-action read-model-reference-1 catalogue and its 10 point queries (grants: \"none\").",
+    "BOUND": "Resolved to exactly one published transport-index row in docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json by exact (manifest_sha256, method, path, query) with the profile grant. Being BOUND records exact transport resolution only; it does not override HOLD_SEMANTIC on read-model-reference-1 or expand local fixture resale reads beyond their published grant.",
+    "NOT_BOUND": "Named by docs/contracts/READ_MODEL_QUERIES.md or Commerce product screen needs, with no published binding, catalogue entry, route, or fallback. Subject to the missing-read rule: no NOT_BOUND read may resolve to a write command, another transport, or a fallback."
+  },
+  "write_catalogue": {
+    "profile_revision": "commerce-fixture-8ba7f6c-1",
+    "semantic_manifest_path": "sdk/compat/manifests/manifest.commerce-fixture-8ba7f6c-1.json",
+    "semantic_manifest_sha256": "76ea72c6249ec0f90cb426dfbb8efda8308610f79c4f0ac6ff0a2445cab59a4f",
+    "semantic_grants": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+    "hold_grants": "catalogue-schema-binding only",
+    "items": [
+      {
+        "name": "abort_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "abort_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/abort_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "abort_trade",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "abort_trade",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/abort_trade",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "accept_gift",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "accept_gift",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/accept_gift",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "accept_trade",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "accept_trade",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/accept_trade",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "adjust_pg_cancel",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "adjust_pg_cancel",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/adjust_pg_cancel",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "admit",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "admit",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/admit",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "advance_clock",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "advance_clock",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/advance_clock",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "authorize_marketing",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "authorize_marketing",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/authorize_marketing",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "cancel_event",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "cancel_event",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/cancel_event",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "cancel_gift",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "cancel_gift",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/cancel_gift",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "cancel_listing",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "cancel_listing",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/cancel_listing",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "capture",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "capture",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/capture",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "claim_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "claim_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/claim_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "close_delegation",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "close_delegation",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/close_delegation",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "close_sales",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "close_sales",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/close_sales",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "commit_trade",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "commit_trade",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/commit_trade",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "complete_event",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "complete_event",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/complete_event",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "create_event",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "create_event",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/create_event",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "create_listing",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "create_listing",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/create_listing",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "delegate",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "delegate",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/delegate",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "dispatch_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "dispatch_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/dispatch_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "expire_trade",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "expire_trade",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/expire_trade",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "finalize_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "finalize_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/finalize_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "issue_invitation",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "issue_invitation",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/issue_invitation",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "observe_dispatch_lookup",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "observe_dispatch_lookup",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/observe_dispatch_lookup",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "observe_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "observe_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/observe_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "observe_funding",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "observe_funding",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/observe_funding",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "observe_recovery",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "observe_recovery",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/observe_recovery",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "observe_return",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "observe_return",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/observe_return",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "offer_gift",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "offer_gift",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/offer_gift",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "open_admission",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "open_admission",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/open_admission",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "prepare_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "prepare_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/prepare_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "prepare_trade",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "prepare_trade",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/prepare_trade",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "refund_ticket",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "refund_ticket",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/refund_ticket",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "release_inventory",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "release_inventory",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/release_inventory",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "reserve_listing",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reserve_listing",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/reserve_listing",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "send_effect",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "send_effect",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/send_effect",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "set_consent",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "set_consent",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/set_consent",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "settle_capture",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settle_capture",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/settle_capture",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "void_unissued",
+        "source": "core",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "void_unissued",
+        "request_subject": null,
+        "request_schema_ref": "reference/v0.3-rc1/protocol_contract.json#/commands/void_unissued",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-reference-receipt-observed",
+        "response_schema_status": "OBSERVED_KEYS_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "settlement_initiate",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_initiate",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_initiate/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/wrong-settlement-currency"
+            ],
+            "steps": {
+              "settle-resale-initiate": [
+                "booking-resale/settle-resale-initiate"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/wrong-settlement-currency"
+            ],
+            "steps": {
+              "settle-cancel-initiate": [
+                "booking-refund/settle-cancel-initiate"
+              ],
+              "settle-fail-initiate": [
+                "booking-refund/settle-fail-initiate"
+              ],
+              "settle-refund-initiate": [
+                "booking-refund/settle-refund-initiate"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "0bf1476203495123d1cd03ab8b7baea2864dadf3394080c80aaecc3a908b509a"
+      },
+      {
+        "name": "settlement_authorize",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_authorize",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_authorize/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/unknown-settlement"
+            ],
+            "steps": {
+              "settle-resale-authorize": [
+                "booking-resale/settle-resale-authorize"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/unknown-settlement"
+            ],
+            "steps": {
+              "settle-refund-authorize": [
+                "booking-refund/settle-refund-authorize"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "ad6453724590070d188337186c4a224eadb291f053b8c8bcbd27f17993eccf32"
+      },
+      {
+        "name": "settlement_capture",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_capture",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_capture/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/capture-before-authorization"
+            ],
+            "steps": {
+              "settle-resale-capture": [
+                "booking-resale/settle-resale-capture"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/capture-before-authorization"
+            ],
+            "steps": {
+              "settle-refund-capture": [
+                "booking-refund/settle-refund-capture"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "ad6453724590070d188337186c4a224eadb291f053b8c8bcbd27f17993eccf32"
+      },
+      {
+        "name": "settlement_commit",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_commit",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_commit/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/commit-before-capture"
+            ],
+            "steps": {
+              "settle-resale-commit": [
+                "booking-resale/settle-resale-commit"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "a13234c0c0a12f97448d9586458239014a36d883e926060707caa60c41014cd1"
+      },
+      {
+        "name": "settlement_fail",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_fail",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_fail/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/fail-terminal-settlement"
+            ],
+            "steps": {
+              "settle-fail": [
+                "booking-refund/settle-fail"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "84bbe720ecfc87b26f9b4a709b59db5baacfd609fe974982d1fe6649c0718a9b"
+      },
+      {
+        "name": "settlement_cancel",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_cancel",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_cancel/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/cancel-terminal-settlement"
+            ],
+            "steps": {
+              "settle-cancel": [
+                "booking-refund/settle-cancel"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "84bbe720ecfc87b26f9b4a709b59db5baacfd609fe974982d1fe6649c0718a9b"
+      },
+      {
+        "name": "settlement_observe_statement",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_observe_statement",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_observe_statement/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "settlement_distribute",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_distribute",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_distribute/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/distribute-before-commit"
+            ],
+            "steps": {
+              "distribute-resale": [
+                "booking-resale/distribute-resale"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "c74d1c514c44154e01d53cde592add43044a45ec43dc235418ab894e882101c8"
+      },
+      {
+        "name": "settlement_bind_refund",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_bind_refund",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_bind_refund/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/refund-over-gross"
+            ],
+            "steps": {
+              "bind-refund": [
+                "booking-refund/bind-refund"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "45235b909ae9fe9ec4ad4e7bc0ab00c9c5a75c7d97067cb8b315cacd0bab18aa"
+      },
+      {
+        "name": "settlement_observe_mock_cancel_acceptance",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "settlement_observe_mock_cancel_acceptance",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/settlement_observe_mock_cancel_acceptance/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/acceptance-before-refund"
+            ],
+            "steps": {
+              "observe-mock-acceptance": [
+                "booking-refund/observe-mock-acceptance"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "20df2f2bb2915be28916bd73984325c98a42a39cdb0d7714819bbe31e7ac0667"
+      },
+      {
+        "name": "reservation_set_clock",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_set_clock",
+        "request_subject": "body.subject_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_set_clock/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/clock-regression"
+            ],
+            "steps": {
+              "reservation-clock": [
+                "booking-resale/reservation-clock"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/clock-regression"
+            ],
+            "steps": {
+              "reservation-clock": [
+                "booking-admission/reservation-clock"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/clock-regression"
+            ],
+            "steps": {
+              "reservation-clock": [
+                "booking-refund/reservation-clock"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/clock-regression"
+            ],
+            "steps": {
+              "reservation-clock": [
+                "resale-market/reservation-clock"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "bf0afd0119ee57d41aee7d004452aae5f4c5851ef6e29ac2e02ce4009c26f31d"
+      },
+      {
+        "name": "reservation_register_show",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_register_show",
+        "request_subject": "body.show_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_register_show/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/invalid-capacity"
+            ],
+            "steps": {
+              "register-show": [
+                "booking-resale/register-show"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/invalid-capacity"
+            ],
+            "steps": {
+              "register-show": [
+                "booking-admission/register-show"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/invalid-capacity"
+            ],
+            "steps": {
+              "register-show": [
+                "booking-refund/register-show"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/invalid-capacity"
+            ],
+            "steps": {
+              "market-show": [
+                "resale-market/market-show"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "8e6c3560ca19cf47edafef292bfb1c145ca7730f7b7263b8c064fc30feb48370"
+      },
+      {
+        "name": "reservation_hold",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_hold",
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_hold/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [],
+            "steps": {
+              "hold-occupied-slot": [
+                "booking-resale/hold-occupied-slot"
+              ],
+              "hold-over-capacity": [
+                "booking-resale/hold-over-capacity"
+              ],
+              "reserve-A": [
+                "booking-resale/reserve-A"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/unknown-show"
+            ],
+            "steps": {
+              "reserve-B": [
+                "booking-admission/reserve-B"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/unknown-show"
+            ],
+            "steps": {
+              "reserve-C": [
+                "booking-refund/reserve-C"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/unknown-show"
+            ],
+            "steps": {
+              "market-reserve": [
+                "resale-market/market-reserve"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "14c48858f0f769df0c41848947b3fd3c2b77ecb458ee6840ba8f8b3a9de76316"
+      },
+      {
+        "name": "reservation_release",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_release",
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_release/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "reservation_confirm",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_confirm",
+        "request_subject": "body.order_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_confirm/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/unknown-reservation"
+            ],
+            "steps": {
+              "order-A": [
+                "booking-resale/order-A"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/unknown-reservation"
+            ],
+            "steps": {
+              "order-B": [
+                "booking-admission/order-B"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/unknown-reservation"
+            ],
+            "steps": {
+              "order-C": [
+                "booking-refund/order-C"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/unknown-reservation"
+            ],
+            "steps": {
+              "market-order": [
+                "resale-market/market-order"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "f8431c8863ce2e2ef911dabe46ad5c4fbd76d5364cd5ba234cc211670c93aed4"
+      },
+      {
+        "name": "reservation_cancel",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_cancel",
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_cancel/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [],
+            "steps": {
+              "cancel-after-payment": [
+                "booking-resale/cancel-after-payment"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [],
+            "steps": {
+              "cancel-after-payment": [
+                "booking-admission/cancel-after-payment"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [
+              "booking-refund/repeat-cancel-fresh-key"
+            ],
+            "steps": {
+              "cancel-C": [
+                "booking-refund/cancel-C"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "45148ac3e391732f42b46289f9d294a67c759ebd6aeddaae1f1aa44c6c578030"
+      },
+      {
+        "name": "reservation_observe_payment",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_observe_payment",
+        "request_subject": "body.order_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_observe_payment/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/wrong-primary-amount"
+            ],
+            "steps": {
+              "payment-A": [
+                "booking-resale/payment-A"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/wrong-primary-amount"
+            ],
+            "steps": {
+              "payment-B": [
+                "booking-admission/payment-B"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/wrong-primary-amount"
+            ],
+            "steps": {
+              "market-primary-payment": [
+                "resale-market/market-primary-payment"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "4e771c1ba66fec93be24e5b99c03bfdd2c9c8842bd179ab042b3489d81c45622"
+      },
+      {
+        "name": "reservation_bind_settlement",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_bind_settlement",
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_bind_settlement/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "reservation_issue",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_issue",
+        "request_subject": "body.issuance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_issue/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/unpaid-issue"
+            ],
+            "steps": {
+              "issue-A": [
+                "booking-resale/issue-A"
+              ]
+            }
+          },
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/unpaid-issue"
+            ],
+            "steps": {
+              "issue-B": [
+                "booking-admission/issue-B"
+              ]
+            }
+          },
+          {
+            "context": "booking-refund",
+            "control_vector_ids": [],
+            "steps": {
+              "issue-cancelled": [
+                "booking-refund/issue-cancelled"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/unpaid-issue"
+            ],
+            "steps": {
+              "market-issue": [
+                "resale-market/market-issue"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "a167d86a47ab42b5facf234dfe62a3fe5ddc4f56dceeb115641ec299da48ff5b"
+      },
+      {
+        "name": "reservation_authorize_admission",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_authorize_admission",
+        "request_subject": "body.admission_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_authorize_admission/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "reservation_consume",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "reservation_consume",
+        "request_subject": "body.consume_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/reservation_consume/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "resale_set_clock",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_set_clock",
+        "request_subject": "body.subject_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_set_clock/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/resale-clock-regression"
+            ],
+            "steps": {
+              "resale-clock": [
+                "booking-resale/resale-clock"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/resale-clock-regression"
+            ],
+            "steps": {
+              "resale-clock": [
+                "resale-market/resale-clock"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "bf0afd0119ee57d41aee7d004452aae5f4c5851ef6e29ac2e02ce4009c26f31d"
+      },
+      {
+        "name": "resale_adopt_issued",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_adopt_issued",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_adopt_issued/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/wrong-issuance-payment"
+            ],
+            "steps": {
+              "adopt-A": [
+                "booking-resale/adopt-A"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/wrong-issuance-payment"
+            ],
+            "steps": {
+              "market-adopt": [
+                "resale-market/market-adopt"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "dee351ea6f86f6d5c87af3de06fd3826ac1fd70d493770481ac8be43fcd19f16"
+      },
+      {
+        "name": "resale_list_resale",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_list_resale",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_list_resale/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/stale-listing-version"
+            ],
+            "steps": {
+              "list-A": [
+                "booking-resale/list-A"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/stale-listing-version"
+            ],
+            "steps": {
+              "market-list": [
+                "resale-market/market-list"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "e473ec3e0452ffd6f87e99c44854e7c38a1f5c8f3381faf01f85698f246478f3"
+      },
+      {
+        "name": "resale_hold_buy",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_hold_buy",
+        "request_subject": "body.hold_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_hold_buy/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/wrong-recipient"
+            ],
+            "steps": {
+              "hold-A": [
+                "booking-resale/hold-A"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/wrong-recipient"
+            ],
+            "steps": {
+              "market-hold": [
+                "resale-market/market-hold"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "6e104dde132eadd4bac84521fbc2f75c797f056bce0a63c8e3ade5bcfbc7019e"
+      },
+      {
+        "name": "resale_release_hold",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_release_hold",
+        "request_subject": "body.hold_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_release_hold/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "resale_cancel_listing",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_cancel_listing",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_cancel_listing/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/cancel-listing-after-payment"
+            ],
+            "steps": {
+              "market-cancel": [
+                "resale-market/market-cancel-LISTED",
+                "resale-market/market-cancel-BUY_HELD"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "34988b5212ce822d0ac91222fbcd5602dccf50155ec66f2b2668acf7bc31e410"
+      },
+      {
+        "name": "resale_observe_resale_payment",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_observe_resale_payment",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_observe_resale_payment/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/wrong-resale-buyer"
+            ],
+            "steps": {
+              "resale-payment-A": [
+                "booking-resale/resale-payment-A"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/missing-payment-ref",
+              "resale-market/wrong-resale-buyer"
+            ],
+            "steps": {
+              "market-pay": [
+                "resale-market/market-pay"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "5d7aada1d9aa9612c5dddd797b2055f5a68e349f6c1d2ef2d9fc43182eb4389c"
+      },
+      {
+        "name": "resale_bind_settlement",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_bind_settlement",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_bind_settlement/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/conflicting-settlement"
+            ],
+            "steps": {
+              "bind-resale": [
+                "booking-resale/bind-resale"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "c4e794968264c3e13c551ff46270d64cee530c84f5d987a3604ad2746956892f"
+      },
+      {
+        "name": "resale_accept_resale",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_accept_resale",
+        "request_subject": "body.transfer_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_accept_resale/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-resale",
+            "control_vector_ids": [
+              "booking-resale/replay-precommit-refusal"
+            ],
+            "steps": {
+              "accept-A": [
+                "booking-resale/accept-A"
+              ],
+              "accept-A-before-commit": [
+                "booking-resale/accept-A-before-commit"
+              ]
+            }
+          },
+          {
+            "context": "resale-market",
+            "control_vector_ids": [
+              "resale-market/accept-before-payment"
+            ],
+            "steps": {
+              "market-accept": [
+                "resale-market/market-accept"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "0f5cda3bc4cf67435aaff32415f452cf4c17fdb0ec19804285722112961841ae"
+      },
+      {
+        "name": "resale_close",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "resale_close",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/resale_close/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "admission_set_clock",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "admission_set_clock",
+        "request_subject": "body.subject_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/admission_set_clock/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/admission-clock-regression"
+            ],
+            "steps": {
+              "admission-clock": [
+                "booking-admission/admission-clock"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "bf0afd0119ee57d41aee7d004452aae5f4c5851ef6e29ac2e02ce4009c26f31d"
+      },
+      {
+        "name": "admission_adopt_issued",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "admission_adopt_issued",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/admission_adopt_issued/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/wrong-adoption-payment"
+            ],
+            "steps": {
+              "adopt-B": [
+                "booking-admission/adopt-B"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "dee351ea6f86f6d5c87af3de06fd3826ac1fd70d493770481ac8be43fcd19f16"
+      },
+      {
+        "name": "admission_authorize_admission",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "admission_authorize_admission",
+        "request_subject": "body.admission_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/admission_authorize_admission/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/stale-admission-version"
+            ],
+            "steps": {
+              "authorize-B": [
+                "booking-admission/authorize-B"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "17a2f0b70d1853311883c62967c4f4cd63f2f9108f43019a9ef6cefc36fb6339"
+      },
+      {
+        "name": "admission_consume",
+        "source": "fsm",
+        "binding_status": "MOCK_EVIDENCE",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "admission_consume",
+        "request_subject": "body.consume_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/admission_consume/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "SEMANTIC_CONFORMANCE",
+        "grant": "commerce-fixture-tuples-only: see commerce-fixture-qualification-table",
+        "semantic_contexts": [
+          {
+            "context": "booking-admission",
+            "control_vector_ids": [
+              "booking-admission/replay-consume-B"
+            ],
+            "steps": {
+              "consume-B": [
+                "booking-admission/consume-B"
+              ],
+              "double-consume": [
+                "booking-admission/double-consume"
+              ]
+            }
+          }
+        ],
+        "body_schema_sha256": "13c65c9fdb26e24bac3f1efb78e47211e4820df68fe81f86a766ec2819ad1017"
+      },
+      {
+        "name": "credit_offer",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_offer",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_offer/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_approve",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_approve",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_approve/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_reject",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_reject",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_reject/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_cancel",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_cancel",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_cancel/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_bind_settlement",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_bind_settlement",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_bind_settlement/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_draw",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_draw",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_draw/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_repay",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_repay",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_repay/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_close",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_close",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_close/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      },
+      {
+        "name": "credit_default",
+        "source": "fsm",
+        "binding_status": "BOOTSTRAP_SCHEMA_BOUND",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "action": "credit_default",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/fsm-command-contract.json#/commands/credit_default/schema",
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1local-call/post/responses/200",
+        "response_schema_status": "DESCRIBED_ONLY",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "catalogue-schema-binding only"
+      }
+    ]
+  },
+  "read_model_catalogue": {
+    "profile_revision": "read-model-reference-1",
+    "manifest_path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+    "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+    "grants": "none",
+    "semantic_status": "HOLD_SEMANTIC",
+    "counts": {
+      "total": 94,
+      "core": 40,
+      "fsm": 44,
+      "point_queries": 10
+    },
+    "point_queries": [
+      {
+        "name": "get_show",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.show_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_show",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_booking",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_right",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_right",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_presentation",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_presentation",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_listing",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_listing",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_admission",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_admission",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_credential",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_settlement",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_credit_advance",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      },
+      {
+        "name": "get_credit_claim",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "request_subject": "body.claim_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "disposition": "HOLD_SEMANTIC",
+        "grant": "none"
+      }
+    ]
+  },
+  "owner_decided_reads": {
+    "count": 13,
+    "bound": 11,
+    "not_bound": 2,
+    "items": [
+      {
+        "name": "get_show",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_show",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.show_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_show",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_booking",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_booking",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.reservation_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_right",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_right",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_right",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_presentation",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_presentation",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_presentation",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_listing",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_listing",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.listing_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_listing",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_admission",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_admission",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_admission",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_credential",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credential",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_settlement",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_settlement",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_credit_advance",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credit_advance",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "get_credit_claim",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credit_claim",
+          "profile_revision": "read-model-reference-1",
+          "grants": "none"
+        },
+        "request_subject": "body.claim_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "query",
+              "query_digest",
+              "fixture_mode",
+              "accepted_through",
+              "result"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+        "grant": "none"
+      },
+      {
+        "name": "list_open_listings",
+        "disposition": "BOUND",
+        "binding": {
+          "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+          "method": "POST",
+          "path": "/x-kix-contract-only/read/list_open_listings",
+          "query": "list_open_listings",
+          "profile_revision": "commerce-resale-read-transport-1",
+          "grants": "local fixture resale reads only"
+        },
+        "request_subject": null,
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/responses/200/content/application~1json/schema",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "list_shows",
+        "disposition": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+      },
+      {
+        "name": "list_bookings",
+        "disposition": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+      }
+    ]
+  },
+  "resale_read_routes": {
+    "profile_revision": "commerce-resale-read-transport-1",
+    "manifest_path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json",
+    "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+    "grants": "local fixture resale reads only",
+    "route_count": 6,
+    "data_route_count": 5,
+    "recovery_route_count": 1,
+    "items": [
+      {
+        "name": "list_open_listings",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/list_open_listings",
+        "query": "list_open_listings",
+        "request_subject": null,
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "get_listing",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_listing",
+        "query": "get_listing",
+        "request_subject": "listing_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "get_right",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_right",
+        "query": "get_right",
+        "request_subject": "right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "get_presentation",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_presentation",
+        "query": "get_presentation",
+        "request_subject": "right_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_presentation/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_presentation/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "get_settlement",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_settlement",
+        "query": "get_settlement",
+        "request_subject": "listing_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_settlement/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ]
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_settlement/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      },
+      {
+        "name": "get_operation_recovery",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_operation_recovery",
+        "query": "get_operation_recovery",
+        "request_subject": "subject",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_operation_recovery/post/requestBody/content/application~1json/schema",
+        "response_envelope": [
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ],
+            "status": "ACCEPTED",
+            "retry_granted": false
+          },
+          {
+            "keys": [
+              "read_schema_version",
+              "fixture_mode",
+              "query_digest",
+              "accepted_through",
+              "body"
+            ],
+            "status": "CUT_AVAILABLE",
+            "retry_granted": false
+          },
+          {
+            "keys": [
+              "status",
+              "retry_granted"
+            ],
+            "status": "UNKNOWN",
+            "retry_granted": false
+          }
+        ],
+        "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_operation_recovery/post/responses/200/content/application~1json/schema",
+        "disposition": "BOUND",
+        "grant": "local fixture resale reads only"
+      }
+    ],
+    "recovery_route": {
+      "name": "get_operation_recovery",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "query": "get_operation_recovery",
+      "request_subject": "subject",
+      "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_operation_recovery/post/requestBody/content/application~1json/schema",
+      "response_envelope": [
+        {
+          "keys": [
+            "read_schema_version",
+            "fixture_mode",
+            "query_digest",
+            "accepted_through",
+            "body"
+          ],
+          "status": "ACCEPTED",
+          "retry_granted": false
+        },
+        {
+          "keys": [
+            "read_schema_version",
+            "fixture_mode",
+            "query_digest",
+            "accepted_through",
+            "body"
+          ],
+          "status": "CUT_AVAILABLE",
+          "retry_granted": false
+        },
+        {
+          "keys": [
+            "status",
+            "retry_granted"
+          ],
+          "status": "UNKNOWN",
+          "retry_granted": false
+        }
+      ],
+      "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_operation_recovery/post/responses/200/content/application~1json/schema",
+      "disposition": "BOUND",
+      "grant": "local fixture resale reads only",
+      "outside_owner_decided_reads": true,
+      "response_variants": [
+        "ACCEPTED",
+        "CUT_AVAILABLE",
+        "UNKNOWN"
+      ],
+      "retry_granted": false
+    }
+  },
+  "product_reads": {
+    "count": 7,
+    "not_bound": 7,
+    "items": [
+      {
+        "screen_need": "Product search",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "product identity and filters pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Product detail",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "product-to-listing association pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Variant selector",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "variant identifiers pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Bid and ask quotes",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "quote sides and expiry pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Offers",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "offer visibility and pagination pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Trade history",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "trade-history visibility pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Price series",
+        "disposition": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "price-series units and windows pending Product/Protocol decision"
+      }
+    ]
+  },
+  "write_pack_families": {
+    "count": 19,
+    "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
+    "sha256": "8e3842436c95b179b4dd421eab8981a8f62ee10ac0afc89e4599a0aaca3fb203",
+    "families": [
+      "journey",
+      "temporal",
+      "historical",
+      "entry_resale_order",
+      "bound_issuance",
+      "bound_resale",
+      "resale_expiry",
+      "admission_cancellation",
+      "hold_release",
+      "linked_refund",
+      "late_payment_after_cancel",
+      "payment_ref_scope",
+      "resale_buyer_release",
+      "admission_replay_after_resale",
+      "replaced_admission_binding",
+      "admission_journal_after_transfer",
+      "cross_order_issuance",
+      "two_gate_admission",
+      "credential_read_after_resale"
+    ]
+  },
+  "indexed_read_pairs": {
+    "count": 89,
+    "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
+    "sha256": "8e3842436c95b179b4dd421eab8981a8f62ee10ac0afc89e4599a0aaca3fb203"
+  },
+  "missing_read_rule": {
+    "rule": "No NOT_BOUND read may resolve to a write command, another transport, or a fallback. Both Astra-owned reads (list_shows, list_bookings) and all seven Product/Protocol product screen reads remain NOT_BOUND with their recorded owners and blockers.",
+    "applies_to": [
+      "owner_decided_reads",
+      "product_reads"
+    ],
+    "forbidden_keys": [
+      "action",
+      "binding",
+      "command",
+      "fallback",
+      "grants",
+      "manifest_sha256",
+      "method",
+      "path",
+      "profile_revision",
+      "query",
+      "replacement",
+      "route",
+      "substitute"
+    ]
+  },
+  "non_claims": [
+    "This record is a non-normative, builder-authored consumer interface map; it creates no command, route, catalogue, manifest, profile, vector, or SDK output.",
+    "SEMANTIC_CONFORMANCE applies only to the 28 listed actions at their listed fixture steps, contexts, and expected outcomes under commerce-fixture-8ba7f6c-1; the remaining 56 write actions and all unlisted steps or contexts remain HOLD_SEMANTIC.",
+    "The live read-model-reference-1 catalogue (94 actions: 40 core, 44 FSM, 10 point queries) retains grants: \"none\" and HOLD_SEMANTIC.",
+    "The six commerce-resale-read-transport-1 routes (including get_operation_recovery) retain grants: \"local fixture resale reads only\"; get_operation_recovery carries retry_granted: false for all variants (ACCEPTED, CUT_AVAILABLE, UNKNOWN), and unresolved UNKNOWN outcomes stay fenced with no polling, automatic retry, or replacement writes.",
+    "list_shows and list_bookings (owner Astra) and all seven product screen needs (owner Product/Protocol) remain NOT_BOUND; no visibility, limit, sort key, pagination, or product identity policy value is decided here.",
+    "External kix-commerce-apps consumer acceptance remains UNVERIFIED.",
+    "SD1 remains User-owned and OPEN; no waiver or verifier-order choice is made by this record.",
+    "No production readiness, durability, distributed fencing, real funds, real PG/bank/KYC calls, public endpoints, Sui testnet/mainnet, chain finality, N/N-1 compatibility, or capability-grade promotion is claimed."
+  ]
+}
