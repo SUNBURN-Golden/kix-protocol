@@ -4,7 +4,9 @@ Stdlib-only regression over the 53 merged Capital companion families.  It
 reads the published companion index and its referenced envelopes, never
 writes a fixture, never calls a machine and never invents a policy value.
 The committed map is compared to a fresh recomputation, so a silent drift
-in a fixture, the index or the walker fails the suite.
+in a fixture, the index or the walker fails the suite.  JSON-encoded
+``canonical_state`` strings are decoded and walked in place, and the
+refusal pack's published argument snapshots are folded into the same unit.
 
 Negative controls mutate an in-memory deep copy of a published envelope and
 require the walker to name the exact invariant.  A field a pack does not
@@ -15,8 +17,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import unittest
-from pathlib import Path
 
 import capital_frozen_claim_invariant_support as support
 from capital_frozen_claim_invariant_support import (
@@ -32,10 +34,12 @@ from capital_frozen_claim_invariant_support import (
     build_map,
     evaluate_frozen_face_constancy,
     evaluate_unit,
+    family_cell,
     git_blob_sha,
     iter_nodes,
     load_documents,
     load_index,
+    render_human_map,
     resolve,
     unit_refs,
 )
@@ -43,23 +47,42 @@ from capital_frozen_claim_invariant_support import (
 MAP_MD = 'docs/status/CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.md'
 REQUIRED_FIELDS = (
     {'open_face', 'reserved_open', 'residual_unreserved', 'snapshot_frozen',
-     'journal', 'shared_exposure_report', *ALWAYS_FALSE_FLAGS}
+     'journal', 'shared_exposure_report', 'obligations', 'variance',
+     'tolerance', 'within_tolerance', 'observable', *ALWAYS_FALSE_FLAGS}
 )
 EXPECTED_COUNTS = {
     'packs': 53,
     'units_total': 1058,
-    'units_checked': 800,
-    'units_skipped': 258,
+    'units_checked': 834,
+    'units_skipped': 224,
     'findings': 0,
     'class_b': 0,
 }
 EXPECTED_INVARIANT_CHECKED = {
-    'C1_open_face_decomposition': 605,
+    'C1_open_face_decomposition': 628,
     'C2_reserved_note_sum': 258,
-    'C3_snapshot_frozen': 474,
+    'C3_snapshot_frozen': 497,
     'C4_frozen_face_not_revalued': 547,
-    'C5_always_false_flags': 799,
+    'C5_always_false_flags': 822,
     'C6_shared_exposure_distinct_claims': 280,
+    'C7_settlement_obligation_arithmetic': 443,
+    'C8_settlement_variance_relation': 69,
+}
+EXPECTED_NEGATIVE_INPUT_SKIPS = 28
+EXPECTED_TARGET_FAMILY_CHECKED = {
+    'capital_refusal': 23,
+    'capital_payee_order_recovery': 2,
+    'capital_offsetting_claim_gaps': 2,
+    'capital_commerce_refund_checkpoints': 3,
+    'capital_resale_distribution_checkpoints': 2,
+}
+EXPECTED_TARGET_FAMILY_INVARIANT = {
+    'capital_refusal': 'C1_open_face_decomposition',
+    'capital_payee_order_recovery': 'C7_settlement_obligation_arithmetic',
+    'capital_offsetting_claim_gaps': 'C8_settlement_variance_relation',
+    'capital_commerce_refund_checkpoints': 'C8_settlement_variance_relation',
+    'capital_resale_distribution_checkpoints':
+        'C8_settlement_variance_relation',
 }
 
 _INDEX = None
@@ -101,6 +124,22 @@ def _finding_invariants(result):
     return {finding.invariant for finding in result['findings']}
 
 
+def _evaluate(pack, unit, document=None):
+    """Evaluate a unit with any targeted supplementary argument documents."""
+    if document is None:
+        document = resolve(ROOT, unit.ref, _DOCUMENTS)
+    supplementary = tuple(
+        resolve(ROOT, ref, _DOCUMENTS) for ref in unit.supplementary_refs)
+    return evaluate_unit(pack['id'], unit.ref, document, supplementary)
+
+
+def _map_pack(pack_id):
+    for pack in _COMMITTED_MAP['packs']:
+        if pack['id'] == pack_id:
+            return pack
+    raise AssertionError('unknown map pack %s' % pack_id)
+
+
 class MapCoverageTests(unittest.TestCase):
     def test_map_has_exactly_the_53_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
@@ -116,7 +155,7 @@ class MapCoverageTests(unittest.TestCase):
     def test_map_header(self):
         self.assertEqual(
             _COMMITTED_MAP['record_schema_version'],
-            'kix-capital-frozen-claim-invariants-map/1')
+            'kix-capital-frozen-claim-invariants-map/2')
         self.assertEqual(
             _COMMITTED_MAP['record_kind'], 'NON_NORMATIVE_ASSERTION_MAP')
         self.assertIs(_COMMITTED_MAP['normative'], False)
@@ -144,7 +183,7 @@ class MapCoverageTests(unittest.TestCase):
                 INDEX_PATH + '#/packs/' + str(
                     [item['id'] for item in _INDEX['packs']].index(pack['id'])))
 
-    def test_every_section_lists_all_six_invariants(self):
+    def test_every_section_lists_all_eight_invariants(self):
         for pack in _COMMITTED_MAP['packs']:
             for section in pack['sections']:
                 self.assertEqual(
@@ -193,6 +232,8 @@ class MapCoverageTests(unittest.TestCase):
                 ('journal', INVARIANTS[1]),
                 ('snapshot_frozen', INVARIANTS[2]),
                 ('shared_exposure_report', INVARIANTS[5]),
+                ('obligations', INVARIANTS[6]),
+                ('variance', INVARIANTS[7]),
             )
             for field, invariant in checks:
                 statuses = [section['assertions'][invariant]
@@ -226,28 +267,91 @@ class MapCoverageTests(unittest.TestCase):
         ):
             self.assertIn('%s=%d' % (label, value), text)
 
+    def test_human_map_is_rendered_from_record(self):
+        committed = (ROOT / MAP_MD).read_text(encoding='utf-8')
+        self.assertEqual(committed, render_human_map(_COMMITTED_MAP))
+
+    def test_human_map_counts_line_matches_record(self):
+        text = (ROOT / MAP_MD).read_text(encoding='utf-8')
+        match = re.search(
+            r'`Counts: units_total=(\d+) units_checked=(\d+) '
+            r'units_skipped=(\d+) findings=(\d+) class_b=(\d+) '
+            r'packs=(\d+)`', text)
+        self.assertIsNotNone(match)
+        counts = _COMMITTED_MAP['counts']
+        self.assertEqual(
+            tuple(int(group) for group in match.groups()),
+            (counts['units_total'], counts['units_checked'],
+             counts['units_skipped'], counts['findings'],
+             counts['class_b'], counts['packs']))
+
+    def test_human_map_per_invariant_table_matches_record(self):
+        text = (ROOT / MAP_MD).read_text(encoding='utf-8')
+        rows = re.findall(r'^\| (C\d) \| (.*?) \|$', text, re.MULTILINE)
+        parsed = {}
+        for short, rest in rows:
+            cells = [cell.strip() for cell in rest.split('|')]
+            if len(cells) != len(support.STATUS_COLUMNS):
+                continue
+            parsed.setdefault(short, []).append(cells)
+        for definition in _COMMITTED_MAP['invariants']:
+            short = definition['id'].split('_', 1)[0]
+            status_counts = _COMMITTED_MAP['status_counts'][definition['id']]
+            expected = [str(status_counts[column])
+                        for column in support.STATUS_COLUMNS]
+            self.assertIn(expected, parsed[short],
+                          'per-invariant row %s does not match JSON' % short)
+
+    def test_human_map_family_table_matches_record(self):
+        text = (ROOT / MAP_MD).read_text(encoding='utf-8')
+        rows = re.findall(
+            r'^\| \d+ \| `([^`]+)` \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| '
+            r'(.*?) \|$', text, re.MULTILINE)
+        parsed = {row[0]: row[1:] for row in rows}
+        self.assertEqual(set(parsed), {pack['id']
+                                       for pack in _COMMITTED_MAP['packs']})
+        for pack in _COMMITTED_MAP['packs']:
+            units, checked, skipped, field_count, rest = parsed[pack['id']]
+            self.assertEqual(int(units), pack['counts']['units'])
+            self.assertEqual(int(checked), pack['counts']['checked'])
+            self.assertEqual(int(skipped), pack['counts']['skipped'])
+            self.assertEqual(int(field_count), len(pack['fields']))
+            cells = [cell.strip() for cell in rest.split('|')]
+            expected = [family_cell(pack, definition['id'])
+                        for definition in _COMMITTED_MAP['invariants']]
+            self.assertEqual(cells, expected, pack['id'])
+
 
 class InvariantTests(unittest.TestCase):
     def _unit(self, pack_id, ref_suffix):
         pack = _pack(pack_id)
         for unit in unit_refs(pack):
             if unit.ref.endswith(ref_suffix):
-                return unit, resolve(ROOT, unit.ref, _DOCUMENTS)
+                return pack, unit, resolve(ROOT, unit.ref, _DOCUMENTS)
         raise AssertionError('missing unit %s %s' % (pack_id, ref_suffix))
 
-    def test_c1_every_carried_triple_decomposes(self):
-        total = 0
+    def _scan(self, invariant):
+        total = skipped = negative = 0
         for pack in _INDEX['packs']:
             for unit in unit_refs(pack):
-                document = resolve(ROOT, unit.ref, _DOCUMENTS)
-                result = evaluate_unit(pack['id'], unit.ref, document)
-                if _invariant_status(result, INVARIANTS[0]) == 'checked':
+                result = _evaluate(pack, unit)
+                status = _invariant_status(result, invariant)
+                if status == 'checked':
                     total += 1
-                self.assertNotIn(INVARIANTS[0], _finding_invariants(result))
+                elif status == 'skipped_missing_field':
+                    skipped += 1
+                elif status == 'skipped_expected_negative_input':
+                    negative += 1
+                self.assertNotIn(
+                    invariant, _finding_invariants(result), unit.ref)
+        return total, skipped, negative
+
+    def test_c1_every_carried_triple_decomposes(self):
+        total, _, _ = self._scan(INVARIANTS[0])
         self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[0]])
 
     def test_c1_negative_control(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'settlement_credit_boundary', '/scenarios/0/steps/4/result')
         document = copy.deepcopy(document)
         _, node = _first_node(
@@ -256,27 +360,23 @@ class InvariantTests(unittest.TestCase):
                 ('open_face', 'reserved_open', 'residual_unreserved')))
         node['residual_unreserved'] = node['open_face'] - node[
             'reserved_open'] + 1
-        result = evaluate_unit('mutation', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[0], _finding_invariants(result))
 
     def test_c2_reserve_notes_sum_to_reserved_open(self):
-        total = 0
+        total, _, _ = self._scan(INVARIANTS[1])
+        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[1]])
         skipped_no_journal = 0
         for pack in _INDEX['packs']:
             for unit in unit_refs(pack):
-                document = resolve(ROOT, unit.ref, _DOCUMENTS)
-                result = evaluate_unit(pack['id'], unit.ref, document)
-                status = _invariant_status(result, INVARIANTS[1])
-                if status == 'checked':
-                    total += 1
-                elif status == 'skipped_no_complete_note_journal':
+                result = _evaluate(pack, unit)
+                if (_invariant_status(result, INVARIANTS[1])
+                        == 'skipped_no_complete_note_journal'):
                     skipped_no_journal += 1
-                self.assertNotIn(INVARIANTS[1], _finding_invariants(result))
-        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[1]])
         self.assertEqual(skipped_no_journal, 0)
 
     def test_c2_negative_control(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'economics_credit_consumer', '/scenarios/0/steps/11/result')
         document = copy.deepcopy(document)
         _, node = _first_node(
@@ -285,14 +385,14 @@ class InvariantTests(unittest.TestCase):
             and support._claim_view(item) is not None)
         claim = support._claim_view(node)
         claim['reserved_open'] += 1
-        result = evaluate_unit('mutation', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[1], _finding_invariants(result))
 
     def test_c2_error_envelope_is_skipped_not_checked(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'capital_predraw_terminal',
             '/scenarios/0/history/0/snapshot')
-        result = evaluate_unit('capital_predraw_terminal', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertEqual(
             _invariant_status(result, INVARIANTS[1]),
             'skipped_missing_field')
@@ -302,7 +402,7 @@ class InvariantTests(unittest.TestCase):
         for pack in _INDEX['packs']:
             for unit in unit_refs(pack):
                 document = resolve(ROOT, unit.ref, _DOCUMENTS)
-                result = evaluate_unit(pack['id'], unit.ref, document)
+                result = _evaluate(pack, unit, document)
                 self.assertNotIn(
                     INVARIANTS[2], _finding_invariants(result))
                 for _, node in iter_nodes(document):
@@ -315,15 +415,15 @@ class InvariantTests(unittest.TestCase):
         self.assertGreater(claim_scopes, 0)
 
     def test_c3_predraw_view_is_skipped_not_passed(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'settlement_credit_boundary', '/scenarios/0/steps/4/result')
-        result = evaluate_unit('settlement_credit_boundary', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertEqual(
             _invariant_status(result, INVARIANTS[2]),
             'skipped_unfrozen_pre_draw')
 
     def test_c3_negative_control(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'economics_credit_consumer', '/scenarios/0/steps/11/result')
         document = copy.deepcopy(document)
         _, node = _first_node(
@@ -331,7 +431,7 @@ class InvariantTests(unittest.TestCase):
             lambda item: item.get('snapshot_frozen') is True
             and not ('advance_id' in item and 'phase' in item))
         node['snapshot_frozen'] = False
-        result = evaluate_unit('mutation', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[2], _finding_invariants(result))
 
     def test_c4_frozen_face_is_constant(self):
@@ -363,36 +463,22 @@ class InvariantTests(unittest.TestCase):
         self.assertEqual(findings, [])
 
     def test_c5_always_false_flags(self):
-        checked = 0
-        for pack in _INDEX['packs']:
-            for unit in unit_refs(pack):
-                document = resolve(ROOT, unit.ref, _DOCUMENTS)
-                result = evaluate_unit(pack['id'], unit.ref, document)
-                if _invariant_status(result, INVARIANTS[4]) == 'checked':
-                    checked += 1
-                self.assertNotIn(INVARIANTS[4], _finding_invariants(result))
-        self.assertEqual(checked, EXPECTED_INVARIANT_CHECKED[INVARIANTS[4]])
+        total, _, _ = self._scan(INVARIANTS[4])
+        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[4]])
 
     def test_c5_negative_control(self):
-        unit, document = self._unit(
+        pack, unit, document = self._unit(
             'settlement_credit_boundary', '/scenarios/0/steps/4/result')
         document = copy.deepcopy(document)
         _, node = _first_node(
             document, lambda item: 'funds_executed' in item)
         node['funds_executed'] = True
-        result = evaluate_unit('mutation', unit.ref, document)
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[4], _finding_invariants(result))
 
     def test_c6_shared_exposure_reports(self):
-        checked = 0
-        for pack in _INDEX['packs']:
-            for unit in unit_refs(pack):
-                document = resolve(ROOT, unit.ref, _DOCUMENTS)
-                result = evaluate_unit(pack['id'], unit.ref, document)
-                if _invariant_status(result, INVARIANTS[5]) == 'checked':
-                    checked += 1
-                self.assertNotIn(INVARIANTS[5], _finding_invariants(result))
-        self.assertEqual(checked, EXPECTED_INVARIANT_CHECKED[INVARIANTS[5]])
+        total, _, _ = self._scan(INVARIANTS[5])
+        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[5]])
 
     def _real_report(self):
         for pack in _INDEX['packs']:
@@ -400,52 +486,257 @@ class InvariantTests(unittest.TestCase):
                 document = resolve(ROOT, unit.ref, _DOCUMENTS)
                 for _, node in iter_nodes(document):
                     if node.get('schema') == support.SHARED_EXPOSURE_SCHEMA:
-                        return unit, node
+                        return pack, unit, node
         raise AssertionError('no shared-exposure report found')
 
-    def test_c6_negative_control_duplicate_claim(self):
-        unit, report = self._real_report()
+    def _mutated_report(self, mutate):
+        pack, unit, report = self._real_report()
         document = {'report': copy.deepcopy(report)}
-        document['report']['claims'].append(
-            copy.deepcopy(document['report']['claims'][0]))
-        result = evaluate_unit('mutation', unit.ref, document)
+        mutate(document['report'])
+        return pack, unit, document
+
+    def test_c6_negative_control_duplicate_claim(self):
+        pack, unit, document = self._mutated_report(
+            lambda report: report['claims'].append(
+                copy.deepcopy(report['claims'][0])))
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[5], _finding_invariants(result))
 
     def test_c6_negative_control_within_limit(self):
-        unit, report = self._real_report()
-        document = {'report': copy.deepcopy(report)}
-        document['report']['within_limit'] = not report['within_limit']
-        result = evaluate_unit('mutation', unit.ref, document)
+        pack, unit, document = self._mutated_report(
+            lambda report: report.__setitem__(
+                'within_limit', not report['within_limit']))
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[5], _finding_invariants(result))
 
     def test_c6_negative_control_missing_limit(self):
-        unit, report = self._real_report()
-        document = {'report': copy.deepcopy(report)}
-        del document['report']['limit']
-        result = evaluate_unit('mutation', unit.ref, document)
+        pack, unit, document = self._mutated_report(
+            lambda report: report.pop('limit'))
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[5], _finding_invariants(result))
 
     def test_c6_negative_control_group_sum(self):
-        unit, report = self._real_report()
-        document = {'report': copy.deepcopy(report)}
-        document['report']['observable']['group_open_face'] += 1
-        result = evaluate_unit('mutation', unit.ref, document)
+        pack, unit, document = self._mutated_report(
+            lambda report: report['observable'].__setitem__(
+                'group_open_face',
+                report['observable']['group_open_face'] + 1))
+        result = _evaluate(pack, unit, document)
         self.assertIn(INVARIANTS[5], _finding_invariants(result))
+
+    def test_c7_obligation_arithmetic(self):
+        total, skipped, negative = self._scan(INVARIANTS[6])
+        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[6]])
+        self.assertEqual(skipped, 587)
+        self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
+
+    def _first_obligation_unit(self):
+        for pack in _INDEX['packs']:
+            for unit in unit_refs(pack):
+                document = resolve(ROOT, unit.ref, _DOCUMENTS)
+                for _, node in iter_nodes(document):
+                    if (support._obligation_rows(node) is not None
+                            and 'gross' in node):
+                        return pack, unit, document, node
+        raise AssertionError('no complete obligation node found')
+
+    def test_c7_negative_control_outstanding(self):
+        pack, unit, document, node = self._first_obligation_unit()
+        document = copy.deepcopy(document)
+        _, mutated = _first_node(
+            document,
+            lambda item: support._obligation_rows(item) is not None
+            and 'gross' in item)
+        mutated['obligations'][0]['outstanding'] += 1
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[6], _finding_invariants(result))
+
+    def test_c7_negative_control_face_sum(self):
+        pack, unit, document, node = self._first_obligation_unit()
+        document = copy.deepcopy(document)
+        _, mutated = _first_node(
+            document,
+            lambda item: support._obligation_rows(item) is not None
+            and 'gross' in item)
+        mutated['obligations'][0]['face'] += 1
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[6], _finding_invariants(result))
+
+    def _first_variance_unit(self):
+        for pack in _INDEX['packs']:
+            for unit in unit_refs(pack):
+                document = resolve(ROOT, unit.ref, _DOCUMENTS)
+                for _, node in iter_nodes(document):
+                    if support._variance_observable(node) is not None:
+                        return pack, unit, document
+        raise AssertionError('no settlement-variance observation found')
+
+    def test_c8_settlement_variance_relation(self):
+        total, skipped, negative = self._scan(INVARIANTS[7])
+        self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[7]])
+        self.assertEqual(skipped, 961)
+        self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
+
+    def test_c8_negative_control_variance(self):
+        pack, unit, document = self._first_variance_unit()
+        document = copy.deepcopy(document)
+
+        def mutate(node):
+            node['variance'] = node['variance'] + 1
+
+        self._mutate_first_variance(document, mutate)
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[7], _finding_invariants(result))
+
+    def test_c8_negative_control_within_tolerance(self):
+        pack, unit, document = self._first_variance_unit()
+        document = copy.deepcopy(document)
+
+        def mutate(node):
+            node['within_tolerance'] = not node['within_tolerance']
+
+        self._mutate_first_variance(document, mutate)
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[7], _finding_invariants(result))
+
+    def test_c8_negative_control_sign(self):
+        pack, unit, document = self._first_variance_unit()
+        document = copy.deepcopy(document)
+
+        def mutate(node):
+            node['sign'] = {'POSITIVE': 'NEGATIVE',
+                            'NEGATIVE': 'POSITIVE',
+                            'ZERO': 'POSITIVE'}[node['sign']]
+
+        self._mutate_first_variance(document, mutate)
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[7], _finding_invariants(result))
+
+    def test_c8_negative_control_mapping(self):
+        pack, unit, document = self._first_variance_unit()
+        document = copy.deepcopy(document)
+
+        def mutate(node):
+            node['mapping'] = {'code': 'SETTLEMENT_VARIANCE_BOUND',
+                               'contract_status': 'BOUND',
+                               'repair': 'AUTO'}
+
+        self._mutate_first_variance(document, mutate)
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[7], _finding_invariants(result))
+
+    def _mutate_first_variance(self, document, mutate):
+        _, node = _first_node(
+            document,
+            lambda item: support._variance_observable(item) is not None)
+        mutate(node)
+
+    def test_canonical_state_is_decoded(self):
+        embedded = 0
+        for pack in _INDEX['packs']:
+            for unit in unit_refs(pack):
+                document = resolve(ROOT, unit.ref, _DOCUMENTS)
+                unit_embedded = [
+                    node for pointer, node in iter_nodes(document)
+                    if '/canonical_state' in pointer]
+                embedded += len(unit_embedded)
+        self.assertGreater(embedded, 0)
+
+    def test_embedded_canonical_state_claim_corruption_is_detected(self):
+        pack = _pack('capital_operation_replay')
+        unit = None
+        for candidate in unit_refs(pack):
+            document = resolve(ROOT, candidate.ref, _DOCUMENTS)
+            if any('/canonical_state' in pointer
+                   for pointer, _ in iter_nodes(document)):
+                unit = candidate
+                break
+        self.assertIsNotNone(unit)
+        document = copy.deepcopy(
+            resolve(ROOT, unit.ref, _DOCUMENTS))
+
+        def corrupt(container):
+            if isinstance(container, dict):
+                for key, value in list(container.items()):
+                    if key == 'canonical_state' and isinstance(value, str):
+                        decoded = json.loads(value)
+                        for _, node in iter_nodes(decoded):
+                            if support._is_amount_triple(node):
+                                node['residual_unreserved'] = (
+                                    node['open_face']
+                                    - node['reserved_open'] + 1)
+                                container[key] = json.dumps(decoded)
+                                return True
+                    elif corrupt(value):
+                        return True
+            elif isinstance(container, list):
+                for value in container:
+                    if corrupt(value):
+                        return True
+            return False
+
+        self.assertTrue(corrupt(document))
+        result = _evaluate(pack, unit, document)
+        self.assertIn(INVARIANTS[0], _finding_invariants(result))
 
 
 class CountAndPinTests(unittest.TestCase):
-    def test_error_envelope_is_skipped(self):
+    def test_expected_negative_input_is_skipped_not_passed(self):
         pack = _pack('capital_refusal')
-        unit = unit_refs(pack)[0]
-        document = resolve(ROOT, unit.ref, _DOCUMENTS)
-        result = evaluate_unit(pack['id'], unit.ref, document)
+        entry = next(
+            item for item in pack['entries']
+            if item['case_id'] == 'V12_unfrozen')
+        unit = next(
+            item for item in unit_refs(pack)
+            if item.ref == entry['result_ref'])
+        result = _evaluate(pack, unit)
         self.assertFalse(result['checked'])
-        for invariant in INVARIANTS:
-            self.assertIn(
+        self.assertFalse(any(
+            status == 'checked' for status in result['statuses'].values()))
+        for invariant in support.TARGETED_INVARIANTS:
+            self.assertEqual(
                 result['statuses'][invariant],
-                ('skipped_missing_field', 'skipped_single_snapshot',
-                 'skipped_unfrozen_pre_draw',
-                 'skipped_no_complete_note_journal'))
+                'skipped_expected_negative_input', invariant)
+        for invariant in (INVARIANTS[1], INVARIANTS[3], INVARIANTS[5]):
+            self.assertEqual(
+                result['statuses'][invariant],
+                'skipped_missing_field', invariant)
+
+    def test_positive_refusal_arguments_are_checked(self):
+        pack = _pack('capital_refusal')
+        entry = next(
+            item for item in pack['entries']
+            if item['case_id'] == 'V01_tolerance_omitted')
+        unit = next(
+            item for item in unit_refs(pack)
+            if item.ref == entry['result_ref'])
+        result = _evaluate(pack, unit)
+        self.assertTrue(result['checked'])
+        for invariant in (INVARIANTS[0], INVARIANTS[2], INVARIANTS[4],
+                          INVARIANTS[6]):
+            self.assertEqual(
+                result['statuses'][invariant], 'checked', invariant)
+
+    def test_five_target_families_are_no_longer_zero(self):
+        for pack_id, expected in EXPECTED_TARGET_FAMILY_CHECKED.items():
+            pack = _map_pack(pack_id)
+            self.assertGreater(pack['counts']['checked'], 0, pack_id)
+            self.assertEqual(pack['counts']['checked'], expected, pack_id)
+            invariant = EXPECTED_TARGET_FAMILY_INVARIANT[pack_id]
+            self.assertGreater(
+                pack['status_counts'][invariant]['checked'], 0,
+                '%s did not check %s' % (pack_id, invariant))
+
+    def test_every_skipped_unit_has_named_status(self):
+        for pack in _INDEX['packs']:
+            for unit in unit_refs(pack):
+                result = _evaluate(pack, unit)
+                for invariant, status in result['statuses'].items():
+                    self.assertIn(status, STATUSES, (unit.ref, invariant))
+                self.assertEqual(
+                    result['checked'],
+                    any(status == 'checked'
+                        for status in result['statuses'].values()),
+                    unit.ref)
 
     def test_unit_statuses_are_documented_enum(self):
         for invariant, counts in _REPORT['status_counts'].items():
