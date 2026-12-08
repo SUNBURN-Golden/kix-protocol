@@ -222,6 +222,8 @@ jobs:
           python3 scripts/check_read_model_source_map.py --self-test
           python3 scripts/check_read_name_coverage.py
           python3 scripts/check_read_name_coverage.py --self-test
+          python3 scripts/check_read_model_queries_evidence_map.py
+          python3 scripts/check_read_model_queries_evidence_map.py --self-test
           python3 scripts/check_docs_index.py
           python3 scripts/check_docs_index.py --self-test
           python3 scripts/check_i12_proof_ids.py
