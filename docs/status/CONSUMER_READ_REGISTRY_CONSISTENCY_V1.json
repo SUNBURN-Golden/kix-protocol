@@ -1,0 +1,658 @@
+{
+  "record_schema_version": "kix-consumer-read-registry-consistency/1",
+  "record_kind": "NON_NORMATIVE_CONSUMER_READ_REGISTRY_JOIN",
+  "normative": false,
+  "record_date": "2026-12-09",
+  "basis": {
+    "observed_origin_main": "9dc3733bb58681ed435385f01f7bbf2d45e3dff8",
+    "base_commit": "9dc3733bb58681ed435385f01f7bbf2d45e3dff8",
+    "task": "plan-producer-consumer-read-registry-consiste",
+    "dependencies": [
+      "plan-commerce-consumer-interface-map",
+      "plan-plan-capital-fact-binding-matrix",
+      "plan-read-model-queries-clause-evidence-map",
+      "plan-producer-live-read-tuple-delta"
+    ],
+    "note": "Observed origin/main and base_commit are the cached local worktree refs at session start; git fetch origin main was not run under the supervisor no-network constraint, so remote freshness is unverified."
+  },
+  "sources": {
+    "transport_index": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280"
+    },
+    "manifests": [
+      {
+        "path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+        "sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8"
+      },
+      {
+        "path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json",
+        "sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe"
+      }
+    ],
+    "profiles": [
+      {
+        "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+        "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00"
+      },
+      {
+        "path": "sdk/compat/profiles/commerce-resale-read-transport-1.profile.json",
+        "sha256": "cef261993fa1371a74d12afb9266bc179839f9cb0eb3201b86a3846f0ceb1517"
+      }
+    ]
+  },
+  "join": {
+    "key": [
+      "manifest_sha256",
+      "method",
+      "path",
+      "query"
+    ],
+    "unbound_key": [
+      "name"
+    ],
+    "records": [
+      {
+        "id": "commerce_read_name_coverage",
+        "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+        "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2",
+        "sections": [
+          {
+            "path": "owner_decided_reads",
+            "kind": "read",
+            "name_field": "name",
+            "tuple_fields": [
+              "binding.manifest_sha256",
+              "binding.method",
+              "binding.path",
+              "binding.query"
+            ],
+            "disposition_source": "status",
+            "subject_field": null,
+            "grant_field": "binding.grants",
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          },
+          {
+            "path": "product_reads",
+            "kind": "product",
+            "name_field": "screen_need",
+            "tuple_fields": [],
+            "disposition_source": "status",
+            "subject_field": null,
+            "grant_field": null,
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          }
+        ]
+      },
+      {
+        "id": "commerce_consumer_interface_map",
+        "path": "docs/status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.json",
+        "sha256": "e2ae630d44ad11645609d477ab8f150e73c9ec3e7a8a123f94ea1ba7b2613f8e",
+        "sections": [
+          {
+            "path": "owner_decided_reads.items",
+            "kind": "read",
+            "name_field": "name",
+            "tuple_fields": [
+              "binding.manifest_sha256",
+              "binding.method",
+              "binding.path",
+              "binding.query"
+            ],
+            "disposition_source": "disposition",
+            "subject_field": "request_subject",
+            "grant_field": "grant",
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          },
+          {
+            "path": "resale_read_routes.items",
+            "kind": "read",
+            "name_field": "name",
+            "tuple_fields": [
+              "resale_read_routes.manifest_sha256",
+              "method",
+              "path",
+              "query"
+            ],
+            "disposition_source": "disposition",
+            "subject_field": "request_subject",
+            "grant_field": "grant",
+            "owner_field": null,
+            "blocker_field": null
+          },
+          {
+            "path": "product_reads.items",
+            "kind": "product",
+            "name_field": "screen_need",
+            "tuple_fields": [],
+            "disposition_source": "disposition",
+            "subject_field": null,
+            "grant_field": null,
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          }
+        ]
+      },
+      {
+        "id": "read_model_queries_evidence_map",
+        "path": "docs/status/READ_MODEL_QUERIES_EVIDENCE_MAP_V1.json",
+        "sha256": "7005f4203d8ba9c209b69920b4ab2ffae646d9fa8efe874cbfdd6eccfe2de127",
+        "sections": [
+          {
+            "path": "owner_decided_reads",
+            "kind": "read",
+            "name_field": "name",
+            "tuple_fields": [
+              "binding.manifest_sha256",
+              "binding.method",
+              "binding.path",
+              "binding.query"
+            ],
+            "disposition_source": "status",
+            "subject_field": null,
+            "grant_field": "binding.grants",
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          },
+          {
+            "path": "dedicated_resale_routes",
+            "kind": "read",
+            "name_field": "query",
+            "tuple_fields": [
+              "manifest_sha256",
+              "method",
+              "path",
+              "query"
+            ],
+            "disposition_source": "implied_BOUND",
+            "subject_field": null,
+            "grant_field": "grants",
+            "owner_field": null,
+            "blocker_field": null
+          },
+          {
+            "path": "product_screen_reads",
+            "kind": "product",
+            "name_field": "screen_need",
+            "tuple_fields": [],
+            "disposition_source": "status",
+            "subject_field": null,
+            "grant_field": null,
+            "owner_field": "owner",
+            "blocker_field": "blocker"
+          }
+        ]
+      },
+      {
+        "id": "capital_fact_binding_matrix",
+        "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
+        "sha256": "4a072b90ef35bfe44ccee93e8c14157c160b9924213335e70617aebfa82637ce",
+        "sections": [
+          {
+            "path": "readBindings.reads",
+            "kind": "read",
+            "name_field": "name",
+            "tuple_fields": [
+              "readBindings.manifest_sha256",
+              "readBindings.transport.method",
+              "readBindings.transport.path",
+              "query"
+            ],
+            "disposition_source": "implied_BOUND",
+            "subject_field": "request_subject",
+            "grant_field": "readBindings.grants",
+            "owner_field": null,
+            "blocker_field": null
+          },
+          {
+            "path": "facts[].cells[]",
+            "kind": "read_status_crosscheck",
+            "name_field": "read",
+            "tuple_fields": [],
+            "disposition_source": "read_status",
+            "subject_field": null,
+            "grant_field": null,
+            "owner_field": "owner",
+            "blocker_field": null
+          }
+        ]
+      }
+    ]
+  },
+  "shared_reads": [
+    {
+      "id": "local-call:get_admission",
+      "name": "get_admission",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_admission"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_booking",
+      "name": "get_booking",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_booking"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_credential",
+      "name": "get_credential",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credential"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_credit_advance",
+      "name": "get_credit_advance",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_advance"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map",
+        "capital_fact_binding_matrix"
+      ]
+    },
+    {
+      "id": "local-call:get_credit_claim",
+      "name": "get_credit_claim",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_credit_claim"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map",
+        "capital_fact_binding_matrix"
+      ]
+    },
+    {
+      "id": "local-call:get_listing",
+      "name": "get_listing",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_listing"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_presentation",
+      "name": "get_presentation",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_presentation"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_right",
+      "name": "get_right",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_right"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "local-call:get_settlement",
+      "name": "get_settlement",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_settlement"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map",
+        "capital_fact_binding_matrix"
+      ]
+    },
+    {
+      "id": "local-call:get_show",
+      "name": "get_show",
+      "tuple": {
+        "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+        "method": "POST",
+        "path": "/x-kix-contract-only/local-call",
+        "query": "get_show"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Bid and ask quotes",
+      "name": "Bid and ask quotes",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Offers",
+      "name": "Offers",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Price series",
+      "name": "Price series",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Product detail",
+      "name": "Product detail",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Product search",
+      "name": "Product search",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Trade history",
+      "name": "Trade history",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "product:Variant selector",
+      "name": "Variant selector",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:get_listing",
+      "name": "get_listing",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_listing",
+        "query": "get_listing"
+      },
+      "participants": [
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:get_operation_recovery",
+      "name": "get_operation_recovery",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_operation_recovery",
+        "query": "get_operation_recovery"
+      },
+      "participants": [
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:get_presentation",
+      "name": "get_presentation",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_presentation",
+        "query": "get_presentation"
+      },
+      "participants": [
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:get_right",
+      "name": "get_right",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_right",
+        "query": "get_right"
+      },
+      "participants": [
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:get_settlement",
+      "name": "get_settlement",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_settlement",
+        "query": "get_settlement"
+      },
+      "participants": [
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "resale:list_open_listings",
+      "name": "list_open_listings",
+      "tuple": {
+        "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/list_open_listings",
+        "query": "list_open_listings"
+      },
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "unbound:list_bookings",
+      "name": "list_bookings",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    },
+    {
+      "id": "unbound:list_shows",
+      "name": "list_shows",
+      "tuple": null,
+      "participants": [
+        "commerce_read_name_coverage",
+        "commerce_consumer_interface_map",
+        "read_model_queries_evidence_map"
+      ]
+    }
+  ],
+  "outside_markers": [
+    {
+      "name": "get_operation_recovery",
+      "record": "commerce_read_name_coverage"
+    }
+  ],
+  "counts": {
+    "records": 4,
+    "shared_reads": 25,
+    "shared_bound": 16,
+    "shared_not_bound": 9,
+    "transport_bindings": 16,
+    "outside_markers": 1
+  },
+  "blocker_join": {
+    "rule": "OWNER_EXACT_AND_BLOCKER_CLAUSE_SET_NESTED",
+    "clause_delimiters": [
+      ",",
+      " and "
+    ],
+    "trailing_predicates": [
+      "are UNDETERMINED",
+      "remain UNDETERMINED",
+      "pending"
+    ],
+    "observed_variance": [
+      {
+        "name": "list_bookings",
+        "blockers": {
+          "commerce_read_name_coverage": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "commerce_consumer_interface_map": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "read_model_queries_evidence_map": "summary subset, visibility values, limit/default, cursor lifetime, sort key and retention remain UNDETERMINED with Astra"
+        },
+        "clause_sets": {
+          "commerce_read_name_coverage": [
+            "limit/default",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ],
+          "commerce_consumer_interface_map": [
+            "limit/default",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ],
+          "read_model_queries_evidence_map": [
+            "cursor lifetime",
+            "limit/default",
+            "retention",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ]
+        },
+        "nested": true
+      },
+      {
+        "name": "list_shows",
+        "blockers": {
+          "commerce_read_name_coverage": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "commerce_consumer_interface_map": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "read_model_queries_evidence_map": "summary subset, visibility values, limit/default, cursor lifetime, sort key and retention remain UNDETERMINED with Astra"
+        },
+        "clause_sets": {
+          "commerce_read_name_coverage": [
+            "limit/default",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ],
+          "commerce_consumer_interface_map": [
+            "limit/default",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ],
+          "read_model_queries_evidence_map": [
+            "cursor lifetime",
+            "limit/default",
+            "retention",
+            "sort key",
+            "summary subset",
+            "visibility values"
+          ]
+        },
+        "nested": true
+      }
+    ]
+  },
+  "characterizations": [
+    "Pre-existing blocker wording differs between `COMMERCE_READ_NAME_COVERAGE_V1.json` / `COMMERCE_CONSUMER_INTERFACE_MAP_V1.json` (`limit/default and sort key`) and `READ_MODEL_QUERIES_EVIDENCE_MAP_V1.json` (`limit/default, cursor lifetime, sort key and retention`). This is an AGENTS section 8-B characterization: owners are compared exactly and blocker clause sets must be non-empty and pairwise nested; neither source string is normalized, rewritten, or reconciled.",
+    "`read_model_catalogue.point_queries[].disposition` and `readBindings.semantic_status` are `HOLD_SEMANTIC` catalogue statuses on a different axis and are never read as the transport disposition. The join only adjudicates transport resolution.",
+    "Four read names carry a dual tuple: `get_listing`, `get_right`, `get_presentation` and `get_settlement` exist on both `POST /x-kix-contract-only/local-call` (`read-model-reference-1`) and `POST /x-kix-contract-only/read/<query>` (`commerce-resale-read-transport-1`). Every adjudication is resolved only by its exact tuple; bare-name resolution is refused.",
+    "No UNDETERMINED policy, visibility, limit, cursor lifetime, sort key, open-phases, retention, legal, provider or product value is decided; the join only compares existing adjudications."
+  ],
+  "non_claims": [
+    "Non-normative builder-authored join record, not an Astra review, independent A2 audit, acceptance, or capability-grade change.",
+    "The checker is read-only and decides no UNDETERMINED value; it changes no status, grant, binding, vector, contract, SDK, manifest, profile, `.aiops`, `docs/tasks`, `reference/**` or locked kernel byte.",
+    "No second source of truth is created: the four records and the transport index remain the only sources, and this JSON snapshot is recomputed and compared on every run.",
+    "No claim of external Commerce/Capital consumer acceptance (UNVERIFIED), production readiness, durability, distributed fencing, chain finality, legal compliance, or real-funds execution.",
+    "Semantic consumer status stays HOLD_SEMANTIC; read-model-reference-1 keeps grants \"none\"; commerce-resale-read-transport-1 keeps grants \"local fixture resale reads only\"."
+  ]
+}
