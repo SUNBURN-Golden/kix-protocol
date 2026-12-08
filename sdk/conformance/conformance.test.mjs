@@ -28,6 +28,7 @@ import {
   validateSchema,
 } from "../src/jsonschema.ts";
 import { MANIFEST_SCHEMA_VERSION, canonicalBytes, gitBlobId, sha256Hex } from "../src/manifest.ts";
+import { SEMANTIC_GRANTS } from "../compat/verify_compat.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const OPENAPI_PATH = "docs/contracts/openapi/kix-protocol.contract-only.openapi.json";
@@ -48,6 +49,7 @@ const LIVE_GATE_PATH = "docs/contracts/openapi/kix-protocol.integration-gate.ope
 const READ_MODEL_GATE_INPUT = "sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json";
 const RESALE_REVISION = "commerce-resale-read-transport-1";
 const RESALE_MANIFEST = `sdk/compat/manifests/manifest.${RESALE_REVISION}.json`;
+const RESALE_PROFILE = `sdk/compat/profiles/${RESALE_REVISION}.profile.json`;
 const COMMERCE_FIXTURES = "reference/booking_resale_admission/fixtures";
 const COMMERCE_BINDING_INDEX = "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json";
 const COMMERCE_READ_BINDINGS = "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json";
@@ -99,12 +101,23 @@ const POSITIVE_ARTIFACTS = [
   MANIFEST_PATH,
   `${MANIFEST_PATH}.sha256`,
   PROFILE_PATH,
+  READ_MODEL_GATE_INPUT,
+  RESALE_MANIFEST,
+  `${RESALE_MANIFEST}.sha256`,
+  RESALE_PROFILE,
   HISTORICAL_MANIFEST,
   `${HISTORICAL_MANIFEST}.sha256`,
   HISTORICAL_PROFILE,
+  OPENAPI_PATH,
+  LIVE_GATE_PATH,
+  "docs/contracts/openapi/fsm-command-contract.json",
   "sdk/conformance/vectors/canonical-encoding.vectors.json",
   "sdk/conformance/vectors/mixed-input.vectors.json",
+  "reference/read_model/vectors/resale-read-transport.json",
+  COMMERCE_VECTORS,
+  `${COMMERCE_FIXTURES}/commerce_journey_conformance_v1.json`,
   "sdk/generated/catalogue.ts",
+  "sdk/src/manifest.ts",
   VERIFIER_PATH,
 ];
 
@@ -807,12 +820,12 @@ function copyFixtures(targetRoot, files, readInput = read) {
   }
 }
 
-function writeManifest(targetRoot, manifestBytes) {
-  writeFileSync(resolve(targetRoot, HISTORICAL_MANIFEST), manifestBytes);
-  writeFileSync(resolve(targetRoot, `${HISTORICAL_MANIFEST}.sha256`), `${sha256Hex(manifestBytes)}\n`);
+function writeManifest(targetRoot, manifestBytes, manifestRelPath = HISTORICAL_MANIFEST) {
+  writeFileSync(resolve(targetRoot, manifestRelPath), manifestBytes);
+  writeFileSync(resolve(targetRoot, `${manifestRelPath}.sha256`), `${sha256Hex(manifestBytes)}\n`);
 }
 
-function applyManifestCase(targetRoot, pristineManifest, item) {
+function applyManifestCase(targetRoot, pristineManifest, item, manifestRelPath = HISTORICAL_MANIFEST) {
   let bytes;
   if (item.op === "truncate") {
     bytes = pristineManifest.subarray(0, -1);
@@ -830,14 +843,20 @@ function applyManifestCase(targetRoot, pristineManifest, item) {
     mutateDocument(manifest, item);
     bytes = Buffer.from(canonicalStringify(manifest), "utf8");
   }
-  writeManifest(targetRoot, bytes);
+  writeManifest(targetRoot, bytes, manifestRelPath);
 }
 
 // A profile fault is the only intended fault: the manifest is re-sealed to the
 // mutated profile bytes so the profile digest check does not add a second one.
 // An absent-profile case removes the file while keeping the pristine manifest.
-function applyProfileCase(targetRoot, pristineManifest, pristineProfile, item) {
-  const profilePath = resolve(targetRoot, HISTORICAL_PROFILE);
+function applyProfileCase(
+  targetRoot,
+  pristineManifest,
+  pristineProfile,
+  item,
+  { manifestRelPath = HISTORICAL_MANIFEST, profileRelPath = HISTORICAL_PROFILE } = {},
+) {
+  const profilePath = resolve(targetRoot, profileRelPath);
   if (item.op === "absent") {
     assert.equal(item.absent, true, item.name);
     rmSync(profilePath, { force: true });
@@ -849,12 +868,12 @@ function applyProfileCase(targetRoot, pristineManifest, pristineProfile, item) {
   writeFileSync(profilePath, profileBytes);
   const manifest = parseStrict(pristineManifest);
   manifest.profile_sha256 = sha256Hex(profileBytes);
-  writeManifest(targetRoot, Buffer.from(canonicalStringify(manifest), "utf8"));
+  writeManifest(targetRoot, Buffer.from(canonicalStringify(manifest), "utf8"), manifestRelPath);
 }
 
-function applySidecarCase(targetRoot, pristineManifest, item) {
-  writeManifest(targetRoot, pristineManifest);
-  const sidecarPath = resolve(targetRoot, `${HISTORICAL_MANIFEST}.sha256`);
+function applySidecarCase(targetRoot, pristineManifest, item, manifestRelPath = HISTORICAL_MANIFEST) {
+  writeManifest(targetRoot, pristineManifest, manifestRelPath);
+  const sidecarPath = resolve(targetRoot, `${manifestRelPath}.sha256`);
   if (item.absent === true) {
     rmSync(sidecarPath, { force: true });
   } else if (item.from !== undefined) {
@@ -3745,6 +3764,130 @@ test("manifest-v1 verifier negative vectors reject exactly one fault each", () =
     }
   } finally {
     rmSync(targetRoot, { recursive: true, force: true });
+  }
+
+  assert.deepEqual(digestSnapshot(), before);
+});
+
+test("manifest-v1 verifier negative vectors reject revision-specific faults for both published read profiles", () => {
+  const vectorBytes = readFileSync(resolve(ROOT, NEGATIVE_VECTOR_PATH));
+  const document = parseStrict(vectorBytes);
+  assert.equal(document.profile, "kix-compat-manifest-negative/1");
+  assert.equal(document.verifier, VERIFIER_PATH);
+  assert.equal(canonicalStringify(document), vectorBytes.toString("utf8"));
+  assert.ok(Array.isArray(document.readProfiles));
+
+  const { profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const expectedRevisions = [READ_MODEL_REVISION, RESALE_REVISION];
+  assert.deepEqual(profiles.map(({ profile_revision }) => profile_revision), expectedRevisions);
+  assert.deepEqual(document.readProfiles.map(({ expect }) => expect.revision), expectedRevisions);
+  assert.deepEqual(Object.keys(SEMANTIC_GRANTS).sort(), [...expectedRevisions].sort());
+
+  const before = digestSnapshot();
+  const pristineToolchains = read("toolchains.json");
+  const expectedNodeMajor = String(JSON.parse(pristineToolchains.toString("utf8")).nodeMajor);
+  assert.equal(expectedNodeMajor, "24");
+  assert.equal(process.versions.node.split(".")[0], expectedNodeMajor);
+
+  for (const target of document.readProfiles) {
+    const revision = target.expect.revision;
+    const matches = profiles.filter((entry) => entry.profile_revision === revision);
+    assert.equal(matches.length, 1, revision);
+    const pin = matches[0];
+
+    assert.deepEqual({ ...target.expect }, { kind: SEMANTIC, revision }, revision);
+    assert.equal(target.manifest_sha256, pin.manifest_sha256, revision);
+    assert.equal(target.profile_grants, pin.grants, revision);
+    assert.equal(SEMANTIC_GRANTS[revision], pin.grants, revision);
+    if (revision === READ_MODEL_REVISION) {
+      assert.equal(pin.manifest_path, MANIFEST_PATH);
+      assert.equal(pin.profile_path, PROFILE_PATH);
+      assert.equal(pin.integration_gate_input, READ_MODEL_GATE_INPUT);
+      assert.equal(pin.grants, "none");
+      assert.equal(pin.semanticConsumerStatus, "HOLD_SEMANTIC");
+    } else {
+      assert.equal(pin.manifest_path, RESALE_MANIFEST);
+      assert.equal(pin.profile_path, RESALE_PROFILE);
+      assert.equal(pin.integration_gate_input, LIVE_GATE_PATH);
+      assert.equal(pin.grants, "local fixture resale reads only");
+      assert.equal(pin.semanticConsumerStatus, undefined);
+    }
+
+    assert.equal(target.cases.length > 0, true, revision);
+    assert.equal(new Set(target.cases.map((item) => item.name)).size, target.cases.length, revision);
+
+    const pristineManifest = read(pin.manifest_path);
+    const pristineProfile = read(pin.profile_path);
+    assert.equal(sha256Hex(pristineManifest), pin.manifest_sha256, revision);
+    assert.equal(read(`${pin.manifest_path}.sha256`).toString("utf8"), `${pin.manifest_sha256}\n`, revision);
+    const parsedManifest = parseStrict(pristineManifest);
+    const parsedProfile = parseStrict(pristineProfile);
+    assert.equal(parsedProfile.grants, pin.grants, revision);
+    assert.equal(parsedProfile.grants, SEMANTIC_GRANTS[revision], revision);
+
+    const gatePath = parsedManifest.contract.integration_gate.path;
+    const readInput = pin.integration_gate_input === gatePath
+      ? read
+      : (path) => read(path === gatePath ? pin.integration_gate_input : path);
+    const inputs = verifierFixtureFiles(pin.manifest_path, pin.profile_path, parsedManifest);
+    const targetRoot = mkdtempSync(join(tmpdir(), `kix-sdk-read-negative-${revision}-`));
+    try {
+      copyFixtures(targetRoot, inputs, readInput);
+      const manifestPath = resolve(targetRoot, pin.manifest_path);
+      const happy = runVerifierAt(targetRoot, manifestPath, target.expect.kind, target.expect.revision);
+      const verdict = readVerifierVerdict(happy, 0, revision);
+      assert.deepEqual(verdict, {
+        ok: true,
+        manifest_sha256: pin.manifest_sha256,
+        profile_kind: SEMANTIC,
+        profile_revision: revision,
+      }, revision);
+
+      for (const item of target.cases) {
+        const label = `${revision}:${item.name}`;
+        writeManifest(targetRoot, pristineManifest, pin.manifest_path);
+        writeFileSync(resolve(targetRoot, pin.profile_path), pristineProfile);
+        writeFileSync(resolve(targetRoot, "toolchains.json"), pristineToolchains);
+        if (item.surface === "manifest") {
+          applyManifestCase(targetRoot, pristineManifest, item, pin.manifest_path);
+        } else if (item.surface === "profile") {
+          applyProfileCase(targetRoot, pristineManifest, pristineProfile, item, {
+            manifestRelPath: pin.manifest_path,
+            profileRelPath: pin.profile_path,
+          });
+        } else if (item.surface === "sidecar") {
+          applySidecarCase(targetRoot, pristineManifest, item, pin.manifest_path);
+        } else {
+          throw new Error(`${label}: unsupported surface ${item.surface}`);
+        }
+        const result = runVerifierAt(
+          targetRoot,
+          manifestPath,
+          target.expect.kind,
+          target.expect.revision,
+        );
+        const body = readVerifierVerdict(result, 1, label);
+        assert.equal(body.ok, false, label);
+        assert.deepEqual(
+          normalizedErrors(body.errors, targetRoot),
+          [...item.expect_errors].sort(),
+          label,
+        );
+      }
+
+      writeManifest(targetRoot, pristineManifest, pin.manifest_path);
+      writeFileSync(resolve(targetRoot, pin.profile_path), pristineProfile);
+      writeFileSync(resolve(targetRoot, "toolchains.json"), pristineToolchains);
+      const restored = runVerifierAt(targetRoot, manifestPath, target.expect.kind, target.expect.revision);
+      assert.deepEqual(readVerifierVerdict(restored, 0, `${revision}:restored`), {
+        ok: true,
+        manifest_sha256: pin.manifest_sha256,
+        profile_kind: SEMANTIC,
+        profile_revision: revision,
+      }, `${revision}:restored`);
+    } finally {
+      rmSync(targetRoot, { recursive: true, force: true });
+    }
   }
 
   assert.deepEqual(digestSnapshot(), before);
