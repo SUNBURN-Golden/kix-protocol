@@ -10,7 +10,12 @@ import copy
 import hashlib
 from pathlib import Path
 import re
+import sys
 import unittest
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
 from credit_fixture import decode_json, exact_fields, FixtureError
 from settlement_credit_boundary_vectors import canonical
@@ -123,6 +128,31 @@ SHARED_EXPOSURE_RECONCILE_COMPLETENESS_SOURCE_PINS = (
      '94576ce74cf7b31e23d04beaee43e3749b959913d4f9fd4055420eff32c98b47'),
     (BASE + 'credit_fsm.py',
      'e8c0a76ff92131f7760f759009c4df622678743f073996818a8822b7657cb3e7'),
+)
+REFUND_AFTER_RESALE_EXPOSURE_FAMILY = 'capital_refund_after_resale_exposure'
+REFUND_AFTER_RESALE_EXPOSURE_VECTORS = (
+    'capital_refund_after_resale_exposure_vectors_v1.json'
+)
+RART_RECEIPTS = 'reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_receipts_v1.json'
+RART_INPUTS = 'reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_inputs_v1.json'
+REFUND_AFTER_RESALE_EXPOSURE_SOURCE_PINS = (
+    (RART_RECEIPTS, '8b956b94cafdb46baf9dea4354eb06a97ee1ca7c00ad368af284d0f765dfa9cc'),
+    (RART_INPUTS, 'fcc3d7b4db796e221a32efff09001bd7c0c8eec4201564d69639f75ae449d425'),
+    (RESALE_JOURNEY_RECEIPTS, '6819d46a7b86e1a16bae83be90666560bb45aa66d3d6f0d5e050e03e7a952998'),
+    (RESALE_JOURNEY_INPUT, 'f9555d84790b91eafe74c71453a2dbd301fae43566a5f0a3a47e19059151e9cc'),
+    (RESALE_SDK_VECTORS, 'c9fbeee6a04da371dd054a325c9435a401b9694a1619ac9939de38f257495e22'),
+)
+REFUND_AFTER_RESALE_EXPOSURE_RECEIPT_REFS = {
+    'original_commit': RART_RECEIPTS + '#/cases/0/steps/9/receipt',
+    'ownership_transfer': RART_RECEIPTS + '#/cases/0/steps/17/receipt',
+    'original_bind_refund': RART_RECEIPTS + '#/cases/0/steps/18/receipt',
+    'original_mock_acceptance': RART_RECEIPTS + '#/cases/0/steps/19/receipt',
+    'resale_commit': RESALE_JOURNEY_RECEIPTS + '#/steps/23/receipt',
+    'resale_distribute': RESALE_JOURNEY_RECEIPTS + '#/steps/25/receipt',
+}
+REFUND_AFTER_RESALE_EXPOSURE_STEPS = (
+    'offer', 'approve', 'bind_settlement', 'draw', 'commit', 'accept',
+    'distribute', 'bind_refund', 'observe_mock_cancel_acceptance',
 )
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
@@ -397,6 +427,12 @@ PACKS = (
      'CapitalSharedExposureReconcileCompletenessTests.test_complete_replay',
      'Capital shared-exposure reconcile completeness gap',
      ('fresh_matched_zero_variance', 'stale_matched_receipt_gap', 'group_counts_both_claims_once'), ()),
+    (REFUND_AFTER_RESALE_EXPOSURE_FAMILY, 'self_contained_comparisons',
+     REFUND_AFTER_RESALE_EXPOSURE_VECTORS, REFUND_AFTER_RESALE_EXPOSURE_VECTORS,
+     'test_capital_refund_after_resale_exposure.py',
+     'CapitalRefundAfterResaleExposureTests.test_checkpoint_replay',
+     'Capital refund after resale exposure',
+     ('post-resale-refund',), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -723,6 +759,19 @@ LIMITATIONS = {
         'introduced. Currentness and refund-component variance remain NOT_BOUND with repair=NONE. Product limits and '
         'tolerance remain UNDETERMINED with Astra; external cash reconciliation remains UNDETERMINED with the payment '
         'provider; legal responsibility remains UNDETERMINED with User/legal; external Capital acceptance remains UNVERIFIED.',
+    ],
+    REFUND_AFTER_RESALE_EXPOSURE_FAMILY: [
+        'Class B synthetic composition pairs two distinct pinned mock histories: original settlement claim-1 (10,001 KRW, '
+        'undistributed, backing a 10,000 KRW F04 draw, then binding a 4,000 KRW REQUESTER refund and 1,500 KRW mock '
+        'cancellation acceptance after resale transfer-1 moves issue-1 to buyer-2) and separate resale settlement '
+        'settle-resale (12,000 KRW committed and distributed 11,880/120). The transfer receipt carries '
+        'listing.settlement_id=null and settlement_gate=UNBOUND; no contract binds settle-resale to claim-1 or list-1.',
+        'Pre-draw checkpoints record UNKNOWN_CLAIM and null observers; post-draw checkpoints preserve frozen '
+        'open_face=10,001, reserved/outstanding=10,000, repaid=0, shared exposure (1 claim, explicit synthetic limit '
+        '100,000 KRW) and zero variance on claim-1 only (tolerance=0). Resale-settlement linkage, '
+        'refund-versus-ownership, resale-distribution-versus-original-refund and refund-credit netting remain Class B '
+        'NOT_BOUND with repair=NONE. Product limits, tolerance, waterfall and netting remain UNDETERMINED with Astra; '
+        'legal responsibility remains UNDETERMINED with User/legal; external Capital acceptance remains UNVERIFIED.',
     ],
 }
 SUPPORTING = (
@@ -1485,6 +1534,65 @@ def _check_shared_exposure_reconcile_completeness(source, entries, observations,
            'shared exposure reconcile completeness group report')
 
 
+def _check_refund_after_resale_exposure(source, entries, documents, read):
+    documents.update(_pinned_sources(
+        source['source_pins'], REFUND_AFTER_RESALE_EXPOSURE_SOURCE_PINS,
+        'refund after resale exposure', read,
+    ))
+    receipt_refs = source['inputs']['receipt_refs']
+    _check(_same(receipt_refs, REFUND_AFTER_RESALE_EXPOSURE_RECEIPT_REFS),
+           'refund after resale exposure receipt refs')
+    pinned = {key: _resolve(documents, ref) for key, ref in receipt_refs.items()}
+    ok = _resolve(documents, entries[0]['result_ref'])['ok']
+    checkpoints = ok['checkpoints']
+    _check(tuple(cp['step_id'] for cp in checkpoints) == REFUND_AFTER_RESALE_EXPOSURE_STEPS,
+           'refund after resale exposure checkpoint order')
+    by_step = {cp['step_id']: cp for cp in checkpoints}
+
+    # Original settlement claim-1 matches RART steps 9, 18 and 19 and is never distributed.
+    for step_id, pin_key in (
+        ('draw', 'original_commit'),
+        ('bind_refund', 'original_bind_refund'),
+        ('observe_mock_cancel_acceptance', 'original_mock_acceptance'),
+    ):
+        view = by_step[step_id]['settlement_original']['view']
+        _check(_same(view, pinned[pin_key]['settlement'])
+               and view['claim']['distributed_cash'] == 0
+               and view['claim']['obligations'][0]['outstanding'] == 10001,
+               'refund after resale exposure original settlement association: ' + step_id)
+
+    # Resale settlement settle-resale matches journey steps 23 and 25.
+    for step_id, pin_key, expected_dist in (
+        ('commit', 'resale_commit', 0),
+        ('distribute', 'resale_distribute', 12000),
+    ):
+        view = by_step[step_id]['settlement_resale']['view']
+        _check(_same(view, pinned[pin_key]['settlement'])
+               and view['claim']['distributed_cash'] == expected_dist,
+               'refund after resale exposure resale settlement association: ' + step_id)
+
+    # Ownership matches step-17 receipt {listing, evidence, right} (never diagnostic_snapshot).
+    expected_ownership = {
+        key: pinned['ownership_transfer'][key] for key in ('listing', 'evidence', 'right')
+    }
+    _check(_same(ok['ownership'], expected_ownership)
+           and ok['ownership']['listing']['listing_id'] == 'list-1'
+           and ok['ownership']['listing']['settlement_id'] is None,
+           'refund after resale exposure ownership association')
+
+    # Class B NOT_BOUND status for settlement_link and all characterizations.
+    link = ok['settlement_link']
+    _check(link['contract_status'] == 'NOT_BOUND'
+           and link['original_settlement_id'] == 'claim-1'
+           and link['resale_settlement_id'] == 'settle-resale'
+           and link['listing_id'] == 'list-1'
+           and link['transfer_id'] == 'transfer-1',
+           'refund after resale exposure settlement link association')
+    chars = ok['characterizations']
+    _check(len(chars) == 3 and all(item.get('contract_status') == 'NOT_BOUND' for item in chars),
+           'refund after resale exposure class B characterizations')
+
+
 def _check_refund_evidence_gate(source, documents):
     predecessor = DISCOUNTED_LINE_VECTORS + '#/cases/'
     committed = _resolve(documents, predecessor + '2/expected_result/ok/settlement')
@@ -1572,6 +1680,8 @@ def validate_index(document, read=_read):
             _check_refund_after_paid_payout(source, expected, observations, documents)
         if family == SHARED_EXPOSURE_RECONCILE_COMPLETENESS_FAMILY:
             _check_shared_exposure_reconcile_completeness(source, expected, observations, documents, read)
+        if family == REFUND_AFTER_RESALE_EXPOSURE_FAMILY:
+            _check_refund_after_resale_exposure(source, expected, documents, read)
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
             _check(_same(source['source_pins'], [pin]), 'Commerce receipt source pin')
@@ -1742,11 +1852,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 556)
-        self.assertEqual(len(self.document['packs']), 54)
+        self.assertEqual(validate_index(self.document), 557)
+        self.assertEqual(len(self.document['packs']), 55)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3])
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 518)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -2288,6 +2398,40 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
                        'shared exposure reconcile completeness variance attribution: stale_matched_receipt_gap')
         self._detached(pack_index, 'output', substitute_fresh_settlement_for_stale,
                        'shared exposure reconcile completeness freshness attribution: stale_matched_receipt_gap')
+
+    def test_refund_after_resale_exposure_associations(self):
+        pack_index = next(i for i, spec in enumerate(PACKS)
+                          if spec[0] == REFUND_AFTER_RESALE_EXPOSURE_FAMILY)
+
+        def swap_resale_refs(source):
+            refs = source['inputs']['receipt_refs']
+            refs['resale_commit'], refs['resale_distribute'] = (
+                refs['resale_distribute'], refs['resale_commit'])
+
+        def point_ownership_at_diagnostic(source):
+            source['inputs']['receipt_refs']['ownership_transfer'] = (
+                RART_RECEIPTS + '#/cases/0/steps/17/diagnostic_snapshot/views')
+
+        def distribute_original_claim(source):
+            claim = source['cases'][0]['expected_result']['ok']['checkpoints'][3][
+                'settlement_original']['view']['claim']
+            claim['distributed_cash'] = 10001
+            claim['obligations'][0]['distributed'] = 10001
+            claim['obligations'][0]['outstanding'] = 0
+
+        def bind_settlement_link(source):
+            source['cases'][0]['expected_result']['ok']['settlement_link']['contract_status'] = 'BOUND'
+
+        self._detached(pack_index, 'input', swap_resale_refs,
+                       'refund after resale exposure receipt refs')
+        self._detached(pack_index, 'input', point_ownership_at_diagnostic,
+                       'refund after resale exposure receipt refs')
+        self._detached(pack_index, 'output', distribute_original_claim,
+                       'refund after resale exposure original settlement association: draw')
+        self._detached(pack_index, 'output', bind_settlement_link,
+                       'refund after resale exposure settlement link association')
+        with self.assertRaisesRegex(AssertionError, 'refund after resale exposure source digest drift'):
+            validate_index(self.document, lambda p: _read(p) + b'\n' if p == RART_RECEIPTS else _read(p))
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'

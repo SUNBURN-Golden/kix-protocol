@@ -5,12 +5,12 @@ The record at ``docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json`` keys the
 eight integration-step-3 consumer facts (settlement obligation, refund
 obligation, mock refund acceptance, frozen claim face, reserved/outstanding
 exposure, shared-exposure group membership and sum, payout effect,
-reconciliation status) to the 54 merged Capital companion families and to
+reconciliation status) to the 55 merged Capital companion families and to
 the three published point reads under ``read-model-reference-1``.
 
 This checker is standard library only and imports no repository module. It
 recomputes every pinned sha256 and Git-blob digest, requires the union of cell
-families to equal the 54 companion pack ids, requires every pointer to be an
+families to equal the 55 companion pack ids, requires every pointer to be an
 exact companion ``input_ref``/``result_ref``/observation reference that
 resolves and matches its pinned bytes, cross-checks the transport index,
 manifest, profile and contract-only OpenAPI for the three published reads,
@@ -75,7 +75,7 @@ FACT_IDS = [
     'reconciliation_status',
 ]
 FACT_COUNT = 8
-FAMILY_COUNT = 54
+FAMILY_COUNT = 55
 READ_COUNT = 3
 OWNERS = frozenset({'Astra', 'User/legal', 'payment provider'})
 ANCHOR_KINDS = frozenset({'input_ref', 'result_ref', 'observation', 'supporting_ref'})
@@ -575,7 +575,7 @@ def check_facts(record, packs, pin_paths, index, problems, read):
             problems.append('summary drift: %s recorded=%r derived=%r'
                             % (key, summary.get(key), derived[key]))
     if summary.get('family_count') != FAMILY_COUNT:
-        problems.append('summary family count is not 54')
+        problems.append('summary family count is not 55')
 
 
 def check_undetermined(fact, fact_id, problems):

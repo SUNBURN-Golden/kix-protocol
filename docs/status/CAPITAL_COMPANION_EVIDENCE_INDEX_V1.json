@@ -9062,6 +9062,42 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok"
         }
       ]
+    },
+    {
+      "id": "capital_refund_after_resale_exposure",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json",
+        "sha256": "554552e304cd7e4785619133629f0d095ad1371e5c7a271a72cdeecac0e2379d",
+        "gitBlob": "5dd1ceb6e43b4fb64845095140044e2b3dd6ab01"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json",
+        "sha256": "554552e304cd7e4785619133629f0d095ad1371e5c7a271a72cdeecac0e2379d",
+        "gitBlob": "5dd1ceb6e43b4fb64845095140044e2b3dd6ab01"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py",
+        "symbol": "CapitalRefundAfterResaleExposureTests.test_checkpoint_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital refund after resale exposure"
+        }
+      ],
+      "limitations": [
+        "Class B synthetic composition pairs two distinct pinned mock histories: original settlement claim-1 (10,001 KRW, undistributed, backing a 10,000 KRW F04 draw, then binding a 4,000 KRW REQUESTER refund and 1,500 KRW mock cancellation acceptance after resale transfer-1 moves issue-1 to buyer-2) and separate resale settlement settle-resale (12,000 KRW committed and distributed 11,880/120). The transfer receipt carries listing.settlement_id=null and settlement_gate=UNBOUND; no contract binds settle-resale to claim-1 or list-1.",
+        "Pre-draw checkpoints record UNKNOWN_CLAIM and null observers; post-draw checkpoints preserve frozen open_face=10,001, reserved/outstanding=10,000, repaid=0, shared exposure (1 claim, explicit synthetic limit 100,000 KRW) and zero variance on claim-1 only (tolerance=0). Resale-settlement linkage, refund-versus-ownership, resale-distribution-versus-original-refund and refund-credit netting remain Class B NOT_BOUND with repair=NONE. Product limits, tolerance, waterfall and netting remain UNDETERMINED with Astra; legal responsibility remains UNDETERMINED with User/legal; external Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "post-resale-refund",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

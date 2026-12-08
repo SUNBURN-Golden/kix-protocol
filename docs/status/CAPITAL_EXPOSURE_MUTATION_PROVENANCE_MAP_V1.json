@@ -6,8 +6,8 @@
   "task": "plan-capital-exposure-mutation-provenance",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "248f6910f66465f58df18ae226cd6a56319e5058aeb4d3d63c2a0b899609daa9",
-    "gitBlob": "03addcb3c2579c3146daba78ce4a503da359b916"
+    "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
+    "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
   },
   "contracts": [
     {
@@ -90,16 +90,16 @@
     }
   ],
   "counts": {
-    "packs": 54,
-    "units_total": 1074,
-    "units_checked": 291,
+    "packs": 55,
+    "units_total": 1075,
+    "units_checked": 292,
     "units_skipped": 783,
     "findings": 0,
     "class_b": 0
   },
   "status_counts": {
     "I1_exposure_only_on_credit_transition": {
-      "checked": 289,
+      "checked": 290,
       "skipped_missing_field": 462,
       "skipped_missing_identifier": 0,
       "skipped_no_preceding_checkpoint": 73,
@@ -109,7 +109,7 @@
       "class_b_undefined": 0
     },
     "I2_repaid_monotone_on_repayment": {
-      "checked": 289,
+      "checked": 290,
       "skipped_missing_field": 462,
       "skipped_missing_identifier": 0,
       "skipped_no_preceding_checkpoint": 73,
@@ -119,7 +119,7 @@
       "class_b_undefined": 0
     },
     "I3_observation_leaves_exposure_unchanged": {
-      "checked": 83,
+      "checked": 84,
       "skipped_missing_field": 462,
       "skipped_missing_identifier": 0,
       "skipped_no_preceding_checkpoint": 73,
@@ -129,7 +129,7 @@
       "class_b_undefined": 0
     },
     "I4_frozen_face_unchanged_on_observation": {
-      "checked": 85,
+      "checked": 86,
       "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
       "skipped_no_preceding_checkpoint": 97,
@@ -139,7 +139,7 @@
       "class_b_undefined": 0
     },
     "I5_required_fields_explicit": {
-      "checked": 291,
+      "checked": 292,
       "skipped_missing_field": 383,
       "skipped_missing_identifier": 0,
       "skipped_no_preceding_checkpoint": 99,
@@ -7440,6 +7440,96 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 5,
+          "class_b_undefined": 0
+        }
+      }
+    },
+    {
+      "id": "capital_refund_after_resale_exposure",
+      "shape": "self_contained_comparisons",
+      "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/54",
+      "fields": [
+        "advance_id",
+        "claim_id",
+        "drawn_exposure",
+        "open_face",
+        "outstanding_exposure",
+        "repaid_exposure",
+        "reserved_open",
+        "snapshot_frozen"
+      ],
+      "sections": [
+        {
+          "section": "self_contained_comparisons",
+          "units": 1,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "checked",
+            "I4_frozen_face_unchanged_on_observation": "checked",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 1,
+            "checked": 1,
+            "skipped": 0
+          }
+        }
+      ],
+      "counts": {
+        "units": 1,
+        "checked": 1,
+        "skipped": 0
+      },
+      "status_counts": {
+        "I1_exposure_only_on_credit_transition": {
+          "checked": 1,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 0,
+          "class_b_undefined": 0
+        },
+        "I2_repaid_monotone_on_repayment": {
+          "checked": 1,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 0,
+          "class_b_undefined": 0
+        },
+        "I3_observation_leaves_exposure_unchanged": {
+          "checked": 1,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 0,
+          "class_b_undefined": 0
+        },
+        "I4_frozen_face_unchanged_on_observation": {
+          "checked": 1,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 0,
+          "class_b_undefined": 0
+        },
+        "I5_required_fields_explicit": {
+          "checked": 1,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 0,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 0,
           "class_b_undefined": 0
         }
       }

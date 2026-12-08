@@ -6,17 +6,17 @@
 **Tests:** [`reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py`](../../reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py) ·
 **Date:** 2026-12-08 · **Evidence class:** A2 regression over non-normative companions
 
-This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 54 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
+This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 55 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
 
 ## Counts
 
-`Counts: units_total=1074 units_checked=291 units_skipped=783 findings=0 class_b=0 packs=54`
+`Counts: units_total=1075 units_checked=292 units_skipped=783 findings=0 class_b=0 packs=55`
 
 | Metric | Value |
 |---|---:|
-| Companion packs | 54 |
-| Published units walked (result refs + observation refs) | 1074 |
-| Units with at least one checked invariant (I1–I4) | 291 |
+| Companion packs | 55 |
+| Published units walked (result refs + observation refs) | 1075 |
+| Units with at least one checked invariant (I1–I4) | 292 |
 | Units with every applied invariant skipped | 783 |
 | Findings (class C candidates) | 0 |
 | Class B observations | 0 |
@@ -38,11 +38,11 @@ A unit is one published reference from the companion index (an entry `result_ref
 
 | Invariant | checked | skipped_missing_field | skipped_missing_identifier | skipped_no_preceding_checkpoint | skipped_no_observation_pair | skipped_unclassified_step | skipped_duplicate_checkpoint | class_b_undefined |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| I1 | 289 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
-| I2 | 289 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
-| I3 | 83 | 462 | 0 | 73 | 206 | 0 | 250 | 0 |
-| I4 | 85 | 479 | 0 | 97 | 150 | 0 | 263 | 0 |
-| I5 | 291 | 383 | 0 | 99 | 23 | 0 | 278 | 0 |
+| I1 | 290 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
+| I2 | 290 | 462 | 0 | 73 | 0 | 0 | 250 | 0 |
+| I3 | 84 | 462 | 0 | 73 | 206 | 0 | 250 | 0 |
+| I4 | 86 | 479 | 0 | 97 | 150 | 0 | 263 | 0 |
+| I5 | 292 | 383 | 0 | 99 | 23 | 0 | 278 | 0 |
 
 Skip reasons are explicit and never count as passes: `skipped_missing_field` (required field absent), `skipped_missing_identifier` (exposure/face amount without `advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` (isolated or first checkpoint in scenario), `skipped_no_observation_pair` (credit/settlement transition outside the I3/I4 observation categories), `skipped_unclassified_step` (operation/step token outside the frozen classification sets), and `skipped_duplicate_checkpoint` (observation unit already consumed by a joined or enclosing entry checkpoint).
 
@@ -106,6 +106,7 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 52 | `capital_refund_movement_overage` | 24 | 2 | 22 | 8 | ok | ok | ok | ok | ok |
 | 53 | `capital_refund_after_paid_payout` | 28 | 0 | 28 | 5 | skip:missing | skip:missing | skip:missing | skip:no-prev | skip:no-prev |
 | 54 | `capital_shared_exposure_reconcile_completeness` | 16 | 2 | 14 | 9 | ok | ok | ok | ok | ok |
+| 55 | `capital_refund_after_resale_exposure` | 1 | 1 | 0 | 8 | ok | ok | ok | ok | ok |
 
 ## Class B and class C observations
 

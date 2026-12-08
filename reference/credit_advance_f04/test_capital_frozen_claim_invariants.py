@@ -1,6 +1,6 @@
 """Frozen-claim and shared-exposure invariants over the Capital companions.
 
-Stdlib-only regression over the 54 merged Capital companion families.  It
+Stdlib-only regression over the 55 merged Capital companion families.  It
 reads the published companion index and its referenced envelopes, never
 writes a fixture, never calls a machine and never invents a policy value.
 The committed map is compared to a fresh recomputation, so a silent drift
@@ -18,7 +18,13 @@ import copy
 import hashlib
 import json
 import re
+import sys
 import unittest
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
 import capital_frozen_claim_invariant_support as support
 from capital_frozen_claim_invariant_support import (
@@ -51,22 +57,22 @@ REQUIRED_FIELDS = (
      'tolerance', 'within_tolerance', 'observable', *ALWAYS_FALSE_FLAGS}
 )
 EXPECTED_COUNTS = {
-    'packs': 54,
-    'units_total': 1074,
-    'units_checked': 850,
+    'packs': 55,
+    'units_total': 1075,
+    'units_checked': 851,
     'units_skipped': 224,
     'findings': 0,
     'class_b': 0,
 }
 EXPECTED_INVARIANT_CHECKED = {
-    'C1_open_face_decomposition': 636,
-    'C2_reserved_note_sum': 260,
-    'C3_snapshot_frozen': 503,
-    'C4_frozen_face_not_revalued': 553,
-    'C5_always_false_flags': 836,
-    'C6_shared_exposure_distinct_claims': 282,
-    'C7_settlement_obligation_arithmetic': 451,
-    'C8_settlement_variance_relation': 73,
+    'C1_open_face_decomposition': 637,
+    'C2_reserved_note_sum': 261,
+    'C3_snapshot_frozen': 504,
+    'C4_frozen_face_not_revalued': 554,
+    'C5_always_false_flags': 837,
+    'C6_shared_exposure_distinct_claims': 283,
+    'C7_settlement_obligation_arithmetic': 452,
+    'C8_settlement_variance_relation': 74,
 }
 EXPECTED_NEGATIVE_INPUT_SKIPS = 28
 EXPECTED_TARGET_FAMILY_CHECKED = {
@@ -141,11 +147,11 @@ def _map_pack(pack_id):
 
 
 class MapCoverageTests(unittest.TestCase):
-    def test_map_has_exactly_the_54_packs_in_index_order(self):
+    def test_map_has_exactly_the_55_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         self.assertEqual(ids, [pack['id'] for pack in _INDEX['packs']])
-        self.assertEqual(len(ids), 54)
-        self.assertEqual(len(set(ids)), 54)
+        self.assertEqual(len(ids), 55)
+        self.assertEqual(len(set(ids)), 55)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -725,6 +731,13 @@ class CountAndPinTests(unittest.TestCase):
             self.assertGreater(
                 pack['status_counts'][invariant]['checked'], 0,
                 '%s did not check %s' % (pack_id, invariant))
+
+    def test_refund_after_resale_exposure_checks_all_eight_invariants(self):
+        pack = _map_pack('capital_refund_after_resale_exposure')
+        self.assertEqual(pack['counts'], {'units': 1, 'checked': 1, 'skipped': 0})
+        for invariant in INVARIANTS:
+            self.assertEqual(
+                pack['status_counts'][invariant]['checked'], 1, invariant)
 
     def test_every_skipped_unit_has_named_status(self):
         for pack in _INDEX['packs']:
