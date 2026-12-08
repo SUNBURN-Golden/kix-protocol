@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 52
+read-only discovery metadata for `kix-capital`. It associates 53
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -98,7 +98,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_evidence_gate | self_contained_comparisons | 6 | 60 |
 | capital_refund_beneficiary_conflict | self_contained_comparisons | 2 | 10 |
 | capital_refund_movement_overage | self_contained_comparisons | 2 | 22 |
-| **Total** | | **551** | **479** |
+| capital_refund_after_paid_payout | self_contained_comparisons | 2 | 26 |
+| **Total** | | **553** | **505** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -986,6 +987,34 @@ the source ID, movement ID and input pointer. Use `case_id` to select the
 branch because both carry the same IDs. The validator rejects crossed final
 snapshot pointers even when the two snapshots have identical bytes.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_movement_overage.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-movement-overage)
+
+## Refund after paid payout
+
+`capital_refund_after_paid_payout` pins one vector pack as both input and
+output. Its SHA-256 is
+`c03696e65e9d6bfe50dda092a418a90a96f47641994ce60395cc499bfc030b30` and its Git
+blob is `397c9672fbb7087f97ef4bbad4a287fc5ddff7e1`. The vector pins the
+reserved-cash and payout-exposure predecessors, reuses the indexed `PREPARED`
+payout refusal as its control, and compares it against a second history that
+takes the 9,700 KRW organizer payout through `FIRST_SEND_INTENT`, `STATUS`
+(`st-1`), and `FUNDS` (`fn-1`, `mv-out-1`) to `DONE` before submitting the
+same full cash refund once.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json) · [Prepared control](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1) · [Payout done checkpoint](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6)
+
+| Case | Pool / reserved / available cash (KRW) | Payout effect before and after refund | Refund outcome, F03 and F04 |
+| --- | --- | --- | --- |
+| `payout_prepared` | 10,000 / 9,700 / 300 | `PREPARED`, unsent, 0 / 0 / 0 confirmed / funds / applied. [Control](../../reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0) | `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`, 10,000 KRW F03 obligation bound with zero mock acceptance, no refund effect, and frozen 6,000 KRW F04 exposure with zero repaid. |
+| `payout_done` | 300 / 0 / 300 | `DONE`, sent, 9,700 / 9,700 / 9,700 confirmed / funds / applied on `provider-eff-1`. [Paid history](../../reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/1) | Same `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`, same 10,000 KRW F03 obligation with zero mock acceptance, no refund effect, and the same frozen 6,000 KRW F04 exposure with zero repaid. |
+
+Both cases expose `payout_send_receipt`, `payout_observations`, `cash_before`,
+`cash_after`, `settlement_claim`, `refund_effect`, `payout_effect`,
+`effect_bindings`, `group_bookkeeping`, `credit_claim`, `credit_journal`,
+`shared_exposure`, and `handoff`. The validator rejects exchanged observation
+pointers and detached packs that swap the two payout histories or cash
+breakdowns even after both artifact pins are refreshed and even though
+available cash (300 KRW) and the refusal error match. Refund-versus-payout
+priority remains `UNDETERMINED` with Astra.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_paid_payout.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-after-paid-payout)
 
 ## Read-only consumption
 

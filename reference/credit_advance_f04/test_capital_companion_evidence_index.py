@@ -90,6 +90,18 @@ REFUND_RESERVED_CASH_CHECKPOINTS = {
     'drawn': PAYOUT_DRAW_CHECKPOINT,
     'refund_intent': REFUND_EFFECT_VECTORS + '#/cases/0/expected_result/ok/checkpoints/1',
 }
+REFUND_AFTER_PAID_PAYOUT_FAMILY = 'capital_refund_after_paid_payout'
+REFUND_AFTER_PAID_PAYOUT_VECTORS = 'capital_refund_after_paid_payout_vectors_v1.json'
+REFUND_RESERVED_CASH_PATH = FIXTURES + REFUND_RESERVED_CASH_VECTORS
+REFUND_AFTER_PAID_PAYOUT_SOURCE_PINS = (
+    (REFUND_RESERVED_CASH_PATH, 'ae7c2bad6d8c899b371a1c8055b4e846ab3c56d9177c47ba788f01083200334d'),
+    *PAYOUT_DISTRIBUTION_GATE_SOURCE_PINS,
+)
+REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS = {
+    'prepared_control': REFUND_RESERVED_CASH_PATH + '#/cases/1',
+    'drawn': PAYOUT_DRAW_CHECKPOINT,
+    'payout_done': PAYOUT_EXPOSURE_VECTORS + '#/cases/0/expected_result/ok/checkpoints/6',
+}
 DISTRIBUTION_REPLAY_FAMILY = 'capital_distribution_receipt_replay'
 DISTRIBUTION_REPLAY_VECTORS = 'capital_distribution_receipt_replay_vectors_v1.json'
 OFFER_CUT_FAMILY = 'capital_offer_distribution_cut'
@@ -353,6 +365,10 @@ PACKS = (
     (REFUND_OVERAGE_FAMILY, 'self_contained_comparisons', REFUND_OVERAGE_VECTORS, REFUND_OVERAGE_VECTORS,
      'test_capital_refund_movement_overage.py', 'CapitalRefundMovementOverageTests.test_refund_movement_overage',
      'Capital refund movement overage', ('exact_remainder', 'one_krw_over'), ()),
+    (REFUND_AFTER_PAID_PAYOUT_FAMILY, 'self_contained_comparisons',
+     REFUND_AFTER_PAID_PAYOUT_VECTORS, REFUND_AFTER_PAID_PAYOUT_VECTORS,
+     'test_capital_refund_after_paid_payout.py', 'CapitalRefundAfterPaidPayoutTests.test_paired_replay',
+     'Capital refund after paid payout', ('payout_prepared', 'payout_done'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -656,6 +672,15 @@ LIMITATIONS = {
         'external return open. Mock acceptance and PG adjustment are 100,000 KRW in the original branch '
         'and 30,000 KRW in the changed branch.',
         'Refund-credit netting and product limits remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
+    ],
+    REFUND_AFTER_PAID_PAYOUT_FAMILY: [
+        'Class B evidence compares the indexed PREPARED organizer payout (10,000/9,700/300 KRW pool/reserved/available) '
+        'against the same payout completed to DONE via synthetic STATUS and FUNDS observations (300/0/300 KRW). '
+        'Both refund calls return REFUND_INSUFFICIENT_CONFIRMED_FUNDS after binding the 10,000 KRW F03 obligation '
+        'with zero mock acceptance, no refund effect and manual reconciliation required.',
+        'Both cases retain frozen F04 exposure of 6,000 KRW outstanding and zero repaid. '
+        'Refund-versus-payout priority, reconciliation, repayment policy and product limits remain UNDETERMINED with Astra. '
         'Legal responsibility remains UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.',
     ],
 }
@@ -1012,6 +1037,23 @@ def _expected_associations(spec, source, output):
                     ('handoff', 'handoff'),
                 ):
                     observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
+            if family == REFUND_AFTER_PAID_PAYOUT_FAMILY:
+                for kind, pointer in (
+                    ('payout_send_receipt', 'payout_send_receipt'),
+                    ('payout_observations', 'payout_observations'),
+                    ('cash_before', 'before/cash'),
+                    ('cash_after', 'after/cash'),
+                    ('settlement_claim', 'after/settlement/claim'),
+                    ('refund_effect', 'after/refund_effect'),
+                    ('payout_effect', 'after/payout_effect'),
+                    ('effect_bindings', 'after/effectBindings'),
+                    ('group_bookkeeping', 'after/group'),
+                    ('credit_claim', 'after/credit/claim'),
+                    ('credit_journal', 'after/credit/journal'),
+                    ('shared_exposure', 'after/shared_exposure'),
+                    ('handoff', 'handoff'),
+                ):
+                    observations.append({'case_id': case['case_id'], 'kind': kind, 'ref': f'{prefix}/{pointer}'})
             if family == STATEMENT_MOVEMENT_SCOPE_FAMILY:
                 case_id = case['case_id']
                 members = case['requests']['members']
@@ -1258,6 +1300,70 @@ def _check_statement_movement_receipts(observations, entries, documents):
                    f'statement movement commit settlement/claim association: {case_id}/{sid}')
 
 
+def _check_refund_after_paid_payout(source, entries, observations, documents):
+    _check(_same(source['checkpoint_refs'], REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS),
+           'refund after paid payout checkpoint association')
+    prepared_control = _resolve(documents, REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS['prepared_control'])
+    drawn = _resolve(documents, REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS['drawn'])
+    payout_done = _resolve(documents, REFUND_AFTER_PAID_PAYOUT_CHECKPOINTS['payout_done'])
+    refusal = {'error': {'type': 'EconomicsLocalError', 'code': 'REFUND_INSUFFICIENT_CONFIRMED_FUNDS'}}
+    obs = {(row['case_id'], row['kind']): _resolve(documents, row['ref']) for row in observations}
+    for entry, case in zip(entries, source['cases'], strict=True):
+        case_id = entry['case_id']
+        _check(_same(_resolve(documents, entry['result_ref']), refusal),
+               'refund after paid payout refusal result: ' + case_id)
+        claim = obs[(case_id, 'settlement_claim')]
+        _check(type(claim) is dict and _same(
+            [claim.get(key) for key in ('refund_face', 'refund_outstanding', 'refund_accepted',
+                                        'pg_adjustment_outstanding', 'refund_bearer_policy',
+                                        'external_return_closed')],
+            [10000, 10000, 0, 0, 'FIXTURE_FULL_GROSS_RECLASS', False],
+        ), 'refund after paid payout must retain the full F03 obligation: ' + case_id)
+        _check(obs[(case_id, 'refund_effect')] is None, 'refund after paid payout refund effect: ' + case_id)
+        _check(_same(obs[(case_id, 'credit_claim')], drawn['credit']['claim'])
+               and _same(obs[(case_id, 'credit_journal')], drawn['credit']['journal'])
+               and _same(obs[(case_id, 'shared_exposure')], drawn['shared_exposure']),
+               'refund after paid payout frozen F04 exposure: ' + case_id)
+        cash_before = obs[(case_id, 'cash_before')]
+        cash_after = obs[(case_id, 'cash_after')]
+        _check(_same(cash_before, cash_after), 'refund after paid payout cash stability: ' + case_id)
+        effect = obs[(case_id, 'payout_effect')]
+        cash_tuple = [cash_before.get(key) for key in ('pool_cash', 'reserved_cash', 'available_cash')]
+        if case_id == 'payout_prepared':
+            _check(_same(case.get('payout_steps'), ['prepared'])
+                   and obs[(case_id, 'payout_send_receipt')] is None
+                   and _same(obs[(case_id, 'payout_observations')], []),
+                   'refund after paid payout prepared history: ' + case_id)
+            _check(_same(cash_tuple, [10000, 9700, 300]),
+                   'refund after paid payout prepared cash breakdown: ' + case_id)
+            _check(type(effect) is dict and _same(
+                [effect.get(key) for key in ('state', 'sent', 'confirmedAmount', 'fundsAmount',
+                                             'appliedAmount', 'providerOperationId')],
+                ['PREPARED', False, 0, 0, 0, None],
+            ), 'refund after paid payout prepared effect: ' + case_id)
+            _check(_same(prepared_control, {key: case.get(key) for key in prepared_control}),
+                   'refund after paid payout prepared control parity')
+        else:
+            _check(_same(case.get('payout_steps'), ['prepared', 'sent', 'STATUS', 'FUNDS'])
+                   and type(obs[(case_id, 'payout_send_receipt')]) is dict
+                   and obs[(case_id, 'payout_send_receipt')].get('dispatchDecision') == 'FIRST_SEND_INTENT',
+                   'refund after paid payout paid history: ' + case_id)
+            payout_obs = obs[(case_id, 'payout_observations')]
+            _check(type(payout_obs) is list and len(payout_obs) == 2
+                   and [row.get('phase') for row in payout_obs] == ['STATUS', 'FUNDS']
+                   and [row.get('source_id') for row in payout_obs] == ['st-1', 'fn-1']
+                   and payout_obs[1].get('movement_id') == 'mv-out-1',
+                   'refund after paid payout observation history: ' + case_id)
+            _check(_same(cash_tuple, [300, 0, 300]),
+                   'refund after paid payout paid cash breakdown: ' + case_id)
+            _check(type(effect) is dict and _same(
+                [effect.get(key) for key in ('state', 'sent', 'confirmedAmount', 'fundsAmount',
+                                             'appliedAmount', 'providerOperationId')],
+                ['DONE', True, 9700, 9700, 9700, 'provider-eff-1'],
+            ) and _same(effect, payout_done['effect']),
+                'refund after paid payout paid effect: ' + case_id)
+
+
 def _check_refund_evidence_gate(source, documents):
     predecessor = DISCOUNTED_LINE_VECTORS + '#/cases/'
     committed = _resolve(documents, predecessor + '2/expected_result/ok/settlement')
@@ -1339,6 +1445,10 @@ def validate_index(document, read=_read):
                                             'pg_adjustment_outstanding', 'refund_bearer_policy')],
                 [10000, 10000, 0, 0, 'FIXTURE_FULL_GROSS_RECLASS'],
             ), 'reserved cash refusal must retain the full F03 obligation')
+        if family == REFUND_AFTER_PAID_PAYOUT_FAMILY:
+            documents.update(_pinned_sources(source['source_pins'], REFUND_AFTER_PAID_PAYOUT_SOURCE_PINS,
+                                             'refund after paid payout', read))
+            _check_refund_after_paid_payout(source, expected, observations, documents)
         if family == 'capital_commerce_refund_checkpoints':
             pin = {'path': COMMERCE_RECEIPTS, 'sha256': COMMERCE_RECEIPTS_SHA256}
             _check(_same(source['source_pins'], [pin]), 'Commerce receipt source pin')
@@ -1509,12 +1619,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 551)
-        self.assertEqual(len(self.document['packs']), 52)
+        self.assertEqual(validate_index(self.document), 553)
+        self.assertEqual(len(self.document['packs']), 53)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 479)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 505)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -1972,6 +2082,53 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == REFUND_RESERVED_CASH_FAMILY)
         self._detached(pack_index, 'output', erase_obligation,
                        'reserved cash refusal must retain the full F03 obligation')
+
+    def test_refund_after_paid_payout_swapped_histories(self):
+        pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == REFUND_AFTER_PAID_PAYOUT_FAMILY)
+
+        def swap_observation_refs(document, kind):
+            pack = document['packs'][pack_index]
+            path = pack['output']['path']
+            documents = {path: decode_json(_read(path).decode('utf-8'))}
+            prepared, paid = (row for row in pack['observations'] if row['kind'] == kind)
+            self.assertNotEqual(prepared['ref'], paid['ref'])
+            prepared['ref'], paid['ref'] = paid['ref'], prepared['ref']
+            if kind in ('cash_before', 'cash_after'):
+                self.assertEqual([_resolve(documents, row['ref'])['available_cash'] for row in (prepared, paid)],
+                                 [300, 300])
+
+        for kind in ('cash_before', 'cash_after', 'payout_effect', 'payout_observations'):
+            with self.subTest(observation=kind):
+                self._reject(lambda d, k=kind: swap_observation_refs(d, k),
+                             'supplemental observation association')
+
+        def swap_payout_histories(source):
+            prepared, paid = source['cases']
+            for field in ('payout_steps', 'payout_send_receipt', 'payout_observations', 'before'):
+                prepared[field], paid[field] = paid[field], prepared[field]
+            for field in ('cash', 'payout_effect'):
+                prepared['after'][field], paid['after'][field] = paid['after'][field], prepared['after'][field]
+            for case in (prepared, paid):
+                self.assertEqual(case['before']['cash']['available_cash'], 300)
+                self.assertEqual(case['expected_result']['error']['code'],
+                                 'REFUND_INSUFFICIENT_CONFIRMED_FUNDS')
+
+        def swap_cash_only(source):
+            prepared, paid = source['cases']
+            for cut in ('before', 'after'):
+                prepared[cut]['cash'], paid[cut]['cash'] = paid[cut]['cash'], prepared[cut]['cash']
+            self.assertEqual([case['before']['cash']['available_cash'] for case in (prepared, paid)], [300, 300])
+
+        def erase_paid_obligation(source):
+            paid = source['cases'][1]
+            paid['after']['settlement']['claim'] = paid['before']['settlement']['claim']
+
+        self._detached(pack_index, 'output', swap_payout_histories,
+                       'refund after paid payout prepared history: payout_prepared')
+        self._detached(pack_index, 'output', swap_cash_only,
+                       'refund after paid payout prepared cash breakdown: payout_prepared')
+        self._detached(pack_index, 'output', erase_paid_obligation,
+                       'refund after paid payout must retain the full F03 obligation: payout_done')
 
     def test_asset_claim_isolation_crossed_result_references(self):
         family = 'capital_asset_claim_isolation'

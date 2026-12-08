@@ -2238,6 +2238,47 @@ Legal responsibility remains `UNDETERMINED` with the User and legal counsel.
 External `kix-capital` acceptance remains `UNVERIFIED`.
 [Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-with-reserved-cash) · [Builder validation](../../validation/2026-12-06-plan-plan-capital-refund-reserved-cash/README.md)
 
+## Capital refund after paid payout
+
+Both synthetic sessions use the same 10,000 KRW primary purchase, frozen
+6,000 KRW F04 draw, organizer-then-platform distribution, group completion,
+and prepared 9,700 KRW organizer payout `eff-1`. The control reuses the
+indexed `PREPARED` payout refusal directly. The second history completes
+`eff-1` to `DONE` through `FIRST_SEND_INTENT` plus its synthetic `STATUS`
+(`st-1`, `SUCCESS`) and `FUNDS` (`fn-1`, `mv-out-1`) observations on
+`provider-eff-1` before submitting the same full `CASH_REFUND_FIXTURE`
+request for `line-1` once.
+[Prepared control](../../reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/1) · [Payout done checkpoint](../../reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6)
+
+| Case | Pool / reserved / available cash (KRW) | Payout effect before and after refund | Refund refusal, F03 and F04 |
+| --- | --- | --- | --- |
+| `payout_prepared` | 10,000 / 9,700 / 300 | `PREPARED`, unsent, 0 / 0 / 0 confirmed / funds / applied, null `providerOperationId` | `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`; 10,000 KRW F03 obligation bound with zero mock acceptance; no `eff-refund`; frozen 6,000 KRW F04 exposure and zero repaid |
+| `payout_done` | 300 / 0 / 300 | `DONE`, sent, 9,700 / 9,700 / 9,700 confirmed / funds / applied on `provider-eff-1` | Same `REFUND_INSUFFICIENT_CONFIRMED_FUNDS`; same 10,000 KRW F03 obligation with zero mock acceptance; no `eff-refund`; same frozen 6,000 KRW F04 exposure and zero repaid |
+
+In `payout_done`, `STATUS` alone leaves `eff-1` in `OUTCOME_UNKNOWN` with
+10,000 / 9,700 / 300 KRW pool / reserved / available cash. The `FUNDS`
+observation debits 9,700 KRW from confirmed pool cash, transitions `eff-1`
+to `DONE`, and changes the cash breakdown to 300 / 0 / 300 KRW while
+available cash stays 300 KRW. Because `refund_lines` writes F03
+`bind_refund` before the Core reversal cash check, both calls leave the
+10,000 KRW `FIXTURE_FULL_GROSS_RECLASS` obligation (9,700 KRW organizer and
+300 KRW platform recovery due) with zero mock acceptance, zero PG adjustment,
+`external_return_closed=false`, no `eff-refund`, unchanged `effectBindings`,
+and the group and Core event still `COMPLETED`. Both cases require manual
+reconciliation with zero retries and preserve the frozen four-entry F04
+journal (`offer`, `approve`, `bind_settlement`, `draw`) with 6,000 KRW
+outstanding, zero repaid, and 4,000 KRW residual.
+
+Available cash (300 KRW) and the refund error code alone cannot tell reserved
+cash apart from paid-out cash. Both the replay verifier and the companion
+index reject swapping the two payout histories (or only their cash breakdowns
+or payout effects), even with refreshed pins. This source-informed Class B
+evidence leaves refund-versus-payout priority, reconciliation, repayment
+policy, and product limits `UNDETERMINED` with Astra. Legal responsibility
+remains `UNDETERMINED` with the User and legal counsel. External
+`kix-capital` acceptance remains `UNVERIFIED`.
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-after-paid-payout) · [Builder validation](../../validation/2026-12-08-plan-capital-refund-after-paid-payout/README.md)
+
 ## Capital payout conflict exposure
 
 Both histories match the [parent payout replay](#capital-payout-exposure)
