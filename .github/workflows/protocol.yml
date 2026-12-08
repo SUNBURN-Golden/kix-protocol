@@ -228,6 +228,8 @@ jobs:
           python3 scripts/check_commerce_consumer_interface_map.py --self-test
           python3 scripts/check_read_model_queries_evidence_map.py
           python3 scripts/check_read_model_queries_evidence_map.py --self-test
+          python3 scripts/check_consumer_read_registry_consistency.py
+          python3 scripts/check_consumer_read_registry_consistency.py --self-test
           python3 scripts/check_docs_index.py
           python3 scripts/check_docs_index.py --self-test
           python3 scripts/check_i12_proof_ids.py

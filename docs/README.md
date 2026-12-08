@@ -68,6 +68,21 @@ swaps, or fallback. External `kix-commerce-apps` acceptance remains
 [Commerce consumer interface map JSON](status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.json) ·
 [Builder validation](../validation/2026-12-08-plan-commerce-consumer-interface-map/README.md).
 
+The non-normative consumer read registry consistency join re-derives all 25
+shared read adjudications (16 `BOUND`, 9 `NOT_BOUND`) from the four consumer
+read records and resolves each only by its exact
+`(manifest_sha256, method, path, query)` tuple against the single transport
+index and the two pinned manifests and profiles. It requires the same
+disposition, grant, stated request subject, and unbound owner, with blocker
+clause sets non-empty and pairwise nested (the existing `list_shows` /
+`list_bookings` wording variance is preserved, not reconciled). No status,
+grant, binding, vector, contract, SDK, manifest, profile, `reference/**`,
+`.aiops`, `docs/tasks` or locked kernel byte changes.
+[Join record](status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.md) ·
+[Join JSON](status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.json) ·
+[Checker](../scripts/check_consumer_read_registry_consistency.py) ·
+[Builder validation](../validation/2026-12-09-plan-producer-consumer-read-registry-consiste/README.md).
+
 The four shared read names have paired fixture requests with the exact UTF-8
 bytes each transport hashes.
 [Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
@@ -1281,3 +1296,7 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 ## 2026-12-08 SDK point-query invocation conformance — 위치 안내만
 
 - Adds the standalone companion vector `sdk/conformance/vectors/point-query-invocation.vectors.json` and two node tests proving that each of the ten published `read-model-reference-1` local-call point queries (`get_show`, `get_booking`, `get_right`, `get_presentation`, `get_listing`, `get_admission`, `get_credential`, `get_settlement`, `get_credit_advance`, `get_credit_claim`) is invoked through `createLocalCallClient` with a fixture-derived positive envelope and dispatched exactly once to the caller-supplied transport, and that a missing subject, unknown subject field, unknown top-level field and the two `NOT_BOUND` read names (`list_shows`, `list_bookings`) are rejected before transport with `MISSING_REQUIRED`, `UNKNOWN_FIELD`, `ENVELOPE_EXTRA` and `UNKNOWN_ACTION`. The vector is not bound by the manifest or profile; no SDK regeneration, catalogue, OpenAPI, contract, manifest, profile, `sdk/sdk-pin.json`, `reference/v0.3-rc1/**` or locked kernel byte changes; `grants` stays `none` and semantic consumers stay `HOLD_SEMANTIC`. [Vector](../sdk/conformance/vectors/point-query-invocation.vectors.json) · [Conformance suite](../sdk/conformance/conformance.test.mjs) · [Builder validation](../validation/2026-12-08-plan-sdk-point-query-invocation-conformance/README.md)
+
+## 2026-12-09 Consumer read registry consistency join — 위치 안내만
+
+- Adds a non-normative, stdlib-only cross-registry consistency checker (`scripts/check_consumer_read_registry_consistency.py`, plain and `--self-test`, wired into `.github/workflows/protocol.yml`) plus a machine-readable join record and human mirror that re-derive **25 shared read adjudications** (**16 `BOUND`**, **9 `NOT_BOUND`**) from `COMMERCE_READ_NAME_COVERAGE_V1.json`, `COMMERCE_CONSUMER_INTERFACE_MAP_V1.json`, `READ_MODEL_QUERIES_EVIDENCE_MAP_V1.json` and `CAPITAL_FACT_BINDING_MATRIX_V1.json`, resolving each only by its exact `(manifest_sha256, method, path, query)` tuple against the single `COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json` index and the two pinned manifests/profiles. Requires the same disposition, grant, stated request subject and unbound owner, with blocker clause sets non-empty and pairwise nested; the existing `list_shows`/`list_bookings` wording variance is preserved as an AGENTS §8-B characterization, never reconciled. `HOLD_SEMANTIC` catalogue statuses stay on their separate axis; four dual-tuple names (`get_listing`, `get_right`, `get_presentation`, `get_settlement`) are never resolved by bare name. No status, grant, binding, vector, contract, SDK, manifest, profile, `reference/v0.3-rc1/**`, `.aiops`, `docs/tasks` or locked kernel byte changes; no `UNDETERMINED` value is decided. [Join record](status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.md) · [Join JSON](status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.json) · [Checker](../scripts/check_consumer_read_registry_consistency.py) · [Builder validation](../validation/2026-12-09-plan-producer-consumer-read-registry-consiste/README.md)
