@@ -8,9 +8,17 @@ from __future__ import annotations
 import ast
 import copy
 import hashlib
+from pathlib import Path
 import re
+import sys
 import unittest
 from functools import lru_cache
+
+_HERE = str(Path(__file__).resolve().parent)
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+for _entry in (_HERE, _REPO_ROOT):
+    if _entry not in sys.path:
+        sys.path.append(_entry)
 
 import test_commerce_journey_receipts as journey
 import test_commerce_temporal_vectors as temporal
@@ -31,6 +39,7 @@ import test_commerce_admission_journal_after_transfer_vectors as admission_journ
 import test_commerce_cross_order_issuance_vectors as cross_order_issuance
 import test_commerce_two_gate_admission_vectors as two_gate_admission
 import test_commerce_credential_read_after_resale_vectors as credential_read
+import test_commerce_refund_after_resale_transfer_vectors as refund_after_resale
 from integration_gate.catalogue import load_catalogue
 from reference.booking_resale_admission import commerce_tuple_assertions as commerce
 from mock_gates import _canonical
@@ -259,6 +268,20 @@ ORIGINAL_BOOKING_BINDINGS = {
     'right-buyer-A': TRANSFER_RIGHT_BINDING,
     'right-buyer-B': TRANSFER_RIGHT_BINDING,
 }
+REFUND_AFTER_RESALE_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_refund_after_resale_transfer_reads_v1.json'
+)
+REFUND_AFTER_RESALE_CHECKPOINTS = (
+    (18, 'bind-refund', 'settlement_bind_refund'),
+    (19, 'observe-mock-acceptance', 'settlement_observe_mock_cancel_acceptance'),
+)
+REFUND_AFTER_RESALE_BINDINGS = {
+    'get_booking': RESERVE_B_READ_BINDINGS['get_booking'],
+    'get_settlement': REFUND_POINT_BINDING,
+    'get_right': TRANSFER_RIGHT_BINDING,
+    'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
+    'list_open_listings': LISTING_READ_BINDINGS['list_open_listings'],
+}
 # Fixed pairings independent of the companion record, reusing pinned modules.
 PACKS = (
     ('journey', journey, 'CommerceJourneyReceiptTests', 'test_complete_output_bytes', 44),
@@ -289,8 +312,10 @@ PACKS = (
      'test_complete_output_bytes_and_references', 8),
     ('credential_read_after_resale', credential_read, 'CommerceCredentialReadAfterResaleVectorTests',
      'test_complete_output_bytes_and_references', 4),
+    ('refund_after_resale_transfer', refund_after_resale, 'CommerceRefundAfterResaleTransferVectorTests',
+     'test_complete_output_bytes_and_references', 20),
 )
-TOTAL_ENTRIES = 438
+TOTAL_ENTRIES = 458
 QUALIFICATION = {
     'semanticConsumerStatus': 'HOLD_SEMANTIC',
     'bootstrapIsConsumerAcceptance': False,
@@ -360,6 +385,10 @@ LIMITATIONS = {
     'credential_read_after_resale': [
         'Four in-process local-call read envelopes accompany existing write receipts under HOLD_SEMANTIC.',
         'The admission watermark covers the admission machine. Presentation freshness also depends on resale state and grants no admission authority.',
+    ],
+    'refund_after_resale_transfer': [
+        'Non-normative mock evidence with semantic consumption on HOLD_SEMANTIC. Post-resale refund binding and partial mock cancellation acceptance are observed on the original settlement while ownership stays with buyer-2 at version 2 (AGENTS.md §8 B characterization).',
+        'Admission-during-refund is explicitly not asserted or decided (owned by plan-commerce-admission-during-refund), and refund is not treated as returning ownership. Compensation policy, legal refund liability, accounting and provider facts remain UNDETERMINED with existing owners.',
     ],
 }
 ENTRY_KEYS = {'case_id', 'step_id', 'action', 'input_ref', 'outcome_ref',
@@ -497,8 +526,10 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     closed_resale = fixture_path == CLOSED_RESALE_TICKET
     buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
     payment_to_entry = fixture_path == PAYMENT_TO_ENTRY_READS
+    refund_after_resale_reads = fixture_path == REFUND_AFTER_RESALE_READS
     booking_and_holder = issuance_collision or original_booking
-    indexed_request = booking_and_holder or cross_show_payment or resale_payment or competing_resale
+    indexed_request = (booking_and_holder or cross_show_payment or resale_payment or competing_resale or
+                       refund_after_resale_reads)
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
     if fixture_path == PAID_EXPIRY_READS or issuance_collision:
@@ -509,7 +540,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.add('input_ref')
     if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
             resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
-            buyer_relist or payment_to_entry or competing_resale):
+            buyer_relist or payment_to_entry or competing_resale or refund_after_resale_reads):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
     fixture = _pin_check(pair['fixture'], fixture_path, read, 'read pair fixture')
@@ -618,6 +649,18 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         }
         if case_index:
             expected_bindings.update(LISTING_READ_BINDINGS)
+        recovery_statuses = {}
+    elif refund_after_resale_reads:
+        _check(fixture['record_schema_version'] == 'kix-commerce-refund-after-resale-transfer-reads/1' and
+               fixture['record_kind'] == 'IN_PROCESS_MOCK_READ_VECTORS' and
+               fixture['case_id'] == refund_after_resale.CASE and
+               tuple((row['step_id'], row['action']) for row in fixture['checkpoints']) ==
+               tuple((step_id, action) for _, step_id, action in REFUND_AFTER_RESALE_CHECKPOINTS),
+               'refund-after-resale checkpoint identity/order')
+        _check([row['status'] for row in transport['pending_product_reads']] == ['NOT_BOUND'] * 7,
+               'refund-after-resale pending read claim')
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = REFUND_AFTER_RESALE_BINDINGS
         recovery_statuses = {}
     elif after_delisting or relisted_ticket:
         schema, steps = (
@@ -898,7 +941,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
                        'get_listing': 'listing_id', 'list_open_listings': None}
             _check(binding['request_subject'] == subject[query], 'buyer relist read subject association')
-        if reserve_b or booking_show or local_booking or admission_checkpoints or cross_ticket or payment_to_entry:
+        if refund_after_resale_reads:
+            subject = {'get_booking': 'body.reservation_id', 'get_settlement': 'body.settlement_id',
+                       'get_right': 'right_id', 'get_credential': 'body.right_id', 'list_open_listings': None}
+            _check(binding['request_subject'] == subject[query], 'refund-after-resale read subject association')
+        if (reserve_b or booking_show or local_booking or admission_checkpoints or cross_ticket or payment_to_entry or
+                (refund_after_resale_reads and query in ('get_booking', 'get_settlement', 'get_credential'))):
             _check(binding['manifest_sha256'] == '3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8',
                    'local-call read manifest pin')
 
@@ -2986,8 +3034,150 @@ def _validate_payment_to_entry_observations(point, outcomes, step, reservation, 
         }), f'payment-to-entry {name} {query} response association')
 
 
+def _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, pack, documents, read):
+    fixture = _validate_read_pair(pair, REFUND_AFTER_RESALE_READS, 'test_refund_after_resale_transfer_reads',
+                                  checkpoint_index, read)
+    _check(set(fixture) == {
+        'record_schema_version', 'record_kind', 'normative', 'consumer', 'case_id', 'qualifications',
+        'sources', 'checkpoints',
+    }, 'refund-after-resale fixture fields')
+    _check(_same(fixture['qualifications'], {
+        'product_policy': 'UNDETERMINED',
+        'provider_facts': 'UNDETERMINED',
+        'legal_and_accounting_effects': 'UNDETERMINED',
+        'economic_finality': 'UNDETERMINED',
+        'external_commerce_acceptance': 'UNVERIFIED',
+        'admission_during_refund': (
+            'NOT_ASSERTED_CONTRACT_UNDEFINED_SECTION_8B_OWNED_BY_PLAN_COMMERCE_ADMISSION_DURING_REFUND'
+        ),
+        'refund_returns_ownership': (
+            'NOT_ASSERTED_CONTRACT_UNDEFINED_SECTION_8B_OWNERSHIP_STAYS_WITH_BUYER_2_IN_MOCK'
+        ),
+        'post_resale_refund_eligibility': 'OBSERVED_MOCK_CHARACTERIZATION_ONLY_SECTION_8B',
+    }), 'refund-after-resale qualifications')
+    sources = fixture['sources']
+    _check(set(sources) == {'input', 'outcome', 'binding_index', 'command_contract'},
+           'refund-after-resale source keys')
+    _check(_same({k: sources[k] for k in ('input', 'outcome', 'binding_index')}, {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'refund-after-resale source pins')
+    # Historical receipt controls can supply the archived bootstrap-2 contract through read.
+    _pin_check(sources['command_contract'], 'docs/contracts/openapi/fsm-command-contract.json', _read,
+               'refund-after-resale command contract')
+
+    checkpoint = fixture['checkpoints'][checkpoint_index]
+    _check(set(checkpoint) == {'step_id', 'action', 'input_ref', 'write_outcome_refs', 'observations'},
+           'refund-after-resale checkpoint fields')
+    input_path, outcome_path = pack['input']['path'], pack['output']['path']
+    number, step_id, action = REFUND_AFTER_RESALE_CHECKPOINTS[checkpoint_index]
+    input_steps = f'{input_path}#/cases/0/steps'
+    outcome_steps = f'{outcome_path}#/cases/0/steps'
+    outcomes = _resolve(documents, outcome_steps)
+    outcome = outcomes[number]
+    input_ref = f'{input_steps}/{number}/body'
+    _check((outcome['id'], outcome['action'], outcome['input_ref']) == (step_id, action, input_ref) and
+           pair['input_ref'] == checkpoint['input_ref'] == input_ref,
+           'refund-after-resale checkpoint input association')
+
+    refs = {
+        'payment': f'{outcome_steps}/4/receipt',
+        'settlement-commit': f'{outcome_steps}/9/receipt',
+        'issue': f'{outcome_steps}/10/receipt',
+        'resale-payment': f'{outcome_steps}/16/receipt',
+        'transfer': f'{outcome_steps}/17/receipt',
+        'bind-refund': f'{outcome_steps}/18/receipt',
+    }
+    if checkpoint_index == 1:
+        refs['observe-mock-acceptance'] = f'{outcome_steps}/19/receipt'
+    _check(_same(pair['write_outcome_refs'], refs) and _same(checkpoint['write_outcome_refs'], refs),
+           'refund-after-resale write outcome association')
+
+    snapshot = outcome['diagnostic_snapshot']
+    machines = snapshot['machines']
+    views = snapshot['views']
+    for machine in ('admission', 'reservation'):
+        ops = [entry.get('op') for entry in machines[machine]['journal']]
+        _check('authorize_admission' not in ops and 'consume' not in ops,
+               'refund-after-resale unexpected admission op')
+
+    journals = {name: hashlib.sha256(_canonical(machine['journal']).encode()).hexdigest()
+                for name, machine in machines.items()}
+    expected_journals = {'before': journals, 'after': journals}
+    issued = outcomes[10]['receipt']['reservation']
+    transferred = outcomes[17]['receipt']['right']
+    settlement_view = views['settlement']
+    holder_presentation = views['holder_presentation']
+
+    observations = checkpoint['observations']
+    expected_requests = {
+        'get_booking': {
+            'operationId': 'op-rart-read-booking-' + step_id,
+            'actor': 'buyer-1', 'action': 'get_booking', 'body': {'reservation_id': 'reserve-1'},
+        },
+        'get_settlement': {
+            'operationId': 'op-rart-read-settlement-' + step_id,
+            'actor': 'fixture-merchant', 'action': 'get_settlement', 'body': {'settlement_id': 'claim-1'},
+        },
+        'get_right': {'actor': 'buyer-2', 'right_id': 'issue-1'},
+        'get_credential': {
+            'operationId': 'op-rart-read-credential-' + step_id,
+            'actor': 'gate-a', 'action': 'get_credential',
+            'body': {'right_id': 'issue-1', 'version': 2, 'holder_role': 'buyer-2'},
+        },
+        'list_open_listings': {'actor': 'viewer'},
+    }
+    resale_cut = {
+        'source': 'resale', 'generation': '<process-local>', 'journal_entries': len(machines['resale']['journal']),
+        'logical_time_ms': 1000000, 'token': '<process-local>',
+    }
+    for query, request in expected_requests.items():
+        obs = observations[query]
+        _check(set(obs) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256'} and
+               _same(obs['request'], request) and _same(obs['journal_sha256'], expected_journals),
+               f'refund-after-resale {query} request/journal association')
+        response = obs['response']
+        if query in ('get_booking', 'get_settlement', 'get_credential'):
+            digest_input = {'action': query, 'body': request['body']}
+            expected_digest = hashlib.sha256(_canonical(digest_input).encode()).hexdigest()
+            machine = {'get_booking': 'reservation', 'get_settlement': 'settlement',
+                       'get_credential': 'admission'}[query]
+            cut = {'journal_entries': len(machines[machine]['journal'])}
+            if machine != 'settlement':
+                cut['logical_time_ms'] = 1000000
+            expected_result = {
+                'get_booking': issued, 'get_settlement': settlement_view, 'get_credential': holder_presentation,
+            }[query]
+            _check(_same(response, {
+                'read_schema_version': '0.1', 'query': query, 'query_digest': expected_digest,
+                'fixture_mode': 'REFERENCE_IN_MEMORY', 'accepted_through': cut, 'result': expected_result,
+            }), f'refund-after-resale {query} response association')
+        else:
+            digest_input = {'query': query, 'input': request}
+            expected_digest = hashlib.sha256(_canonical(digest_input).encode()).hexdigest()
+            _check(response['query_digest'] == expected_digest and
+                   _same(response['accepted_through'], resale_cut),
+                   f'refund-after-resale {query} digest/cut association')
+            if query == 'get_right':
+                right = response['body']['right']
+                _check(_same(right, transferred) and
+                       (right['holder_role'], right['version'], right['state']) == ('buyer-2', 2, 'ACTIVE'),
+                       'refund-after-resale ownership preservation')
+            else:
+                _check(_same(response['body'], {'entries': [], 'next_cursor': None, 'truncated': False}),
+                       'refund-after-resale open listings association')
+
+    claim = observations['get_settlement']['response']['result']['claim']
+    accepted_amount = 0 if checkpoint_index == 0 else 1500
+    _check((claim['confirmed_cash'], claim['refund_face'], claim['refund_accepted'],
+            claim['refund_outstanding'], claim['pg_adjustment_outstanding'], claim['refund_beneficiary']) ==
+           (10001, 4000, accepted_amount, 4000 - accepted_amount, accepted_amount, 'buyer-1') and
+           observations['get_settlement']['response']['result']['right_cancelled'] is False and
+           observations['get_settlement']['response']['result']['external_return_closed'] is False,
+           'refund-after-resale settlement balance association')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 89,
+    _check(type(read_pairs) is list and len(read_pairs) == 91,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -3050,6 +3240,9 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
     for case_index, pair in enumerate(read_pairs[87:89]):
         _validate_lost_delisting_receipt(pair, case_index, delisting_checkpoints[case_index],
                                         packs['entry_resale_order'], documents, read)
+    for checkpoint_index, pair in enumerate(read_pairs[89:91]):
+        _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, packs['refund_after_resale_transfer'],
+                                                     documents, read)
 
 
 def validate_index(document, read=_read):
@@ -4120,6 +4313,56 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
             matching['outcome_ref'], transferred['outcome_ref'] = transferred['outcome_ref'], matching['outcome_ref']
 
         self._reject(swap, 'outcome_ref association')
+
+    def test_refund_after_resale_transfer_controls(self):
+        p = next(i for i, pack in enumerate(PACKS) if pack[0] == 'refund_after_resale_transfer')
+        entries = self.document['packs'][p]['entries']
+        self.assertEqual(len(entries), 20)
+        self.assertEqual(entries[18]['step_id'], 'bind-refund')
+        self.assertEqual(entries[19]['step_id'], 'observe-mock-acceptance')
+
+        def swap_outcomes(document):
+            pack_entries = document['packs'][p]['entries']
+            pack_entries[18]['outcome_ref'], pack_entries[19]['outcome_ref'] = (
+                pack_entries[19]['outcome_ref'], pack_entries[18]['outcome_ref'],
+            )
+
+        self._reject(swap_outcomes, 'outcome_ref association')
+        self._reject(
+            lambda d: d['read_pairs'][89]['observations']['get_settlement'].update(
+                response_ref=d['read_pairs'][90]['observations']['get_settlement']['response_ref'],
+            ),
+            'read response association',
+        )
+        self._reject(
+            lambda d: d['read_pairs'][89]['observations']['get_settlement'].update(
+                binding_ref=READ_TRANSPORT + '#/bindings/14',
+            ),
+            'read binding association',
+        )
+        self._reject(
+            lambda d: d['read_pairs'][89]['observations']['get_settlement'].update(
+                grants='local fixture resale reads only',
+            ),
+            'read grant association',
+        )
+        self._reject(
+            lambda d: d['read_pairs'][90]['observations']['get_booking'].update(
+                grants='local fixture resale reads only',
+            ),
+            'read grant association',
+        )
+
+        # Detached control: mutating get_right holder back to buyer-1 must be rejected even when re-pinned.
+        document = copy.deepcopy(self.document)
+        reads = journey._decode(_read(REFUND_AFTER_RESALE_READS))
+        reads['checkpoints'][1]['observations']['get_right']['response']['body']['right']['holder_role'] = 'buyer-1'
+        raw = _canonical(reads).encode()
+        pin = journey._pin(REFUND_AFTER_RESALE_READS, raw)
+        document['read_pairs'][89]['fixture'] = pin
+        document['read_pairs'][90]['fixture'] = pin
+        with self.assertRaisesRegex(AssertionError, 'ownership preservation'):
+            validate_index(document, read=lambda path: raw if path == REFUND_AFTER_RESALE_READS else _read(path))
 
     def test_digest_and_reference_controls(self):
         for p in range(len(PACKS)):
