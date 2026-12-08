@@ -44,6 +44,15 @@ validation records the offline lookup checks and grant boundaries.
 [Verifier argument validation](../validation/2026-12-07-plan-producer-read-revision-selection/README.md) ·
 [Explicit gate input validation](../validation/2026-12-07-plan-producer-explicit-gate-input/README.md).
 
+The non-normative read-name coverage register accounts for all 13 owner-decided
+read names (11 bound across `read-model-reference-1` and
+`commerce-resale-read-transport-1`; `list_shows` and `list_bookings` `NOT_BOUND`
+pending Astra decisions), notes `get_operation_recovery` as outside the 13, and
+records the seven product screen needs as `NOT_BOUND` pending Product/Protocol
+decisions.
+[Read-name coverage record](status/COMMERCE_READ_NAME_COVERAGE_V1.md) ·
+[Read-name coverage register](status/COMMERCE_READ_NAME_COVERAGE_V1.json).
+
 The four shared read names have paired fixture requests with the exact UTF-8
 bytes each transport hashes.
 [Query digest vectors](../sdk/conformance/vectors/commerce-read-query-digests.vectors.json) ·
