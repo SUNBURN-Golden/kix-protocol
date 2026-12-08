@@ -1,0 +1,426 @@
+{
+  "record_schema_version": "kix-producer-tuple-delta/1",
+  "record_kind": "NON_NORMATIVE_PRODUCER_TUPLE_DELTA",
+  "normative": false,
+  "record_date": "2026-12-08",
+  "status_enum": [
+    "HOLD_SEMANTIC",
+    "LOCAL_FIXTURE_READ_ONLY",
+    "NOT_BOUND"
+  ],
+  "status_definitions": {
+    "HOLD_SEMANTIC": "The surface is published and identity-pinned, but semantic SDK consumption is deliberately not qualified. The read-model profile grants none.",
+    "LOCAL_FIXTURE_READ_ONLY": "The surface is a published local-fixture resale read route. It grants local fixture resale reads only; no production, wire, external-consumer or N/N-1 qualification follows.",
+    "NOT_BOUND": "The surface is named by a published register but has no binding in this delta. No fallback or substitute may be recorded."
+  },
+  "basis": {
+    "observed_origin_main": "8be4b31d17037f9385be9eb133e74a6b2ee2fcd0",
+    "base_commit": "8be4b31d17037f9385be9eb133e74a6b2ee2fcd0",
+    "fetch_status": "NOT_RUN",
+    "historical_record": "docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json",
+    "note": "origin/main was read from the cached worktree ref at build time; git fetch origin main was not run in this detached builder session. The historical record pins archived bootstrap-2 bytes; this delta pins the live bytes at the same paths separately and never edits the historical record."
+  },
+  "historical": {
+    "artifact": "historical_producer_tuple",
+    "actionCount": 84,
+    "coreCommandCount": 40,
+    "fsmCommandCount": 44,
+    "readQueryCount": 13,
+    "delta": {
+      "actionsAdded": 10,
+      "coreCommandsAdded": 0,
+      "fsmCommandsAdded": 0,
+      "pointQueriesAdded": 10,
+      "resaleRoutesAdded": 6
+    },
+    "note": "The historical bootstrap-2 snapshot keeps 84 actions (40 core + 44 FSM) and its 13 owner-decided read names NOT_BOUND for that snapshot. The live delta adds the 10 point queries already in the FSM contract and the six published dedicated resale routes."
+  },
+  "artifacts": [
+    {
+      "id": "contract_only_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "role": "live contract-only OpenAPI 3.1 catalogue (94 local-call operations)",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    },
+    {
+      "id": "integration_gate_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json",
+      "role": "live non-production integration-gate OpenAPI (one local-call path plus six read routes)",
+      "sha256": "47bd95d249019adfe6cd04ccb52fd751e3279e5fa0fff658f1b8fd1bb66e3dbc",
+      "gitBlob": "18a2ac142c7c17215d0cf8e45a9bd3712cf6b1d3"
+    },
+    {
+      "id": "fsm_command_contract",
+      "path": "docs/contracts/openapi/fsm-command-contract.json",
+      "role": "additive FSM command contract (44 commands, 10 point queries)",
+      "sha256": "2732173bd7a4fe71cfea4201f53261aaae59b0fe5416f64fe0a4e216ecd73f5f",
+      "gitBlob": "d3eaf469e4b3c1ffda7d7ecd5b52a84524525356"
+    },
+    {
+      "id": "generated_sdk_catalogue",
+      "path": "sdk/generated/catalogue.ts",
+      "role": "generated TypeScript SDK catalogue",
+      "sha256": "65cef827fa82b137e46b66f4302f2673f512ec26484910cf5de9d9f65f387b9a",
+      "gitBlob": "09adec22936f2bdc95fcceff96195190a7e330c2"
+    },
+    {
+      "id": "sdk_generator",
+      "path": "sdk/generate/generate_client.mjs",
+      "role": "SDK client/catalogue generator",
+      "sha256": "227fe42fd039db31a730d975abdfeb509211083464a2e91c92eca50c1e601690",
+      "gitBlob": "7fd433b6e40a949e98ffa4a3afd9c9b4ecc6fdef"
+    },
+    {
+      "id": "manifest_generator",
+      "path": "sdk/generate/generate_manifest.mjs",
+      "role": "read-model manifest/profile generator",
+      "sha256": "82c33b9642e6751d716b54494ec4c792bcd0db00ef6f13d0226e70f54cab4df9",
+      "gitBlob": "c3d9221b7e7a137b8aa2a7a6cf7799592fe64bbd"
+    },
+    {
+      "id": "resale_manifest_generator",
+      "path": "sdk/generate/generate_resale_read_manifest.mjs",
+      "role": "resale read manifest/profile generator",
+      "sha256": "3ba551ad9faf32573fd3fa91116adfff842d895f4e266b31a9f2886d6bb6ba30",
+      "gitBlob": "a9b101444755b31c3c7b3228143a042a47240a5e"
+    },
+    {
+      "id": "toolchains",
+      "path": "toolchains.json",
+      "role": "pinned toolchain identity",
+      "sha256": "f4a37d32d50340db6caf8a1f914b1cceb344d410d6c7a5a6299552bd9764e3b5",
+      "gitBlob": "a8c06bcf91eb385875100a5fecf6a6c46664e4c0"
+    },
+    {
+      "id": "sdk_pin",
+      "path": "sdk/sdk-pin.json",
+      "role": "published SDK catalogue count and source pin",
+      "sha256": "c82b38e2c3f783272de60eba8401eefd8687bffd57394deaf3639a5ba7511a6a",
+      "gitBlob": "b90feb09ec26691f678c25f761d90eb1fd93465d"
+    },
+    {
+      "id": "compat_profile_read_model",
+      "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "role": "read-model-reference-1 compatibility profile",
+      "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "gitBlob": "a9c998a8a485c1aa13eb83e9437d8f286d71babe"
+    },
+    {
+      "id": "compat_manifest_read_model",
+      "path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+      "role": "read-model-reference-1 compatibility manifest",
+      "sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "gitBlob": "6fab21fa2463eea1765b4d98cba7b01c4ef503b8"
+    },
+    {
+      "id": "manifest_sidecar_read_model",
+      "path": "sdk/compat/manifests/manifest.read-model-reference-1.json.sha256",
+      "role": "read-model-reference-1 manifest sidecar",
+      "sha256": "05f987a9a1351ddea9cf76d94e40c0fac580208813baabef7c6cecc31bedd3d4",
+      "gitBlob": "1fad2f6db46071eca14c33ae8d610e5fc4925cde"
+    },
+    {
+      "id": "compat_profile_resale",
+      "path": "sdk/compat/profiles/commerce-resale-read-transport-1.profile.json",
+      "role": "commerce-resale-read-transport-1 compatibility profile",
+      "sha256": "cef261993fa1371a74d12afb9266bc179839f9cb0eb3201b86a3846f0ceb1517",
+      "gitBlob": "10012c5b582ac0fc453008f50d20f231bd9d42a5"
+    },
+    {
+      "id": "compat_manifest_resale",
+      "path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json",
+      "role": "commerce-resale-read-transport-1 compatibility manifest",
+      "sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "gitBlob": "908dac0cf14cbe11b9c2f3cd9d444a0deaf5a42a"
+    },
+    {
+      "id": "manifest_sidecar_resale",
+      "path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json.sha256",
+      "role": "commerce-resale-read-transport-1 manifest sidecar",
+      "sha256": "bffb0c05918c9cf78f289d61fa3aa97f9ef9f4a8b8e8e903438a0437548257c8",
+      "gitBlob": "44a2ccd58a120f8e5305934ed53d01ae45cd3ccf"
+    },
+    {
+      "id": "archived_gate_input",
+      "path": "sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json",
+      "role": "archived integration-gate input bound by the read-model manifest",
+      "sha256": "773abae8a27666e9c16467826a9bc4de3e42f8c9256ae4edc908dcfa774ffaa5",
+      "gitBlob": "69b2b027b605c71438ee26d5d6c483de600fc959"
+    },
+    {
+      "id": "sdk_conformance_canonical",
+      "path": "sdk/conformance/vectors/canonical-encoding.vectors.json",
+      "role": "canonical-encoding conformance vector",
+      "sha256": "3446c13847bb153df06c1d5d3b7f09cd3b1648ac10bb0cc76d7b65c7014e99c2",
+      "gitBlob": "947773687ea9e2226925168129bf0370e20a5a04"
+    },
+    {
+      "id": "sdk_conformance_mixed",
+      "path": "sdk/conformance/vectors/mixed-input.vectors.json",
+      "role": "mixed-input conformance vector",
+      "sha256": "9e2441ddefc22a2f8c7be230436620908b735b128b9445b7a5a916e4d86a2e19",
+      "gitBlob": "74bf25478d57a98c5ee102c362c4870fc8d16456"
+    },
+    {
+      "id": "resale_read_transport",
+      "path": "reference/read_model/vectors/resale-read-transport.json",
+      "role": "resale read-transport vector",
+      "sha256": "578a7b55953488c1994de9db5bab9895cd4559d6cedcaae1236b7085e0d54df3",
+      "gitBlob": "c30290e814f4ee8ac9b9054add5a255e6d8295a2"
+    },
+    {
+      "id": "commerce_fixture_tuple",
+      "path": "sdk/conformance/vectors/commerce-fixture-tuple.vectors.json",
+      "role": "qualified market setup vector",
+      "sha256": "c9fbeee6a04da371dd054a325c9435a401b9694a1619ac9939de38f257495e22",
+      "gitBlob": "0095e53801921e87c5417dd86920a625c2fede78"
+    },
+    {
+      "id": "commerce_journey_conformance",
+      "path": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+      "role": "pagination setup journey fixture",
+      "sha256": "f9555d84790b91eafe74c71453a2dbd301fae43566a5f0a3a47e19059151e9cc",
+      "gitBlob": "0c19a06fea2436e16d4247a14d6f847eec0abe2b"
+    },
+    {
+      "id": "core_source",
+      "path": "reference/v0.3-rc1/protocol_contract.json",
+      "role": "read-only core protocol contract source (40 commands)",
+      "sha256": "ed827de1a8bfe7c48612473965793dcaab65137e575f862761fd160f77ae4c1e",
+      "gitBlob": "619ae21c82ca3df5661bd3831613f15fa65225ff"
+    },
+    {
+      "id": "historical_producer_tuple",
+      "path": "docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json",
+      "role": "historical bootstrap-2 producer-qualification tuple (84 actions)",
+      "sha256": "135b1684bccaef7517c94511a6dd82151a65c00106ef08ff84abd1a5d03bc09d",
+      "gitBlob": "03b62f93b2e444e716ad2663a21be0d526f07057"
+    },
+    {
+      "id": "transport_index",
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "role": "published commerce read binding index (13 owner-decided reads, six routes)",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    {
+      "id": "read_name_coverage",
+      "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+      "role": "published read-name coverage register",
+      "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2",
+      "gitBlob": "cdf7da4500fe28c1207caf2550720e547157c124"
+    }
+  ],
+  "catalogue": {
+    "contract_only": {
+      "artifact": "contract_only_openapi",
+      "actionCount": 94,
+      "coreCommandCount": 40,
+      "fsmCommandCount": 44,
+      "readCommandCount": 10
+    },
+    "fsm": {
+      "artifact": "fsm_command_contract",
+      "machineCount": 5,
+      "commandCount": 44,
+      "queryCount": 10
+    },
+    "sdk_pin": {
+      "artifact": "sdk_pin",
+      "commandCount": 94,
+      "coreCommandCount": 40,
+      "fsmCommandCount": 44,
+      "readCommandCount": 10
+    }
+  },
+  "profiles": [
+    {
+      "profile_revision": "read-model-reference-1",
+      "profile_kind": "SEMANTIC_CONFORMANCE",
+      "grants": "none",
+      "status": "HOLD_SEMANTIC",
+      "profile": "compat_profile_read_model",
+      "manifest": "compat_manifest_read_model",
+      "sidecar": "manifest_sidecar_read_model",
+      "integration_gate_input": "archived_gate_input",
+      "vectors": [
+        "sdk_conformance_canonical",
+        "sdk_conformance_mixed"
+      ]
+    },
+    {
+      "profile_revision": "commerce-resale-read-transport-1",
+      "profile_kind": "SEMANTIC_CONFORMANCE",
+      "grants": "local fixture resale reads only",
+      "status": "LOCAL_FIXTURE_READ_ONLY",
+      "profile": "compat_profile_resale",
+      "manifest": "compat_manifest_resale",
+      "sidecar": "manifest_sidecar_resale",
+      "integration_gate_input": "integration_gate_openapi",
+      "vectors": [
+        "resale_read_transport",
+        "commerce_fixture_tuple",
+        "commerce_journey_conformance"
+      ]
+    }
+  ],
+  "point_queries": {
+    "count": 10,
+    "source": "docs/contracts/openapi/fsm-command-contract.json#/queries",
+    "profile_revision": "read-model-reference-1",
+    "method": "POST",
+    "path": "/x-kix-contract-only/local-call",
+    "grants": "none",
+    "status": "HOLD_SEMANTIC",
+    "items": [
+      {
+        "name": "get_show"
+      },
+      {
+        "name": "get_booking"
+      },
+      {
+        "name": "get_right"
+      },
+      {
+        "name": "get_presentation"
+      },
+      {
+        "name": "get_listing"
+      },
+      {
+        "name": "get_admission"
+      },
+      {
+        "name": "get_credential"
+      },
+      {
+        "name": "get_settlement"
+      },
+      {
+        "name": "get_credit_advance"
+      },
+      {
+        "name": "get_credit_claim"
+      }
+    ]
+  },
+  "resale_routes": {
+    "count": 6,
+    "source": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths",
+    "profile_revision": "commerce-resale-read-transport-1",
+    "grant": "local fixture resale reads only",
+    "status": "LOCAL_FIXTURE_READ_ONLY",
+    "items": [
+      {
+        "query": "list_open_listings",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/list_open_listings"
+      },
+      {
+        "query": "get_listing",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_listing"
+      },
+      {
+        "query": "get_right",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_right"
+      },
+      {
+        "query": "get_presentation",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_presentation"
+      },
+      {
+        "query": "get_settlement",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_settlement"
+      },
+      {
+        "query": "get_operation_recovery",
+        "method": "POST",
+        "path": "/x-kix-contract-only/read/get_operation_recovery"
+      }
+    ]
+  },
+  "not_bound": {
+    "owner_decided": [
+      {
+        "name": "list_shows",
+        "status": "NOT_BOUND",
+        "owner": "Astra"
+      },
+      {
+        "name": "list_bookings",
+        "status": "NOT_BOUND",
+        "owner": "Astra"
+      }
+    ],
+    "product_reads": [
+      {
+        "screen_need": "Product search",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Product detail",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Variant selector",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Bid and ask quotes",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Offers",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Trade history",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      },
+      {
+        "screen_need": "Price series",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol"
+      }
+    ],
+    "fallback_allowed": false
+  },
+  "external_consumer_acceptance": "UNVERIFIED",
+  "sd1": {
+    "id": "SD1",
+    "owner": "User",
+    "status": "OPEN",
+    "contract": "docs/contracts/sdk/COMPATIBILITY_MANIFEST_V1.md",
+    "record": "docs/status/OPEN_USER_DECISIONS_20261026_SDK_COMPAT_ADDENDUM.md"
+  },
+  "source_registers": {
+    "transport_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+    "read_name_coverage": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+    "historical_record": "docs/status/PRODUCER_QUALIFICATION_TUPLE_V1.json"
+  },
+  "non_claims": [
+    "This record is non-normative identity evidence only.",
+    "No semantic qualification is made.",
+    "No N/N-1 qualification is made.",
+    "No production qualification is made.",
+    "No audit approval or User approval is made.",
+    "No read query, resale route or consumer acceptance is promoted.",
+    "No fallback or substitute route is added.",
+    "No SD1 resolution, waiver or verifier order is chosen.",
+    "No p-sdk-1 manifest work is started.",
+    "External consumer acceptance remains UNVERIFIED.",
+    "Visibility, limit, cursor lifetime, sort key, open phases, retention and product policy values remain UNDETERMINED."
+  ]
+}
