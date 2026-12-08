@@ -3046,3 +3046,74 @@ reconciliation completeness remain contract-undefined (`CREDIT_ADVANCE_F04.md`
 remain `UNDETERMINED` with Astra; legal responsibility remains `UNDETERMINED`
 with User/legal; external `kix-capital` acceptance remains `UNVERIFIED`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py) · [Builder validation](../../validation/2026-12-08-plan-capital-shared-exposure-reconcile-completeness/README.md)
+
+## Capital refund after resale exposure
+
+This self-contained synthetic comparison composes two pinned mock histories
+without inventing a cross-settlement link, netting rule, waterfall, tolerance
+default, product limit or legal value:
+
+1. **Original settlement `claim-1`** (pinned to
+   `commerce_refund_after_resale_transfer_receipts_v1.json` steps 9, 18 and 19):
+   a `10,001` KRW `COMMITTED` settlement (`PRIMARY_FEE_BPS`, `fee_bps=0`,
+   `residual_payee="organizer"`, `fee_payee="platform"`, `distributed_cash=0`)
+   backs an F04 `offer -> approve -> bind_settlement -> draw` of `10,000` KRW
+   (`advance-refund-after-resale`, frozen `open_face=10,001`,
+   `reserved_open=10,000`, `residual_unreserved=1`). `claim-1` is never
+   distributed. After resale transfer `transfer-1` moves right `issue-1`
+   (version 2) from `buyer-1` to `buyer-2`, a `4,000` KRW `REQUESTER` refund
+   (`refund-1`) is bound to `claim-1` and a `1,500` KRW mock cancellation
+   acceptance (`mock-accept-1`) is observed.
+2. **Resale settlement `settle-resale`** (pinned to
+   `commerce_journey_receipts_v1.json` steps 23 and 25): a distinct `12,000` KRW
+   settlement (`PRIMARY_FEE_BPS`, `fee_bps=100`, `organizer-1` `11,880` KRW /
+   `platform-1` `120` KRW) commits (`distributed_cash=0`) and distributes in
+   full (`distributed_cash=12,000`, obligations `0` / `0`).
+
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json) · [Companion index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#refund-after-resale-exposure)
+
+| Checkpoint | `claim-1` refund (face / accepted / out / PG adj) | `settle-resale` distributed / obligations out | F04 `advance-refund-after-resale` (phase / out / repaid) | Frozen `claim-1` (open / reserved / residual) | Shared exposure / `claim-1` variance |
+| --- | --- | --- | --- | --- | --- |
+| `offer`, `approve`, `bind_settlement` | `0 / 0 / 0 / 0` (`NONE`) | `null` | `OFFERED`/`APPROVED`, `0 / 0`, unfrozen | `UNKNOWN_CLAIM` (`open_face=10,001`, `reserved_open=0` on view) | `null` / `null` (pre-draw) |
+| `draw` | `0 / 0 / 0 / 0` (`NONE`) | `null` | `DRAWN`, `10,000 / 0`, frozen | `10,001 / 10,000 / 1` | `1` claim, `10,000` out (`limit=100,000`) / `0` (`ZERO`, `tolerance=0`) |
+| `commit`, `accept` | `0 / 0 / 0 / 0` (`NONE`) | `0` / `11,880` + `120` | `DRAWN`, `10,000 / 0`, frozen | `10,001 / 10,000 / 1` | Unchanged byte-for-byte / `0` (`ZERO`) |
+| `distribute` | `0 / 0 / 0 / 0` (`NONE`) | `12,000` / `0` + `0` | `DRAWN`, `10,000 / 0`, frozen | `10,001 / 10,000 / 1` | Unchanged byte-for-byte / `0` (`ZERO`) |
+| `bind_refund` | `4,000 / 0 / 4,000 / 0` (`REQUESTER`) | `12,000` / `0` + `0` | `DRAWN`, `10,000 / 0`, frozen | `10,001 / 10,000 / 1` | Unchanged byte-for-byte / `0` (`ZERO`) |
+| `observe_mock_cancel_acceptance` | `4,000 / 1,500 / 2,500 / 1,500` (`REQUESTER`) | `12,000` / `0` + `0` | `DRAWN`, `10,000 / 0`, frozen | `10,001 / 10,000 / 1` | Unchanged byte-for-byte / `0` (`ZERO`) |
+
+Ownership evidence is copied from the step-17 transfer receipt
+(`commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/17/receipt`,
+carrying `listing`, `evidence` and `right`, with `listing.listing_id="list-1"`,
+`listing.settlement_id=null` and `listing.settlement_gate="UNBOUND"`), never
+from the step-17 diagnostic snapshot dump. Variance is observed only between
+`claim-1` and the frozen F04 claim (`0`, `ZERO`, `within_tolerance=true`,
+`refund_component="NOT_BOUND"`); calling `observe_settlement_variance` with
+`settle-resale` against frozen `claim-1` raises `VIEW_BINDING_CONFLICT`.
+
+Contract-undefined relations are recorded as Class B (`NOT_BOUND`) entries in
+the pack (`settlement_link` and `characterizations`) with no chosen value:
+
+- **Resale-settlement binding (`settlement_link`):** no contract binds
+  `settle-resale` to `claim-1` or `list-1` (`NOT_BOUND`, owner `Astra`).
+- **Refund versus ownership (`refund-versus-ownership`):** post-transfer refund
+  binding and partial mock acceptance on `claim-1` leave `right_cancelled=false`
+  and do not revoke or reassign `issue-1` (`buyer-2`, version 2);
+  post-transfer ownership effects are `NOT_BOUND` (owner `Astra / User/legal`).
+- **Resale distribution versus original refund (`resale-distribution-versus-original-refund`):**
+  no contract defines a waterfall, priority or cross-settlement offset between
+  resale distributions on `settle-resale` and refunds on `claim-1`
+  (`NOT_BOUND`, owner `Astra`).
+- **Refund netting and credit exposure (`refund-netting-and-credit-exposure`):**
+  F04 preserves frozen `open_face=10,001` and `10,000` KRW outstanding with `0`
+  repaid; refund-credit netting, limit recalculation, tolerance thresholds,
+  product limits and legal debtor/refund responsibility remain `UNDETERMINED` /
+  `NOT_BOUND` (`repair=NONE`, owners `Astra` and `User/legal`).
+
+The replay verifier asserts byte-equal replay of all nine checkpoints, recovery
+journal restoration for both settlement machines and the credit machine, and
+negative controls that reject swapped resale commit/distribution receipt
+pointers, a distributed `claim-1` substitution, an ownership pointer aimed at
+the step-17 diagnostic snapshot, source-pin digest drift, and cross-claim
+variance against `settle-resale`. External `kix-capital` acceptance remains
+`UNVERIFIED`.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py)

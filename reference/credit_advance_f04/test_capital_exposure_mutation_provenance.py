@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 54 merged Capital companion families
+Stdlib-only regression over the 55 merged Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -15,7 +15,13 @@ import copy
 import hashlib
 import json
 import re
+import sys
 import unittest
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
 
 import capital_exposure_mutation_provenance_support as support
 import capital_frozen_claim_invariant_support as c_support
@@ -54,20 +60,20 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 54,
-    'units_total': 1074,
-    'units_checked': 291,
+    'packs': 55,
+    'units_total': 1075,
+    'units_checked': 292,
     'units_skipped': 783,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 289,
-    'I2_repaid_monotone_on_repayment': 289,
-    'I3_observation_leaves_exposure_unchanged': 83,
-    'I4_frozen_face_unchanged_on_observation': 85,
-    'I5_required_fields_explicit': 291,
+    'I1_exposure_only_on_credit_transition': 290,
+    'I2_repaid_monotone_on_repayment': 290,
+    'I3_observation_leaves_exposure_unchanged': 84,
+    'I4_frozen_face_unchanged_on_observation': 86,
+    'I5_required_fields_explicit': 292,
 }
 
 _INDEX = None
@@ -126,12 +132,12 @@ class MapCoverageTests(unittest.TestCase):
             ['I1', 'I2', 'I3', 'I4', 'I5'])
         self.assertTrue(set(INVARIANTS).isdisjoint(set(c_support.INVARIANTS)))
 
-    def test_map_has_all_54_packs_in_index_order(self):
+    def test_map_has_all_55_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 54)
-        self.assertEqual(len(set(ids)), 54)
+        self.assertEqual(len(ids), 55)
+        self.assertEqual(len(set(ids)), 55)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -372,6 +378,7 @@ class TimelineAndClassificationTests(unittest.TestCase):
             'capital_refund_movement_overage',
             'capital_refund_leg_order',
             'capital_refund_evidence_gate',
+            'capital_refund_after_resale_exposure',
             # payout / effect
             'capital_payout_exposure',
             'capital_payout_conflict_exposure',

@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "248f6910f66465f58df18ae226cd6a56319e5058aeb4d3d63c2a0b899609daa9",
-      "gitBlob": "03addcb3c2579c3146daba78ce4a503da359b916"
+      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
+      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -287,6 +287,13 @@
           "anchor_kind": "observation",
           "read": "get_settlement",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -415,6 +422,13 @@
           "anchor_kind": "observation",
           "read": "get_settlement",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -503,6 +517,13 @@
           "family_id": "capital_refund_after_paid_payout",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/after/refund_effect",
           "anchor_kind": "observation",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
           "read": "get_settlement",
           "read_status": "BOUND"
         }
@@ -767,6 +788,13 @@
           "anchor_kind": "observation",
           "read": "get_credit_claim",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -929,6 +957,13 @@
           "anchor_kind": "result_ref",
           "read": "get_credit_advance",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -1010,6 +1045,15 @@
           "family_id": "capital_shared_exposure_reconcile_completeness",
           "pointer": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok",
           "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
           "read": null,
           "read_status": "NOT_BOUND",
           "owner": "Astra",
@@ -1197,6 +1241,15 @@
           "read_status": "NOT_BOUND",
           "owner": "Astra",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1226,11 +1279,11 @@
     }
   ],
   "summary": {
-    "family_count": 54,
+    "family_count": 55,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 124,
-    "not_bound_cell_count": 21
+    "cell_count": 131,
+    "not_bound_cell_count": 23
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",

@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 54
+read-only discovery metadata for `kix-capital`. It associates 55
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -100,7 +100,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_movement_overage | self_contained_comparisons | 2 | 22 |
 | capital_refund_after_paid_payout | self_contained_comparisons | 2 | 26 |
 | capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
-| **Total** | | **556** | **518** |
+| capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
+| **Total** | | **557** | **518** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1047,6 +1048,37 @@ after both artifact pins are refreshed. Currentness, completeness and
 refund-component semantics remain `NOT_BOUND` with `repair=NONE`; owners
 remain Astra / payment provider / User/legal.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-shared-exposure-reconcile-completeness-gap)
+
+## Refund after resale exposure
+
+`capital_refund_after_resale_exposure` pins one self-contained comparison pack
+as both input and output. Its SHA-256 is
+`554552e304cd7e4785619133629f0d095ad1371e5c7a271a72cdeecac0e2379d` and its Git
+blob is `5dd1ceb6e43b4fb64845095140044e2b3dd6ab01`. The pack composes two
+distinct pinned mock histories: original `claim-1` (`10,001` KRW, undistributed,
+backing a `10,000` KRW F04 draw, followed by a `4,000` KRW `REQUESTER` refund
+and `1,500` KRW mock cancellation acceptance after resale transfer `transfer-1`
+moves `issue-1` to `buyer-2`) and separate resale settlement `settle-resale`
+(`12,000` KRW committed and distributed `11,880` / `120`).
+[Vector pack](../../reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json)
+
+| Case | Input fragment | Complete result fragment | Checkpoints (`0`–`8`) |
+| --- | --- | --- | --- |
+| `post-resale-refund` | `#/cases/0` | `#/cases/0/expected_result` | `offer`, `approve`, `bind_settlement`, `draw`, `commit`, `accept`, `distribute`, `bind_refund`, `observe_mock_cancel_acceptance` |
+
+Ownership evidence is copied from the pinned step-17 transfer receipt
+(`commerce_refund_after_resale_transfer_receipts_v1.json#/cases/0/steps/17/receipt`,
+`listing.listing_id="list-1"`, `listing.settlement_id=null`,
+`listing.settlement_gate="UNBOUND"`), never from the diagnostic snapshot dump.
+`settlement_link` and `characterizations` record resale-settlement linkage,
+refund-versus-ownership, resale-distribution-versus-original-refund, and
+refund-credit netting as Class B `NOT_BOUND` with `repair=NONE` and no chosen
+value. The validator verifies all five source pins, all six pinned receipt
+associations, undistributed `claim-1` parity, full `settle-resale`
+distribution, and `NOT_BOUND` Class B status, rejecting swapped commit/distribute
+pointers, diagnostic-snapshot ownership pointers, and distributed `claim-1`
+substitutions.
+[Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-after-resale-exposure)
 
 ## Read-only consumption
 
