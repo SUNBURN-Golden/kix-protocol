@@ -282,6 +282,8 @@ jobs:
           python3 scripts/check_ci_checker_wiring.py --self-test
           python3 scripts/check_capital_fact_binding_matrix.py
           python3 scripts/check_capital_fact_binding_matrix.py --self-test
+          python3 scripts/check_capital_exposure_mutation_provenance.py
+          python3 scripts/check_capital_exposure_mutation_provenance.py --self-test
           python3 scripts/check_ci_test_discovery.py
           python3 scripts/check_ci_test_discovery.py --self-test
           python3 scripts/check_loopback_host.py
