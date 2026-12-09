@@ -100,6 +100,13 @@ set after sorting. The same companion file also carries a top-level
 revisions (`read-model-reference-1` and `commerce-resale-read-transport-1`,
 36 revision-specific single-fault cases each, 72 total) through
 `manifest-v1 verifier negative vectors reject revision-specific faults for both published read profiles`.
+A companion revision-parameterized block adds three two-fault cases per revision
+(profile digest drift with contract-only or integration-gate SHA-256 drift, and a
+resealed grants promotion with a first-vector digest drift) through
+`manifest-v1 verifier rejects two simultaneous faults with diagnostic precedence on both published read profiles`;
+it requires exit 1, `ok=false`, one JSON line, the exact diagnostic set and the
+§4 order (profile bytes before its OpenAPI-linked diagnostic, grants before the
+vector diagnostic).
 Each read-profile run checks the unmutated tuple first at its pinned manifest
 SHA-256 and revision, verifies `SEMANTIC_CONFORMANCE grants drift` against the
 published grants map in `compat/verify_compat.mjs`, and rejects single-fault
