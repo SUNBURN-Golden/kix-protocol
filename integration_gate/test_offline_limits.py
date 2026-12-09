@@ -8829,5 +8829,184 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                         self._assert_outcome(observed, swapped)
 
 
+# Standalone companion vector for the socket-free all-44 FSM refusal suite.
+# It is not bound by any SDK manifest or profile and does not replace the
+# 28-case commerce-readiness-refusals.vectors.json fixture.
+FSM_READINESS_REFUSALS = ROOT / 'sdk/conformance/vectors/fsm-readiness-refusals.vectors.json'
+FSM_READINESS_RECORD_VERSION = 'kix-fsm-readiness-refusals/1'
+FSM_REFUSAL_ACTOR = 'fixture-fsm-readiness-refusal'
+FSM_REFUSAL_OPERATION_PREFIX = 'fsm-readiness-refusal/'
+FSM_CONTRACT_PATH = 'docs/contracts/openapi/fsm-command-contract.json'
+# The 16 actions the recorded Commerce fixture does not reach.
+NAMED_UNCOVERED_FSM_ACTIONS = frozenset({
+    'settlement_observe_statement',
+    'reservation_release',
+    'reservation_bind_settlement',
+    'reservation_authorize_admission',
+    'reservation_consume',
+    'resale_release_hold',
+    'resale_close',
+    'credit_approve',
+    'credit_bind_settlement',
+    'credit_cancel',
+    'credit_close',
+    'credit_default',
+    'credit_draw',
+    'credit_offer',
+    'credit_reject',
+    'credit_repay',
+})
+
+
+class _FsmValueUnderivable(Exception):
+    """A required value the pinned contract cannot type without guessing."""
+
+
+def _minimal_fsm_value(schema):
+    declared = schema.get('type')
+    if isinstance(declared, list):
+        for name in ('string', 'integer', 'boolean', 'array', 'object', 'null'):
+            if name in declared:
+                declared = name
+                break
+    if declared == 'string':
+        return 'x'
+    if declared == 'integer':
+        return schema.get('minimum', 0)
+    if declared == 'boolean':
+        return False
+    if declared == 'array':
+        return []
+    if declared == 'object':
+        return {}
+    if declared == 'null':
+        return None
+    raise _FsmValueUnderivable('no supported type in the pinned schema')
+
+
+def _minimal_fsm_body(schema):
+    """Map exactly the schema's required fields through their pinned types."""
+    properties = schema.get('properties', {})
+    body = {}
+    for field in schema.get('required', []):
+        if field not in properties:
+            raise _FsmValueUnderivable(field + ': required field has no pinned property schema')
+        body[field] = _minimal_fsm_value(properties[field])
+    return body
+
+
+class FsmReadinessTests(_CommerceDispatchCase):
+    """Every published FSM action is refused before execution under readiness."""
+
+    @classmethod
+    def setUpClass(cls):
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import FSM_COMMAND_COUNT
+
+        cls.catalogue = load_catalogue(ROOT)
+        cls.fsm_command_count = FSM_COMMAND_COUNT
+        if len(cls.catalogue.fsm_names) != FSM_COMMAND_COUNT:
+            raise AssertionError('catalogue FSM count differs from published 44')
+
+    def _derive_envelopes(self):
+        from integration_gate.constants import FSM_COMMAND_COUNT
+
+        self.assertEqual(self.fsm_command_count, FSM_COMMAND_COUNT)
+        records, open_actions = [], []
+        for action in sorted(self.catalogue.fsm_names):
+            spec = self.catalogue.fsm['commands'][action]
+            try:
+                body = _minimal_fsm_body(spec['schema'])
+            except _FsmValueUnderivable as exc:
+                open_actions.append({'action': action, 'reason': str(exc)})
+                continue
+            records.append({
+                'action': action,
+                'machine': spec['machine'],
+                'op': spec['op'],
+                'subject_field': spec['subject_field'],
+                'required': list(spec['schema'].get('required', [])),
+                'envelope': {
+                    'operationId': FSM_REFUSAL_OPERATION_PREFIX + action,
+                    'actor': FSM_REFUSAL_ACTOR,
+                    'action': action,
+                    'body': body,
+                },
+            })
+        return records, open_actions
+
+    def _envelopes(self):
+        return self._derive_envelopes()[0]
+
+    def test_companion_vector_matches_derived_envelopes(self):
+        record = json.loads(FSM_READINESS_REFUSALS.read_bytes())
+        self.assertEqual(record['record_schema_version'], FSM_READINESS_RECORD_VERSION)
+        self.assertIs(record['normative'], False)
+        self.assertIs(record['standalone'], True)
+        self.assertEqual(record['fsm_contract'], FSM_CONTRACT_PATH)
+        self.assertEqual(record['fsm_domain'], self.catalogue.fsm_domain)
+        self.assertEqual(record['command_count'], self.fsm_command_count)
+        self.assertEqual(record['expected_outcome'], {
+            'http_status': 422,
+            'body': {'error': 'READINESS_FSM_REFUSED', 'rejected': True},
+            'journalDecision': 'not_attempted',
+        })
+        records, open_actions = self._derive_envelopes()
+        self.assertEqual(record['open_actions'], open_actions)
+        self.assertEqual(record['actions'], records)
+        actions = [row['action'] for row in record['actions']]
+        self.assertEqual(actions, sorted(self.catalogue.fsm_names))
+        self.assertEqual(len(actions), len(set(actions)))
+        self.assertEqual(len(actions) + len(open_actions), self.fsm_command_count)
+
+    def test_all_fsm_actions_refused(self):
+        from integration_gate.constants import READINESS_FSM_REFUSED
+        from integration_gate.schema import parse_envelope
+        from readiness.store import ReadinessStore
+
+        records, open_actions = self._derive_envelopes()
+        self.assertEqual(open_actions, [])
+        actions = [row['action'] for row in records]
+        self.assertEqual(actions, sorted(self.catalogue.fsm_names))
+        self.assertEqual(len(actions), self.fsm_command_count)
+        self.assertEqual(len(actions), len(set(actions)))
+        self.assertLessEqual(NAMED_UNCOVERED_FSM_ACTIONS, set(actions))
+
+        directory = self.enterContext(TemporaryDirectory())
+        store = ReadinessStore.open(directory)
+        self.addCleanup(store.close)
+        journal = store.directory / 'journal.v1'
+        committed_bytes = store.committed_bytes
+        journal_bytes = journal.read_bytes()
+        gate = self._dispatch_gate(store)
+
+        with (
+            patch.object(gate.fsm, 'call', wraps=gate.fsm.call) as fsm_call,
+            patch.object(store, 'append', wraps=store.append) as append,
+        ):
+            for row in records:
+                action = row['action']
+                with self.subTest(action=action):
+                    envelope = row['envelope']
+                    parsed = parse_envelope(envelope, self.catalogue.commands)
+                    self.assertEqual(
+                        parsed,
+                        (envelope['operationId'], envelope['actor'], action, envelope['body']),
+                    )
+                    self.assertIn(action, self.catalogue.fsm_name_set)
+                    status, payload, observation = gate.perform(*parsed)
+                    self.assertEqual(status, 422)
+                    self.assertEqual(payload, {
+                        'error': READINESS_FSM_REFUSED,
+                        'rejected': True,
+                    })
+                    self.assertEqual(observation['journalDecision'], 'not_attempted')
+                    fsm_call.assert_not_called()
+                    append.assert_not_called()
+                    self.assertEqual(store.records, [])
+                    self.assertEqual(store.committed_bytes, committed_bytes)
+                    self.assertEqual(journal.read_bytes(), journal_bytes)
+
+
 if __name__ == '__main__':
     unittest.main()
