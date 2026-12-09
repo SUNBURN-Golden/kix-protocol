@@ -871,6 +871,37 @@ function applyProfileCase(
   writeManifest(targetRoot, Buffer.from(canonicalStringify(manifest), "utf8"), manifestRelPath);
 }
 
+// Two intended faults at once. Manifest and profile mutations are applied to
+// separate documents; a profile mutation re-seals the manifest digest so the
+// profile digest check does not add a third, unintended fault.
+function applyMultiFaultCase(
+  targetRoot,
+  pristineManifest,
+  pristineProfile,
+  item,
+  { manifestRelPath = HISTORICAL_MANIFEST, profileRelPath = HISTORICAL_PROFILE } = {},
+) {
+  const manifest = parseStrict(pristineManifest);
+  const profile = parseStrict(pristineProfile);
+  let profileMutated = false;
+  for (const mutation of item.mutations) {
+    if (mutation.surface === "manifest") {
+      mutateDocument(manifest, mutation);
+    } else if (mutation.surface === "profile") {
+      mutateDocument(profile, mutation);
+      profileMutated = true;
+    } else {
+      throw new Error(`${item.name}: unsupported mutation surface ${mutation.surface}`);
+    }
+  }
+  if (profileMutated) {
+    const profileBytes = Buffer.from(canonicalStringify(profile), "utf8");
+    writeFileSync(resolve(targetRoot, profileRelPath), profileBytes);
+    manifest.profile_sha256 = sha256Hex(profileBytes);
+  }
+  writeManifest(targetRoot, Buffer.from(canonicalStringify(manifest), "utf8"), manifestRelPath);
+}
+
 function applySidecarCase(targetRoot, pristineManifest, item, manifestRelPath = HISTORICAL_MANIFEST) {
   writeManifest(targetRoot, pristineManifest, manifestRelPath);
   const sidecarPath = resolve(targetRoot, `${manifestRelPath}.sha256`);
@@ -3873,6 +3904,146 @@ test("manifest-v1 verifier negative vectors reject revision-specific faults for 
           [...item.expect_errors].sort(),
           label,
         );
+      }
+
+      writeManifest(targetRoot, pristineManifest, pin.manifest_path);
+      writeFileSync(resolve(targetRoot, pin.profile_path), pristineProfile);
+      writeFileSync(resolve(targetRoot, "toolchains.json"), pristineToolchains);
+      const restored = runVerifierAt(targetRoot, manifestPath, target.expect.kind, target.expect.revision);
+      assert.deepEqual(readVerifierVerdict(restored, 0, `${revision}:restored`), {
+        ok: true,
+        manifest_sha256: pin.manifest_sha256,
+        profile_kind: SEMANTIC,
+        profile_revision: revision,
+      }, `${revision}:restored`);
+    } finally {
+      rmSync(targetRoot, { recursive: true, force: true });
+    }
+  }
+
+  assert.deepEqual(digestSnapshot(), before);
+});
+
+test("manifest-v1 verifier rejects two simultaneous faults with diagnostic precedence on both published read profiles", () => {
+  const vectorBytes = readFileSync(resolve(ROOT, NEGATIVE_VECTOR_PATH));
+  const document = parseStrict(vectorBytes);
+  assert.equal(document.profile, "kix-compat-manifest-negative/1");
+  assert.equal(document.verifier, VERIFIER_PATH);
+  assert.equal(canonicalStringify(document), vectorBytes.toString("utf8"));
+
+  const { profiles } = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const expectedRevisions = [READ_MODEL_REVISION, RESALE_REVISION];
+  assert.deepEqual(profiles.map(({ profile_revision }) => profile_revision), expectedRevisions);
+  assert.deepEqual(document.readProfiles.map(({ expect }) => expect.revision), expectedRevisions);
+  assert.deepEqual(Object.keys(SEMANTIC_GRANTS).sort(), [...expectedRevisions].sort());
+
+  const before = digestSnapshot();
+  const pristineToolchains = read("toolchains.json");
+  const expectedNodeMajor = String(JSON.parse(pristineToolchains.toString("utf8")).nodeMajor);
+  assert.equal(expectedNodeMajor, "24");
+  assert.equal(process.versions.node.split(".")[0], expectedNodeMajor);
+
+  for (const target of document.readProfiles) {
+    const revision = target.expect.revision;
+    const matches = profiles.filter((entry) => entry.profile_revision === revision);
+    assert.equal(matches.length, 1, revision);
+    const pin = matches[0];
+
+    assert.deepEqual({ ...target.expect }, { kind: SEMANTIC, revision }, revision);
+    assert.equal(target.manifest_sha256, pin.manifest_sha256, revision);
+    assert.equal(target.profile_grants, pin.grants, revision);
+    assert.equal(SEMANTIC_GRANTS[revision], pin.grants, revision);
+
+    const pristineManifest = read(pin.manifest_path);
+    const pristineProfile = read(pin.profile_path);
+    assert.equal(sha256Hex(pristineManifest), pin.manifest_sha256, revision);
+    const parsedManifest = parseStrict(pristineManifest);
+    const parsedProfile = parseStrict(pristineProfile);
+    assert.equal(parsedProfile.grants, pin.grants, revision);
+    assert.equal(parsedProfile.grants, SEMANTIC_GRANTS[revision], revision);
+
+    // The cases are derived from the live transport index and the pinned tuple:
+    // the grants-promotion mutant names the first vector bound by this manifest.
+    assert.ok(Array.isArray(target.multiFaultCases), revision);
+    assert.ok(target.multiFaultCases.length >= 2, revision);
+    assert.equal(
+      new Set(target.multiFaultCases.map((item) => item.name)).size,
+      target.multiFaultCases.length,
+      revision,
+    );
+    const firstVectorError = `vector bytes drift: ${parsedManifest.vectors[0].name}`;
+    assert.ok(
+      target.multiFaultCases.some((item) => item.name === "grants-promotion-and-vector-digest-drift"),
+      revision,
+    );
+    for (const item of target.multiFaultCases) {
+      const label = `${revision}:${item.name}`;
+      assert.match(item.name, /^[a-z0-9-]+$/u, label);
+      assert.ok(typeof item.fault === "string" && item.fault.length > 0, label);
+      assert.equal(item.mutations.length, 2, label);
+      for (const mutation of item.mutations) {
+        assert.ok(["manifest", "profile"].includes(mutation.surface), label);
+        assert.ok(["set", "add", "delete"].includes(mutation.op), label);
+      }
+      if (item.name === "grants-promotion-and-vector-digest-drift") {
+        assert.ok(item.expect_errors.includes(firstVectorError), `${label}: ${firstVectorError}`);
+      }
+      for (const expected of item.expect_errors) {
+        assert.equal(typeof expected, "string", label);
+      }
+      assert.ok(item.precedence.length >= 2, label);
+      for (const ordered of item.precedence) {
+        assert.ok(item.expect_errors.includes(ordered), `${label}: ${ordered}`);
+      }
+    }
+
+    const gatePath = parsedManifest.contract.integration_gate.path;
+    const readInput = pin.integration_gate_input === gatePath
+      ? read
+      : (path) => read(path === gatePath ? pin.integration_gate_input : path);
+    const inputs = verifierFixtureFiles(pin.manifest_path, pin.profile_path, parsedManifest);
+    const targetRoot = mkdtempSync(join(tmpdir(), `kix-sdk-read-multifault-${revision}-`));
+    try {
+      copyFixtures(targetRoot, inputs, readInput);
+      const manifestPath = resolve(targetRoot, pin.manifest_path);
+      const happy = runVerifierAt(targetRoot, manifestPath, target.expect.kind, target.expect.revision);
+      assert.deepEqual(readVerifierVerdict(happy, 0, `${revision}:pristine`), {
+        ok: true,
+        manifest_sha256: pin.manifest_sha256,
+        profile_kind: SEMANTIC,
+        profile_revision: revision,
+      }, `${revision}:pristine`);
+
+      for (const item of target.multiFaultCases) {
+        const label = `${revision}:${item.name}`;
+        writeManifest(targetRoot, pristineManifest, pin.manifest_path);
+        writeFileSync(resolve(targetRoot, pin.profile_path), pristineProfile);
+        writeFileSync(resolve(targetRoot, "toolchains.json"), pristineToolchains);
+        applyMultiFaultCase(targetRoot, pristineManifest, pristineProfile, item, {
+          manifestRelPath: pin.manifest_path,
+          profileRelPath: pin.profile_path,
+        });
+        const result = runVerifierAt(
+          targetRoot,
+          manifestPath,
+          target.expect.kind,
+          target.expect.revision,
+        );
+        const body = readVerifierVerdict(result, 1, label);
+        assert.equal(body.ok, false, label);
+        assert.deepEqual(
+          normalizedErrors(body.errors, targetRoot),
+          [...item.expect_errors].sort(),
+          label,
+        );
+        const positions = item.precedence.map((expected) => {
+          const index = body.errors.indexOf(expected);
+          assert.notEqual(index, -1, `${label}: ${expected}`);
+          return index;
+        });
+        for (let index = 1; index < positions.length; index += 1) {
+          assert.ok(positions[index - 1] < positions[index], `${label}: precedence`);
+        }
       }
 
       writeManifest(targetRoot, pristineManifest, pin.manifest_path);
