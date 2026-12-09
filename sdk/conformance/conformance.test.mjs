@@ -24,6 +24,7 @@ import {
   CatalogueRejection,
   StrictJsonError,
   canonicalStringify,
+  compareCodePoints,
   parseStrict,
   validateSchema,
 } from "../src/jsonschema.ts";
@@ -41,12 +42,37 @@ const READ_MODEL_REVISION = "read-model-reference-1";
 const MANIFEST_PATH = `sdk/compat/manifests/manifest.${READ_MODEL_REVISION}.json`;
 const PROFILE_PATH = `sdk/compat/profiles/${READ_MODEL_REVISION}.profile.json`;
 const HISTORICAL_REVISION = "bootstrap-2";
+const BOOTSTRAP_1_MANIFEST = "sdk/compat/manifests/manifest.bootstrap-1.json";
+const BOOTSTRAP_1_PROFILE = "sdk/compat/profiles/bootstrap-1.profile.json";
 const HISTORICAL_MANIFEST = "sdk/compat/manifests/manifest.bootstrap-2.json";
 const HISTORICAL_PROFILE = "sdk/compat/profiles/bootstrap-2.profile.json";
+// Historical revisions the manifest generator must leave untouched.
+const HISTORICAL_PATHS = [
+  BOOTSTRAP_1_MANIFEST,
+  `${BOOTSTRAP_1_MANIFEST}.sha256`,
+  HISTORICAL_MANIFEST,
+  `${HISTORICAL_MANIFEST}.sha256`,
+  BOOTSTRAP_1_PROFILE,
+  HISTORICAL_PROFILE,
+];
 // The live gate document later gained the resale read routes. The
 // read-model-reference-1 tuple is verified against the gate bytes it bound.
 const LIVE_GATE_PATH = "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json";
 const READ_MODEL_GATE_INPUT = "sdk/compat/inputs/integration-gate.read-model-reference-1.openapi.json";
+const MANIFEST_GENERATOR_INPUTS = [
+  "sdk/generate/generate_manifest.mjs",
+  "sdk/src/jsonschema.ts",
+  "sdk/package.json",
+  "toolchains.json",
+  SOURCE_PATH,
+  OPENAPI_PATH,
+  READ_MODEL_GATE_INPUT,
+  "docs/contracts/openapi/fsm-command-contract.json",
+  "sdk/generate/generate_client.mjs",
+  "sdk/generated/catalogue.ts",
+  "sdk/conformance/vectors/canonical-encoding.vectors.json",
+  "sdk/conformance/vectors/mixed-input.vectors.json",
+];
 const RESALE_REVISION = "commerce-resale-read-transport-1";
 const RESALE_MANIFEST = `sdk/compat/manifests/manifest.${RESALE_REVISION}.json`;
 const RESALE_PROFILE = `sdk/compat/profiles/${RESALE_REVISION}.profile.json`;
@@ -651,6 +677,79 @@ test("manifest-v1 bytes exercise the parser depth limit", () => {
     () => parseStrict(Buffer.from(`[${atLimit}]`, "ascii")),
     (error) => error instanceof StrictJsonError && error.reason === "depth",
   );
+});
+
+test("manifest, profile, vector and OpenAPI bytes keep their contract encodings", () => {
+  // Manifest, profile and golden-vector bytes are canonical kix-canonical-json/1.
+  for (const path of [
+    BOOTSTRAP_1_MANIFEST,
+    HISTORICAL_MANIFEST,
+    BOOTSTRAP_1_PROFILE,
+    HISTORICAL_PROFILE,
+    PROFILE_PATH,
+    "sdk/conformance/vectors/canonical-encoding.vectors.json",
+    "sdk/conformance/vectors/mixed-input.vectors.json",
+  ]) {
+    const manifestBytes = read(path);
+    assert.equal(canonicalStringify(parseStrict(manifestBytes)), manifestBytes.toString("utf8"), path);
+  }
+
+  // The two OpenAPI pins keep pretty JSON instead of the canonical encoding.
+  for (const path of [OPENAPI_PATH, LIVE_GATE_PATH]) {
+    const text = read(path).toString("utf8");
+    const compact = JSON.stringify(JSON.parse(text));
+    const pretty = `${JSON.stringify(JSON.parse(text), null, 2)}\n`;
+    assert.equal(typeof JSON.parse(text), "object", path);
+    assert.notEqual(text, compact, path);
+    assert.ok(pretty.length > compact.length, path);
+    // parseStrict rejects the insignificant whitespace pretty JSON carries.
+    assert.throws(
+      () => parseStrict(read(path)),
+      (error) => error instanceof StrictJsonError && error.reason === "whitespace",
+      path,
+    );
+    assert.equal(text.includes("\r"), false, path);
+    assert.equal(text.endsWith("}\n"), true, path);
+    for (const line of text.split("\n").slice(1, -2)) {
+      if (line === "") {
+        continue;
+      }
+      const indent = line.length - line.trimStart().length;
+      assert.ok(indent >= 2 && indent % 2 === 0, `${path}: ${line}`);
+    }
+  }
+});
+
+test("historical and current profile catalogues stay sorted with their declared command counts", () => {
+  for (const [path, expected] of [
+    [BOOTSTRAP_1_PROFILE, 40],
+    [HISTORICAL_PROFILE, 84],
+    [PROFILE_PATH, 94],
+  ]) {
+    const profile = parseStrict(read(path));
+    const keys = Object.keys(profile.catalogue.schema_digests);
+    assert.equal(keys.length, expected, path);
+    assert.equal(new Set(keys).size, keys.length, path);
+    assert.deepEqual(keys, [...keys].sort(compareCodePoints), path);
+    assert.equal(
+      profile.catalogue.command_set_sha256,
+      sha256Hex(Buffer.from(canonicalStringify(keys), "utf8")),
+      path,
+    );
+  }
+});
+
+test("historical bootstrap profiles disclaim semantic, N/N-1, production, audit and approval grants", () => {
+  const requiredNonClaims = [
+    "no semantic qualification",
+    "no N/N-1 qualification",
+    "no production qualification",
+    "not audit or approval evidence",
+  ];
+  for (const path of [BOOTSTRAP_1_PROFILE, HISTORICAL_PROFILE]) {
+    const profile = parseStrict(read(path));
+    assert.deepEqual(profile.non_claims, requiredNonClaims, path);
+  }
 });
 
 test("manifest verifier reports failures in contract order", () => {
@@ -3897,23 +3996,9 @@ test("manifest generator refuses a drifted core source", () => {
   const before = digestSnapshot();
   const sourceBefore = sha256Hex(read(SOURCE_PATH));
   const generatorScript = "sdk/generate/generate_manifest.mjs";
-  const inputs = [
-    generatorScript,
-    "sdk/src/jsonschema.ts",
-    "sdk/package.json",
-    "toolchains.json",
-    SOURCE_PATH,
-    OPENAPI_PATH,
-    READ_MODEL_GATE_INPUT,
-    "docs/contracts/openapi/fsm-command-contract.json",
-    "sdk/generate/generate_client.mjs",
-    "sdk/generated/catalogue.ts",
-    "sdk/conformance/vectors/canonical-encoding.vectors.json",
-    "sdk/conformance/vectors/mixed-input.vectors.json",
-  ];
   const targetRoot = mkdtempSync(join(tmpdir(), "kix-sdk-manifest-gen-"));
   try {
-    copyFixtures(targetRoot, inputs);
+    copyFixtures(targetRoot, MANIFEST_GENERATOR_INPUTS);
     const positiveOut = join(targetRoot, "positive-out");
     const positive = spawnSync(
       process.execPath,
@@ -3952,6 +4037,47 @@ test("manifest generator refuses a drifted core source", () => {
   }
 
   assert.equal(sha256Hex(read(SOURCE_PATH)), sourceBefore);
+  assert.deepEqual(digestSnapshot(), before);
+});
+
+function filesUnder(root) {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+    .sort(compareCodePoints);
+}
+
+test("manifest generation emits only the read-model-reference-1 triple and leaves historical revisions byte-identical", () => {
+  const before = digestSnapshot();
+  const historicalBefore = new Map(HISTORICAL_PATHS.map((path) => [path, sha256Hex(read(path))]));
+  const targetRoot = mkdtempSync(join(tmpdir(), "kix-sdk-manifest-outset-"));
+  try {
+    copyFixtures(targetRoot, MANIFEST_GENERATOR_INPUTS);
+    const outputRoot = join(targetRoot, "out");
+    const result = spawnSync(
+      process.execPath,
+      [resolve(targetRoot, "sdk/generate/generate_manifest.mjs"), "--out-root", outputRoot],
+      { cwd: targetRoot, encoding: "utf8" },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(result.stderr, "");
+    // The generator's complete output set is exactly the read-model triple,
+    // with no extra file beside the profile, manifest and sidecar.
+    assert.deepEqual(
+      filesUnder(outputRoot),
+      [MANIFEST_PATH, `${MANIFEST_PATH}.sha256`, PROFILE_PATH].sort(compareCodePoints),
+    );
+    // Historical revisions keep their bytes and are never emitted or rewritten.
+    for (const path of HISTORICAL_PATHS) {
+      assert.equal(sha256Hex(read(path)), historicalBefore.get(path), path);
+      assert.equal(existsSync(resolve(outputRoot, path)), false, path);
+      assert.equal(existsSync(resolve(targetRoot, path)), false, path);
+    }
+  } finally {
+    rmSync(targetRoot, { recursive: true, force: true });
+  }
   assert.deepEqual(digestSnapshot(), before);
 });
 

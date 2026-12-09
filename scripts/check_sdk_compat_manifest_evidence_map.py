@@ -374,6 +374,47 @@ TEST_BINDINGS = {
         ),
     },
 }
+ENCODING_TEST = TEST + '::manifest, profile, vector and OpenAPI bytes keep their contract encodings'
+CATALOGUE_TEST = TEST + '::historical and current profile catalogues stay sorted with their declared command counts'
+NON_CLAIMS_TEST = TEST + '::historical bootstrap profiles disclaim semantic, N/N-1, production, audit and approval grants'
+GENERATION_OUTSET_TEST = (TEST + '::manifest generation emits only the read-model-reference-1 triple '
+                          'and leaves historical revisions byte-identical')
+# Rows whose clause is bound to a named conformance test and literal test
+# anchors. A citation alone is not enough: the anchors must still be present.
+ROW_TEST_BINDINGS = {
+    'C1-APPLIES-TO': {
+        'test': ENCODING_TEST,
+        'anchors': (
+            'canonicalStringify(parseStrict(manifestBytes))',
+            'JSON.stringify(JSON.parse(text))',
+        ),
+    },
+    'C3-CATALOGUE-COUNTS': {
+        'test': CATALOGUE_TEST,
+        'anchors': (
+            'profile.catalogue.schema_digests',
+            'compareCodePoints',
+            'command_set_sha256',
+        ),
+    },
+    'C3-NON-CLAIMS': {
+        'test': NON_CLAIMS_TEST,
+        'anchors': (
+            'no semantic qualification',
+            'no N/N-1 qualification',
+            'no production qualification',
+            'not audit or approval evidence',
+        ),
+    },
+    'C5-B1-NOT-REGENERATED': {
+        'test': GENERATION_OUTSET_TEST,
+        'anchors': ('filesUnder(outputRoot)',),
+    },
+    'C5-NO-REWRITE-OLD-MANIFEST': {
+        'test': GENERATION_OUTSET_TEST,
+        'anchors': ('HISTORICAL_PATHS', 'sha256Hex(read(path))'),
+    },
+}
 ORDER_ANCHORS = (
     b'manifest = parseStrict(manifestBytes)',
     b'errors.push("manifest field set drift")',
@@ -465,7 +506,8 @@ SECTION, CLAUSE, EVIDENCE, STATUS, GAP, OWNER = range(1, 7)
 STATUSES = ('COVERED', 'PARTIAL', 'NOT_COVERED')
 OWNERS = {'p-sdk follow-up', 'contract-compatibility-profile', 'User', 'none'}
 NON_CLAIMS = ('no semantic conformance', 'no N/N−1', 'no production fitness',
-              'catalogue-schema-binding only', 'no regeneration')
+              'catalogue-schema-binding only', 'no regeneration',
+              'no verifier ordering', 'no waiver', 'no policy value')
 CITATION = re.compile(r'`([^`]+)`')
 CITE_CELL = re.compile(r'`[^`]+`(?:,\s*`[^`]+`)*')
 
@@ -717,6 +759,19 @@ def find_problems(map_text, contract, root=ROOT, files=None):
                 raw = read(relpath)
                 if raw is not None and diagnostic.encode('utf-8') not in raw:
                     problems.append(f'{ident}: diagnostic `{diagnostic}` missing from {relpath}')
+        if ident in ROW_TEST_BINDINGS:
+            binding = ROW_TEST_BINDINGS[ident]
+            if status != 'COVERED' or binding['test'] not in cites:
+                problems.append(
+                    f"{ident}: requires COVERED and test citation {binding['test']}")
+            test_raw = read(TEST)
+            try:
+                test_source = test_raw.decode('utf-8') if test_raw is not None else ''
+            except UnicodeDecodeError:
+                test_source = ''
+            for anchor in binding['anchors']:
+                if anchor not in test_source:
+                    problems.append(f'{ident}: missing required test anchor {anchor}')
         if ident == 'C3-SEMANTIC-KIND-DEFERRED':
             if owner != 'contract-compatibility-profile':
                 problems.append(ident + ': owner must stay contract-compatibility-profile')
@@ -792,9 +847,9 @@ def self_test(map_text, contract):
     for label, row, col, value, reason in (
         ('NOT_COVERED cites tests', 'C3-SEMANTIC-KIND-DEFERRED', EVIDENCE,
          '`' + TEST + '::canonical encoding vectors`', 'NOT_COVERED needs no evidence'),
-        ('PARTIAL without owner', 'C1-APPLIES-TO', OWNER, 'none', 'PARTIAL needs'),
-        ('PARTIAL without gap', 'C1-APPLIES-TO', GAP, 'none', 'PARTIAL needs'),
-        ('PARTIAL without evidence', 'C1-APPLIES-TO', EVIDENCE, 'none', 'PARTIAL needs'),
+        ('PARTIAL without owner', 'C1-PARSESTRICT-BODIES', OWNER, 'none', 'PARTIAL needs'),
+        ('PARTIAL without gap', 'C1-PARSESTRICT-BODIES', GAP, 'none', 'PARTIAL needs'),
+        ('PARTIAL without evidence', 'C1-PARSESTRICT-BODIES', EVIDENCE, 'none', 'PARTIAL needs'),
         ('unknown owner', ident, OWNER, 'Somebody', 'unknown owner'),
         ('covered gap', ident, GAP, 'unfinished', 'COVERED needs'),
         ('covered owner', ident, OWNER, 'User', 'COVERED needs'),
@@ -972,6 +1027,23 @@ def self_test(map_text, contract):
     case('C5 diagnostic removed from conformance test in memory',
          files={TEST: test_bytes.replace(c5_diag.encode('utf-8'), b'other message')},
          reason=f'{c5_row}: diagnostic `{c5_diag}` missing from {TEST}')
+
+    bound_row = 'C3-CATALOGUE-COUNTS'
+    bound_ev = split_row(_row_line(map_text, bound_row))[EVIDENCE]
+    cell('bound row downgraded to PARTIAL', bound_row, STATUS, 'PARTIAL',
+         f'{bound_row}: requires COVERED and test citation {CATALOGUE_TEST}')
+    cell('bound row missing test citation', bound_row, EVIDENCE,
+         ', '.join(f'`{cite}`' for cite in CITATION.findall(bound_ev) if cite != CATALOGUE_TEST),
+         f'{bound_row}: requires COVERED and test citation {CATALOGUE_TEST}')
+    case('bound row cited test removed in memory',
+         files={TEST: test_bytes.replace(
+             b'test("historical and current profile catalogues stay sorted with their declared command counts"',
+             b'test("other"')},
+         reason=f'{bound_row}: {CATALOGUE_TEST}: missing cited test')
+    case('bound test anchor removed in memory',
+         files={TEST: test_bytes.replace(
+             b'profile.catalogue.schema_digests', b'profile.catalogue.other')},
+         reason=f'{bound_row}: missing required test anchor profile.catalogue.schema_digests')
 
     for label, text, source, files, reason in cases:
         problems = find_problems(text, source, files=files)
