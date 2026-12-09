@@ -1,0 +1,803 @@
+{
+  "record_schema_version": "kix-capital-read-gap-decision-evidence/1",
+  "record_kind": "NON_NORMATIVE_DECISION_EVIDENCE_PACK",
+  "normative": false,
+  "record_date": "2026-12-09",
+  "consumer": "kix-capital",
+  "task": "plan-plan-capital-read-gap-decision-evidence",
+  "evidence_class": "B",
+  "basis": {
+    "observed_origin_main": "02fe77a02f235b586cf56193073e4d4164a2c2cd",
+    "base_commit": "02fe77a02f235b586cf56193073e4d4164a2c2cd",
+    "dependencies": [
+      "plan-plan-capital-fact-binding-matrix",
+      "plan-capital-adverse-outcome-consumer-index"
+    ],
+    "source_records": [
+      "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
+      "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json",
+      "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json"
+    ],
+    "note": "Observed origin/main recorded from the node worktree at the latest main. The pack cites only merged records and fixtures, reads no live service and regenerates no fixture."
+  },
+  "qualification": {
+    "decisionStatus": "UNDETERMINED",
+    "ownerAnswersReceived": "NONE",
+    "externalConsumerAcceptance": "UNVERIFIED",
+    "observationMapping": "NOT_BOUND",
+    "repair": "NONE",
+    "authorizesRead": false,
+    "authorizesExposure": false,
+    "mutatesState": false,
+    "failClosed": true,
+    "evidenceClass": "B"
+  },
+  "pins": [
+    {
+      "id": "capital_fact_binding_matrix",
+      "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
+      "sha256": "4a072b90ef35bfe44ccee93e8c14157c160b9924213335e70617aebfa82637ce",
+      "gitBlob": "7ff6dfd4845d9b62b774d0b813832ac8e6c86fed"
+    },
+    {
+      "id": "capital_companion_evidence_index",
+      "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
+      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
+      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
+    },
+    {
+      "id": "capital_adverse_outcome_index",
+      "path": "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json",
+      "sha256": "6fbbd298bdb165f72737f4d86cde94d48cd0c742db1390986707684db34cc00d",
+      "gitBlob": "19e122a73b5cc89c127358e59f4968d0720b0444"
+    },
+    {
+      "id": "credit_advance_f04_contract",
+      "path": "docs/contracts/CREDIT_ADVANCE_F04.md",
+      "sha256": "e262f185a251a97d3387f2d39df9939c2f51bc589e5251515cb009a621fc5d6a",
+      "gitBlob": "ba7ec8c78f35cea4ca4e99962b7e3fd2d3303b91"
+    },
+    {
+      "id": "settlement_distribution_contract",
+      "path": "docs/contracts/SETTLEMENT_DISTRIBUTION_F01_F03.md",
+      "sha256": "5c783a3f74985aa3c9bdda89163a1cef02aa41816d3a319b6ef8752aab6f0ff3",
+      "gitBlob": "910e4464295c41edf10669272b45047a50483941"
+    },
+    {
+      "id": "read_model_queries",
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07",
+      "gitBlob": "06b9ec68f9dc9dd4af4d70c236360be964a84ae1"
+    },
+    {
+      "id": "contract_only_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    },
+    {
+      "id": "read_model_reference_profile",
+      "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "gitBlob": "a9c998a8a485c1aa13eb83e9437d8f286d71babe"
+    },
+    {
+      "id": "read_model_reference_manifest",
+      "path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+      "sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "gitBlob": "6fab21fa2463eea1765b4d98cba7b01c4ef503b8"
+    },
+    {
+      "id": "shared_exposure_supporting_fixture",
+      "path": "reference/credit_advance_f04/fixtures/shared_exposure_v1.json",
+      "sha256": "cdb001701376c02cd3515bcdd939193922c960bdcaebf80ca8d3f0d7732c1c03",
+      "gitBlob": "99de820f5572d1daa58138d4270986d19adb19a4"
+    },
+    {
+      "id": "settlement_variance_supporting_fixture",
+      "path": "reference/credit_advance_f04/fixtures/settlement_variance_v1.json",
+      "sha256": "f2db31f337bc44d5931e97f0e5c57d529e8f1f444339366b50178c304df38b76",
+      "gitBlob": "a97b99171649273e4e552596356e8da347bc9826"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "shared_exposure_group_membership_and_sum",
+      "label": "Shared-exposure group membership and sum",
+      "matrix_fact_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5",
+      "owner": [
+        "Astra"
+      ],
+      "blocker": [
+        "real pool membership and group sum limit"
+      ],
+      "owner_row_refs": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0"
+      ],
+      "read_status": "NOT_BOUND",
+      "repair": "NONE",
+      "published_read": null,
+      "binding": null,
+      "route": null,
+      "fallback": null,
+      "command": null,
+      "required_read_exposure": {
+        "request_subject": null,
+        "fields_or_relations": [
+          "group_id",
+          "claims[].claim_id",
+          "claims[].advance_ids[]",
+          "observable.group_outstanding_exposure",
+          "observable.group_reserved_open",
+          "observable.group_open_face",
+          "observable.group_repaid_exposure",
+          "observable.group_residual_unreserved",
+          "limit",
+          "within_limit"
+        ],
+        "source_observation_refs": [
+          "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/group_id",
+          "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/credit_views/0/claim_id",
+          "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/credit_views/0/advance_id",
+          "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/cases/0/expected_result/ok/claims/0/advance_ids/0",
+          "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/cases/0/expected_result/ok/observable",
+          "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/cases/0/expected_result/ok/limit",
+          "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/cases/0/expected_result/ok/within_limit"
+        ]
+      },
+      "existing_evidence": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/0",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/0/steps/7/result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refusal",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/1",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/18/expected_error",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_cross_claim_history",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/2",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_cross_claim_history_vectors_v1.json#/scenarios/0/setup_results/11/result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_omitted_exposure_members",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/3",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_omitted_exposure_members_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_overlapping_exposure_groups",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/4",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_overlapping_exposure_groups_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_group_sum_boundary",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/5",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/credit_views/0",
+          "anchor_kind": "observation",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_shared_exposure_reconcile_completeness",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/6",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok",
+          "anchor_kind": "observation",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/7",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "id": "shared_exposure",
+          "pointer": "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/expected",
+          "artifact_sha256": "cdb001701376c02cd3515bcdd939193922c960bdcaebf80ca8d3f0d7732c1c03"
+        }
+      ],
+      "adverse_outcome_refs": [
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/18",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/19",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/20",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/21",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/22",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/23",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/24",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/25",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/26",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/27",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/28",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/29",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/30",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/31",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/32",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/33",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/34",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/35",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/36",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/37",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/38",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/39",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/40",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/41",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/42",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/43",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/44",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/45",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/46",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/47",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/48",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/49",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/0/outcomes/50"
+      ],
+      "owner_questions": [
+        {
+          "id": "shared_exposure_group_membership_and_sum/Q1",
+          "owner": "Astra",
+          "question": "Which merged record establishes the authoritative membership relation between a shared-exposure group_id and the distinct claims or advance_ids counted in that group?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        },
+        {
+          "id": "shared_exposure_group_membership_and_sum/Q2",
+          "owner": "Astra",
+          "question": "Which of the recorded group observations must a published read expose so its sum scope is reproducible without accepting a caller-supplied membership?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        }
+      ]
+    },
+    {
+      "id": "payout_effect",
+      "label": "Payout effect",
+      "matrix_fact_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6",
+      "owner": [
+        "payment provider"
+      ],
+      "blocker": [
+        "payout completion and cash movement"
+      ],
+      "owner_row_refs": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/undetermined/0"
+      ],
+      "read_status": "NOT_BOUND",
+      "repair": "NONE",
+      "published_read": null,
+      "binding": null,
+      "route": null,
+      "fallback": null,
+      "command": null,
+      "required_read_exposure": {
+        "request_subject": null,
+        "fields_or_relations": [
+          "payout_effect.state",
+          "payout_effect.sent",
+          "payout_effect.confirmed",
+          "payout_effect.confirmedAmount",
+          "payout_effect.fundsObserved",
+          "payout_effect.fundsAmount",
+          "payout_effect.appliedAmount",
+          "payout_effect.returned",
+          "payout_effect.providerOperationId",
+          "payout_effect.paymentId",
+          "payout_effect.attemptId",
+          "observations.STATUS.source_id",
+          "observations.STATUS.status",
+          "observations.FUNDS.source_id",
+          "observations.FUNDS.movement_id",
+          "observations.*.phase (STATUS or FUNDS)",
+          "observations.*.effect_id"
+        ],
+        "source_observation_refs": [
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/payout/effect_id",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/STATUS/source_id",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/STATUS/status",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/FUNDS/source_id",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/FUNDS/movement_id",
+          "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/organizer_status/phase",
+          "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/organizer_funds/phase",
+          "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/inputs/observations/organizer_funds/effect_id",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/state",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/sent",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/confirmed",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/confirmedAmount",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/fundsObserved",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/fundsAmount",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/appliedAmount",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/returned",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/providerOperationId",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/paymentId",
+          "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect/attemptId"
+        ]
+      },
+      "existing_evidence": [
+        {
+          "family_id": "capital_payee_order_recovery",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/0",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_payee_order_recovery_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_exposure",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/1",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_conflict_exposure",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/2",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_payout_conflict_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/0",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_cross_payee_movement",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/3",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_cross_payee_movement_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_distribution_receipt_replay",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/4",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_distribution_receipt_replay_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_payout_distribution_gate",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/5",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_payout_distribution_gate_vectors_v1.json#/cases/0/settlement_receipt/allocations",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_reserved_cash",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/6",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_reserved_cash_vectors_v1.json#/cases/0/after/cash",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/7",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/payout_send_receipt",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        }
+      ],
+      "supporting_evidence": [],
+      "adverse_outcome_refs": [],
+      "owner_questions": [
+        {
+          "id": "payout_effect/Q1",
+          "owner": "payment provider",
+          "question": "Which merged provider observation (STATUS or FUNDS) establishes payout completion for an effect_id, and which recorded field marks that completion?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        },
+        {
+          "id": "payout_effect/Q2",
+          "owner": "payment provider",
+          "question": "Which recorded payout-effect fields must a published read expose so the local payout effect can be reported without claiming observed cash settlement?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        },
+        {
+          "id": "payout_effect/Q3",
+          "owner": "payment provider",
+          "question": "Which recorded identifiers tie a local payout effect to its provider operation, payment and attempt across the merged vectors?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        }
+      ]
+    },
+    {
+      "id": "reconciliation_status",
+      "label": "Reconciliation status",
+      "matrix_fact_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7",
+      "owner": [
+        "payment provider",
+        "Astra"
+      ],
+      "blocker": [
+        "reconciliation tolerance and repair policy",
+        "external cash reconciliation status"
+      ],
+      "owner_row_refs": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/1"
+      ],
+      "read_status": "NOT_BOUND",
+      "repair": "NONE",
+      "published_read": null,
+      "binding": null,
+      "route": null,
+      "fallback": null,
+      "command": null,
+      "required_read_exposure": {
+        "request_subject": null,
+        "fields_or_relations": [
+          "variance = sum(settlement obligations[].outstanding) - frozen credit open_face",
+          "variance",
+          "sign (ZERO, POSITIVE or NEGATIVE)",
+          "tolerance",
+          "within_tolerance",
+          "observable.settlement_outstanding",
+          "observable.credit_open_face",
+          "restore_checks",
+          "handoff.manual_reconciliation_required"
+        ],
+        "source_observation_refs": [
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/settlement_view/obligations/0/outstanding",
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/credit_view/open_face",
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/expected/variance",
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/expected/sign",
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/expected/within_tolerance",
+          "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/tolerance",
+          "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/variance/observable/settlement_outstanding",
+          "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/variance/observable/credit_open_face",
+          "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/restore_checks",
+          "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/handoff/manual_reconciliation_required"
+        ]
+      },
+      "existing_evidence": [
+        {
+          "family_id": "settlement_credit_boundary",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/0",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/settlement_credit_boundary_vectors_v1.json#/scenarios/5/steps/15/result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_operation_replay",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/1",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/restore_checks",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_reconcile_freshness",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/2",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/5/result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_offsetting_claim_gaps",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/3",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_paid_payout",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/4",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/handoff",
+          "anchor_kind": "observation",
+          "owner": "payment provider",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_shared_exposure_reconcile_completeness",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/5",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/variance",
+          "anchor_kind": "observation",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_refund_after_resale_exposure",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/6",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        }
+      ],
+      "supporting_evidence": [
+        {
+          "id": "settlement_variance",
+          "pointer": "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/expected",
+          "artifact_sha256": "f2db31f337bc44d5931e97f0e5c57d529e8f1f444339366b50178c304df38b76"
+        }
+      ],
+      "adverse_outcome_refs": [
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/5/outcomes/0",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/5/outcomes/1",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/5/outcomes/2",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/5/outcomes/3",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/5/outcomes/4",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/6/outcomes/0",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/6/outcomes/1",
+        "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json#/families/7/outcomes/0"
+      ],
+      "owner_questions": [
+        {
+          "id": "reconciliation_status/Q1",
+          "owner": "payment provider",
+          "question": "Which merged observation establishes external cash reconciliation status, and which recorded field carries that status?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        },
+        {
+          "id": "reconciliation_status/Q2",
+          "owner": "Astra",
+          "question": "Which existing policy source governs the tolerance and repair posture used by within_tolerance and handoff.manual_reconciliation_required?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        },
+        {
+          "id": "reconciliation_status/Q3",
+          "owner": "Astra",
+          "question": "Which merged record carries the variance relation between settlement obligations[].outstanding and the frozen credit open_face that a published read would expose?",
+          "reply_format": "question_id / answer / scope_version / evidence_location_date / responder_role",
+          "status": "OPEN",
+          "answer": null
+        }
+      ]
+    }
+  ],
+  "optionImpactInventory": [
+    {
+      "gap_id": "shared_exposure_group_membership_and_sum",
+      "axis_id": "membership_source",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/0",
+        "reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/credit_views/0/claim_id",
+        "reference/credit_advance_f04/fixtures/capital_omitted_exposure_members_vectors_v1.json#/cases/0/expected_result/ok/claims/0/advance_ids",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim"
+      ],
+      "existing_read_scope": [
+        "get_credit_advance",
+        "get_credit_claim"
+      ]
+    },
+    {
+      "gap_id": "shared_exposure_group_membership_and_sum",
+      "axis_id": "sum_scope",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/5",
+        "reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/cases/0/expected_result/ok/observable",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance"
+      ],
+      "existing_read_scope": [
+        "get_credit_advance",
+        "get_credit_claim",
+        "get_settlement"
+      ]
+    },
+    {
+      "gap_id": "shared_exposure_group_membership_and_sum",
+      "axis_id": "visibility_and_grant",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim"
+      ],
+      "existing_read_scope": [
+        "get_settlement",
+        "get_credit_advance",
+        "get_credit_claim"
+      ]
+    },
+    {
+      "gap_id": "payout_effect",
+      "axis_id": "provider_evidence_source",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/1",
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/cells/7",
+        "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/STATUS/source_id",
+        "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/inputs/observations/FUNDS/movement_id",
+        "reference/credit_advance_f04/fixtures/capital_payout_exposure_vectors_v1.json#/cases/0/expected_result/ok/checkpoints/6/effect"
+      ],
+      "existing_read_scope": [
+        "get_settlement"
+      ]
+    },
+    {
+      "gap_id": "payout_effect",
+      "axis_id": "visibility_and_grant",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/undetermined/0",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim"
+      ],
+      "existing_read_scope": [
+        "get_settlement",
+        "get_credit_advance",
+        "get_credit_claim"
+      ]
+    },
+    {
+      "gap_id": "reconciliation_status",
+      "axis_id": "variance_source",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/0",
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/5",
+        "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/settlement_view/obligations/0/outstanding",
+        "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/credit_view/open_face",
+        "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/variance/observable"
+      ],
+      "existing_read_scope": [
+        "get_settlement",
+        "get_credit_advance"
+      ]
+    },
+    {
+      "gap_id": "reconciliation_status",
+      "axis_id": "tolerance_policy",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+        "reference/credit_advance_f04/fixtures/settlement_variance_v1.json#/scenarios/0/tolerance",
+        "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/0/expected_result/ok/variance/tolerance"
+      ],
+      "existing_read_scope": [
+        "get_settlement",
+        "get_credit_advance"
+      ]
+    },
+    {
+      "gap_id": "reconciliation_status",
+      "axis_id": "repair_and_handoff",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+        "reference/credit_advance_f04/fixtures/capital_refund_after_paid_payout_vectors_v1.json#/cases/0/handoff/manual_reconciliation_required",
+        "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/restore_checks"
+      ],
+      "existing_read_scope": [
+        "get_settlement"
+      ]
+    },
+    {
+      "gap_id": "reconciliation_status",
+      "axis_id": "visibility_and_grant",
+      "candidate": null,
+      "value": null,
+      "would_touch": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim"
+      ],
+      "existing_read_scope": [
+        "get_settlement",
+        "get_credit_advance",
+        "get_credit_claim"
+      ]
+    }
+  ],
+  "ownerRegister": [
+    {
+      "owner": "Astra",
+      "gap_ids": [
+        "shared_exposure_group_membership_and_sum",
+        "reconciliation_status"
+      ],
+      "blockers": [
+        "real pool membership and group sum limit",
+        "reconciliation tolerance and repair policy"
+      ],
+      "matrix_row_refs": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0"
+      ]
+    },
+    {
+      "owner": "payment provider",
+      "gap_ids": [
+        "payout_effect",
+        "reconciliation_status"
+      ],
+      "blockers": [
+        "payout completion and cash movement",
+        "external cash reconciliation status"
+      ],
+      "matrix_row_refs": [
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/6/undetermined/0",
+        "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/1"
+      ]
+    }
+  ],
+  "published_read_scope": {
+    "transport": "POST /x-kix-contract-only/local-call",
+    "profile_revision": "read-model-reference-1",
+    "grants": "none",
+    "semantic_status": "HOLD_SEMANTIC",
+    "reads": [
+      {
+        "name": "get_settlement",
+        "request_subject": "body.settlement_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      },
+      {
+        "name": "get_credit_advance",
+        "request_subject": "body.advance_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_advance",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      },
+      {
+        "name": "get_credit_claim",
+        "request_subject": "body.claim_id",
+        "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credit_claim",
+        "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed"
+      }
+    ],
+    "note": "Only the three merged point reads are in scope. Each request schema is id-only and none is group-keyed; none returns a group sum, payout-effect state or reconciliation status. Transport, profile, grants and semantic status are repeated unchanged."
+  },
+  "nonClaims": [
+    "This pack is non-normative decision evidence only; no decision, owner answer or policy value is recorded.",
+    "No published read, route, command, grant, binding, fallback or contract is added, changed or promoted; all three gaps remain NOT_BOUND with repair=NONE.",
+    "No numeric limit, tolerance, netting rule, waterfall, priority or visibility value is selected or implied.",
+    "External kix-capital acceptance remains UNVERIFIED; no consumer was invoked.",
+    "Product limits remain UNDETERMINED—Astra; legal responsibility UNDETERMINED—User/legal.",
+    "Source-informed Class B synthetic evidence is not clean-room verification or A2 non-author review.",
+    "Hashes establish byte identity, not authenticity, durability, bank exactly-once, chain finality or legal compliance.",
+    "No real funds, real PG/bank/KYC, public endpoints, Sui testnet/mainnet, secrets or production runtime.",
+    "Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness.",
+    "The existing owner and blocker are cited; no owner is invented and no repair is performed."
+  ]
+}

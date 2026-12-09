@@ -290,6 +290,8 @@ jobs:
           python3 scripts/check_capital_fact_binding_matrix.py --self-test
           python3 scripts/check_capital_adverse_outcome_index.py
           python3 scripts/check_capital_adverse_outcome_index.py --self-test
+          python3 scripts/check_capital_read_gap_decision_evidence.py
+          python3 scripts/check_capital_read_gap_decision_evidence.py --self-test
           python3 scripts/check_commerce_adverse_outcome_index.py
           python3 scripts/check_commerce_adverse_outcome_index.py --self-test
           python3 scripts/check_capital_exposure_mutation_provenance.py
