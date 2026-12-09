@@ -1,0 +1,1961 @@
+{
+  "record_schema_version": "kix-commerce-journey-read-coverage-matrix/1",
+  "record_kind": "NON_NORMATIVE_COMMERCE_JOURNEY_READ_COVERAGE_MATRIX",
+  "normative": false,
+  "record_date": "2026-12-09",
+  "basis": {
+    "observed_origin_main": "207ddc7332c07b701624606fb040f4c02bb99fc6",
+    "base_commit": "207ddc7332c07b701624606fb040f4c02bb99fc6",
+    "task": "plan-commerce-journey-read-coverage-matrix",
+    "dependencies": [
+      "plan-commerce-consumer-interface-map",
+      "plan-commerce-companion-evidence-index",
+      "plan-plan-commerce-loss-recovery-index"
+    ],
+    "note": "Observed origin/main recorded from the node worktree at the latest main; the journey fixtures, transport index, read-name register and companion index are read only and no fixture, read, route, command or protocol behavior is added or changed."
+  },
+  "qualification": {
+    "externalConsumerAcceptance": "UNVERIFIED",
+    "semanticConsumption": "HOLD_SEMANTIC",
+    "observationBasis": "TRANSPORT_RESOLUTION_ONLY",
+    "journeyFixtureBindsReads": false,
+    "productPolicy": "UNDETERMINED",
+    "economicFinality": "UNDETERMINED"
+  },
+  "sources": {
+    "journey_conformance": {
+      "path": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+      "sha256": "f9555d84790b91eafe74c71453a2dbd301fae43566a5f0a3a47e19059151e9cc",
+      "gitBlob": "0c19a06fea2436e16d4247a14d6f847eec0abe2b"
+    },
+    "journey_receipts": {
+      "path": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json",
+      "sha256": "6819d46a7b86e1a16bae83be90666560bb45aa66d3d6f0d5e050e03e7a952998",
+      "gitBlob": "e9f34b8f35ed7f6a0867f1d2036bda521ee15eab"
+    },
+    "read_binding_by_transport": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    "read_name_coverage": {
+      "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+      "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2",
+      "gitBlob": "cdf7da4500fe28c1207caf2550720e547157c124"
+    },
+    "companion_evidence_index": {
+      "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
+      "sha256": "3d0233b9bb9841979cfe16e159426e02c2ce61487ab6cd51113c2bc86628d6ce",
+      "gitBlob": "f7a49cab05c2c009235ed4eefa2725ed1e094c00"
+    }
+  },
+  "counts": {
+    "steps": 44,
+    "steps_with_facts": 36,
+    "no_consumer_fact_steps": 8,
+    "facts": 40,
+    "bound_facts": 38,
+    "not_bound_facts": 2,
+    "bound_read_rows": 43,
+    "separate_facts_required": 7,
+    "journey_read_names": 13,
+    "journey_read_names_bound": 11,
+    "journey_read_names_not_bound": 2,
+    "read_pair_cross_references": 18
+  },
+  "disposition_definitions": {
+    "BOUND": "A fact is BOUND when the row cites at least one published transport-index row that resolves exactly once in docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json by (manifest_sha256, method, path, query) with the row and profile grant. BOUND records exact transport resolution only; it does not claim semantic adequacy, external acceptance, or that the journey fixture itself binds any read.",
+    "NOT_BOUND": "A fact is NOT_BOUND when no published read observes it. It carries the existing owner and blocker from docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json and no binding, route, command, transport or fallback. No substitute read is assigned."
+  },
+  "binding_selection_rule": "Dual-tuple read names (get_listing, get_right, get_presentation, get_settlement) resolve to the local point-query binding for reservation/issuance/admission/settlement context and to the dedicated commerce-resale-read-transport-1 route for resale market and transfer context. Every cited tuple is resolved exactly against the single transport index; the name alone is never a resolution key.",
+  "read_name_universe": {
+    "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/final_expect/read_queries",
+    "items": [
+      {
+        "name": "list_shows",
+        "status": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+        "blocker_ref": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json#/owner_decided_reads/11"
+      },
+      {
+        "name": "get_show",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_show",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_booking",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_booking",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "list_bookings",
+        "status": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+        "blocker_ref": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json#/owner_decided_reads/12"
+      },
+      {
+        "name": "get_right",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_right",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_presentation",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_presentation",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "list_open_listings",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "commerce-resale-read-transport-1",
+          "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+          "method": "POST",
+          "path": "/x-kix-contract-only/read/list_open_listings",
+          "query": "list_open_listings",
+          "grants": "local fixture resale reads only"
+        }
+      },
+      {
+        "name": "get_listing",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_listing",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_admission",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_admission",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_credential",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credential",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_settlement",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_settlement",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_credit_advance",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credit_advance",
+          "grants": "none"
+        }
+      },
+      {
+        "name": "get_credit_claim",
+        "status": "BOUND",
+        "binding": {
+          "profile_revision": "read-model-reference-1",
+          "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+          "method": "POST",
+          "path": "/x-kix-contract-only/local-call",
+          "query": "get_credit_claim",
+          "grants": "none"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "index": 1,
+      "step_id": "reservation-clock",
+      "group": "reservation",
+      "source_action": "reservation_set_clock",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/0",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/0/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [],
+      "no_consumer_fact_reason": "Control step: sets the reservation fixture logical clock only; no externally visible consumer fact."
+    },
+    {
+      "index": 2,
+      "step_id": "register-show",
+      "group": "reservation",
+      "source_action": "reservation_register_show",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/1",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/1/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f02-show-configuration",
+          "fact_kind": "show_configuration",
+          "fact_class": "configuration",
+          "fact": "The registered show exposes its capacity, primary price and resale policy to consumers.",
+          "checkpoint_path": "show.capacity",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/1/expect/paths/show.capacity",
+          "value": 4,
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_show",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_show",
+              "request_subject": "body.show_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_show",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        },
+        {
+          "fact_id": "f02-show-directory-membership",
+          "fact_kind": "show_directory_membership",
+          "fact_class": "discovery",
+          "fact": "The registered show should be discoverable in the published show directory.",
+          "checkpoint_path": "show.show_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/1/expect/paths/show.show_id",
+          "value": "show-journey",
+          "disposition": "NOT_BOUND",
+          "read_name": "list_shows",
+          "owner": "Astra",
+          "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "blocker_ref": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json#/owner_decided_reads/11"
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 3,
+      "step_id": "reserve-A",
+      "group": "reservation",
+      "source_action": "reservation_hold",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/2",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/2/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f03-reserve-A-reservation",
+          "fact_kind": "reservation_hold",
+          "fact_class": "booking_state",
+          "fact": "Slot 0 is held for buyer-A and the reservation reaches HELD.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/2/expect/paths/reservation.phase",
+          "value": "HELD",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        },
+        {
+          "fact_id": "f03-booking-directory-membership",
+          "fact_kind": "booking_directory_membership",
+          "fact_class": "discovery",
+          "fact": "The held booking should be discoverable in the published booking list.",
+          "checkpoint_path": "reservation.reservation_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/2/expect/paths/reservation.reservation_id",
+          "value": "reserve-A",
+          "disposition": "NOT_BOUND",
+          "read_name": "list_bookings",
+          "owner": "Astra",
+          "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra",
+          "blocker_ref": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json#/owner_decided_reads/12"
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 4,
+      "step_id": "reserve-B",
+      "group": "reservation",
+      "source_action": "reservation_hold",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/3",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/3/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f04-reserve-B-reservation",
+          "fact_kind": "reservation_hold",
+          "fact_class": "booking_state",
+          "fact": "Slot 1 is held for buyer-B and the reservation reaches HELD.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/3/expect/paths/reservation.phase",
+          "value": "HELD",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 5,
+      "step_id": "reserve-C",
+      "group": "reservation",
+      "source_action": "reservation_hold",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/4",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/4/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f05-reserve-C-reservation",
+          "fact_kind": "reservation_hold",
+          "fact_class": "booking_state",
+          "fact": "Slot 2 is held for buyer-C and the reservation reaches HELD.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/4/expect/paths/reservation.phase",
+          "value": "HELD",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 6,
+      "step_id": "order-A",
+      "group": "reservation",
+      "source_action": "reservation_confirm",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/5",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/5/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f06-order-A-confirmation",
+          "fact_kind": "reservation_confirmation",
+          "fact_class": "booking_state",
+          "fact": "Reservation reserve-A is confirmed as order-A with a payment amount and currency.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/5/expect/paths/reservation.phase",
+          "value": "CONFIRMED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 7,
+      "step_id": "order-B",
+      "group": "reservation",
+      "source_action": "reservation_confirm",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/6",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/6/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f07-order-B-confirmation",
+          "fact_kind": "reservation_confirmation",
+          "fact_class": "booking_state",
+          "fact": "Reservation reserve-B is confirmed as order-B.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/6/expect/paths/reservation.phase",
+          "value": "CONFIRMED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 8,
+      "step_id": "order-C",
+      "group": "reservation",
+      "source_action": "reservation_confirm",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/7",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/7/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f08-order-C-confirmation",
+          "fact_kind": "reservation_confirmation",
+          "fact_class": "booking_state",
+          "fact": "Reservation reserve-C is confirmed as order-C.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/7/expect/paths/reservation.phase",
+          "value": "CONFIRMED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 9,
+      "step_id": "payment-A",
+      "group": "reservation",
+      "source_action": "reservation_observe_payment",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/8",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/8/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f09-payment-A-observation",
+          "fact_kind": "payment_observation",
+          "fact_class": "payment",
+          "fact": "Primary payment for order-A is observed and the reservation enters PAYMENT_NOTED.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/8/expect/paths/reservation.phase",
+          "value": "PAYMENT_NOTED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 10,
+      "step_id": "payment-B",
+      "group": "reservation",
+      "source_action": "reservation_observe_payment",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/9",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/9/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f10-payment-B-observation",
+          "fact_kind": "payment_observation",
+          "fact_class": "payment",
+          "fact": "Primary payment for order-B is observed and its exact payment reference is retained.",
+          "checkpoint_path": "reservation.payment_ref",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/9/expect/paths/reservation.payment_ref",
+          "value": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 11,
+      "step_id": "issue-A",
+      "group": "reservation",
+      "source_action": "reservation_issue",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/10",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/10/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f11-issue-A-receipt",
+          "fact_kind": "issuance_receipt",
+          "fact_class": "issuance",
+          "fact": "Issuance issue-A is recorded for order-A and the reservation enters ISSUED.",
+          "checkpoint_path": "reservation.issuance_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/10/expect/paths/reservation.issuance_id",
+          "value": "issue-A",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        },
+        {
+          "fact_id": "f11-issue-A-right",
+          "fact_kind": "issuance_right",
+          "fact_class": "issuance",
+          "fact": "Right issue-A is issued to buyer-A at version 1.",
+          "checkpoint_path": "evidence.right_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/10/expect/paths/evidence.right_id",
+          "value": "issue-A",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_right",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_right",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_right",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 12,
+      "step_id": "issue-B",
+      "group": "reservation",
+      "source_action": "reservation_issue",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/11",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/11/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f12-issue-B-receipt",
+          "fact_kind": "issuance_receipt",
+          "fact_class": "issuance",
+          "fact": "Issuance issue-B is recorded for order-B and the reservation enters ISSUED.",
+          "checkpoint_path": "reservation.issuance_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/11/expect/paths/reservation.issuance_id",
+          "value": "issue-B",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        },
+        {
+          "fact_id": "f12-issue-B-right",
+          "fact_kind": "issuance_right",
+          "fact_class": "issuance",
+          "fact": "Right issue-B is issued to buyer-B at version 1.",
+          "checkpoint_path": "evidence.right_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/11/expect/paths/evidence.right_id",
+          "value": "issue-B",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_right",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_right",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_right",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 13,
+      "step_id": "cancel-C",
+      "group": "reservation",
+      "source_action": "reservation_cancel",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/12",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/12/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f13-cancel-C-cancellation",
+          "fact_kind": "reservation_cancellation",
+          "fact_class": "booking_state",
+          "fact": "Reservation reserve-C is cancelled, terminal, and its slot returns to FREE.",
+          "checkpoint_path": "reservation.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/12/expect/paths/reservation.phase",
+          "value": "CANCELLED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_booking",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_booking",
+              "request_subject": "body.reservation_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_booking",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 14,
+      "step_id": "resale-clock",
+      "group": "resale",
+      "source_action": "resale_set_clock",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/13",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/13/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [],
+      "no_consumer_fact_reason": "Control step: sets the resale fixture logical clock only; no externally visible consumer fact."
+    },
+    {
+      "index": 15,
+      "step_id": "adopt-A",
+      "group": "resale",
+      "source_action": "resale_adopt_issued",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/14",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/14/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f15-adopt-A-right",
+          "fact_kind": "right_adoption",
+          "fact_class": "right_state",
+          "fact": "Issued right issue-A is adopted into the resale ticket for buyer-A and is ACTIVE.",
+          "checkpoint_path": "right.state",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/14/expect/paths/right.state",
+          "value": "ACTIVE",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_right",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_right",
+              "query": "get_right",
+              "request_subject": "right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 16,
+      "step_id": "list-A",
+      "group": "resale",
+      "source_action": "resale_list_resale",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/15",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/15/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f16-list-A-listing",
+          "fact_kind": "resale_listing",
+          "fact_class": "resale_listing",
+          "fact": "Listing listing-A is created for right issue-A and is both directly readable and open-list discoverable.",
+          "checkpoint_path": "listing.listing_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/15/expect/paths/listing.listing_id",
+          "value": "listing-A",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_listing",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_listing",
+              "query": "get_listing",
+              "request_subject": "listing_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            },
+            {
+              "read_name": "list_open_listings",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/list_open_listings",
+              "query": "list_open_listings",
+              "request_subject": null,
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1list_open_listings/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 17,
+      "step_id": "hold-A",
+      "group": "resale",
+      "source_action": "resale_hold_buy",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/16",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/16/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f17-hold-A-buy",
+          "fact_kind": "resale_buy_hold",
+          "fact_class": "resale_listing",
+          "fact": "Listing listing-A enters BUY_HELD for buyer-B.",
+          "checkpoint_path": "listing.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/16/expect/paths/listing.phase",
+          "value": "BUY_HELD",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_listing",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_listing",
+              "query": "get_listing",
+              "request_subject": "listing_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 18,
+      "step_id": "resale-payment-A",
+      "group": "resale",
+      "source_action": "resale_observe_resale_payment",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/17",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/17/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f18-resale-payment-A-observation",
+          "fact_kind": "resale_payment_observation",
+          "fact_class": "payment",
+          "fact": "Resale payment for listing-A is observed and the listing enters PAYMENT_NOTED.",
+          "checkpoint_path": "listing.payment_ref",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/17/expect/paths/listing.payment_ref",
+          "value": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_listing",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_listing",
+              "query": "get_listing",
+              "request_subject": "listing_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 19,
+      "step_id": "settle-resale-initiate",
+      "group": "settlement",
+      "source_action": "settlement_initiate",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/18",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/18/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f19-settle-resale-initiation",
+          "fact_kind": "settlement_initiated",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-resale is initiated for the resale trade.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/18/expect/paths/settlement.phase",
+          "value": "INITIATED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 20,
+      "step_id": "settle-resale-authorize",
+      "group": "settlement",
+      "source_action": "settlement_authorize",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/19",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/19/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f20-settle-resale-authorization",
+          "fact_kind": "settlement_authorized",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-resale is authorized.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/19/expect/paths/settlement.phase",
+          "value": "AUTHORIZED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 21,
+      "step_id": "settle-resale-capture",
+      "group": "settlement",
+      "source_action": "settlement_capture",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/20",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/20/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f21-settle-resale-capture",
+          "fact_kind": "settlement_captured",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-resale is captured with a gross claim.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/20/expect/paths/settlement.phase",
+          "value": "CAPTURED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 22,
+      "step_id": "bind-resale",
+      "group": "settlement",
+      "source_action": "resale_bind_settlement",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/21",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/21/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f22-bind-resale-binding",
+          "fact_kind": "resale_settlement_binding",
+          "fact_class": "settlement",
+          "fact": "Listing listing-A is bound to settlement settle-resale.",
+          "checkpoint_path": "listing.settlement_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/21/expect/paths/listing.settlement_id",
+          "value": "settle-resale",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_listing",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_listing",
+              "query": "get_listing",
+              "request_subject": "listing_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            },
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 23,
+      "step_id": "accept-A-before-commit",
+      "group": "settlement",
+      "source_action": "resale_accept_resale",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/22",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/22/rejection_code",
+      "expect": "rejection",
+      "rejection_code": "SETTLEMENT_NOT_COMMITTED",
+      "facts": [],
+      "no_consumer_fact_reason": "Expected refusal before settlement commit (SETTLEMENT_NOT_COMMITTED): the rejected resale acceptance changes no state and produces no new consumer fact."
+    },
+    {
+      "index": 24,
+      "step_id": "settle-resale-commit",
+      "group": "settlement",
+      "source_action": "settlement_commit",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/23",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/23/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f24-settle-resale-commit",
+          "fact_kind": "settlement_committed",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-resale is committed with confirmed cash.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/23/expect/paths/settlement.phase",
+          "value": "COMMITTED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 25,
+      "step_id": "accept-A",
+      "group": "settlement",
+      "source_action": "resale_accept_resale",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/24",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/24/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f25-accept-A-transfer",
+          "fact_kind": "resale_transfer",
+          "fact_class": "transfer",
+          "fact": "Resale acceptance transfers right issue-A to buyer-B at version 2; listing and right observe the transfer.",
+          "checkpoint_path": "evidence.transfer_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/24/expect/paths/evidence.transfer_id",
+          "value": "transfer-A-2",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_listing",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_listing",
+              "query": "get_listing",
+              "request_subject": "listing_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_listing/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            },
+            {
+              "read_name": "get_right",
+              "profile_revision": "commerce-resale-read-transport-1",
+              "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+              "method": "POST",
+              "path": "/x-kix-contract-only/read/get_right",
+              "query": "get_right",
+              "request_subject": "right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/requestBody/content/application~1json/schema",
+              "response_ref": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json#/paths/~1x-kix-contract-only~1read~1get_right/post/responses/200/content/application~1json/schema",
+              "grants": "local fixture resale reads only"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 26,
+      "step_id": "distribute-resale",
+      "group": "settlement",
+      "source_action": "settlement_distribute",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/25",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/25/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f26-distribute-resale",
+          "fact_kind": "settlement_distribution",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-resale distributes the captured cash to the organizer and platform effects.",
+          "checkpoint_path": "settlement.claim.distributed_cash",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/25/expect/paths/settlement.claim.distributed_cash",
+          "value": 12000,
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 27,
+      "step_id": "admission-clock",
+      "group": "admission",
+      "source_action": "admission_set_clock",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/26",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/26/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [],
+      "no_consumer_fact_reason": "Control step: sets the admission fixture logical clock only; no externally visible consumer fact."
+    },
+    {
+      "index": 28,
+      "step_id": "adopt-B",
+      "group": "admission",
+      "source_action": "admission_adopt_issued",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/27",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/27/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f28-adopt-B-credential",
+          "fact_kind": "credential_state",
+          "fact_class": "admission",
+          "fact": "Admission adopts right issue-B as an ELIGIBLE credential for buyer-B.",
+          "checkpoint_path": "credential.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/27/expect/paths/credential.phase",
+          "value": "ELIGIBLE",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_credential",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_credential",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 29,
+      "step_id": "authorize-B",
+      "group": "admission",
+      "source_action": "admission_authorize_admission",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/28",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/28/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f29-authorize-B-admission",
+          "fact_kind": "admission_authorization",
+          "fact_class": "admission",
+          "fact": "Admission admit-B is authorized for buyer-B at gate-1; admission and credential both observe the authorization.",
+          "checkpoint_path": "credential.admission_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/28/expect/paths/credential.admission_id",
+          "value": "admit-B",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_admission",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_admission",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_admission",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            },
+            {
+              "read_name": "get_credential",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_credential",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 30,
+      "step_id": "consume-B",
+      "group": "admission",
+      "source_action": "admission_consume",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/29",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/29/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f30-consume-B-consumption",
+          "fact_kind": "admission_consumption",
+          "fact_class": "admission",
+          "fact": "Admission consume-B consumes the credential exactly once and the right becomes CONSUMED.",
+          "checkpoint_path": "evidence.consume_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/29/expect/paths/evidence.consume_id",
+          "value": "consume-B",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_credential",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_credential",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            },
+            {
+              "read_name": "get_admission",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_admission",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_admission",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 31,
+      "step_id": "settle-cancel-initiate",
+      "group": "refund",
+      "source_action": "settlement_initiate",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/30",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/30/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f31-settle-cancel-initiation",
+          "fact_kind": "settlement_initiated",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-cancel is initiated for the cancelled booking.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/30/expect/paths/settlement.phase",
+          "value": "INITIATED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 32,
+      "step_id": "settle-cancel",
+      "group": "refund",
+      "source_action": "settlement_cancel",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/31",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/31/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f32-settle-cancel-cancel",
+          "fact_kind": "settlement_cancelled",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-cancel is cancelled and terminal.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/31/expect/paths/settlement.phase",
+          "value": "CANCELLED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 33,
+      "step_id": "settle-fail-initiate",
+      "group": "refund",
+      "source_action": "settlement_initiate",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/32",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/32/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f33-settle-fail-initiation",
+          "fact_kind": "settlement_initiated",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-fail is initiated for the cancelled booking.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/32/expect/paths/settlement.phase",
+          "value": "INITIATED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 34,
+      "step_id": "settle-fail",
+      "group": "refund",
+      "source_action": "settlement_fail",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/33",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/33/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f34-settle-fail-failure",
+          "fact_kind": "settlement_failed",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-fail fails and is terminal.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/33/expect/paths/settlement.phase",
+          "value": "FAILED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 35,
+      "step_id": "settle-refund-initiate",
+      "group": "refund",
+      "source_action": "settlement_initiate",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/34",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/34/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f35-settle-refund-initiation",
+          "fact_kind": "settlement_initiated",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-refund is initiated for the cancelled booking.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/34/expect/paths/settlement.phase",
+          "value": "INITIATED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 36,
+      "step_id": "settle-refund-authorize",
+      "group": "refund",
+      "source_action": "settlement_authorize",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/35",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/35/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f36-settle-refund-authorization",
+          "fact_kind": "settlement_authorized",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-refund is authorized.",
+          "checkpoint_path": "settlement.phase",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/35/expect/paths/settlement.phase",
+          "value": "AUTHORIZED",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 37,
+      "step_id": "settle-refund-capture",
+      "group": "refund",
+      "source_action": "settlement_capture",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/36",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/36/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f37-settle-refund-capture",
+          "fact_kind": "settlement_captured",
+          "fact_class": "settlement",
+          "fact": "Settlement settle-refund is captured before the refund is bound.",
+          "checkpoint_path": "settlement.claim.refund_face",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/36/expect/paths/settlement.claim.refund_face",
+          "value": 0,
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 38,
+      "step_id": "bind-refund",
+      "group": "refund",
+      "source_action": "settlement_bind_refund",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/37",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/37/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f38-refund-C-obligation",
+          "fact_kind": "refund_obligation",
+          "fact_class": "refund",
+          "fact": "Refund refund-C is bound as a full-gross obligation to beneficiary buyer-D, with the amount outstanding.",
+          "checkpoint_path": "settlement.claim.refund_outstanding",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/37/expect/paths/settlement.claim.refund_outstanding",
+          "value": 12000,
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 39,
+      "step_id": "observe-mock-acceptance",
+      "group": "refund",
+      "source_action": "settlement_observe_mock_cancel_acceptance",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/38",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/38/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f39-refund-C-acceptance",
+          "fact_kind": "refund_acceptance",
+          "fact_class": "refund",
+          "fact": "The mock cancel acceptance reduces the refund obligation to zero.",
+          "checkpoint_path": "settlement.claim.refund_accepted",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/38/expect/paths/settlement.claim.refund_accepted",
+          "value": 12000,
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_settlement",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_settlement",
+              "request_subject": "body.settlement_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_settlement",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    },
+    {
+      "index": 40,
+      "step_id": "hold-over-capacity",
+      "group": "adverse",
+      "source_action": "reservation_hold",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/39",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/39/rejection_code",
+      "expect": "rejection",
+      "rejection_code": "SLOT",
+      "facts": [],
+      "no_consumer_fact_reason": "Expected refusal (SLOT): the over-capacity hold is rejected and changes no state."
+    },
+    {
+      "index": 41,
+      "step_id": "hold-occupied-slot",
+      "group": "adverse",
+      "source_action": "reservation_hold",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/40",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/40/rejection_code",
+      "expect": "rejection",
+      "rejection_code": "SLOT_OCCUPIED",
+      "facts": [],
+      "no_consumer_fact_reason": "Expected refusal (SLOT_OCCUPIED): the occupied-slot hold is rejected and changes no state."
+    },
+    {
+      "index": 42,
+      "step_id": "issue-cancelled",
+      "group": "adverse",
+      "source_action": "reservation_issue",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/41",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/41/rejection_code",
+      "expect": "rejection",
+      "rejection_code": "TERMINAL_IMMUTABLE",
+      "facts": [],
+      "no_consumer_fact_reason": "Expected refusal (TERMINAL_IMMUTABLE): issuing the cancelled booking is rejected and changes no state."
+    },
+    {
+      "index": 43,
+      "step_id": "double-consume",
+      "group": "adverse",
+      "source_action": "admission_consume",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/42",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/42/rejection_code",
+      "expect": "rejection",
+      "rejection_code": "ALREADY_CONSUMED",
+      "facts": [],
+      "no_consumer_fact_reason": "Expected refusal (ALREADY_CONSUMED): a second consume with a new id is rejected and changes no state."
+    },
+    {
+      "index": 44,
+      "step_id": "replay-consume-B",
+      "group": "adverse",
+      "source_action": "admission_consume",
+      "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/43",
+      "receipt_ref": "reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json#/steps/43/receipt",
+      "expect": "receipt",
+      "rejection_code": null,
+      "facts": [
+        {
+          "fact_id": "f44-consume-B-replay",
+          "fact_kind": "consumption_replay",
+          "fact_class": "admission",
+          "fact": "Replaying consume-B returns the retained CONSUMED_ONCE result without a new state change.",
+          "checkpoint_path": "evidence.consume_id",
+          "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/steps/43/expect/paths/evidence.consume_id",
+          "value": "consume-B",
+          "disposition": "BOUND",
+          "reads": [
+            {
+              "read_name": "get_credential",
+              "profile_revision": "read-model-reference-1",
+              "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+              "method": "POST",
+              "path": "/x-kix-contract-only/local-call",
+              "query": "get_credential",
+              "request_subject": "body.right_id",
+              "request_schema_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/components/schemas/get_credential",
+              "response_ref": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json#/x-kix-read-response-observed",
+              "grants": "none"
+            }
+          ]
+        }
+      ],
+      "no_consumer_fact_reason": null
+    }
+  ],
+  "separate_facts_rule": {
+    "source_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json#/final_expect/separate_facts",
+    "requirement": "Each required fixture fact must appear as its own distinct fact row on its step with the same checkpoint_path and value. Payment observation, issuance and admission facts are never folded into one row.",
+    "required_facts": [
+      "payment-observation",
+      "issuance-receipt",
+      "issuance-right",
+      "admission-receipt",
+      "admission-consume-receipt",
+      "resale-listing",
+      "resale-transfer"
+    ],
+    "match": "DISTINCT_FACT_ROW_BY_STEP_CHECKPOINT_VALUE"
+  },
+  "read_pair_cross_references": [
+    {
+      "fact_id": "f03-reserve-A-reservation",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/77/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f06-order-A-confirmation",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/30/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f09-payment-A-observation",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/12/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f10-payment-B-observation",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/13/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f11-issue-A-receipt",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/5/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f12-issue-B-receipt",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/6/observations/get_booking",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f15-adopt-A-right",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/58/observations/get_right",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "local fixture resale reads only"
+    },
+    {
+      "fact_id": "f16-list-A-listing",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/18/observations/get_listing",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "local fixture resale reads only"
+    },
+    {
+      "fact_id": "f16-list-A-listing",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/18/observations/list_open_listings",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "local fixture resale reads only"
+    },
+    {
+      "fact_id": "f25-accept-A-transfer",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/58/observations/get_listing",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/11",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "local fixture resale reads only"
+    },
+    {
+      "fact_id": "f25-accept-A-transfer",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/58/observations/get_right",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "local fixture resale reads only"
+    },
+    {
+      "fact_id": "f29-authorize-B-admission",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/67/observations/get_admission",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/5",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f29-authorize-B-admission",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/67/observations/get_credential",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f30-consume-B-consumption",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/64/observations/get_credential",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f26-distribute-resale",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/89/observations/get_settlement",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f38-refund-C-obligation",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/3/observations/get_settlement",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f39-refund-C-acceptance",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/4/observations/get_settlement",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    },
+    {
+      "fact_id": "f44-consume-B-replay",
+      "read_pair_ref": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/64/observations/get_credential",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+      "binding_index_sha256_observed": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "grants": "none"
+    }
+  ],
+  "missing_read_rule": {
+    "rule": "No NOT_BOUND read or fact may resolve to a write command, another transport, a route, or a fallback. list_shows and list_bookings remain NOT_BOUND with their recorded Astra owners and blockers, and the journey fixture binds no read.",
+    "applies_to": [
+      "read_name_universe",
+      "steps[].facts"
+    ],
+    "forbidden_keys": [
+      "action",
+      "binding",
+      "binding_ref",
+      "command",
+      "fallback",
+      "grants",
+      "manifest_sha256",
+      "method",
+      "path",
+      "profile_revision",
+      "query",
+      "reads",
+      "replacement",
+      "route",
+      "substitute"
+    ]
+  },
+  "non_claims": [
+    "Non-normative builder-authored matrix; not an Astra review, independent A2 audit, acceptance, merge authorization, or policy decision.",
+    "BOUND records exact transport resolution only. Semantic consumption remains HOLD_SEMANTIC, external kix-commerce-apps acceptance remains UNVERIFIED, and product policy and economic finality remain UNDETERMINED.",
+    "list_shows and list_bookings remain NOT_BOUND with their existing Astra owners and blockers; no write command, route, alternate transport, fallback or substitute read is assigned to them.",
+    "The journey fixture binds no read: every read citation here is a derived, non-normative observation mapping, not fixture behavior or evidence that the journey itself executed a read.",
+    "No fixture, read, route, command, contract, SDK output or protocol behavior is added or changed; no funds, finality, venue, legal-debtor or production fact is claimed."
+  ]
+}
