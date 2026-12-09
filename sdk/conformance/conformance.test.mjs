@@ -4837,3 +4837,269 @@ test("published point-query invocation conformance: negatives reject before tran
   }
   assert.equal(calls.length, 0);
 });
+
+test("resale read SDK-boundary: six dedicated routes are transport-bound, not SDK actions", () => {
+  const recordPath = "docs/status/RESALE_READ_SDK_BOUNDARY_V1.json";
+  const vectorPath = "sdk/conformance/vectors/resale-read-sdk-boundary.vectors.json";
+  const routePrefix = "/x-kix-contract-only/read/";
+  const localCallPath = "/x-kix-contract-only/local-call";
+  const sharedNames = ["get_listing", "get_right", "get_presentation", "get_settlement"];
+  const exclusiveNames = ["list_open_listings", "get_operation_recovery"];
+  const cataloguePath = "sdk/generated/catalogue.ts";
+
+  // Derive the six routes from the live gate bytes, not from the record.
+  const gateBytes = read(LIVE_GATE_PATH);
+  const gate = JSON.parse(gateBytes);
+  const derivedRoutes = Object.keys(gate.paths)
+    .filter((path) => path.startsWith(routePrefix))
+    .map((path) => {
+      const name = path.slice(routePrefix.length);
+      assert.match(name, /^[a-z][a-z0-9_]*$/u, path);
+      assert.equal(gate.paths[path].post.operationId, name, path);
+      return { name, path, operation_id: name };
+    });
+  assert.equal(derivedRoutes.length, 6);
+  assert.equal(new Set(derivedRoutes.map(({ name }) => name)).size, 6);
+  const routeNames = derivedRoutes.map(({ name }) => name);
+
+  // Derive the ten SDK read actions from the generated catalogue.
+  const readActions = Object.keys(READ_COMMAND_MACHINES);
+  assert.deepEqual(readActions, [
+    "get_show", "get_booking", "get_right", "get_presentation", "get_listing",
+    "get_admission", "get_credential", "get_settlement", "get_credit_advance",
+    "get_credit_claim",
+  ]);
+  assert.equal(OPENAPI_PIN.commandCount, 94);
+  assert.equal(OPENAPI_PIN.coreCommandCount, 40);
+  assert.equal(OPENAPI_PIN.fsmCommandCount, 44);
+  assert.equal(OPENAPI_PIN.readCommandCount, 10);
+  assert.equal(COMMANDS.length, 94);
+  const actionSet = new Set(readActions);
+
+  const shared = routeNames.filter((name) => actionSet.has(name)).sort();
+  const exclusive = routeNames.filter((name) => !actionSet.has(name)).sort();
+  assert.deepEqual(shared, [...sharedNames].sort());
+  assert.deepEqual(exclusive, [...exclusiveNames].sort());
+
+  function assertRouteNamesAreNotSdkActions(names, actions, commands, bodyMap) {
+    for (const name of names) {
+      if (sharedNames.includes(name)) {
+        continue;
+      }
+      assert.equal(actions.has(name), false, `route name is an SDK action: ${name}`);
+      assert.equal(commands.includes(name), false, `route name is an SDK action: ${name}`);
+      assert.equal(Object.hasOwn(bodyMap, name), false, `route name is an SDK action: ${name}`);
+    }
+  }
+  assertRouteNamesAreNotSdkActions(routeNames, actionSet, COMMANDS, ACTION_BODY_MAP);
+
+  // The contract-only catalogue is the generator's source pin. It must not
+  // contain an exclusive route name or any dedicated route path.
+  const contractOnly = JSON.parse(read(OPENAPI_PATH));
+  const localCallActions = contractOnly["x-kix-local-call-operations"].map(({ action }) => action);
+  const schemaNames = new Set(Object.keys(contractOnly.components.schemas));
+  assert.equal(localCallActions.length, 94);
+  for (const name of exclusiveNames) {
+    assert.equal(Object.hasOwn(contractOnly.components.schemas, name), false, name);
+    assert.equal(localCallActions.includes(name), false, name);
+    assert.equal(Object.hasOwn(contractOnly.paths, `${routePrefix}${name}`), false, name);
+  }
+  for (const name of readActions) {
+    assert.equal(Object.hasOwn(contractOnly.components.schemas, name), true, name);
+  }
+  for (const route of derivedRoutes) {
+    assert.equal(Object.hasOwn(contractOnly.paths, route.path), false, route.name);
+    if (exclusiveNames.includes(route.name)) {
+      assert.equal(schemaNames.has(route.name), false, route.name);
+    }
+  }
+
+  // Resolve every route by transport tuple. A bare name is never enough.
+  const index = JSON.parse(read(COMMERCE_READ_BINDINGS));
+  const { bindings, profiles } = index;
+  assert.equal(bindings.length, 16);
+  const localProfile = profiles.filter(({ profile_revision }) => profile_revision === READ_MODEL_REVISION);
+  const resaleProfile = profiles.filter(({ profile_revision }) => profile_revision === RESALE_REVISION);
+  assert.equal(localProfile.length, 1);
+  assert.equal(resaleProfile.length, 1);
+  assert.equal(localProfile[0].grants, "none");
+  assert.equal(localProfile[0].semanticConsumerStatus, "HOLD_SEMANTIC");
+  assert.equal(resaleProfile[0].grants, "local fixture resale reads only");
+  assert.equal(resaleProfile[0].manifest_sha256, sha256Hex(read(RESALE_MANIFEST)));
+  assert.equal(localProfile[0].manifest_sha256, sha256Hex(read(MANIFEST_PATH)));
+
+  for (const route of derivedRoutes) {
+    const routeRows = bindings.filter((row) => row.path === route.path);
+    assert.equal(routeRows.length, 1, route.name);
+    const [routeRow] = routeRows;
+    assert.equal(routeRow.manifest_sha256, resaleProfile[0].manifest_sha256, route.name);
+    assert.equal(routeRow.method, "POST", route.name);
+    assert.equal(routeRow.query, route.name, route.name);
+    assert.equal(routeRow.grants, "local fixture resale reads only", route.name);
+    assert.equal(bindings.some((row) =>
+      row.path === route.path && row.manifest_sha256 !== resaleProfile[0].manifest_sha256), false,
+    route.name);
+
+    const localRows = bindings.filter((row) => row.path === localCallPath && row.query === route.name);
+    const nameRows = bindings.filter((row) => row.query === route.name);
+    if (sharedNames.includes(route.name)) {
+      assert.equal(localRows.length, 1, route.name);
+      assert.equal(localRows[0].manifest_sha256, localProfile[0].manifest_sha256, route.name);
+      assert.equal(nameRows.length, 2, route.name);
+    } else {
+      assert.equal(localRows.length, 0, route.name);
+      assert.equal(nameRows.length, 1, route.name);
+    }
+  }
+
+  // The claim-bearing side: the record must say transport-only and refuse
+  // any SDK-action, SDK-bound or promotion claim.
+  const record = JSON.parse(read(recordPath));
+  assert.equal(record.record_schema_version, "kix-resale-read-sdk-boundary/1");
+  assert.equal(record.record_kind, "NON_NORMATIVE_SDK_BOUNDARY_CHARACTERIZATION");
+  assert.equal(record.normative, false);
+  assert.equal(record.recorded_boundary.kind, "RECORDED_CHARACTERIZATION");
+  assert.equal(record.recorded_boundary.status, "TRANSPORT_BOUND_ONLY_NOT_SDK_ACTION");
+  assert.equal(record.recorded_boundary.generated_client_exposes_routes, false);
+  assert.equal(record.recorded_boundary.promotion, "REFUSED");
+  assert.deepEqual(record.grants, {
+    "read-model-reference-1": "none",
+    "commerce-resale-read-transport-1": "local fixture resale reads only",
+    read_model_semantic_status: "HOLD_SEMANTIC",
+  });
+  assert.deepEqual(record.sdk_catalogue.read_actions, readActions);
+  assert.equal(record.sdk_catalogue.command_count, 94);
+  assert.equal(record.sdk_catalogue.core_command_count, 40);
+  assert.equal(record.sdk_catalogue.fsm_command_count, 44);
+  assert.equal(record.sdk_catalogue.read_action_count, 10);
+  assert.equal(record.sources.integration_gate_openapi.sha256, sha256Hex(gateBytes));
+  assert.equal(record.sources.contract_only_openapi.sha256, sha256Hex(read(OPENAPI_PATH)));
+  assert.equal(record.sources.generated_catalogue.path, cataloguePath);
+  assert.equal(record.sources.generated_catalogue.sha256, sha256Hex(read(cataloguePath)));
+  assert.equal(record.sources.resale_manifest.sha256, resaleProfile[0].manifest_sha256);
+  assert.equal(record.resale_read_routes.grant, resaleProfile[0].grants);
+  assert.equal(record.resale_read_routes.manifest_sha256, resaleProfile[0].manifest_sha256);
+  assert.deepEqual(
+    record.resale_read_routes.routes.map(({ name, path, operation_id }) => ({ name, path, operation_id })),
+    derivedRoutes,
+  );
+  for (const row of record.resale_read_routes.routes) {
+    assert.equal(row.transport_only, true, row.name);
+    assert.equal(row.route_bound_by_sdk_action, false, `route claimed SDK-bound: ${row.name}`);
+    assert.equal(row.boundary, "TRANSPORT_BOUND_ONLY", row.name);
+    assert.equal(row.shared_name_with_point_query, sharedNames.includes(row.name), row.name);
+  }
+
+  function assertBoundaryClaims(candidate) {
+    assert.equal(candidate.recorded_boundary.kind, "RECORDED_CHARACTERIZATION", "boundary kind promotion refused");
+    assert.equal(candidate.recorded_boundary.status, "TRANSPORT_BOUND_ONLY_NOT_SDK_ACTION",
+      "boundary status promotion refused");
+    assert.equal(candidate.recorded_boundary.generated_client_exposes_routes, false,
+      "generated client exposes routes");
+    assert.equal(candidate.recorded_boundary.promotion, "REFUSED", "promotion refused");
+    assert.deepEqual(candidate.grants, {
+      "read-model-reference-1": "none",
+      "commerce-resale-read-transport-1": "local fixture resale reads only",
+      read_model_semantic_status: "HOLD_SEMANTIC",
+    }, "grant change refused");
+    for (const row of candidate.resale_read_routes.routes) {
+      assert.equal(row.route_bound_by_sdk_action, false, `route claimed SDK-bound: ${row.name}`);
+      assert.equal(row.transport_only, true, `${row.name} transport_only`);
+      assert.equal(row.boundary, "TRANSPORT_BOUND_ONLY", `${row.name} boundary`);
+    }
+    assert.deepEqual(
+      candidate.resale_read_routes.routes.map(({ name }) => name),
+      routeNames,
+      "route set drift",
+    );
+  }
+  assertBoundaryClaims(record);
+
+  const promoted = structuredClone(record);
+  promoted.recorded_boundary.promotion = "ALLOWED";
+  assert.throws(() => assertBoundaryClaims(promoted), /promotion refused/);
+
+  const statusPromoted = structuredClone(record);
+  statusPromoted.recorded_boundary.status = "SDK_BOUND";
+  assert.throws(() => assertBoundaryClaims(statusPromoted), /boundary status promotion refused/);
+
+  const exposed = structuredClone(record);
+  exposed.recorded_boundary.generated_client_exposes_routes = true;
+  assert.throws(() => assertBoundaryClaims(exposed), /generated client exposes routes/);
+
+  const sdkBound = structuredClone(record);
+  sdkBound.resale_read_routes.routes[0].route_bound_by_sdk_action = true;
+  assert.throws(() => assertBoundaryClaims(sdkBound), /route claimed SDK-bound/);
+
+  const grantChanged = structuredClone(record);
+  grantChanged.grants["read-model-reference-1"] = "read";
+  assert.throws(() => assertBoundaryClaims(grantChanged), /grant change refused/);
+
+  const droppedRoute = structuredClone(record);
+  droppedRoute.resale_read_routes.routes.pop();
+  assert.throws(() => assertBoundaryClaims(droppedRoute), /route set drift/);
+
+  assert.throws(
+    () => assertRouteNamesAreNotSdkActions(
+      routeNames,
+      new Set([...readActions, "list_open_listings"]),
+      COMMANDS,
+      ACTION_BODY_MAP,
+    ),
+    /route name is an SDK action: list_open_listings/,
+  );
+
+  // The generated client has no action for an exclusive route name.
+  const calls = [];
+  const client = createLocalCallClient({ transport: (envelope) => calls.push(envelope) });
+  for (const name of exclusiveNames) {
+    assert.equal(Object.hasOwn(READ_COMMAND_MACHINES, name), false, name);
+    assert.equal(
+      rejectionCode(() => client.invoke({
+        operationId: "sdk-boundary-1", actor: "fixture-public", action: name, body: {},
+      })),
+      "UNKNOWN_ACTION",
+      name,
+    );
+  }
+  assert.equal(calls.length, 0);
+
+  // Standalone vector: same derived sets, no manifest or profile binding.
+  const vector = JSON.parse(read(vectorPath));
+  assert.equal(vector.normative, false);
+  assert.equal(vector.status_record, recordPath);
+  assert.equal(vector.integration_gate, LIVE_GATE_PATH);
+  assert.equal(vector.generated_catalogue, cataloguePath);
+  assert.deepEqual(vector.sdk_read_actions, readActions);
+  assert.deepEqual(vector.shared_names, sharedNames);
+  assert.deepEqual(vector.exclusive_names, exclusiveNames);
+  assert.deepEqual(
+    vector.routes.map(({ name, path, operation_id }) => ({ name, path, operation_id })),
+    derivedRoutes,
+  );
+  assert.deepEqual(vector.routes.map(({ shared_name_with_point_query }) => shared_name_with_point_query),
+    routeNames.map((name) => sharedNames.includes(name)));
+  assert.deepEqual(vector.negative_claims.map(({ id }) => id), [
+    "sdk-action-binds-resale-route",
+    "read-command-machines-binds-resale-route",
+    "contract-only-catalogue-entry-binds-resale-route",
+    "exclusive-route-name-is-sdk-action",
+  ]);
+  for (const path of [MANIFEST_PATH, PROFILE_PATH, RESALE_MANIFEST, RESALE_PROFILE]) {
+    const published = JSON.parse(read(path));
+    assert.equal(published.vectors.some(({ path: bound }) => bound === vectorPath), false, path);
+  }
+
+  // The recorded NOT_BOUND set is unchanged and contains no route name.
+  const coverage = JSON.parse(read("docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json"));
+  const notBound = coverage.owner_decided_reads.filter(({ status }) => status === "NOT_BOUND");
+  assert.deepEqual(
+    record.not_bound.owner_decided_reads.map(({ name, status, owner, blocker }) => ({ name, status, owner, blocker })),
+    notBound.map(({ name, status, owner, blocker }) => ({ name, status, owner, blocker })),
+  );
+  assert.equal(record.not_bound.product_reads.length, 7);
+  assert.equal(record.not_bound.unchanged, true);
+  for (const name of routeNames) {
+    assert.equal(notBound.some((row) => row.name === name), false, name);
+  }
+});

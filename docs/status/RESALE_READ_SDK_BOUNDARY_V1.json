@@ -1,0 +1,237 @@
+{
+  "record_schema_version": "kix-resale-read-sdk-boundary/1",
+  "record_kind": "NON_NORMATIVE_SDK_BOUNDARY_CHARACTERIZATION",
+  "normative": false,
+  "record_date": "2026-12-09",
+  "basis": {
+    "observed_origin_main": "f37f0856d69f5faa93b04f65a2014b84fb597754",
+    "base_commit": "f37f0856d69f5faa93b04f65a2014b84fb597754",
+    "task": "plan-plan-producer-resale-read-sdk-boundary",
+    "dependencies": [
+      "plan-sdk-point-query-invocation-conformance",
+      "plan-producer-resale-point-responses"
+    ],
+    "note": "Offline builder session; the cached origin/main resolved to the same commit as HEAD, so remote freshness is unverified. Non-normative characterization only."
+  },
+  "sources": {
+    "integration_gate_openapi": {
+      "path": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json",
+      "sha256": "47bd95d249019adfe6cd04ccb52fd751e3279e5fa0fff658f1b8fd1bb66e3dbc",
+      "gitBlob": "18a2ac142c7c17215d0cf8e45a9bd3712cf6b1d3"
+    },
+    "contract_only_openapi": {
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    },
+    "generated_catalogue": {
+      "path": "sdk/generated/catalogue.ts",
+      "sha256": "65cef827fa82b137e46b66f4302f2673f512ec26484910cf5de9d9f65f387b9a",
+      "gitBlob": "09adec22936f2bdc95fcceff96195190a7e330c2"
+    },
+    "sdk_pin": {
+      "path": "sdk/sdk-pin.json",
+      "sha256": "c82b38e2c3f783272de60eba8401eefd8687bffd57394deaf3639a5ba7511a6a",
+      "gitBlob": "b90feb09ec26691f678c25f761d90eb1fd93465d"
+    },
+    "transport_index": {
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    "read_name_coverage": {
+      "path": "docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json",
+      "sha256": "b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2",
+      "gitBlob": "cdf7da4500fe28c1207caf2550720e547157c124"
+    },
+    "read_model_manifest": {
+      "path": "sdk/compat/manifests/manifest.read-model-reference-1.json",
+      "sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "gitBlob": "6fab21fa2463eea1765b4d98cba7b01c4ef503b8"
+    },
+    "resale_manifest": {
+      "path": "sdk/compat/manifests/manifest.commerce-resale-read-transport-1.json",
+      "sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+      "gitBlob": "908dac0cf14cbe11b9c2f3cd9d444a0deaf5a42a"
+    },
+    "read_model_profile": {
+      "path": "sdk/compat/profiles/read-model-reference-1.profile.json",
+      "sha256": "a80f14f0a1ad12ca4c282f2ecf3f81822c567dd936ec20734e0733b3d5e82f00",
+      "gitBlob": "a9c998a8a485c1aa13eb83e9437d8f286d71babe"
+    },
+    "resale_profile": {
+      "path": "sdk/compat/profiles/commerce-resale-read-transport-1.profile.json",
+      "sha256": "cef261993fa1371a74d12afb9266bc179839f9cb0eb3201b86a3846f0ceb1517",
+      "gitBlob": "10012c5b582ac0fc453008f50d20f231bd9d42a5"
+    }
+  },
+  "sdk_catalogue": {
+    "command_count": 94,
+    "core_command_count": 40,
+    "fsm_command_count": 44,
+    "read_action_count": 10,
+    "read_actions": [
+      "get_show",
+      "get_booking",
+      "get_right",
+      "get_presentation",
+      "get_listing",
+      "get_admission",
+      "get_credential",
+      "get_settlement",
+      "get_credit_advance",
+      "get_credit_claim"
+    ],
+    "read_action_source": "sdk/generated/catalogue.ts READ_COMMAND_MACHINES"
+  },
+  "resale_read_routes": {
+    "route_prefix": "/x-kix-contract-only/read/",
+    "route_count": 6,
+    "transport_revision": "commerce-resale-read-transport-1",
+    "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+    "grant": "local fixture resale reads only",
+    "routes": [
+      {
+        "name": "list_open_listings",
+        "path": "/x-kix-contract-only/read/list_open_listings",
+        "operation_id": "list_open_listings",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": false,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      },
+      {
+        "name": "get_listing",
+        "path": "/x-kix-contract-only/read/get_listing",
+        "operation_id": "get_listing",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": true,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      },
+      {
+        "name": "get_right",
+        "path": "/x-kix-contract-only/read/get_right",
+        "operation_id": "get_right",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": true,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      },
+      {
+        "name": "get_presentation",
+        "path": "/x-kix-contract-only/read/get_presentation",
+        "operation_id": "get_presentation",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": true,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      },
+      {
+        "name": "get_settlement",
+        "path": "/x-kix-contract-only/read/get_settlement",
+        "operation_id": "get_settlement",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": true,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      },
+      {
+        "name": "get_operation_recovery",
+        "path": "/x-kix-contract-only/read/get_operation_recovery",
+        "operation_id": "get_operation_recovery",
+        "transport_only": true,
+        "route_bound_by_sdk_action": false,
+        "shared_name_with_point_query": false,
+        "boundary": "TRANSPORT_BOUND_ONLY"
+      }
+    ]
+  },
+  "recorded_boundary": {
+    "kind": "RECORDED_CHARACTERIZATION",
+    "status": "TRANSPORT_BOUND_ONLY_NOT_SDK_ACTION",
+    "generated_client_exposes_routes": false,
+    "promotion": "REFUSED",
+    "rule": "The generated 0.x client read action set is exactly the ten read-model-reference-1 point queries; the six dedicated resale read routes are transport-bound only and are never SDK actions."
+  },
+  "sdk_boundary_invariants": {
+    "read_action_set_equals_ten_point_queries": true,
+    "no_resale_route_bound_by_sdk_action": true,
+    "no_exclusive_route_name_is_catalogue_action": true,
+    "no_resale_route_claimed_sdk_bound": true,
+    "no_resale_route_in_contract_only_catalogue": true
+  },
+  "grants": {
+    "read-model-reference-1": "none",
+    "commerce-resale-read-transport-1": "local fixture resale reads only",
+    "read_model_semantic_status": "HOLD_SEMANTIC"
+  },
+  "not_bound": {
+    "owner_decided_reads": [
+      {
+        "name": "list_shows",
+        "status": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+      },
+      {
+        "name": "list_bookings",
+        "status": "NOT_BOUND",
+        "owner": "Astra",
+        "blocker": "summary subset, visibility values, limit/default and sort key are UNDETERMINED with Astra"
+      }
+    ],
+    "product_reads": [
+      {
+        "screen_need": "Product search",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "product identity and filters pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Product detail",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "product-to-listing association pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Variant selector",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "variant identifiers pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Bid and ask quotes",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "quote sides and expiry pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Offers",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "offer visibility and pagination pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Trade history",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "trade-history visibility pending Product/Protocol decision"
+      },
+      {
+        "screen_need": "Price series",
+        "status": "NOT_BOUND",
+        "owner": "Product/Protocol",
+        "blocker": "price-series units and windows pending Product/Protocol decision"
+      }
+    ],
+    "unchanged": true
+  },
+  "non_claims": [
+    "No semantic, N/N-1, production, durability, legal, audit or approval qualification.",
+    "No command, route, client action or endpoint is added or promoted.",
+    "The six resale routes remain local fixture resale reads only; the ten point queries remain grants none and HOLD_SEMANTIC.",
+    "list_shows, list_bookings and the seven product screen reads remain NOT_BOUND with their existing owners unchanged.",
+    "The recorded boundary is a characterization of the current generated client, not a protocol decision."
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "record_schema_version": "kix-resale-read-sdk-boundary-vector/1",
+  "normative": false,
+  "status_record": "docs/status/RESALE_READ_SDK_BOUNDARY_V1.json",
+  "integration_gate": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json",
+  "generated_catalogue": "sdk/generated/catalogue.ts",
+  "transport_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "route_prefix": "/x-kix-contract-only/read/",
+  "transport_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "grant": "local fixture resale reads only",
+  "routes": [
+    {
+      "name": "list_open_listings",
+      "path": "/x-kix-contract-only/read/list_open_listings",
+      "operation_id": "list_open_listings",
+      "shared_name_with_point_query": false
+    },
+    {
+      "name": "get_listing",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "operation_id": "get_listing",
+      "shared_name_with_point_query": true
+    },
+    {
+      "name": "get_right",
+      "path": "/x-kix-contract-only/read/get_right",
+      "operation_id": "get_right",
+      "shared_name_with_point_query": true
+    },
+    {
+      "name": "get_presentation",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "operation_id": "get_presentation",
+      "shared_name_with_point_query": true
+    },
+    {
+      "name": "get_settlement",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "operation_id": "get_settlement",
+      "shared_name_with_point_query": true
+    },
+    {
+      "name": "get_operation_recovery",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "operation_id": "get_operation_recovery",
+      "shared_name_with_point_query": false
+    }
+  ],
+  "sdk_read_actions": [
+    "get_show",
+    "get_booking",
+    "get_right",
+    "get_presentation",
+    "get_listing",
+    "get_admission",
+    "get_credential",
+    "get_settlement",
+    "get_credit_advance",
+    "get_credit_claim"
+  ],
+  "shared_names": [
+    "get_listing",
+    "get_right",
+    "get_presentation",
+    "get_settlement"
+  ],
+  "exclusive_names": [
+    "list_open_listings",
+    "get_operation_recovery"
+  ],
+  "negative_claims": [
+    {
+      "id": "sdk-action-binds-resale-route",
+      "claim": "a generated SDK action binds a dedicated resale read route",
+      "expected": "REFUSED"
+    },
+    {
+      "id": "read-command-machines-binds-resale-route",
+      "claim": "a READ_COMMAND_MACHINES key binds a dedicated resale read route",
+      "expected": "REFUSED"
+    },
+    {
+      "id": "contract-only-catalogue-entry-binds-resale-route",
+      "claim": "a contract-only catalogue entry binds a dedicated resale read route",
+      "expected": "REFUSED"
+    },
+    {
+      "id": "exclusive-route-name-is-sdk-action",
+      "claim": "an exclusive resale route name is a generated SDK action",
+      "expected": "REFUSED"
+    }
+  ],
+  "non_claims": [
+    "The vector adds no command, route, client action, endpoint or policy value.",
+    "The vector is not referenced by any manifest or profile.",
+    "Transport binding is not SDK binding, semantic conformance or external acceptance.",
+    "grants: none / HOLD_SEMANTIC for the ten point queries is unchanged."
+  ]
+}
