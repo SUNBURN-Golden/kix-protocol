@@ -1,0 +1,2818 @@
+{
+  "record_schema_version": "kix-capital-adverse-outcome-index/1",
+  "record_kind": "NON_NORMATIVE_ADVERSE_OUTCOME_INDEX",
+  "normative": false,
+  "record_date": "2026-12-09",
+  "consumer": "kix-capital",
+  "basis": {
+    "observed_origin_main": "a427d3013fb1c716b4076352eeb34d7ef9659c11",
+    "base_commit": "a427d3013fb1c716b4076352eeb34d7ef9659c11",
+    "task": "plan-capital-adverse-outcome-consumer-index",
+    "dependencies": [
+      "plan-plan-capital-companion-evidence-index",
+      "plan-capital-refusal-vectors",
+      "plan-plan-capital-fact-binding-matrix"
+    ],
+    "note": "Observed origin/main recorded from the node worktree at the latest main; the companion index, fixtures, transport index and fact-binding matrix are read only and no fixture is regenerated."
+  },
+  "qualification": {
+    "externalConsumerAcceptance": "UNVERIFIED",
+    "productLimits": {
+      "status": "UNDETERMINED",
+      "owner": "Astra"
+    },
+    "legalResponsibility": {
+      "status": "UNDETERMINED",
+      "owner": "User/legal"
+    },
+    "observationMapping": "NOT_BOUND",
+    "refundComponent": "NOT_BOUND",
+    "recoveryMapping": "NOT_BOUND",
+    "repair": "NONE",
+    "authorizesExposure": false,
+    "mutatesState": false,
+    "failClosed": true,
+    "evidenceClass": "B"
+  },
+  "pins": [
+    {
+      "id": "capital_companion_evidence_index",
+      "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
+      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
+      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
+    },
+    {
+      "id": "capital_fact_binding_matrix",
+      "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
+      "sha256": "4a072b90ef35bfe44ccee93e8c14157c160b9924213335e70617aebfa82637ce",
+      "gitBlob": "7ff6dfd4845d9b62b774d0b813832ac8e6c86fed"
+    },
+    {
+      "id": "read_binding_by_transport",
+      "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+      "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+      "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    {
+      "id": "read_model_queries",
+      "path": "docs/contracts/READ_MODEL_QUERIES.md",
+      "sha256": "1c59712ab2816f594257acc6d85d081095926551db6f9c4f8ea90c936de9ff07",
+      "gitBlob": "06b9ec68f9dc9dd4af4d70c236360be964a84ae1"
+    },
+    {
+      "id": "contract_only_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+      "sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+      "gitBlob": "f096739d515a9e13e26f4fa1f89cdff421e03763"
+    },
+    {
+      "id": "integration_gate_openapi",
+      "path": "docs/contracts/openapi/kix-protocol.integration-gate.openapi.json",
+      "sha256": "47bd95d249019adfe6cd04ccb52fd751e3279e5fa0fff658f1b8fd1bb66e3dbc",
+      "gitBlob": "18a2ac142c7c17215d0cf8e45a9bd3712cf6b1d3"
+    },
+    {
+      "id": "family_capital_refusal_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json",
+      "sha256": "1b0b82f2fba57a1fafe911a5416faa71131a1e871ac1eb0ca97391d37b9f3331",
+      "gitBlob": "bbffff36bbe7d1cf391d7b43cfc6fc810d2f8f88"
+    },
+    {
+      "id": "family_capital_refusal_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+      "sha256": "cf5828eeda0d64bb8c77a9ce853cd1f6feb4d70697bf663bea40d7da6bcaa659",
+      "gitBlob": "f33b507c8fea79501fe92b6a13d8678389ac9de0"
+    },
+    {
+      "id": "family_capital_operation_replay_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_operation_replay_v1.json",
+      "sha256": "831125251e5e0b1767cda4dba444f2c6d391403ba975ef05f17b475eeb124599",
+      "gitBlob": "9c6e41f7849f1351cb365c60dfee3f9b431d3a4a"
+    },
+    {
+      "id": "family_capital_operation_replay_output",
+      "path": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json",
+      "sha256": "a1562367abf9f4de1fcb180786423b9df4a7740da9563c7de2daeebc397005c7",
+      "gitBlob": "0caefc6e5df4549ff49659cfc60727f58c1ea284"
+    },
+    {
+      "id": "family_capital_operation_replay_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+      "sha256": "aa7f6d2382ee5de6323ce5088541ac69bc268bb89c98713f5720ac3d3f9411a3",
+      "gitBlob": "a725295cf371baa39a704892a8fd55a37ec8f289"
+    },
+    {
+      "id": "family_capital_terminal_capacity_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_v1.json",
+      "sha256": "6141cdd29e398856c8be91b4edc369742f654446b771662b53129aa471ea03a7",
+      "gitBlob": "c0c9ea558447886f1925e8ee9b05f312f30411c0"
+    },
+    {
+      "id": "family_capital_terminal_capacity_output",
+      "path": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json",
+      "sha256": "a2af57887d5fa17679a0634da9e320d6362e7df24c44695791971b97a336bd69",
+      "gitBlob": "521a81028179c0df0ebe37c43f3a43069d90f3dc"
+    },
+    {
+      "id": "family_capital_terminal_capacity_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+      "sha256": "9fdd38f040174fc926d30d1f021ecedfc1c48c985dbdfff85cc8f186eafff3b9",
+      "gitBlob": "1f738a10738bb3916d39124a448db16517444ec5"
+    },
+    {
+      "id": "family_capital_predraw_terminal_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_v1.json",
+      "sha256": "538f9cb0123b518c34f2a5ff3916433ac69acd093c961943d04f314178f1e58d",
+      "gitBlob": "908c358e10a644769ca659de1dd1531741d47fd6"
+    },
+    {
+      "id": "family_capital_predraw_terminal_output",
+      "path": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json",
+      "sha256": "2f08fc5d4d066c3a6dd5b774799fdcaddcd9b2e947d643b6d5eba7a4d6e7fb98",
+      "gitBlob": "e86897b912054b2e7f7d392e1da0c8a9df116d0a"
+    },
+    {
+      "id": "family_capital_predraw_terminal_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+      "sha256": "a50994aeea0944f62f4c49746d919ea468b0100c230c8da85733cecf83df0c41",
+      "gitBlob": "976bc2aa4ce5d9213cd65cf2f5dccdf7fbab30b5"
+    },
+    {
+      "id": "family_capital_refund_identity_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_refund_identity_v1.json",
+      "sha256": "8c1b263186be587fdd7bc60861c3c3c4a5574ccf43f43dc67222b82a7e993af1",
+      "gitBlob": "41f071ae966c1c9b4a8985ffd41f7cbd2915754c"
+    },
+    {
+      "id": "family_capital_refund_identity_output",
+      "path": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json",
+      "sha256": "13e25673177aaf34828cb1472214c69ee824e994b3498883af64bf7b23b8787a",
+      "gitBlob": "a27c39a96abcb789a6f589f1e3f776755a52bba2"
+    },
+    {
+      "id": "family_capital_refund_identity_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+      "sha256": "889db36c17c25259836e5f0cc4db5270f182c5120ab6e36bb17f182bf9ba342c",
+      "gitBlob": "ee48ede5b44775107967e7dcc73fb1a262f65947"
+    },
+    {
+      "id": "family_capital_reconcile_freshness_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_v1.json",
+      "sha256": "f5a59872cb5c5a72028df4803666b990e86eb615f853db37c4a2267530b1d035",
+      "gitBlob": "7a3f79f19d2a2364f43c5a03b43d25ad61e8f47c"
+    },
+    {
+      "id": "family_capital_reconcile_freshness_output",
+      "path": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json",
+      "sha256": "528b40f910a21c049a6d58e7cd71c51d8f34e98b1a88f296609857a45a7bf4dd",
+      "gitBlob": "dea5c4946b76d27dd1f18352686f0660372aedb9"
+    },
+    {
+      "id": "family_capital_reconcile_freshness_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+      "sha256": "09e735486323b903cd7ed08edfde9af1ae32ae3cef157f96fd1075bff8851e93",
+      "gitBlob": "5204b24a97ec54c24d96e8761206bc03b2c355af"
+    },
+    {
+      "id": "family_capital_offsetting_claim_gaps_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json",
+      "sha256": "a62a473bb69dde93769e9f1c04eb91a408a3d9014c253f4cbab211f9eeebeabe",
+      "gitBlob": "37b5c3632407af78275cff6b143cf3b338358039"
+    },
+    {
+      "id": "family_capital_offsetting_claim_gaps_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_offsetting_claim_gaps.py",
+      "sha256": "2bd6b001dcba8283999dbfd9a3ed52fc324a5e7953c6d6171ccd3984c077e0db",
+      "gitBlob": "4cba4b0e333ccab75a272f6b446ddc903be0f4bf"
+    },
+    {
+      "id": "family_capital_shared_exposure_reconcile_completeness_input",
+      "path": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json",
+      "sha256": "08acf40e479acd68d9c8b6069d12127e9041f00c1ca17fae40d74dcf1b6a06fe",
+      "gitBlob": "e09f6d0d9441a1331ec69f040fa5ccc71b5f43d9"
+    },
+    {
+      "id": "family_capital_shared_exposure_reconcile_completeness_replay_test",
+      "path": "reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py",
+      "sha256": "cc1d3c856869af47621cdea259b339fe561e45fb1690f7004e67230347ad7cd5",
+      "gitBlob": "546b2b62e384539ff057ec1995740d308f4e1317"
+    }
+  ],
+  "families": [
+    {
+      "family_id": "capital_refusal",
+      "shape": "self_contained_refusals",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+        "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+      },
+      "derivation_rule": "REFUSAL_CONTRACT_EXPECTED_ERROR",
+      "outcomes": [
+        {
+          "outcome_id": "capital_refusal/V01_tolerance_omitted",
+          "scenario_id": null,
+          "case_id": "V01_tolerance_omitted",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_REQUIRED",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/0/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/0",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V02_tolerance_true",
+          "scenario_id": null,
+          "case_id": "V02_tolerance_true",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/1/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/1",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V03_tolerance_false",
+          "scenario_id": null,
+          "case_id": "V03_tolerance_false",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/2/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/2",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V04_tolerance_negative",
+          "scenario_id": null,
+          "case_id": "V04_tolerance_negative",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/3/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/3",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V05_tolerance_integer_float",
+          "scenario_id": null,
+          "case_id": "V05_tolerance_integer_float",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/4/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/4",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V06_tolerance_fraction",
+          "scenario_id": null,
+          "case_id": "V06_tolerance_fraction",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/5/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/5",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V07_tolerance_string",
+          "scenario_id": null,
+          "case_id": "V07_tolerance_string",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/6/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/6",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V08_tolerance_null",
+          "scenario_id": null,
+          "case_id": "V08_tolerance_null",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "TOLERANCE_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/7/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/7",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V09_claim_mismatch",
+          "scenario_id": null,
+          "case_id": "V09_claim_mismatch",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/8/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/8",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V10_trade_mismatch",
+          "scenario_id": null,
+          "case_id": "V10_trade_mismatch",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/9/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/9",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V11_currency_mismatch",
+          "scenario_id": null,
+          "case_id": "V11_currency_mismatch",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/10/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/10",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V12_unfrozen",
+          "scenario_id": null,
+          "case_id": "V12_unfrozen",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_NOT_FROZEN",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/11/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/11",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V13_missing_obligations",
+          "scenario_id": null,
+          "case_id": "V13_missing_obligations",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/12/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/12",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V14_settlement_provenance",
+          "scenario_id": null,
+          "case_id": "V14_settlement_provenance",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/13/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/13",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V15_cash_float",
+          "scenario_id": null,
+          "case_id": "V15_cash_float",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/14/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/14",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V16_outstanding_bool",
+          "scenario_id": null,
+          "case_id": "V16_outstanding_bool",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/15/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/15",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V17_credit_provenance",
+          "scenario_id": null,
+          "case_id": "V17_credit_provenance",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/16/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/16",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/V18_negative_face",
+          "scenario_id": null,
+          "case_id": "V18_negative_face",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "VarianceObservationError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/17/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/17",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E01_limit_omitted",
+          "scenario_id": null,
+          "case_id": "E01_limit_omitted",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_REQUIRED",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/18/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/18",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E02_limit_true",
+          "scenario_id": null,
+          "case_id": "E02_limit_true",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/19/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/19",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E03_limit_false",
+          "scenario_id": null,
+          "case_id": "E03_limit_false",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/20/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/20",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E04_limit_negative",
+          "scenario_id": null,
+          "case_id": "E04_limit_negative",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/21/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/21",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E05_limit_integer_float",
+          "scenario_id": null,
+          "case_id": "E05_limit_integer_float",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/22/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/22",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E06_limit_fraction",
+          "scenario_id": null,
+          "case_id": "E06_limit_fraction",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/23/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/23",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E07_limit_string",
+          "scenario_id": null,
+          "case_id": "E07_limit_string",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/24/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/24",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E08_limit_null",
+          "scenario_id": null,
+          "case_id": "E08_limit_null",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "LIMIT_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/25/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/25",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E09_reserved_conflict",
+          "scenario_id": null,
+          "case_id": "E09_reserved_conflict",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/26/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/26",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E10_trade_conflict",
+          "scenario_id": null,
+          "case_id": "E10_trade_conflict",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/27/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/27",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E11_face_conflict",
+          "scenario_id": null,
+          "case_id": "E11_face_conflict",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/28/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/28",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E12_currency_conflict",
+          "scenario_id": null,
+          "case_id": "E12_currency_conflict",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/29/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/29",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E13_unfrozen",
+          "scenario_id": null,
+          "case_id": "E13_unfrozen",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_NOT_FROZEN",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/30/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/30",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E14_pre_draw",
+          "scenario_id": null,
+          "case_id": "E14_pre_draw",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_NOT_FROZEN",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/31/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/31",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E15_missing_outstanding",
+          "scenario_id": null,
+          "case_id": "E15_missing_outstanding",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/32/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/32",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E16_provenance",
+          "scenario_id": null,
+          "case_id": "E16_provenance",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/33/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/33",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E17_ledger",
+          "scenario_id": null,
+          "case_id": "E17_ledger",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/34/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/34",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E18_outstanding_bool",
+          "scenario_id": null,
+          "case_id": "E18_outstanding_bool",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/35/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/35",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E19_negative_drawn",
+          "scenario_id": null,
+          "case_id": "E19_negative_drawn",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/36/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/36",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E20_repaid_float",
+          "scenario_id": null,
+          "case_id": "E20_repaid_float",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/37/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/37",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E21_face_overflow",
+          "scenario_id": null,
+          "case_id": "E21_face_overflow",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/38/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/38",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E22_exposure_arithmetic",
+          "scenario_id": null,
+          "case_id": "E22_exposure_arithmetic",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/39/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/39",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E23_capacity_arithmetic",
+          "scenario_id": null,
+          "case_id": "E23_capacity_arithmetic",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/40/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/40",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E24_phase",
+          "scenario_id": null,
+          "case_id": "E24_phase",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/41/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/41",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E25_advance_label",
+          "scenario_id": null,
+          "case_id": "E25_advance_label",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/42/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/42",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E26_duplicate_advance",
+          "scenario_id": null,
+          "case_id": "E26_duplicate_advance",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/43/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/43",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E27_empty_views",
+          "scenario_id": null,
+          "case_id": "E27_empty_views",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/44/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/44",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E28_group_empty",
+          "scenario_id": null,
+          "case_id": "E28_group_empty",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/45/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/45",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E29_group_space",
+          "scenario_id": null,
+          "case_id": "E29_group_space",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/46/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/46",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E30_group_integer",
+          "scenario_id": null,
+          "case_id": "E30_group_integer",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/47/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/47",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E31_group_bool",
+          "scenario_id": null,
+          "case_id": "E31_group_bool",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/48/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/48",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E32_group_null",
+          "scenario_id": null,
+          "case_id": "E32_group_null",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/49/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/49",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refusal/E33_non_list",
+          "scenario_id": null,
+          "case_id": "E33_non_list",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "REFUSAL",
+          "error_type": "SharedExposureError",
+          "error_code": "VIEW_INVALID",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refusal_vectors_v1.json#/cases/50/expected_error",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/2/entries/50",
+          "predicate": "INPUT_UNCHANGED",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refusal_vectors.py",
+            "symbol": "CapitalRefusalVectorTests.test_rejections_match_and_preserve_inputs"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "real pool membership and group sum limit",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_operation_replay",
+      "shape": "setup_and_history",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+        "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+      },
+      "derivation_rule": "REFUSAL_RESULT_ERROR_ENVELOPE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_operation_replay/R1_note_identity_and_historical_receipts/steps/draw-key-conflict",
+          "scenario_id": "R1_note_identity_and_historical_receipts",
+          "case_id": null,
+          "step_id": "draw-key-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "IDEMPOTENCY_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/history/2/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/14",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R1_note_identity_and_historical_receipts/steps/different-draw",
+          "scenario_id": "R1_note_identity_and_historical_receipts",
+          "case_id": null,
+          "step_id": "different-draw",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "DUPLICATE_DRAW",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/history/3/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/15",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R1_note_identity_and_historical_receipts/steps/repay-binding-conflict",
+          "scenario_id": "R1_note_identity_and_historical_receipts",
+          "case_id": null,
+          "step_id": "repay-binding-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAY_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/history/7/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/19",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R1_note_identity_and_historical_receipts/steps/repay-key-conflict",
+          "scenario_id": "R1_note_identity_and_historical_receipts",
+          "case_id": null,
+          "step_id": "repay-key-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "IDEMPOTENCY_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/0/history/8/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/20",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/skip",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "skip",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_ORDER",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/0/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/33",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/zero-seq",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "zero-seq",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_ORDER",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/1/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/34",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/bool-seq",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "bool-seq",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_ORDER",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/2/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/35",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/reused-seq",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "reused-seq",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_ORDER",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/4/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/37",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/too-much",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "too-much",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_EXCEEDS_OUTSTANDING",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/5/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/38",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_operation_replay/R2_repayment_sequence_refusals/steps/after-completion",
+          "scenario_id": "R2_repayment_sequence_refusals",
+          "case_id": null,
+          "step_id": "after-completion",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "REPAYMENT_EXCEEDS_OUTSTANDING",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_operation_replay_vectors_v1.json#/scenarios/1/history/7/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/3/entries/40",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_operation_replay_vectors.py",
+            "symbol": "CapitalOperationReplayVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_terminal_capacity",
+      "shape": "setup_and_history",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+        "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+      },
+      "derivation_rule": "REFUSAL_RESULT_ERROR_ENVELOPE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/draw-c-blocked",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "draw-c-blocked",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "ADVANCE_EXCEEDS_OPEN_FACE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/0/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/15",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/close-early",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "close-early",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "OUTSTANDING_REMAINS",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/2/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/17",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/draw-c-still-blocked",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "draw-c-still-blocked",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "ADVANCE_EXCEEDS_OPEN_FACE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/4/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/19",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/default-zero",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "default-zero",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "DEFAULT_REQUIRES_EXPOSURE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/5/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/20",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/close-early-replay",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "close-early-replay",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "OUTSTANDING_REMAINS",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/6/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/21",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/draw-c-rejected-replay",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "draw-c-rejected-replay",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "ADVANCE_EXCEEDS_OPEN_FACE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/8/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/23",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/close-terminal",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "close-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/10/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/25",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/repay-terminal",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "repay-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/11/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/26",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/draw-terminal",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "draw-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/12/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/27",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T1_repay_close_capacity_reuse/steps/default-terminal",
+          "scenario_id": "T1_repay_close_capacity_reuse",
+          "case_id": null,
+          "step_id": "default-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/0/history/13/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/28",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T2_default_retains_capacity/steps/draw-c-blocked",
+          "scenario_id": "T2_default_retains_capacity",
+          "case_id": null,
+          "step_id": "draw-c-blocked",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "ADVANCE_EXCEEDS_OPEN_FACE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/2/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/52",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T2_default_retains_capacity/steps/close-terminal",
+          "scenario_id": "T2_default_retains_capacity",
+          "case_id": null,
+          "step_id": "close-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/3/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/53",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T2_default_retains_capacity/steps/repay-terminal",
+          "scenario_id": "T2_default_retains_capacity",
+          "case_id": null,
+          "step_id": "repay-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/4/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/54",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T2_default_retains_capacity/steps/draw-terminal",
+          "scenario_id": "T2_default_retains_capacity",
+          "case_id": null,
+          "step_id": "draw-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/5/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/55",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_terminal_capacity/T2_default_retains_capacity/steps/default-terminal",
+          "scenario_id": "T2_default_retains_capacity",
+          "case_id": null,
+          "step_id": "default-terminal",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/6/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/4/entries/56",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_terminal_capacity_vectors.py",
+            "symbol": "CapitalTerminalCapacityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "product exposure limit and netting",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/4/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_predraw_terminal",
+      "shape": "setup_and_history",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+        "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+      },
+      "derivation_rule": "REFUSAL_RESULT_ERROR_ENVELOPE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/approve-a-late",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "approve-a-late",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/1/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/8",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/draw-a-late",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "draw-a-late",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/2/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/9",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/approve-b-late",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "approve-b-late",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/5/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/12",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/draw-b-late",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "draw-b-late",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/6/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/13",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/repeat-draw-b",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "repeat-draw-b",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "TERMINAL_IMMUTABLE",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/9/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/16",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_predraw_terminal/P1_reject_cancel_before_draw/steps/cancel-c-late",
+          "scenario_id": "P1_reject_cancel_before_draw",
+          "case_id": null,
+          "step_id": "cancel-c-late",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "CreditError",
+          "error_code": "ILLEGAL_TRANSITION",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/12/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/9/entries/19",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_predraw_terminal_vectors.py",
+            "symbol": "CapitalPredrawTerminalVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "credit limits, tolerance and revaluation policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/3/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_refund_identity",
+      "shape": "setup_and_history",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+        "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+      },
+      "derivation_rule": "REFUSAL_RESULT_ERROR_ENVELOPE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_refund_identity/I1_refund_acceptance_identity/steps/refund-conflict",
+          "scenario_id": "I1_refund_acceptance_identity",
+          "case_id": null,
+          "step_id": "refund-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "SettlementError",
+          "error_code": "REFUND_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/4/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7/entries/16",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+            "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "refund netting and priority",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/1/undetermined/1",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refund_identity/I1_refund_acceptance_identity/steps/acceptance-conflict",
+          "scenario_id": "I1_refund_acceptance_identity",
+          "case_id": null,
+          "step_id": "acceptance-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "SettlementError",
+          "error_code": "ACCEPTANCE_BINDING_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/5/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7/entries/17",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+            "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "refund netting and priority",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/1/undetermined/1",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refund_identity/I1_refund_acceptance_identity/steps/refund-key-conflict",
+          "scenario_id": "I1_refund_acceptance_identity",
+          "case_id": null,
+          "step_id": "refund-key-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "SettlementError",
+          "error_code": "IDEMPOTENCY_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/6/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7/entries/18",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+            "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "refund netting and priority",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/1/undetermined/1",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refund_identity/I1_refund_acceptance_identity/steps/acceptance-key-conflict",
+          "scenario_id": "I1_refund_acceptance_identity",
+          "case_id": null,
+          "step_id": "acceptance-key-conflict",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "SettlementError",
+          "error_code": "IDEMPOTENCY_CONFLICT",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/7/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7/entries/19",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+            "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "refund netting and priority",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/1/undetermined/1",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_refund_identity/I1_refund_acceptance_identity/steps/above-ceiling",
+          "scenario_id": "I1_refund_acceptance_identity",
+          "case_id": null,
+          "step_id": "above-ceiling",
+          "section": "steps",
+          "outcome_kind": "REFUSAL",
+          "error_type": "SettlementError",
+          "error_code": "REFUND_ACCEPTANCE_EXCEEDS_OBLIGATION",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_refund_identity_vectors_v1.json#/scenarios/0/history/8/result",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/7/entries/20",
+          "predicate": "NO_MUTATION",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_refund_identity_vectors.py",
+            "symbol": "CapitalRefundIdentityVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "refund netting and priority",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/1/undetermined/1",
+            "repair": "NONE",
+            "reason": "No published read returns this refusal code and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_reconcile_freshness",
+      "shape": "setup_and_history",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+        "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+      },
+      "derivation_rule": "RECONCILE_GAP_WITHIN_TOLERANCE_FALSE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_reconcile_freshness/observations/2:/scenarios/0/history/2/snapshot/variance",
+          "scenario_id": "F1_historical_reconcile_current_gap",
+          "case_id": null,
+          "step_id": "refund-full",
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/2/snapshot/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8/observations/2",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+            "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_reconcile_freshness/observations/3:/scenarios/0/history/3/snapshot/variance",
+          "scenario_id": "F1_historical_reconcile_current_gap",
+          "case_id": null,
+          "step_id": "settlement-replay",
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/3/snapshot/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8/observations/3",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+            "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_reconcile_freshness/observations/4:/scenarios/0/history/4/snapshot/variance",
+          "scenario_id": "F1_historical_reconcile_current_gap",
+          "case_id": null,
+          "step_id": "credit-replay",
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/4/snapshot/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8/observations/4",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+            "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_reconcile_freshness/observations/5:/scenarios/0/history/5/snapshot/variance",
+          "scenario_id": "F1_historical_reconcile_current_gap",
+          "case_id": null,
+          "step_id": "settlement-fresh",
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/5/snapshot/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8/observations/5",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+            "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_reconcile_freshness/observations/6:/scenarios/0/history/6/snapshot/variance",
+          "scenario_id": "F1_historical_reconcile_current_gap",
+          "case_id": null,
+          "step_id": "credit-fresh",
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_reconcile_freshness_vectors_v1.json#/scenarios/0/history/6/snapshot/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/8/observations/6",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_reconcile_freshness_vectors.py",
+            "symbol": "CapitalReconcileFreshnessVectorTests.test_complete_history_vectors"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_offsetting_claim_gaps",
+      "shape": "self_contained_comparisons",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/14",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_offsetting_claim_gaps.py",
+        "symbol": "CapitalOffsettingClaimGapsTests.test_claim_pair"
+      },
+      "derivation_rule": "RECONCILE_GAP_WITHIN_TOLERANCE_FALSE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_offsetting_claim_gaps/entries/0:/cases/0/expected_result/ok",
+          "scenario_id": null,
+          "case_id": "v4_claim_gap",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json#/cases/0/expected_result/ok",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/14/entries/0",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_offsetting_claim_gaps.py",
+            "symbol": "CapitalOffsettingClaimGapsTests.test_claim_pair"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        },
+        {
+          "outcome_id": "capital_offsetting_claim_gaps/entries/1:/cases/1/expected_result/ok",
+          "scenario_id": null,
+          "case_id": "v6_claim_gap",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_offsetting_claim_gaps_vectors_v1.json#/cases/1/expected_result/ok",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/14/entries/1",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_offsetting_claim_gaps.py",
+            "symbol": "CapitalOffsettingClaimGapsTests.test_claim_pair"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    },
+    {
+      "family_id": "capital_shared_exposure_reconcile_completeness",
+      "shape": "self_contained_comparisons",
+      "pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/53",
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py",
+        "symbol": "CapitalSharedExposureReconcileCompletenessTests.test_complete_replay"
+      },
+      "derivation_rule": "RECONCILE_GAP_WITHIN_TOLERANCE_FALSE",
+      "outcomes": [
+        {
+          "outcome_id": "capital_shared_exposure_reconcile_completeness/entries/1:/cases/1/expected_result/ok/variance",
+          "scenario_id": null,
+          "case_id": "stale_matched_receipt_gap",
+          "step_id": null,
+          "section": null,
+          "outcome_kind": "RECONCILE_GAP",
+          "error_type": null,
+          "error_code": null,
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/1/expected_result/ok/variance",
+          "companion_entry_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/53/entries/1",
+          "predicate": "OBSERVATION_ONLY",
+          "predicate_ref": {
+            "path": "reference/credit_advance_f04/test_capital_shared_exposure_reconcile_completeness.py",
+            "symbol": "CapitalSharedExposureReconcileCompletenessTests.test_complete_replay"
+          },
+          "recovery": {
+            "status": "NOT_BOUND",
+            "owner": "Astra",
+            "blocker": "reconciliation tolerance and repair policy",
+            "blocker_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/undetermined/0",
+            "repair": "NONE",
+            "reason": "No published read returns this reconcile gap and no published Capital recovery route exists; the existing owner and blocker are cited and repair remains NONE."
+          }
+        }
+      ]
+    }
+  ],
+  "refusal_code_set": [
+    "ACCEPTANCE_BINDING_CONFLICT",
+    "ADVANCE_EXCEEDS_OPEN_FACE",
+    "DEFAULT_REQUIRES_EXPOSURE",
+    "DUPLICATE_DRAW",
+    "IDEMPOTENCY_CONFLICT",
+    "ILLEGAL_TRANSITION",
+    "LIMIT_INVALID",
+    "LIMIT_REQUIRED",
+    "OUTSTANDING_REMAINS",
+    "REFUND_ACCEPTANCE_EXCEEDS_OBLIGATION",
+    "REFUND_BINDING_CONFLICT",
+    "REPAYMENT_EXCEEDS_OUTSTANDING",
+    "REPAYMENT_ORDER",
+    "REPAY_BINDING_CONFLICT",
+    "TERMINAL_IMMUTABLE",
+    "TOLERANCE_INVALID",
+    "TOLERANCE_REQUIRED",
+    "VIEW_BINDING_CONFLICT",
+    "VIEW_INVALID",
+    "VIEW_NOT_FROZEN"
+  ],
+  "predicate_definitions": {
+    "INPUT_UNCHANGED": "The family replay asserts that the literal observer arguments and keywords are unchanged after the capital_refusal rejection.",
+    "NO_MUTATION": "The family replay asserts that the public settlement, credit and claim snapshot preceding the refusal is unchanged by the refused operation.",
+    "OBSERVATION_ONLY": "The family replay asserts that the variance observation is read-only: mutates_state is false and authorizes_exposure is false."
+  },
+  "first_result_rule": {
+    "rule": "Same-key accepted replays in the operation-replay, terminal-capacity, pre-draw-terminal and refund-identity packs retain the first receipt with duplicate=true and applied=null. Those success rows are not adverse outcomes and are not enumerated.",
+    "applies_to": [
+      "capital_operation_replay",
+      "capital_terminal_capacity",
+      "capital_predraw_terminal",
+      "capital_refund_identity"
+    ],
+    "replay_markers": {
+      "duplicate": true,
+      "applied": null
+    },
+    "success_rows_enumerated": false
+  },
+  "recovery_route_universe": [
+    {
+      "route_id": "get_settlement",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/7",
+      "profile_revision": "read-model-reference-1",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "grants": "none",
+      "semantic_status": "HOLD_SEMANTIC",
+      "capital_substitute": false,
+      "retry_granted": null,
+      "response_variants": [],
+      "note": "Published point read exposing Capital state, not a refusal code or reconcile gap; not a recovery route."
+    },
+    {
+      "route_id": "get_credit_advance",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/8",
+      "profile_revision": "read-model-reference-1",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "grants": "none",
+      "semantic_status": "HOLD_SEMANTIC",
+      "capital_substitute": false,
+      "retry_granted": null,
+      "response_variants": [],
+      "note": "Published point read exposing Capital state, not a refusal code or reconcile gap; not a recovery route."
+    },
+    {
+      "route_id": "get_credit_claim",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/9",
+      "profile_revision": "read-model-reference-1",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "grants": "none",
+      "semantic_status": "HOLD_SEMANTIC",
+      "capital_substitute": false,
+      "retry_granted": null,
+      "response_variants": [],
+      "note": "Published point read exposing Capital state, not a refusal code or reconcile gap; not a recovery route."
+    },
+    {
+      "route_id": "get_operation_recovery",
+      "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+      "profile_revision": "commerce-resale-read-transport-1",
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "grants": "local fixture resale reads only",
+      "semantic_status": null,
+      "capital_substitute": false,
+      "retry_granted": false,
+      "response_variants": [
+        "ACCEPTED",
+        "CUT_AVAILABLE",
+        "UNKNOWN"
+      ],
+      "note": "Commerce resale read route; not a Capital credit recovery and not a substitute for any Capital adverse outcome."
+    }
+  ],
+  "missing_read_rule": {
+    "rule": "A NOT_BOUND outcome carries no read, route, binding, binding reference, fallback, replacement, substitute or command. It cites the existing owner and blocker and keeps repair=NONE; no read or route is invented.",
+    "applies_to": [
+      "families[].outcomes[]"
+    ],
+    "forbidden_keys": [
+      "action",
+      "binding",
+      "binding_ref",
+      "command",
+      "fallback",
+      "grants",
+      "manifest_sha256",
+      "method",
+      "path",
+      "profile_revision",
+      "query",
+      "reads",
+      "replacement",
+      "route",
+      "substitute"
+    ]
+  },
+  "counts": {
+    "family_count": 8,
+    "outcome_count": 95,
+    "refusal_outcome_count": 87,
+    "reconcile_gap_count": 8,
+    "distinct_refusal_code_count": 20,
+    "not_bound_count": 95,
+    "bound_count": 0,
+    "pin_count": 27
+  },
+  "non_claims": [
+    "Non-normative discovery only; no protocol interface, client or execution authority.",
+    "Source-informed Class B synthetic evidence is not clean-room verification or A2 non-author review.",
+    "External kix-capital acceptance remains UNVERIFIED; no consumer was invoked.",
+    "Product limits remain UNDETERMINED—Astra; legal responsibility UNDETERMINED—User/legal.",
+    "Every enumerated outcome is NOT_BOUND with repair=NONE; the existing owner and blocker are cited and no substitute is claimed.",
+    "The only published recovery route, get_operation_recovery, is a Commerce resale read, not a Capital credit recovery and not a substitute.",
+    "No read, route, command, fixture or policy value is added and no existing record status changes.",
+    "Hashes establish byte identity, not authenticity, durability, bank exactly-once, chain finality or legal compliance.",
+    "No real funds, real PG/bank/KYC, public endpoints, Sui testnet/mainnet, secrets or production runtime.",
+    "Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness."
+  ]
+}
