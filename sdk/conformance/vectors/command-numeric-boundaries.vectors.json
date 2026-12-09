@@ -1,0 +1,2016 @@
+{
+  "record_schema_version": "kix-command-numeric-boundary-conformance/1",
+  "normative": false,
+  "standalone": true,
+  "domain": "kix:fixture:lifecycle:0.3",
+  "catalogue_pin": {
+    "generated_catalogue": "sdk/generated/catalogue.ts",
+    "command_count": 94,
+    "core_command_count": 40,
+    "fsm_command_count": 44,
+    "read_command_count": 10,
+    "openapi_path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+    "openapi_sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+    "openapi_git_blob": "f096739d515a9e13e26f4fa1f89cdff421e03763",
+    "source_path": "reference/v0.3-rc1/protocol_contract.json",
+    "source_sha256": "ed827de1a8bfe7c48612473965793dcaab65137e575f862761fd160f77ae4c1e",
+    "source_git_blob": "619ae21c82ca3df5661bd3831613f15fa65225ff",
+    "fsm_source_path": "docs/contracts/openapi/fsm-command-contract.json",
+    "fsm_source_sha256": "2732173bd7a4fe71cfea4201f53261aaae59b0fe5416f64fe0a4e216ecd73f5f",
+    "fsm_source_git_blob": "d3eaf469e4b3c1ffda7d7ecd5b52a84524525356"
+  },
+  "grants": "none",
+  "semantic_consumer_status": "HOLD_SEMANTIC",
+  "expected_counts": {
+    "integer": 99,
+    "bounded_integer": 41,
+    "unbounded_integer": 58,
+    "bounded_string": 177
+  },
+  "inventory_action_counts": {
+    "integer": 50,
+    "bounded_string": 40,
+    "union": 64,
+    "core_in_union": 40,
+    "fsm_in_union": 22,
+    "read_in_union": 2
+  },
+  "safe_integer_window": {
+    "minimum": -9007199254740991,
+    "maximum": 9007199254740991
+  },
+  "integer_bound_semantics": {
+    "declared_bounds_source": "COMMAND_SCHEMAS[action].properties[field].minimum/maximum",
+    "unbounded_fields": "The FSM and point-query schemas declare type integer with no minimum or maximum. AGENTS.md section 8B characterization: the suite exercises the client effective safe-integer type window instead of inventing a protocol bound.",
+    "unbounded_value_window": {
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "integer_case_classes": [
+    {
+      "id": "declared-minimum",
+      "applies_to": "bounded",
+      "kind": "accept",
+      "value_kind": "declared-minimum"
+    },
+    {
+      "id": "declared-maximum",
+      "applies_to": "bounded",
+      "kind": "accept",
+      "value_kind": "declared-maximum"
+    },
+    {
+      "id": "minimum-minus-one",
+      "applies_to": "bounded",
+      "kind": "reject",
+      "value_kind": "minimum-minus-one",
+      "expected_sdk_code": "CONSTRAINT"
+    },
+    {
+      "id": "maximum-plus-one",
+      "applies_to": "bounded",
+      "kind": "reject",
+      "value_kind": "maximum-plus-one",
+      "expected_sdk_code": "CONSTRAINT"
+    },
+    {
+      "id": "safe-integer-minimum",
+      "applies_to": "unbounded",
+      "kind": "accept",
+      "value_kind": "safe-integer-minimum"
+    },
+    {
+      "id": "safe-integer-maximum",
+      "applies_to": "unbounded",
+      "kind": "accept",
+      "value_kind": "safe-integer-maximum"
+    },
+    {
+      "id": "safe-integer-minimum-minus-one",
+      "applies_to": "unbounded",
+      "kind": "reject",
+      "value_kind": "safe-integer-minimum-minus-one",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "safe-integer-maximum-plus-one",
+      "applies_to": "unbounded",
+      "kind": "reject",
+      "value_kind": "safe-integer-maximum-plus-one",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "fraction",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "fraction",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "numeric-string",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "numeric-string",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "boolean",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "boolean-true",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "null",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "null",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "negative-zero",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "negative-zero",
+      "expected_sdk_code": "WRONG_TYPE"
+    },
+    {
+      "id": "above-safe-integer",
+      "applies_to": "all",
+      "kind": "reject",
+      "value_kind": "safe-integer-maximum-plus-one",
+      "expected_sdk_code": "WRONG_TYPE"
+    }
+  ],
+  "string_case_classes": [
+    {
+      "id": "minimum-length",
+      "kind": "accept",
+      "value_kind": "min-length"
+    },
+    {
+      "id": "maximum-length",
+      "kind": "accept",
+      "value_kind": "max-length"
+    },
+    {
+      "id": "below-minimum-length",
+      "kind": "reject",
+      "value_kind": "min-length-minus-one",
+      "expected_sdk_code": "CONSTRAINT"
+    },
+    {
+      "id": "above-maximum-length",
+      "kind": "reject",
+      "value_kind": "max-length-plus-one",
+      "expected_sdk_code": "CONSTRAINT"
+    }
+  ],
+  "integer_fields": [
+    {
+      "action": "adjust_pg_cancel",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "admit",
+      "field": "admissionEpoch",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "admit",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "advance_clock",
+      "field": "now",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "expectedConsentVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "capture",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "claim_effect",
+      "field": "leaseSeconds",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "close_delegation",
+      "field": "admissionEpoch",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "create_event",
+      "field": "invitationQuota",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "create_event",
+      "field": "reservationSeconds",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "create_listing",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "create_listing",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "create_listing",
+      "field": "expiresAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "delegate",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "dispatch_effect",
+      "field": "claimGeneration",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "finalize_effect",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "finalize_effect",
+      "field": "observedAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "finalize_effect",
+      "field": "unexecutedAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "issue_invitation",
+      "field": "expectedInventoryVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "observedAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "observe_effect",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "observe_funding",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "observe_recovery",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "observe_return",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "offer_gift",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "offer_gift",
+      "field": "expiresAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "prepare_effect",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "prepare_trade",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "prepare_trade",
+      "field": "expectedInventoryVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "prepare_trade",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "prepare_trade",
+      "field": "expiresAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "refund_ticket",
+      "field": "expectedVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "release_inventory",
+      "field": "expectedInventoryVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "reserve_listing",
+      "field": "expiresAt",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "set_consent",
+      "field": "expectedConsentVersion",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "adjustmentAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "amount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "feeAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "grossAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "heldAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settle_capture",
+      "field": "taxAmount",
+      "minimum": 0,
+      "maximum": 1000000000000
+    },
+    {
+      "action": "settlement_initiate",
+      "field": "gross",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "gross",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "fee",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "tax",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "held",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_commit",
+      "field": "adjustment",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "gross",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "fee",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "tax",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "held",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_statement",
+      "field": "adjustment",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_bind_refund",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "settlement_observe_mock_cancel_acceptance",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_set_clock",
+      "field": "now_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_register_show",
+      "field": "capacity",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_register_show",
+      "field": "primary_price",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_register_show",
+      "field": "resale_cap",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_register_show",
+      "field": "organizer_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_register_show",
+      "field": "platform_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_hold",
+      "field": "slot",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_hold",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_confirm",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_observe_payment",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_authorize_admission",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_authorize_admission",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "reservation_consume",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_set_clock",
+      "field": "now_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "capacity",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "primary_price",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "resale_cap",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "organizer_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "platform_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "slot",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_adopt_issued",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_list_resale",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_list_resale",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_list_resale",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "resale_observe_resale_payment",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_set_clock",
+      "field": "now_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "capacity",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "primary_price",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "resale_cap",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "organizer_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "platform_bps",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "slot",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_adopt_issued",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_authorize_admission",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_authorize_admission",
+      "field": "expires_ms",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "admission_consume",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "credit_offer",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "credit_repay",
+      "field": "sequence",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "credit_repay",
+      "field": "amount",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "get_presentation",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    },
+    {
+      "action": "get_credential",
+      "field": "version",
+      "minimum": null,
+      "maximum": null
+    }
+  ],
+  "bounded_string_fields": [
+    {
+      "action": "abort_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "abort_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "abort_trade",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "abort_trade",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "accept_gift",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "accept_gift",
+      "field": "giftId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "accept_gift",
+      "field": "termsHash",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "accept_trade",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "accept_trade",
+      "field": "termsHash",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "accept_trade",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "basis",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "contractRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "adjust_pg_cancel",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "admit",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "admit",
+      "field": "holder",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "admit",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "advance_clock",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "business",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "channel",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "purpose",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "authorize_marketing",
+      "field": "subject",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "cancel_event",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "cancel_event",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "cancel_gift",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "cancel_gift",
+      "field": "giftId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "cancel_listing",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "cancel_listing",
+      "field": "listingId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "buyer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "capture",
+      "field": "orderId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "capture",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "claim_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "claim_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "claim_effect",
+      "field": "workerId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "close_delegation",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "close_delegation",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "close_delegation",
+      "field": "session",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "close_delegation",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "close_sales",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "close_sales",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "commit_trade",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "commit_trade",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "complete_event",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "complete_event",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_event",
+      "field": "admissionStatus",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_event",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "create_event",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_event",
+      "field": "issuerId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_event",
+      "field": "organizer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_event",
+      "field": "sessionId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_listing",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "create_listing",
+      "field": "listingId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "create_listing",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "delegate",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "delegate",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "dispatch_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "dispatch_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "dispatch_effect",
+      "field": "workerId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "expire_trade",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "expire_trade",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "beneficiary",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "contractRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "finalize_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "fenceRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "providerOperationId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "sourceCursor",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "finalize_effect",
+      "field": "sourceId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "issue_invitation",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "issue_invitation",
+      "field": "inventoryId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "issue_invitation",
+      "field": "recipient",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "idempotencyKey",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "lookupRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "providerOperationId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "requestHash",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_dispatch_lookup",
+      "field": "result",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "beneficiary",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "observe_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "fenceProvenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "fenceRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "phase",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "providerOperationId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "sourceId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_effect",
+      "field": "status",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "contractRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "observe_funding",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "payer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_funding",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "allocationId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "observe_recovery",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "payer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "sourceId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_recovery",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "observe_return",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "payer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "observe_return",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "offer_gift",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "offer_gift",
+      "field": "giftId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "offer_gift",
+      "field": "recipient",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "offer_gift",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "open_admission",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "open_admission",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "allocationId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "beneficiaryAccountRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "contractRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "prepare_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "kind",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "retryOf",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "routeProfile",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_effect",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "buyer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "prepare_trade",
+      "field": "inventoryId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "listingHash",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "listingId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "prepare_trade",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "refund_ticket",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "refund_ticket",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "release_inventory",
+      "field": "closedRightId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "release_inventory",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "release_inventory",
+      "field": "inventoryId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "reserve_listing",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "reserve_listing",
+      "field": "listingHash",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "reserve_listing",
+      "field": "listingId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "reserve_listing",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "send_effect",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "send_effect",
+      "field": "effectId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "set_consent",
+      "field": "business",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "set_consent",
+      "field": "channel",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "set_consent",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "set_consent",
+      "field": "eventId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "set_consent",
+      "field": "purpose",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "adjustmentReason",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "contractRef",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "currency",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "settle_capture",
+      "field": "feeBearer",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "movementId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "paymentId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "provenance",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "sourceId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "settle_capture",
+      "field": "tradeId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    },
+    {
+      "action": "void_unissued",
+      "field": "domain",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": true
+    },
+    {
+      "action": "void_unissued",
+      "field": "ticketId",
+      "minLength": 1,
+      "maxLength": 300,
+      "client_domain_equality": false
+    }
+  ],
+  "non_claims": [
+    "SDK schema-boundary conformance only; no transport, server, wire, storage, network or protocol command executes.",
+    "The 58 unbounded integer properties have no declared minimum or maximum; their accepted range is the client safe-integer type window, recorded as an AGENTS.md section 8B characterization, not a protocol bound.",
+    "String properties without declared minLength/maxLength are outside this node scope; no length bound is invented.",
+    "The pinned COMMAND_SCHEMAS and all generated, manifest, profile, OpenAPI, catalogue and client bytes are unchanged.",
+    "No semantic conformance, N/N-1 compatibility, production, audit or user-acceptance qualification is claimed.",
+    "grants stays none and semantic consumer status stays HOLD_SEMANTIC.",
+    "The vector is standalone and is referenced by no manifest or profile."
+  ]
+}

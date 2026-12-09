@@ -5103,3 +5103,435 @@ test("resale read SDK-boundary: six dedicated routes are transport-bound, not SD
     assert.equal(notBound.some((row) => row.name === name), false, name);
   }
 });
+
+const NUMERIC_BOUNDARY_VECTOR_PATH = "sdk/conformance/vectors/command-numeric-boundaries.vectors.json";
+const SAFE_INTEGER_WINDOW = { minimum: -9007199254740991, maximum: 9007199254740991 };
+
+function schemaTypes(property) {
+  return Array.isArray(property.type) ? property.type : [property.type];
+}
+
+// Build a schema-valid body containing every declared property, required or optional.
+function fullBody(schema) {
+  const body = {};
+  for (const key of Object.keys(schema.properties ?? {})) {
+    body[key] = minimalValue(schema.properties[key], key);
+  }
+  return body;
+}
+
+function commandSchemaFields() {
+  const rows = [];
+  for (const action of COMMANDS) {
+    const schema = COMMAND_SCHEMAS[action];
+    for (const [field, property] of Object.entries(schema.properties ?? {})) {
+      rows.push({ action, field, property, schema });
+    }
+  }
+  return rows;
+}
+
+function integerInventoryRow({ action, field, property }) {
+  return { action, field, minimum: property.minimum ?? null, maximum: property.maximum ?? null };
+}
+
+function boundedStringInventoryRow({ action, field, property, schema }) {
+  return {
+    action,
+    field,
+    minLength: property.minLength,
+    maxLength: property.maxLength,
+    client_domain_equality: field === "domain" && (schema.required ?? []).includes("domain"),
+  };
+}
+
+function integerFieldScope(row) {
+  return row.minimum === null && row.maximum === null ? "unbounded" : "bounded";
+}
+
+// JSON cannot carry -0 without losing it, so the vector names case values
+// symbolically and the test constructs the exact JavaScript value here.
+function resolveBoundaryValue(valueKind, row) {
+  switch (valueKind) {
+    case "declared-minimum":
+      return row.minimum;
+    case "declared-maximum":
+      return row.maximum;
+    case "minimum-minus-one":
+      return row.minimum - 1;
+    case "maximum-plus-one":
+      return row.maximum + 1;
+    case "safe-integer-minimum":
+      return SAFE_INTEGER_WINDOW.minimum;
+    case "safe-integer-maximum":
+      return SAFE_INTEGER_WINDOW.maximum;
+    case "safe-integer-minimum-minus-one":
+      return SAFE_INTEGER_WINDOW.minimum - 1;
+    case "safe-integer-maximum-plus-one":
+      return SAFE_INTEGER_WINDOW.maximum + 1;
+    case "fraction":
+      return 1.5;
+    case "numeric-string":
+      return "1";
+    case "boolean-true":
+      return true;
+    case "null":
+      return null;
+    case "negative-zero":
+      return -0;
+    case "min-length":
+      return "x";
+    case "max-length":
+      return "x".repeat(300);
+    case "min-length-minus-one":
+      return "";
+    case "max-length-plus-one":
+      return "x".repeat(301);
+    default:
+      throw new Error(`unknown boundary value kind ${valueKind}`);
+  }
+}
+
+function countingClient() {
+  const calls = [];
+  const client = createLocalCallClient({
+    transport(envelope) {
+      calls.push(envelope);
+    },
+  });
+  return { calls, client };
+}
+
+function boundaryEnvelope(action, body) {
+  return { operationId: "boundary-op-1", actor: "actor-1", action, body };
+}
+
+test("command numeric boundary conformance: pin and field inventory", () => {
+  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
+  assert.equal(vector.record_schema_version, "kix-command-numeric-boundary-conformance/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.standalone, true);
+  assert.equal(vector.domain, DOMAIN);
+  assert.equal(vector.grants, "none");
+  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
+  assert.deepEqual(vector.safe_integer_window, SAFE_INTEGER_WINDOW);
+  assert.deepEqual(vector.integer_bound_semantics.unbounded_value_window, SAFE_INTEGER_WINDOW);
+  assert.ok(vector.non_claims.length >= 5);
+  assert.ok(vector.non_claims.some((line) => line.includes("HOLD_SEMANTIC")));
+
+  // The pinned catalogue is the 94-action tuple: 40 core, 44 FSM, 10 point query.
+  assert.equal(COMMANDS.length, 94);
+  assert.equal(OPENAPI_PIN.commandCount, 94);
+  assert.equal(OPENAPI_PIN.coreCommandCount, 40);
+  assert.equal(OPENAPI_PIN.fsmCommandCount, 44);
+  assert.equal(OPENAPI_PIN.readCommandCount, 10);
+  assert.equal(Object.keys(FSM_COMMAND_MACHINES).length, 44);
+  assert.equal(Object.keys(READ_COMMAND_MACHINES).length, 10);
+  const fsmNames = Object.keys(FSM_COMMAND_MACHINES);
+  const readNames = Object.keys(READ_COMMAND_MACHINES);
+  const coreNames = COMMANDS.filter((name) => !fsmNames.includes(name) && !readNames.includes(name));
+  assert.equal(coreNames.length, 40);
+  assert.equal(new Set([...fsmNames, ...readNames]).size, 54);
+  for (const name of fsmNames) {
+    assert.equal(readNames.includes(name), false, name);
+    assert.equal(COMMANDS.includes(name), true, name);
+  }
+  for (const name of readNames) {
+    assert.equal(COMMANDS.includes(name), true, name);
+  }
+
+  // The vector pins the catalogue and every pinned source byte.
+  const openapiBytes = read(OPENAPI_PATH);
+  const sourceBytes = read(SOURCE_PATH);
+  const fsmBytes = read(OPENAPI_PIN.fsmSourcePath);
+  assert.deepEqual(vector.catalogue_pin, {
+    generated_catalogue: "sdk/generated/catalogue.ts",
+    command_count: COMMANDS.length,
+    core_command_count: OPENAPI_PIN.coreCommandCount,
+    fsm_command_count: OPENAPI_PIN.fsmCommandCount,
+    read_command_count: OPENAPI_PIN.readCommandCount,
+    openapi_path: OPENAPI_PATH,
+    openapi_sha256: sha256Hex(openapiBytes),
+    openapi_git_blob: gitBlobId(openapiBytes),
+    source_path: SOURCE_PATH,
+    source_sha256: sha256Hex(sourceBytes),
+    source_git_blob: gitBlobId(sourceBytes),
+    fsm_source_path: OPENAPI_PIN.fsmSourcePath,
+    fsm_source_sha256: sha256Hex(fsmBytes),
+    fsm_source_git_blob: gitBlobId(fsmBytes),
+  });
+  assert.equal(vector.catalogue_pin.openapi_sha256, OPENAPI_PIN.sha256);
+  assert.equal(vector.catalogue_pin.openapi_git_blob, OPENAPI_PIN.gitBlob);
+  assert.equal(vector.catalogue_pin.source_sha256, OPENAPI_PIN.sourceSha256);
+  assert.equal(vector.catalogue_pin.fsm_source_sha256, OPENAPI_PIN.fsmSourceSha256);
+
+  // The recorded field inventory is re-derived from the pinned schemas.
+  const fields = commandSchemaFields();
+  const derivedIntegers = fields
+    .filter(({ property }) => schemaTypes(property).includes("integer"))
+    .map(integerInventoryRow);
+  const derivedStrings = fields
+    .filter(({ property }) => schemaTypes(property).includes("string")
+      && (property.minLength !== undefined || property.maxLength !== undefined))
+    .map(boundedStringInventoryRow);
+  assert.deepEqual(vector.integer_fields, derivedIntegers);
+  assert.deepEqual(vector.bounded_string_fields, derivedStrings);
+
+  const boundedIntegers = derivedIntegers.filter(({ minimum, maximum }) => minimum !== null || maximum !== null);
+  const unboundedIntegers = derivedIntegers.filter(({ minimum, maximum }) => minimum === null && maximum === null);
+  assert.deepEqual(vector.expected_counts, {
+    integer: derivedIntegers.length,
+    bounded_integer: boundedIntegers.length,
+    unbounded_integer: unboundedIntegers.length,
+    bounded_string: derivedStrings.length,
+  });
+  assert.deepEqual(vector.expected_counts, {
+    integer: 99,
+    bounded_integer: 41,
+    unbounded_integer: 58,
+    bounded_string: 177,
+  });
+  for (const row of boundedIntegers) {
+    assert.equal(row.minimum, 0, `${row.action}.${row.field}`);
+    assert.equal(row.maximum, 1000000000000, `${row.action}.${row.field}`);
+  }
+  for (const row of unboundedIntegers) {
+    assert.equal(row.minimum, null, `${row.action}.${row.field}`);
+    assert.equal(row.maximum, null, `${row.action}.${row.field}`);
+  }
+  for (const row of derivedStrings) {
+    assert.equal(row.minLength, 1, `${row.action}.${row.field}`);
+    assert.equal(row.maxLength, 300, `${row.action}.${row.field}`);
+  }
+
+  const integerActions = new Set(derivedIntegers.map(({ action }) => action));
+  const stringActions = new Set(derivedStrings.map(({ action }) => action));
+  const inventoryActions = new Set([...integerActions, ...stringActions]);
+  assert.deepEqual(vector.inventory_action_counts, {
+    integer: integerActions.size,
+    bounded_string: stringActions.size,
+    union: inventoryActions.size,
+    core_in_union: coreNames.filter((name) => inventoryActions.has(name)).length,
+    fsm_in_union: fsmNames.filter((name) => inventoryActions.has(name)).length,
+    read_in_union: readNames.filter((name) => inventoryActions.has(name)).length,
+  });
+  assert.deepEqual(vector.inventory_action_counts, {
+    integer: 50,
+    bounded_string: 40,
+    union: 64,
+    core_in_union: 40,
+    fsm_in_union: 22,
+    read_in_union: 2,
+  });
+
+  assert.deepEqual(vector.integer_case_classes.map(({ id }) => id), [
+    "declared-minimum",
+    "declared-maximum",
+    "minimum-minus-one",
+    "maximum-plus-one",
+    "safe-integer-minimum",
+    "safe-integer-maximum",
+    "safe-integer-minimum-minus-one",
+    "safe-integer-maximum-plus-one",
+    "fraction",
+    "numeric-string",
+    "boolean",
+    "null",
+    "negative-zero",
+    "above-safe-integer",
+  ]);
+  assert.deepEqual(vector.string_case_classes.map(({ id }) => id), [
+    "minimum-length",
+    "maximum-length",
+    "below-minimum-length",
+    "above-maximum-length",
+  ]);
+  for (const entry of [...vector.integer_case_classes, ...vector.string_case_classes]) {
+    if (entry.kind === "reject") {
+      assert.ok(["CONSTRAINT", "WRONG_TYPE"].includes(entry.expected_sdk_code), entry.id);
+    }
+  }
+
+  // Standalone companion: no manifest or profile binds this vector.
+  const boundVectors = [];
+  for (const directory of ["sdk/compat/manifests", "sdk/compat/profiles"]) {
+    for (const entry of readdirSync(resolve(ROOT, directory))) {
+      if (!entry.endsWith(".json")) {
+        continue;
+      }
+      const document = JSON.parse(read(`${directory}/${entry}`));
+      for (const reference of document.vectors ?? []) {
+        boundVectors.push({ path: reference.path, source: `${directory}/${entry}` });
+      }
+    }
+  }
+  assert.equal(
+    boundVectors.some(({ path }) => path === NUMERIC_BOUNDARY_VECTOR_PATH),
+    false,
+  );
+});
+
+test("command numeric boundary conformance: rejected values never reach transport", () => {
+  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
+  assert.equal(vector.integer_fields.length, 99);
+  let rejections = 0;
+  for (const row of vector.integer_fields) {
+    const schema = COMMAND_SCHEMAS[row.action];
+    const scope = integerFieldScope(row);
+    const classes = vector.integer_case_classes.filter(
+      (entry) => entry.kind === "reject" && (entry.applies_to === "all" || entry.applies_to === scope),
+    );
+    assert.equal(classes.length, 8, `${row.action}.${row.field}`);
+    for (const entry of classes) {
+      const value = resolveBoundaryValue(entry.value_kind, row);
+      if (entry.value_kind === "negative-zero") {
+        assert.ok(Object.is(value, -0), `${row.action}.${row.field} ${entry.id}`);
+      }
+      const body = fullBody(schema);
+      body[row.field] = value;
+      const { calls, client } = countingClient();
+      assert.equal(
+        rejectionCode(() => client.invoke(boundaryEnvelope(row.action, body))),
+        entry.expected_sdk_code,
+        `${row.action}.${row.field} ${entry.id}`,
+      );
+      assert.equal(calls.length, 0, `${row.action}.${row.field} ${entry.id}`);
+      rejections += 1;
+    }
+  }
+  assert.equal(rejections, 99 * 8);
+});
+
+test("command numeric boundary conformance: accepted boundaries forward unchanged", () => {
+  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
+  assert.equal(vector.integer_fields.length, 99);
+  let dispatches = 0;
+  for (const row of vector.integer_fields) {
+    const scope = integerFieldScope(row);
+    const classes = vector.integer_case_classes.filter(
+      (entry) => entry.kind === "accept" && (entry.applies_to === "all" || entry.applies_to === scope),
+    );
+    assert.equal(classes.length, 2, `${row.action}.${row.field}`);
+    const schema = COMMAND_SCHEMAS[row.action];
+    for (const entry of classes) {
+      const value = resolveBoundaryValue(entry.value_kind, row);
+      assert.ok(Number.isSafeInteger(value), `${row.action}.${row.field} ${entry.id}`);
+      const body = fullBody(schema);
+      body[row.field] = value;
+      const expected = { ...body };
+      const marker = { opaque: true };
+      const calls = [];
+      const client = createLocalCallClient({
+        transport(envelope) {
+          calls.push(envelope);
+          return marker;
+        },
+      });
+      assert.equal(
+        client.invoke(boundaryEnvelope(row.action, body)),
+        marker,
+        `${row.action}.${row.field} ${entry.id}`,
+      );
+      assert.equal(calls.length, 1, `${row.action}.${row.field} ${entry.id}`);
+      const forwarded = calls[0];
+      assert.deepEqual(Object.keys(forwarded).sort(), ["action", "actor", "body", "operationId"]);
+      assert.equal(forwarded.operationId, "boundary-op-1");
+      assert.equal(forwarded.actor, "actor-1");
+      assert.equal(forwarded.action, row.action);
+      assert.equal(forwarded.body, body);
+      assert.ok(Object.is(forwarded.body[row.field], value), `${row.action}.${row.field} ${entry.id}`);
+      assert.deepEqual(forwarded.body, expected);
+      dispatches += 1;
+    }
+  }
+  assert.equal(dispatches, 99 * 2);
+});
+
+test("command bounded string boundary conformance: length boundaries", () => {
+  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
+  const rows = vector.bounded_string_fields;
+  assert.equal(rows.length, 177);
+  const domainRows = rows.filter((row) => row.client_domain_equality);
+  assert.equal(domainRows.length, 40);
+  assert.equal(rows.filter((row) => row.field === "domain").length, 40);
+  const acceptClasses = vector.string_case_classes.filter((entry) => entry.kind === "accept");
+  const rejectClasses = vector.string_case_classes.filter((entry) => entry.kind === "reject");
+  assert.equal(acceptClasses.length, 2);
+  assert.equal(rejectClasses.length, 2);
+  let dispatches = 0;
+  let rejections = 0;
+  for (const row of rows) {
+    const schema = COMMAND_SCHEMAS[row.action];
+    const property = schema.properties[row.field];
+    assert.equal(property.minLength, 1, `${row.action}.${row.field}`);
+    assert.equal(property.maxLength, 300, `${row.action}.${row.field}`);
+    const minValue = resolveBoundaryValue("min-length", row);
+    const maxValue = resolveBoundaryValue("max-length", row);
+    assert.equal(Array.from(minValue).length, row.minLength);
+    assert.equal(Array.from(maxValue).length, row.maxLength);
+
+    if (row.client_domain_equality) {
+      // The client pins the domain value, so schema-valid boundary lengths of a
+      // non-pinned domain are proven at validateSchema level only.
+      for (const value of [minValue, maxValue]) {
+        const body = fullBody(schema);
+        body[row.field] = value;
+        assert.doesNotThrow(
+          () => validateSchema(body, schema),
+          `${row.action}.${row.field} length=${Array.from(value).length}`,
+        );
+      }
+      const body = fullBody(schema);
+      const { calls, client } = countingClient();
+      assert.doesNotThrow(() => client.invoke(boundaryEnvelope(row.action, body)));
+      assert.equal(calls.length, 1, `${row.action}.${row.field}`);
+      assert.equal(calls[0].body, body);
+      assert.ok(Object.is(calls[0].body[row.field], DOMAIN));
+      dispatches += 1;
+      for (const value of [minValue, maxValue]) {
+        const other = fullBody(schema);
+        other[row.field] = value;
+        const { calls: domainCalls, client: domainClient } = countingClient();
+        assert.equal(
+          rejectionCode(() => domainClient.invoke(boundaryEnvelope(row.action, other))),
+          "DOMAIN_MISMATCH",
+          `${row.action}.${row.field} schema-valid length=${Array.from(value).length}`,
+        );
+        assert.equal(domainCalls.length, 0, `${row.action}.${row.field} domain mismatch`);
+      }
+    } else {
+      for (const value of [minValue, maxValue]) {
+        const body = fullBody(schema);
+        body[row.field] = value;
+        const expected = { ...body };
+        const { calls, client } = countingClient();
+        assert.doesNotThrow(
+          () => client.invoke(boundaryEnvelope(row.action, body)),
+          `${row.action}.${row.field} length=${Array.from(value).length}`,
+        );
+        assert.equal(calls.length, 1, `${row.action}.${row.field}`);
+        assert.equal(calls[0].body, body);
+        assert.ok(Object.is(calls[0].body[row.field], value), `${row.action}.${row.field}`);
+        assert.equal(typeof calls[0].body[row.field], "string");
+        assert.deepEqual(calls[0].body, expected);
+        dispatches += 1;
+      }
+    }
+
+    for (const entry of rejectClasses) {
+      const value = resolveBoundaryValue(entry.value_kind, row);
+      const body = fullBody(schema);
+      body[row.field] = value;
+      const { calls, client } = countingClient();
+      assert.equal(
+        rejectionCode(() => client.invoke(boundaryEnvelope(row.action, body))),
+        entry.expected_sdk_code,
+        `${row.action}.${row.field} ${entry.id}`,
+      );
+      assert.equal(calls.length, 0, `${row.action}.${row.field} ${entry.id}`);
+      rejections += 1;
+    }
+  }
+  assert.equal(dispatches, (177 - 40) * 2 + 40);
+  assert.equal(rejections, 177 * 2);
+});
