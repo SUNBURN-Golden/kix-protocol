@@ -1,0 +1,1101 @@
+{
+  "record_schema_version": "kix-fsm-readiness-refusals/1",
+  "normative": false,
+  "standalone": true,
+  "fsm_contract": "docs/contracts/openapi/fsm-command-contract.json",
+  "fsm_domain": "kix:fixture:fsm-catalogue:0.3",
+  "command_count": 44,
+  "expected_outcome": {
+    "http_status": 422,
+    "body": {
+      "error": "READINESS_FSM_REFUSED",
+      "rejected": true
+    },
+    "journalDecision": "not_attempted"
+  },
+  "actions": [
+    {
+      "action": "admission_adopt_issued",
+      "machine": "admission",
+      "op": "adopt_issued",
+      "subject_field": "right_id",
+      "required": [
+        "right_id",
+        "idempotency_key",
+        "show_id",
+        "organizer_role",
+        "capacity",
+        "gate_roles",
+        "primary_price",
+        "resale_cap",
+        "resale_allowed",
+        "organizer_bps",
+        "platform_bps",
+        "slot",
+        "buyer_role",
+        "expires_ms",
+        "order_id",
+        "amount",
+        "payment_ref"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/admission_adopt_issued",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "admission_adopt_issued",
+        "body": {
+          "right_id": "x",
+          "idempotency_key": "x",
+          "show_id": "x",
+          "organizer_role": "x",
+          "capacity": 0,
+          "gate_roles": [],
+          "primary_price": 0,
+          "resale_cap": 0,
+          "resale_allowed": false,
+          "organizer_bps": 0,
+          "platform_bps": 0,
+          "slot": 0,
+          "buyer_role": "x",
+          "expires_ms": 0,
+          "order_id": "x",
+          "amount": 0,
+          "payment_ref": "x"
+        }
+      }
+    },
+    {
+      "action": "admission_authorize_admission",
+      "machine": "admission",
+      "op": "authorize_admission",
+      "subject_field": "admission_id",
+      "required": [
+        "admission_id",
+        "idempotency_key",
+        "right_id",
+        "version",
+        "holder_role",
+        "gate_role",
+        "request",
+        "expires_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/admission_authorize_admission",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "admission_authorize_admission",
+        "body": {
+          "admission_id": "x",
+          "idempotency_key": "x",
+          "right_id": "x",
+          "version": 0,
+          "holder_role": "x",
+          "gate_role": "x",
+          "request": "x",
+          "expires_ms": 0
+        }
+      }
+    },
+    {
+      "action": "admission_consume",
+      "machine": "admission",
+      "op": "consume",
+      "subject_field": "consume_id",
+      "required": [
+        "consume_id",
+        "idempotency_key",
+        "right_id",
+        "version",
+        "gate_role",
+        "request"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/admission_consume",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "admission_consume",
+        "body": {
+          "consume_id": "x",
+          "idempotency_key": "x",
+          "right_id": "x",
+          "version": 0,
+          "gate_role": "x",
+          "request": "x"
+        }
+      }
+    },
+    {
+      "action": "admission_set_clock",
+      "machine": "admission",
+      "op": "set_clock",
+      "subject_field": "subject_id",
+      "required": [
+        "subject_id",
+        "idempotency_key",
+        "now_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/admission_set_clock",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "admission_set_clock",
+        "body": {
+          "subject_id": "x",
+          "idempotency_key": "x",
+          "now_ms": 0
+        }
+      }
+    },
+    {
+      "action": "credit_approve",
+      "machine": "credit",
+      "op": "approve",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_approve",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_approve",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_bind_settlement",
+      "machine": "credit",
+      "op": "bind_settlement",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "settlement_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_bind_settlement",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_bind_settlement",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "settlement_id": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_cancel",
+      "machine": "credit",
+      "op": "cancel",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_cancel",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_cancel",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_close",
+      "machine": "credit",
+      "op": "close",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_close",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_close",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_default",
+      "machine": "credit",
+      "op": "default",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_default",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_default",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_draw",
+      "machine": "credit",
+      "op": "draw",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "draw_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_draw",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_draw",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "draw_id": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_offer",
+      "machine": "credit",
+      "op": "offer",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "face",
+        "amount",
+        "beneficiary_role"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_offer",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_offer",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "face": {},
+          "amount": 0,
+          "beneficiary_role": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_reject",
+      "machine": "credit",
+      "op": "reject",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_reject",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_reject",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "credit_repay",
+      "machine": "credit",
+      "op": "repay",
+      "subject_field": "advance_id",
+      "required": [
+        "advance_id",
+        "idempotency_key",
+        "repay_id",
+        "sequence",
+        "amount"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/credit_repay",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "credit_repay",
+        "body": {
+          "advance_id": "x",
+          "idempotency_key": "x",
+          "repay_id": "x",
+          "sequence": 0,
+          "amount": 0
+        }
+      }
+    },
+    {
+      "action": "resale_accept_resale",
+      "machine": "resale",
+      "op": "accept_resale",
+      "subject_field": "transfer_id",
+      "required": [
+        "transfer_id",
+        "idempotency_key",
+        "listing_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_accept_resale",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_accept_resale",
+        "body": {
+          "transfer_id": "x",
+          "idempotency_key": "x",
+          "listing_id": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_adopt_issued",
+      "machine": "resale",
+      "op": "adopt_issued",
+      "subject_field": "right_id",
+      "required": [
+        "right_id",
+        "idempotency_key",
+        "show_id",
+        "organizer_role",
+        "capacity",
+        "gate_roles",
+        "primary_price",
+        "resale_cap",
+        "resale_allowed",
+        "organizer_bps",
+        "platform_bps",
+        "slot",
+        "buyer_role",
+        "expires_ms",
+        "order_id",
+        "amount",
+        "payment_ref"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_adopt_issued",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_adopt_issued",
+        "body": {
+          "right_id": "x",
+          "idempotency_key": "x",
+          "show_id": "x",
+          "organizer_role": "x",
+          "capacity": 0,
+          "gate_roles": [],
+          "primary_price": 0,
+          "resale_cap": 0,
+          "resale_allowed": false,
+          "organizer_bps": 0,
+          "platform_bps": 0,
+          "slot": 0,
+          "buyer_role": "x",
+          "expires_ms": 0,
+          "order_id": "x",
+          "amount": 0,
+          "payment_ref": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_bind_settlement",
+      "machine": "resale",
+      "op": "bind_settlement",
+      "subject_field": "listing_id",
+      "required": [
+        "listing_id",
+        "idempotency_key",
+        "settlement_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_bind_settlement",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_bind_settlement",
+        "body": {
+          "listing_id": "x",
+          "idempotency_key": "x",
+          "settlement_id": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_cancel_listing",
+      "machine": "resale",
+      "op": "cancel_listing",
+      "subject_field": "listing_id",
+      "required": [
+        "listing_id",
+        "idempotency_key",
+        "seller_role"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_cancel_listing",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_cancel_listing",
+        "body": {
+          "listing_id": "x",
+          "idempotency_key": "x",
+          "seller_role": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_close",
+      "machine": "resale",
+      "op": "close",
+      "subject_field": "listing_id",
+      "required": [
+        "listing_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_close",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_close",
+        "body": {
+          "listing_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_hold_buy",
+      "machine": "resale",
+      "op": "hold_buy",
+      "subject_field": "hold_id",
+      "required": [
+        "hold_id",
+        "idempotency_key",
+        "listing_id",
+        "buyer_role"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_hold_buy",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_hold_buy",
+        "body": {
+          "hold_id": "x",
+          "idempotency_key": "x",
+          "listing_id": "x",
+          "buyer_role": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_list_resale",
+      "machine": "resale",
+      "op": "list_resale",
+      "subject_field": "listing_id",
+      "required": [
+        "listing_id",
+        "idempotency_key",
+        "right_id",
+        "version",
+        "seller_role",
+        "recipient_role",
+        "amount",
+        "expires_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_list_resale",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_list_resale",
+        "body": {
+          "listing_id": "x",
+          "idempotency_key": "x",
+          "right_id": "x",
+          "version": 0,
+          "seller_role": "x",
+          "recipient_role": "x",
+          "amount": 0,
+          "expires_ms": 0
+        }
+      }
+    },
+    {
+      "action": "resale_observe_resale_payment",
+      "machine": "resale",
+      "op": "observe_resale_payment",
+      "subject_field": "listing_id",
+      "required": [
+        "listing_id",
+        "idempotency_key",
+        "payment_ref",
+        "amount"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_observe_resale_payment",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_observe_resale_payment",
+        "body": {
+          "listing_id": "x",
+          "idempotency_key": "x",
+          "payment_ref": "x",
+          "amount": 0
+        }
+      }
+    },
+    {
+      "action": "resale_release_hold",
+      "machine": "resale",
+      "op": "release_hold",
+      "subject_field": "hold_id",
+      "required": [
+        "hold_id",
+        "idempotency_key",
+        "buyer_role"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_release_hold",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_release_hold",
+        "body": {
+          "hold_id": "x",
+          "idempotency_key": "x",
+          "buyer_role": "x"
+        }
+      }
+    },
+    {
+      "action": "resale_set_clock",
+      "machine": "resale",
+      "op": "set_clock",
+      "subject_field": "subject_id",
+      "required": [
+        "subject_id",
+        "idempotency_key",
+        "now_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/resale_set_clock",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "resale_set_clock",
+        "body": {
+          "subject_id": "x",
+          "idempotency_key": "x",
+          "now_ms": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_authorize_admission",
+      "machine": "reservation",
+      "op": "authorize_admission",
+      "subject_field": "admission_id",
+      "required": [
+        "admission_id",
+        "idempotency_key",
+        "right_id",
+        "version",
+        "holder_role",
+        "gate_role",
+        "request",
+        "expires_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_authorize_admission",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_authorize_admission",
+        "body": {
+          "admission_id": "x",
+          "idempotency_key": "x",
+          "right_id": "x",
+          "version": 0,
+          "holder_role": "x",
+          "gate_role": "x",
+          "request": "x",
+          "expires_ms": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_bind_settlement",
+      "machine": "reservation",
+      "op": "bind_settlement",
+      "subject_field": "reservation_id",
+      "required": [
+        "reservation_id",
+        "idempotency_key",
+        "settlement_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_bind_settlement",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_bind_settlement",
+        "body": {
+          "reservation_id": "x",
+          "idempotency_key": "x",
+          "settlement_id": "x"
+        }
+      }
+    },
+    {
+      "action": "reservation_cancel",
+      "machine": "reservation",
+      "op": "cancel",
+      "subject_field": "reservation_id",
+      "required": [
+        "reservation_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_cancel",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_cancel",
+        "body": {
+          "reservation_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "reservation_confirm",
+      "machine": "reservation",
+      "op": "confirm",
+      "subject_field": "order_id",
+      "required": [
+        "order_id",
+        "idempotency_key",
+        "reservation_id",
+        "amount"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_confirm",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_confirm",
+        "body": {
+          "order_id": "x",
+          "idempotency_key": "x",
+          "reservation_id": "x",
+          "amount": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_consume",
+      "machine": "reservation",
+      "op": "consume",
+      "subject_field": "consume_id",
+      "required": [
+        "consume_id",
+        "idempotency_key",
+        "right_id",
+        "version",
+        "gate_role",
+        "request"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_consume",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_consume",
+        "body": {
+          "consume_id": "x",
+          "idempotency_key": "x",
+          "right_id": "x",
+          "version": 0,
+          "gate_role": "x",
+          "request": "x"
+        }
+      }
+    },
+    {
+      "action": "reservation_hold",
+      "machine": "reservation",
+      "op": "hold",
+      "subject_field": "reservation_id",
+      "required": [
+        "reservation_id",
+        "idempotency_key",
+        "show_id",
+        "slot",
+        "buyer_role",
+        "expires_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_hold",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_hold",
+        "body": {
+          "reservation_id": "x",
+          "idempotency_key": "x",
+          "show_id": "x",
+          "slot": 0,
+          "buyer_role": "x",
+          "expires_ms": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_issue",
+      "machine": "reservation",
+      "op": "issue",
+      "subject_field": "issuance_id",
+      "required": [
+        "issuance_id",
+        "idempotency_key",
+        "order_id"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_issue",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_issue",
+        "body": {
+          "issuance_id": "x",
+          "idempotency_key": "x",
+          "order_id": "x"
+        }
+      }
+    },
+    {
+      "action": "reservation_observe_payment",
+      "machine": "reservation",
+      "op": "observe_payment",
+      "subject_field": "order_id",
+      "required": [
+        "order_id",
+        "idempotency_key",
+        "payment_ref",
+        "amount"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_observe_payment",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_observe_payment",
+        "body": {
+          "order_id": "x",
+          "idempotency_key": "x",
+          "payment_ref": "x",
+          "amount": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_register_show",
+      "machine": "reservation",
+      "op": "register_show",
+      "subject_field": "show_id",
+      "required": [
+        "show_id",
+        "idempotency_key",
+        "organizer_role",
+        "capacity",
+        "gate_roles",
+        "primary_price",
+        "resale_cap",
+        "resale_allowed",
+        "organizer_bps",
+        "platform_bps"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_register_show",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_register_show",
+        "body": {
+          "show_id": "x",
+          "idempotency_key": "x",
+          "organizer_role": "x",
+          "capacity": 0,
+          "gate_roles": [],
+          "primary_price": 0,
+          "resale_cap": 0,
+          "resale_allowed": false,
+          "organizer_bps": 0,
+          "platform_bps": 0
+        }
+      }
+    },
+    {
+      "action": "reservation_release",
+      "machine": "reservation",
+      "op": "release",
+      "subject_field": "reservation_id",
+      "required": [
+        "reservation_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_release",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_release",
+        "body": {
+          "reservation_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "reservation_set_clock",
+      "machine": "reservation",
+      "op": "set_clock",
+      "subject_field": "subject_id",
+      "required": [
+        "subject_id",
+        "idempotency_key",
+        "now_ms"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/reservation_set_clock",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "reservation_set_clock",
+        "body": {
+          "subject_id": "x",
+          "idempotency_key": "x",
+          "now_ms": 0
+        }
+      }
+    },
+    {
+      "action": "settlement_authorize",
+      "machine": "settlement",
+      "op": "authorize",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_authorize",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_authorize",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "settlement_bind_refund",
+      "machine": "settlement",
+      "op": "bind_refund",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "refund_id",
+        "amount",
+        "beneficiary_role",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_bind_refund",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_bind_refund",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "refund_id": "x",
+          "amount": 0,
+          "beneficiary_role": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "settlement_cancel",
+      "machine": "settlement",
+      "op": "cancel",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_cancel",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_cancel",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "settlement_capture",
+      "machine": "settlement",
+      "op": "capture",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_capture",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_capture",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x"
+        }
+      }
+    },
+    {
+      "action": "settlement_commit",
+      "machine": "settlement",
+      "op": "commit",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "movement_id",
+        "gross",
+        "amount",
+        "fee",
+        "tax",
+        "held",
+        "adjustment"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_commit",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_commit",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "movement_id": "x",
+          "gross": 0,
+          "amount": 0,
+          "fee": 0,
+          "tax": 0,
+          "held": 0,
+          "adjustment": 0
+        }
+      }
+    },
+    {
+      "action": "settlement_distribute",
+      "machine": "settlement",
+      "op": "distribute",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "order"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_distribute",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_distribute",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "order": []
+        }
+      }
+    },
+    {
+      "action": "settlement_fail",
+      "machine": "settlement",
+      "op": "fail",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "reason"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_fail",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_fail",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "reason": "x"
+        }
+      }
+    },
+    {
+      "action": "settlement_initiate",
+      "machine": "settlement",
+      "op": "initiate",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "trade_id",
+        "gross",
+        "debtor_role",
+        "policy"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_initiate",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_initiate",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "trade_id": "x",
+          "gross": 0,
+          "debtor_role": "x",
+          "policy": {}
+        }
+      }
+    },
+    {
+      "action": "settlement_observe_mock_cancel_acceptance",
+      "machine": "settlement",
+      "op": "observe_mock_cancel_acceptance",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "source_id",
+        "amount"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_observe_mock_cancel_acceptance",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_observe_mock_cancel_acceptance",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "source_id": "x",
+          "amount": 0
+        }
+      }
+    },
+    {
+      "action": "settlement_observe_statement",
+      "machine": "settlement",
+      "op": "observe_statement",
+      "subject_field": "settlement_id",
+      "required": [
+        "settlement_id",
+        "idempotency_key",
+        "movement_id",
+        "gross",
+        "amount",
+        "fee",
+        "tax",
+        "held",
+        "adjustment"
+      ],
+      "envelope": {
+        "operationId": "fsm-readiness-refusal/settlement_observe_statement",
+        "actor": "fixture-fsm-readiness-refusal",
+        "action": "settlement_observe_statement",
+        "body": {
+          "settlement_id": "x",
+          "idempotency_key": "x",
+          "movement_id": "x",
+          "gross": 0,
+          "amount": 0,
+          "fee": 0,
+          "tax": 0,
+          "held": 0,
+          "adjustment": 0
+        }
+      }
+    }
+  ],
+  "open_actions": []
+}
