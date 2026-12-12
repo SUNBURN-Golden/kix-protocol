@@ -604,6 +604,48 @@ class ReadRefusalTests(_CommerceDispatchCase):
     def _assert_reply(self, observed, expected):
         self.assertEqual(commerce.canonical(observed), commerce.canonical(expected), 'reply mismatch')
 
+    def test_read_deadlines_preserve_writes_on_both_transports(self):
+        from queue import SimpleQueue
+        from threading import BoundedSemaphore
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.constants import LOCAL_CALL_PATH, MAX_BODY_BYTES
+        from readiness.policy import AdmitGate
+
+        self.catalogue = load_catalogue(ROOT)
+        vectors = COMMERCE_VECTORS / 'commerce-read-refusals-by-transport.vectors.json'
+
+        def stalled_gate():
+            gate = self._dispatch_gate(store=None)
+            gate.browser_origin = None
+            gate.max_body_bytes = MAX_BODY_BYTES
+            gate.admit = AdmitGate(1)
+            # Run the real deadline path, but hold the queued job until after its response.
+            gate._worker = Mock(ident=None)
+            gate._jobs = SimpleQueue()
+            gate._read_jobs = BoundedSemaphore(1)
+            gate.request_timeout_seconds = 0
+            return gate
+
+        for row in json.loads(vectors.read_bytes())['vectors']:
+            with self.subTest(query=row['query'], path=row['path']):
+                gate = stalled_gate()
+                status, reply, _ = self._route_read(gate, row['method'], row['path'], row['request'])
+                self.assertEqual((status, reply['error']), (503, 'CORE_BUSY'))
+                self.assertTrue(gate.commands_enabled())
+                job = gate._jobs.get_nowait()
+                job()
+                self.assertTrue(gate.commands_enabled())
+
+        gate = stalled_gate()
+        write = {
+            'operationId': 'write-deadline', 'actor': 'organizer', 'action': 'reservation_set_clock',
+            'body': {'subject_id': 'clock', 'idempotency_key': 'clock-1', 'now_ms': 1},
+        }
+        status, reply, _ = self._route_read(gate, 'POST', LOCAL_CALL_PATH, write)
+        self.assertEqual((status, reply['error']), (503, 'CORE_BUSY'))
+        self.assertFalse(gate.commands_enabled())
+        self.assertTrue(gate.blocked())
+
     def test_paired_read_refusals_by_transport(self):
         from integration_gate.catalogue import load_catalogue
         from integration_gate.constants import (

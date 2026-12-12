@@ -503,14 +503,32 @@ class InboxTests(_ClusterCase):
             self.assertEqual(unit.table_counts()['inbox_delivery'], 2)
 
     def test_different_raw_bytes_of_the_same_fact_are_not_a_conflict(self):
-        with tempfile.TemporaryDirectory() as tmp, self.unit(tmp) as unit:
-            self.receive(unit, raw_delivery([entry()]))
+        budget = spec(inflow=ClassLimit(count=64, bytes=1_000_000, age_ms=1))
+        with tempfile.TemporaryDirectory() as tmp, self.unit(tmp, budget) as unit:
+            raw = raw_delivery([entry()])
+            self.receive(unit, raw)
             called = []
-            ack = self.receive(unit, raw_delivery([entry()], pad='\n'), called.append, now_ms=2)
+            duplicate = raw + b'\n'
+            ack = self.receive(unit, duplicate, called.append, now_ms=2)
             self.assertEqual(ack['items'][0]['relation'], SAME_FACT)
             self.assertEqual(ack['items'][0]['state'], DUPLICATE)
             self.assertEqual(called, [])
             self.assertEqual(unit.table_counts()['inbox_delivery'], 2)
+            usage = unit.usage()
+            self.assertIsNone(usage['inflow'].oldest_open_ms)
+            self.assertEqual(usage['inflow'].count, 2)
+            self.assertEqual(usage['inflow'].nbytes, len(raw) + len(duplicate))
+            self.assertEqual(usage['observation'].oldest_open_ms, 2)
+            fresh = self.receive(unit, raw_delivery([entry('k2')]), now_ms=4)
+            self.assertEqual(fresh['items'][0]['state'], APPLIED)
+
+    def test_duplicate_does_not_close_inflow_while_another_item_is_unmatched(self):
+        with tempfile.TemporaryDirectory() as tmp, self.unit(tmp) as unit:
+            self.receive(unit, raw_delivery([entry()]))
+            mixed = raw_delivery([entry(), entry('k2', operation=None)])
+            ack = self.receive(unit, mixed, now_ms=2)
+            self.assertEqual([item['state'] for item in ack['items']], [DUPLICATE, UNMATCHED])
+            self.assertEqual(unit.usage()['inflow'].oldest_open_ms, 2)
 
     def test_identical_redelivery_adds_nothing_and_is_not_applied_again(self):
         with tempfile.TemporaryDirectory() as tmp, self.unit(tmp) as unit:

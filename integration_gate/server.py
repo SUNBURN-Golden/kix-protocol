@@ -679,6 +679,7 @@ class GateHandler(BaseHTTPRequestHandler):
             try:
                 if read_query is None:
                     operation_id, actor, action, body = parse_envelope(payload, self.server.catalogue.commands)
+                    read_only = action in self.server.catalogue.read_name_set
                     self._operation_id = operation_id
                     self._action = action
                     job = lambda: self.server.perform(operation_id, actor, action, body, self.request_id)
