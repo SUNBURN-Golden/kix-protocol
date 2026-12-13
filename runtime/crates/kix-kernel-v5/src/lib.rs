@@ -9,6 +9,9 @@
 //! This crate forks the locked v4 transition logic and adds an in-memory
 //! operational-termination record, a private conflict index, in-memory
 //! legal/dispute/erasure hold references, and a read-only reclamation report.
+//! A mapping layer may also supply restricted cross-page binding facts
+//! ([`PageBindings`]) whose only effect is a rejection stored as the command's
+//! first result.
 //! It does not release observation slots, delete evidence, or clear review.
 //! Those transitions stay stopped on open inputs (owner decision 2026-10-13).
 //!
@@ -109,6 +112,28 @@ pub struct Reserve {
     pub policy_hash: Hash32,
     pub expires_at_ms: u64,
     pub payment: ProviderOperation,
+}
+
+/// Restricted cross-page facts the mapping layer confirmed for this request's
+/// `order_id` and `payment` operation before calling
+/// [`Kernel::reserve_with_page_bindings`]. The kernel cannot see other pages
+/// and does not authenticate these facts; like provider observations, they are
+/// recorded inputs, not verified claims. Each fact can only add a rejection
+/// (`OrderExists`, `OperationQuarantined`, `OperationAlreadyBound`); no
+/// combination can produce a success, create inventory, an order or an
+/// operation binding, or grow a local index. The facts are not part of the
+/// command identity: a stored first result replays unchanged regardless of the
+/// facts supplied on a retry. `Default` is no cross-page fact, the plain
+/// [`Kernel::reserve`] case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PageBindings {
+    /// The mapping layer found `request.order_id` bound on another page.
+    pub remote_order_exists: bool,
+    /// The mapping layer found retained conflict evidence naming
+    /// `request.payment` on another page.
+    pub remote_retained_conflict: bool,
+    /// The mapping layer found `request.payment` bound on another page.
+    pub remote_operation_bound: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -665,10 +690,52 @@ impl Kernel {
         Ok(())
     }
 
+    /// Reserve with no cross-page binding facts: the same validation,
+    /// rejection and command-storage path as
+    /// [`Self::reserve_with_page_bindings`] with [`PageBindings::default()`].
     pub fn reserve(
         &mut self,
         ctx: Context,
         request: Reserve,
+    ) -> Result<AppliedReservation, KernelError> {
+        self.reserve_inner(ctx, request, PageBindings::default())
+    }
+
+    /// Reserve with restricted cross-page facts confirmed by the mapping layer.
+    /// Shares `reserve`'s validation and command-storage path; not a wire,
+    /// OpenAPI or catalogue command.
+    ///
+    /// The stored command record is looked up first: an identical payload
+    /// replays the immutable first result (`replayed: true`) without checking
+    /// the fence, capacity or the supplied facts, and a changed payload is
+    /// `CommandConflict`. Only a fresh command evaluates the fence, clock,
+    /// capacity and the rejection chain.
+    ///
+    /// Each remote fact joins its local counterpart in the existing rejection
+    /// order: `OrderExists` (local order or `remote_order_exists`), then
+    /// `OperationQuarantined` (local quarantine or retained conflict, or
+    /// `remote_retained_conflict`), then `OperationAlreadyBound` (local binding
+    /// or `remote_operation_bound`), then the inventory check. A remote fact
+    /// can only reject: it never produces `Held`, never creates inventory, an
+    /// order or an operation binding, and is not retained as local conflict
+    /// evidence. The rejection is stored as the command's first result inside
+    /// the existing `commands` capacity and advances ordered time like any
+    /// other applied command; at capacity the call is `Capacity` and changes
+    /// nothing.
+    pub fn reserve_with_page_bindings(
+        &mut self,
+        ctx: Context,
+        request: Reserve,
+        bindings: PageBindings,
+    ) -> Result<AppliedReservation, KernelError> {
+        self.reserve_inner(ctx, request, bindings)
+    }
+
+    fn reserve_inner(
+        &mut self,
+        ctx: Context,
+        request: Reserve,
+        bindings: PageBindings,
     ) -> Result<AppliedReservation, KernelError> {
         if ctx.semantics_version != SEMANTICS_VERSION {
             return Err(KernelError::UnsupportedSemantics);
@@ -696,15 +763,19 @@ impl Kernel {
             Some(Rejection::BusinessFenced)
         } else if request.expires_at_ms <= ctx.now_ms || request.amount.atoms() == 0 {
             Some(Rejection::InvalidRequest)
-        } else if self.orders.contains_key(&request.order_id) {
+        } else if self.orders.contains_key(&request.order_id) || bindings.remote_order_exists {
             Some(Rejection::OrderExists)
         } else if self.quarantined_operations.contains(&request.payment)
             || self.operation_has_retained_conflict(request.payment)
+            || bindings.remote_retained_conflict
         {
             // Retained evidence blocks future binding of an unbound identity.
             // The inbox must reconcile evidence the kernel could not retain.
+            // A mapping-layer fact about another page joins the same rule; it
+            // is not retained here and creates no local evidence.
             Some(Rejection::OperationQuarantined)
-        } else if self.operations.contains_key(&request.payment) {
+        } else if self.operations.contains_key(&request.payment) || bindings.remote_operation_bound
+        {
             Some(Rejection::OperationAlreadyBound)
         } else {
             self.inventory.check(request.selection).err()
