@@ -1,7 +1,7 @@
 mod common;
 
-use common::{amount, ctx, ga_reserve, id, page, reserve, show};
-use kix_delegated_exec::{DelegatedShow, MappingError, PageKind, RangeTable};
+use common::{amount, ctx, ctx_for, ga_reserve, id, page, reserve, show};
+use kix_delegated_exec::{DelegatedShow, MappingError, PageKind, RangeTable, ShowSelection};
 use kix_kernel_v5::{
     CaptureObservation, KernelError, MAX_BUNDLE, ObservationOutcome, OrderState, ProviderOperation,
     Rejection, ReserveOutcome, Selection,
@@ -171,8 +171,8 @@ fn a_payment_operation_binds_at_most_one_order_across_pages() {
     assert_eq!(held.original, ReserveOutcome::Held(id(1)));
 
     // A different command carrying the same payment operation routed to a
-    // different page gets the kernel's own rejection value, binds nothing
-    // on page 1, and stores no record there.
+    // different page gets the kernel's own rejection value stored as its
+    // first result on page 1: it binds nothing and consumes no inventory.
     let mut second = reserve(2, 4_096, 1);
     second.payment = reserve(1, 0, 1).payment;
     let rejected = show.reserve(ctx(2), &second).unwrap();
@@ -184,11 +184,11 @@ fn a_payment_operation_binds_at_most_one_order_across_pages() {
     assert!(show.order(id(2)).is_none());
     assert_eq!(show.remaining(1), Some(2_904));
     assert_eq!(show.page_kernel(1).unwrap().order_count(), 0);
-    // A kernel never unbinds an operation, so an identical retry answers
-    // the same synthesized rejection.
+    // The rejection is a stored command record pinned to page 1, so an
+    // identical retry replays the first answer.
     let retry = show.reserve(ctx(3), &second).unwrap();
     assert_eq!(retry.original, rejected.original);
-    assert!(!retry.replayed);
+    assert!(retry.replayed);
 
     // On the bound page itself the kernel's own stored rejection answers
     // and replays.
@@ -232,8 +232,8 @@ fn an_order_id_binds_at_most_one_page_across_pages() {
     assert_eq!(held.original, ReserveOutcome::Held(id(1)));
 
     // A different command carrying the same order id routed to a different
-    // page gets the kernel's own rejection value, binds nothing on page 1,
-    // and stores no record there.
+    // page gets the kernel's own rejection value stored as its first result
+    // on page 1: it binds nothing and consumes no inventory.
     let mut second = reserve(2, 4_096, 1);
     second.order_id = id(1);
     let rejected = show.reserve(ctx(2), &second).unwrap();
@@ -244,11 +244,11 @@ fn an_order_id_binds_at_most_one_page_across_pages() {
     assert!(!rejected.replayed);
     assert_eq!(show.page_kernel(1).unwrap().order_count(), 0);
     assert_eq!(show.remaining(1), Some(2_904));
-    // A kernel never removes an order record, so an identical retry answers
-    // the same synthesized rejection.
+    // The rejection is a stored command record pinned to page 1, so an
+    // identical retry replays the first answer.
     let retry = show.reserve(ctx(3), &second).unwrap();
     assert_eq!(retry.original, rejected.original);
-    assert!(!retry.replayed);
+    assert!(retry.replayed);
 
     // On the bound page itself the kernel's own stored rejection answers
     // and replays.
@@ -269,6 +269,155 @@ fn an_order_id_binds_at_most_one_page_across_pages() {
     assert_eq!(show.remaining(0), Some(4_096));
     assert_eq!(show.remaining(1), Some(2_904));
     assert_eq!(show.page_kernel(1).unwrap().order_count(), 0);
+}
+
+/// F03 minimal reproduction: a cross-page payment-duplicate rejection is a
+/// stored first result. Binding the same order id on another page afterwards
+/// must not change it — a fresh evaluation would now answer `OrderExists`,
+/// but the stored `OperationAlreadyBound` replays unchanged.
+#[test]
+fn cross_page_rejection_survives_intervening_order() {
+    let mut show = two_page_seat_show();
+    // order1/payment1 binds on page 0.
+    let first = reserve(1, 0, 1);
+    assert_eq!(
+        show.reserve(ctx(1), &first).unwrap().original,
+        ReserveOutcome::Held(id(1))
+    );
+
+    // order2/payment1 routes to page 1: payment1 is bound on page 0, so the
+    // routed page's kernel stores Rejected(OperationAlreadyBound) as this
+    // command's first result. No order, inventory or binding is created.
+    let mut second = reserve(2, 4_096, 1);
+    second.payment = first.payment;
+    let rejected = show.reserve(ctx(2), &second).unwrap();
+    assert_eq!(
+        rejected.original,
+        ReserveOutcome::Rejected(Rejection::OperationAlreadyBound)
+    );
+    assert!(!rejected.replayed);
+    assert_eq!(show.page_kernel(1).unwrap().order_count(), 0);
+    assert_eq!(show.remaining(1), Some(2_904));
+
+    // A separate command binds order2 with a fresh payment on page 0.
+    let mut third = reserve(3, 1, 1);
+    third.order_id = id(2);
+    assert_eq!(
+        show.reserve(ctx(3), &third).unwrap().original,
+        ReserveOutcome::Held(id(2))
+    );
+
+    // The first rejection is immutable: the identical retry replays
+    // OperationAlreadyBound, not the OrderExists a fresh cross-page
+    // evaluation would now answer, and order2's owning page stays page 0.
+    let retry = show.reserve(ctx(4), &second).unwrap();
+    assert_eq!(retry.original, rejected.original);
+    assert!(retry.replayed);
+    assert!(show.page_kernel(0).unwrap().order(id(2)).is_some());
+    assert!(show.page_kernel(1).unwrap().order(id(2)).is_none());
+
+    // The contrast: a fresh command carrying order2 to page 1 now answers
+    // OrderExists — a different first result on a different identity.
+    let mut fourth = reserve(4, 4_097, 1);
+    fourth.order_id = id(2);
+    let fresh = show.reserve(ctx(5), &fourth).unwrap();
+    assert_eq!(
+        fresh.original,
+        ReserveOutcome::Rejected(Rejection::OrderExists)
+    );
+    assert!(!fresh.replayed);
+    let retry = show.reserve(ctx(6), &second).unwrap();
+    assert_eq!(retry.original, rejected.original);
+    assert!(retry.replayed);
+
+    // A changed payload on the stored identity reaches the pinned page's
+    // own conflict check; one that cannot be expressed on the pinned page
+    // is the map's cross-page CommandConflict. Neither replaces the record.
+    let mut changed = second.clone();
+    changed.amount = amount(20_000);
+    assert_eq!(
+        show.reserve(ctx(7), &changed),
+        Err(MappingError::Kernel(KernelError::CommandConflict))
+    );
+    let mut moved = second.clone();
+    moved.selection = ShowSelection::Seats { first: 0, count: 1 };
+    assert_eq!(
+        show.reserve(ctx(8), &moved),
+        Err(MappingError::CommandConflict)
+    );
+    let retry = show.reserve(ctx(9), &second).unwrap();
+    assert_eq!(retry.original, rejected.original);
+    assert!(retry.replayed);
+}
+
+/// A stored cross-page rejection replays after the grant cut, under a fence
+/// the kernel no longer answers to, while a fresh command on the cut page is
+/// still refused with GrantClosed.
+#[test]
+fn cross_page_rejection_replays_after_grant_cut() {
+    let mut show = two_page_seat_show();
+    let first = reserve(1, 0, 1);
+    show.reserve(ctx(1), &first).unwrap();
+    let mut second = reserve(2, 4_096, 1);
+    second.payment = first.payment;
+    let rejected = show.reserve(ctx(2), &second).unwrap();
+    assert_eq!(
+        rejected.original,
+        ReserveOutcome::Rejected(Rejection::OperationAlreadyBound)
+    );
+
+    // Page 1 carries no order (the rejection bound nothing), so it is
+    // delegatable; page 0 keeps its Held order and stays on the direct path.
+    show.create_grant(id(50), id(60)).unwrap();
+    let fence = show.delegate_page(3, id(50), 1).unwrap();
+    show.revoke_grant(4, id(50)).unwrap();
+
+    // A fresh command on the cut page is refused before any kernel call.
+    assert_eq!(
+        show.reserve(ctx_for(5, fence), &reserve(5, 4_096, 1)),
+        Err(MappingError::GrantClosed)
+    );
+    // The stored rejection replays even under the old delegate fence.
+    let retry = show.reserve(ctx_for(6, fence), &second).unwrap();
+    assert_eq!(retry.original, rejected.original);
+    assert!(retry.replayed);
+}
+
+/// A stored cross-page rejection stays pinned to the page that recorded it
+/// after a GA capacity shift would route a fresh identical request elsewhere.
+#[test]
+fn cross_page_rejection_replays_after_ga_capacity_shift() {
+    let mut show = show(
+        RangeTable::new(&[page(0, 0, 4, PageKind::Ga), page(1, 4, 14, PageKind::Ga)]).unwrap(),
+    );
+    // Fill page 0 so the next GA request routes to page 1.
+    let first = ga_reserve(1, 4);
+    assert_eq!(
+        show.reserve(ctx(1), &first).unwrap().original,
+        ReserveOutcome::Held(id(1))
+    );
+    // order2/payment1 routes to page 1: payment1 is bound on page 0, so
+    // page 1 stores Rejected(OperationAlreadyBound) and holds nothing.
+    let mut second = ga_reserve(2, 1);
+    second.payment = first.payment;
+    let rejected = show.reserve(ctx(2), &second).unwrap();
+    assert_eq!(
+        rejected.original,
+        ReserveOutcome::Rejected(Rejection::OperationAlreadyBound)
+    );
+    assert!(!rejected.replayed);
+    assert_eq!(show.remaining(1), Some(10));
+
+    // Release page 0's hold: a fresh GA(1) would now route to page 0, but
+    // the stored rejection is pinned to page 1 and replays there.
+    assert!(show.expire(ctx(100), id(1)).unwrap());
+    assert_eq!(show.remaining(0), Some(4));
+    let retry = show.reserve(ctx(101), &second).unwrap();
+    assert_eq!(retry.original, rejected.original);
+    assert!(retry.replayed);
+    assert_eq!(show.remaining(0), Some(4));
+    assert_eq!(show.remaining(1), Some(10));
+    assert!(show.slot_hold(id(2)).is_none());
 }
 
 #[test]
