@@ -1,10 +1,10 @@
 """In-process hosts for the five catalogue FSM machines.
 
 Wired the way the FSM tests wire a successful call: the settlement machine is
-the settlement source, the reservation machine is the ticket source, and the
-resale machine is the admission ownership source. Calls run on the gate's
-single core worker. This host does not open a journal and does not attach a
-payment, KYC, venue, or bank adapter.
+the settlement source, the guarded reservation machine is the ticket source,
+and the resale machine is bound once as its ownership source and as the
+admission ownership source (ADR-0004 §5). Calls run on the gate's single core
+worker. This host opens no journal and attaches no payment/KYC/venue/bank adapter.
 
 Real-funds credit kinds stay refusals inside the existing credit machine.
 """
@@ -50,13 +50,13 @@ def _load_classes():
 class FsmHost:
     def __init__(self, root=None):
         classes = _load_classes()
+        from guarded_reservation import GuardedReservationMachine  # sys.path set above
         document, _bytes = load_fsm(root)
         settlement = classes['SettlementMachine']()
-        reservation = classes['ReservationMachine'](settlement)
+        reservation = GuardedReservationMachine(settlement)
         resale = classes['ResaleMachine'](
-            ticket_source=reservation,
-            settlement_source=settlement,
-        )
+            ticket_source=reservation, settlement_source=settlement)
+        reservation.bind_ownership_source(resale)
         admission = classes['AdmissionMachine'](
             ticket_source=reservation,
             ownership_source=resale,
