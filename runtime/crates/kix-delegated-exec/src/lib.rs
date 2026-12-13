@@ -44,17 +44,23 @@
 //! - Operation identity: `operation_pages` binds each `ProviderOperation`
 //!   to the single page that held it, mirroring the kernel's
 //!   one-operation→one-order rule across pages. A fresh reserve routed to
-//!   a different page than the bound one is answered with the kernel's own
-//!   `Rejected(OperationAlreadyBound)` — synthesized by the map, not
-//!   stored, and stable because a kernel never unbinds an operation — and
-//!   observations route to the bound page only.
+//!   a different page than the bound one carries that binding fact into the
+//!   routed page's `reserve_with_page_bindings`, whose kernel stores
+//!   `Rejected(OperationAlreadyBound)` as the command's first result and
+//!   pins the route: an identical retry replays that first answer
+//!   (`replayed: true`) even after the order id later binds elsewhere,
+//!   capacity shifts or a grant cut. Observations route to the bound page
+//!   only.
 //! - Order identity: `order_pages` binds each `order_id` to the single page
 //!   whose kernel holds the order, mirroring the kernel's `OrderExists`
 //!   rejection across pages. A fresh reserve routed to a different page than
-//!   the bound one is answered with the kernel's own `Rejected(OrderExists)`
-//!   — synthesized by the map, not stored, and stable because a kernel never
-//!   removes an order record. The map checks it before the operation
-//!   binding, matching the kernel's rejection order.
+//!   the bound one carries that binding fact into the routed page's
+//!   `reserve_with_page_bindings`, whose kernel stores
+//!   `Rejected(OrderExists)` as the command's first result and pins the
+//!   route, so an identical retry replays it like any other stored result.
+//!   The kernel's own rejection chain evaluates the order fact before the
+//!   operation fact, matching its local `OrderExists`-before-
+//!   `OperationAlreadyBound` order.
 //! - Delegation mirrors `GrantControl` (rs-3a): `delegate_page` replaces the
 //!   page kernel's fence owner with the grant's delegate and bumps a per-page
 //!   delegation epoch; `revoke_grant` closes the grant and replaces every
@@ -84,8 +90,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use kix_kernel_v5::{
     AppliedReservation, CaptureObservation, CommandId, Context, ExecutionFence, Inventory, Kernel,
-    KernelError, Limits, MAX_BUNDLE, MAX_SEATS, ObservationOutcome, Order, ProviderOperation,
-    Rejection, Reserve, ReserveOutcome, SEMANTICS_VERSION, Selection,
+    KernelError, Limits, MAX_BUNDLE, MAX_SEATS, ObservationOutcome, Order, PageBindings,
+    ProviderOperation, Reserve, ReserveOutcome, SEMANTICS_VERSION, Selection,
 };
 use kix_types::{AssetAmount, Hash32, KixId};
 
@@ -279,9 +285,10 @@ pub struct DelegatedShow {
     pages: BTreeMap<u32, Page>,
     grants: BTreeMap<KixId, GrantState>,
     /// `(principal, request)` -> page index, recorded when the kernel stores
-    /// the command. A stored command is pinned to that page — the route is
-    /// never recomputed — which is the cross-page half of the
-    /// command-conflict rule.
+    /// the command — a `Held` or a stored rejection, including a cross-page
+    /// binding rejection. A stored command is pinned to that page — the
+    /// route is never recomputed — which is the cross-page half of the
+    /// command-conflict rule and keeps the first rejection result immutable.
     routed_commands: BTreeMap<(KixId, KixId), u32>,
     /// `order_id` -> page index, recorded on `Held` and never removed,
     /// mirroring the kernel's permanent order records. The cross-page half
@@ -465,19 +472,23 @@ impl DelegatedShow {
     /// Routes a show-level reserve to the owning page kernel. Mapping-level
     /// rejections happen before any kernel call and mutate nothing: boundary
     /// and size checks, the cross-page command-conflict check, the
-    /// show-scope check, the closed-grant cut (`GrantClosed`) and the
-    /// cross-page operation-binding check — the cut applies only to commands
-    /// the kernel never stored, so an identical retry of a pre-cut command
-    /// still reaches the kernel and returns its stored first result
-    /// (`replayed: true`) regardless of the fence.
+    /// show-scope check and the closed-grant cut (`GrantClosed`) — the cut
+    /// applies only to commands the kernel never stored, so an identical
+    /// retry of a pre-cut command still reaches the kernel and returns its
+    /// stored first result (`replayed: true`) regardless of the fence.
     /// The command identity is `(show scope, principal, request)` translated
     /// to `(page scope, principal, request)`; a retry of identical bytes is
     /// the kernel's own first-result replay. A command the kernel already
     /// stored is pinned to its page — the route is never recomputed from
-    /// current capacity — and a fresh command whose order id or payment
-    /// operation is already bound on a different page is answered with the
-    /// kernel's own `Rejected(OrderExists)` or
-    /// `Rejected(OperationAlreadyBound)` without a kernel call.
+    /// current capacity. A fresh command whose order id or payment operation
+    /// is already bound on a different page carries that fact into the
+    /// routed page's `reserve_with_page_bindings`: the kernel stores
+    /// `Rejected(OrderExists)` or `Rejected(OperationAlreadyBound)` as the
+    /// command's first result in its own rejection order, and the route
+    /// pins like any other stored command, so an identical retry replays
+    /// the first answer even after later bindings, capacity shifts or a
+    /// grant cut. A kernel error (`Capacity`, `ClockRegression`,
+    /// `ExecutionFenced`, ...) stores nothing and pins no route.
     pub fn reserve(
         &mut self,
         ctx: Context,
@@ -497,59 +508,50 @@ impl DelegatedShow {
             Some(pinned) => (pinned, self.pinned_selection(pinned, request.selection)?),
             None => self.route(request.selection)?,
         };
-        // The cut gate and the cross-page binding checks apply only to
-        // commands the kernel has not stored, matching the kernel's own
-        // order (the command record is checked before the fence and the
-        // rejection evaluation). A stored command goes through so the
-        // kernel can return its own first-result replay or CommandConflict,
-        // which is what preserves pre-cut commitments.
-        if seen.is_none() {
-            if let Some(grant_id) = self.pages[&page_index].grant
-                && !self.grants[&grant_id].open
-            {
-                return Err(MappingError::GrantClosed);
-            }
-            // The cross-page half of the kernel's `OrderExists` rule: an
-            // order id already bound on another page must not bind a second
-            // order here — a second `Held` would strand the first order
-            // (`expire`/`mark_payment_unknown`/`order` and the GA `SlotHold`
-            // would all follow the newest binding). The kernel answer is a
-            // stored `Rejected(OrderExists)`; the map synthesizes the same
-            // value, stable without a stored route because a kernel never
-            // removes an order record, and pins no route because no kernel
-            // stored one. The kernel evaluates `OrderExists` before
-            // `OperationAlreadyBound`, so this check precedes the next.
-            if let Some(bound) = self.order_pages.get(&request.order_id)
-                && *bound != page_index
-            {
-                return Ok(AppliedReservation {
-                    original: ReserveOutcome::Rejected(Rejection::OrderExists),
-                    replayed: false,
-                });
-            }
-            // The cross-page half of the kernel's one-operation→one-order
-            // rule: a payment already bound on another page must not bind a
-            // second order here. The kernel answer is a stored
-            // `Rejected(OperationAlreadyBound)`; the map synthesizes the
-            // same value, stable without a stored route because a kernel
-            // never unbinds an operation, and pins no route because no
-            // kernel stored a record.
-            if let Some(bound) = self.operation_pages.get(&request.payment)
-                && *bound != page_index
-            {
-                return Ok(AppliedReservation {
-                    original: ReserveOutcome::Rejected(Rejection::OperationAlreadyBound),
-                    replayed: false,
-                });
-            }
+        // The cut gate applies only to commands the kernel has not stored,
+        // matching the kernel's own order (the command record is checked
+        // before the fence and the rejection evaluation). A stored command
+        // goes through so the kernel can return its own first-result replay
+        // or CommandConflict, which is what preserves pre-cut commitments.
+        if seen.is_none()
+            && let Some(grant_id) = self.pages[&page_index].grant
+            && !self.grants[&grant_id].open
+        {
+            return Err(MappingError::GrantClosed);
         }
+        // The cross-page halves of the kernel's `OrderExists` and
+        // one-operation→one-order rules, supplied as restricted binding
+        // facts: an order id or payment already bound on another page must
+        // not bind a second order here — a second `Held` would strand the
+        // first order (`expire`/`mark_payment_unknown`/`order` and the GA
+        // `SlotHold` would all follow the newest binding). The routed page's
+        // kernel evaluates the facts in its own rejection order and stores
+        // the rejection as the command's first result, so the route pins
+        // below and an identical retry replays the first answer even after
+        // the order or operation later binds elsewhere, capacity shifts or
+        // a grant cut. The kernel consults the facts only for a fresh
+        // command; a stored record replays or conflicts before them.
+        // Cross-page retained-conflict evidence is not supplied here: only
+        // the routed page's own quarantine and retained evidence join that
+        // rejection. A kernel error stores nothing and pins no route.
+        let bindings = PageBindings {
+            remote_order_exists: self
+                .order_pages
+                .get(&request.order_id)
+                .is_some_and(|bound| *bound != page_index),
+            remote_retained_conflict: false,
+            remote_operation_bound: self
+                .operation_pages
+                .get(&request.payment)
+                .is_some_and(|bound| *bound != page_index),
+        };
         let page_scope = self.pages[&page_index].scope;
         let applied = self
             .pages
             .get_mut(&page_index)
             .expect("routed page")
             .kernel
-            .reserve(
+            .reserve_with_page_bindings(
                 ctx,
                 Reserve {
                     id: CommandId {
@@ -566,6 +568,7 @@ impl DelegatedShow {
                     expires_at_ms: request.expires_at_ms,
                     payment: request.payment,
                 },
+                bindings,
             )
             .map_err(MappingError::Kernel)?;
         // The kernel stored a command record (Ok covers Held and Rejected);

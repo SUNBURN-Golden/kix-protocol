@@ -33,8 +33,8 @@ use kix_delegated_exec::{
 };
 use kix_kernel_v5::{
     AppliedReservation, CaptureObservation, CommandId, Context, ExecutionFence, Inventory, Kernel,
-    KernelError, Limits, MAX_BUNDLE, ObservationOutcome, OrderState, ProviderOperation, Rejection,
-    Reserve, ReserveOutcome, SEMANTICS_VERSION, Selection,
+    KernelError, Limits, MAX_BUNDLE, ObservationOutcome, OrderState, PageBindings,
+    ProviderOperation, Rejection, Reserve, ReserveOutcome, SEMANTICS_VERSION, Selection,
 };
 use kix_types::{Hash32, KixId};
 
@@ -628,8 +628,11 @@ const REQUIRED_OBSERVATIONS: [&str; 5] = [
 const REQUIRED_EXTRA: [&str; 18] = [
     "reserve:Held",
     "reserve:replayed",
-    "reserve:synthesized-OrderExists",
-    "reserve:synthesized-OperationAlreadyBound",
+    // Cross-page binding rejections stored as first results (renamed from
+    // the former "synthesized-*" labels; still required, now with
+    // first-record/replay semantics via `stored` and `check_replays`).
+    "reserve:cross-page-OrderExists",
+    "reserve:cross-page-OperationAlreadyBound",
     "ga:hold",
     "ga:release",
     "ga:release-on-capture",
@@ -755,11 +758,17 @@ struct Stored {
 
 enum Plan {
     Refuse(MappingError),
-    Synth(Rejection),
+    /// A call on the routed page's kernel. `bindings` carries the cross-page
+    /// facts the map confirmed from its binding indices; the kernel stores
+    /// the resulting rejection as the command's first result, so a fresh
+    /// cross-page rejection is recorded and replayed like any other stored
+    /// command. For a stored command the kernel replays or conflicts before
+    /// consulting the facts, so the plan carries the default there.
     Kernel {
         page: u32,
         selection: Selection,
         fresh: bool,
+        bindings: PageBindings,
     },
 }
 
@@ -958,6 +967,7 @@ impl Model {
                 page: stored.page,
                 selection,
                 fresh: false,
+                bindings: PageBindings::default(),
             };
         }
         let (target, selection) = match req.selection {
@@ -1001,24 +1011,27 @@ impl Model {
         if self.grant_closed(target) {
             return Plan::Refuse(MappingError::GrantClosed);
         }
-        if self
-            .order_pages
-            .get(&req.order_id)
-            .is_some_and(|p| *p != target)
-        {
-            return Plan::Synth(Rejection::OrderExists);
-        }
-        if self
-            .op_pages
-            .get(&req.payment)
-            .is_some_and(|p| *p != target)
-        {
-            return Plan::Synth(Rejection::OperationAlreadyBound);
-        }
+        // The cross-page binding facts the map supplies to the routed page's
+        // kernel. The kernel's own rejection chain orders them (OrderExists
+        // before OperationAlreadyBound) and stores the rejection as the
+        // command's first result. Cross-page retained-conflict evidence is
+        // not a fact this layer supplies.
+        let bindings = PageBindings {
+            remote_order_exists: self
+                .order_pages
+                .get(&req.order_id)
+                .is_some_and(|p| *p != target),
+            remote_retained_conflict: false,
+            remote_operation_bound: self
+                .op_pages
+                .get(&req.payment)
+                .is_some_and(|p| *p != target),
+        };
         Plan::Kernel {
             page: target,
             selection,
             fresh: true,
+            bindings,
         }
     }
 }
@@ -1239,29 +1252,11 @@ impl<'a> Harness<'a> {
                 self.record(&got);
                 Ok(())
             }
-            Plan::Synth(rejection) => {
-                let got = self.subject.reserve(ctx, &req)?;
-                let want = Ok(AppliedReservation {
-                    original: ReserveOutcome::Rejected(rejection),
-                    replayed: false,
-                });
-                if got != want {
-                    return Err(format!(
-                        "cross-page binding: contract says {want:?}, map answered {got:?}"
-                    ));
-                }
-                self.cov.hit(format!(
-                    "reserve:synthesized-{}",
-                    rejection_label(rejection)
-                ));
-                self.cov
-                    .hit(format!("rejected:{}", rejection_label(rejection)));
-                Ok(())
-            }
             Plan::Kernel {
                 page,
                 selection,
                 fresh,
+                bindings,
             } => {
                 let got = self.subject.reserve(ctx, &req)?;
                 let kreq = kernel_request(&req, page, selection);
@@ -1271,7 +1266,7 @@ impl<'a> Harness<'a> {
                     .get_mut(&page)
                     .unwrap()
                     .kernel
-                    .reserve(ctx, kreq);
+                    .reserve_with_page_bindings(ctx, kreq, bindings);
                 if !agrees(&got, &want) {
                     return Err(format!(
                         "page {page}: bare kernel answered {want:?}, map answered {got:?}"
@@ -1287,7 +1282,20 @@ impl<'a> Harness<'a> {
                 match applied.original {
                     ReserveOutcome::Held(_) => self.cov.hit("reserve:Held"),
                     ReserveOutcome::Rejected(r) => {
-                        self.cov.hit(format!("rejected:{}", rejection_label(r)))
+                        self.cov.hit(format!("rejected:{}", rejection_label(r)));
+                        // A cross-page binding rejection stored as the
+                        // command's first result on the routed page (the
+                        // former synthesized answer is now a kernel record
+                        // that later replays).
+                        if fresh && bindings.remote_order_exists && r == Rejection::OrderExists {
+                            self.cov.hit("reserve:cross-page-OrderExists");
+                        }
+                        if fresh
+                            && bindings.remote_operation_bound
+                            && r == Rejection::OperationAlreadyBound
+                        {
+                            self.cov.hit("reserve:cross-page-OperationAlreadyBound");
+                        }
                     }
                 }
                 if applied.replayed {
