@@ -49,8 +49,21 @@
 //!   `Rejected(OperationAlreadyBound)` as the command's first result and
 //!   pins the route: an identical retry replays that first answer
 //!   (`replayed: true`) even after the order id later binds elsewhere,
-//!   capacity shifts or a grant cut. Observations route to the bound page
-//!   only.
+//!   capacity shifts or a grant cut. For a fresh reserve, retained conflict
+//!   evidence from other pages also participates in the kernel's rejection
+//!   order through `remote_retained_conflict`.
+//! - Event identity: `event_pages` pins each `(provider, account, event_id)`
+//!   to the page that first observed it and is never overwritten. A known
+//!   event key routes to that event page first; only a new key routes through
+//!   `operation_pages`. An incoming operation bound on a different page than
+//!   the event owner is the cross-page conflict neither page alone can see:
+//!   the map applies `Kernel::observe_cross_page_conflict`, which quarantines
+//!   both bound orders and retains the evidence once on the event page
+//!   when capacity permits.
+//!   `observe_capture_with_contexts` lets the caller supply the two current
+//!   contexts explicitly when the pages answer to different fences;
+//!   `observe_capture` supplies one context to both. The same event id under
+//!   a different provider or account is a separate event.
 //! - Order identity: `order_pages` binds each `order_id` to the single page
 //!   whose kernel holds the order, mirroring the kernel's `OrderExists`
 //!   rejection across pages. A fresh reserve routed to a different page than
@@ -299,8 +312,11 @@ pub struct DelegatedShow {
     /// cross-page half of the kernel's one-operation→one-order rule:
     /// `reserve` does not bind an operation already bound on another page.
     operation_pages: BTreeMap<ProviderOperation, u32>,
-    /// `(provider, account, event_id)` -> page index, for conflict routing of
-    /// observations whose operation is not bound on this show.
+    /// `(provider, account, event_id)` -> the page that first observed the
+    /// key. Recorded once on the first successful observation and never
+    /// overwritten: a known key routes here before `operation_pages`, and an
+    /// incoming operation bound on another page is the cross-page conflict
+    /// path.
     event_pages: BTreeMap<(KixId, KixId, KixId), u32>,
     ga_holds: BTreeMap<KixId, SlotHold>,
 }
@@ -481,14 +497,16 @@ impl DelegatedShow {
     /// the kernel's own first-result replay. A command the kernel already
     /// stored is pinned to its page — the route is never recomputed from
     /// current capacity. A fresh command whose order id or payment operation
-    /// is already bound on a different page carries that fact into the
-    /// routed page's `reserve_with_page_bindings`: the kernel stores
-    /// `Rejected(OrderExists)` or `Rejected(OperationAlreadyBound)` as the
-    /// command's first result in its own rejection order, and the route
-    /// pins like any other stored command, so an identical retry replays
-    /// the first answer even after later bindings, capacity shifts or a
-    /// grant cut. A kernel error (`Capacity`, `ClockRegression`,
-    /// `ExecutionFenced`, ...) stores nothing and pins no route.
+    /// is already bound on a different page, or whose payment operation is
+    /// named in another page's retained conflict evidence, carries that fact
+    /// into the routed page's `reserve_with_page_bindings`: the kernel stores
+    /// `Rejected(OrderExists)`, `Rejected(OperationQuarantined)` or
+    /// `Rejected(OperationAlreadyBound)` as the command's first result in its
+    /// own rejection order, and the route pins like any other stored command,
+    /// so an identical retry replays the first answer even after later
+    /// bindings, capacity shifts or a grant cut. A kernel error (`Capacity`,
+    /// `ClockRegression`, `ExecutionFenced`, ...) stores nothing and pins no
+    /// route.
     pub fn reserve(
         &mut self,
         ctx: Context,
@@ -519,31 +537,29 @@ impl DelegatedShow {
         {
             return Err(MappingError::GrantClosed);
         }
-        // The cross-page halves of the kernel's `OrderExists` and
-        // one-operation→one-order rules, supplied as restricted binding
-        // facts: an order id or payment already bound on another page must
-        // not bind a second order here — a second `Held` would strand the
-        // first order (`expire`/`mark_payment_unknown`/`order` and the GA
-        // `SlotHold` would all follow the newest binding). The routed page's
-        // kernel evaluates the facts in its own rejection order and stores
-        // the rejection as the command's first result, so the route pins
-        // below and an identical retry replays the first answer even after
-        // the order or operation later binds elsewhere, capacity shifts or
-        // a grant cut. The kernel consults the facts only for a fresh
-        // command; a stored record replays or conflicts before them.
-        // Cross-page retained-conflict evidence is not supplied here: only
-        // the routed page's own quarantine and retained evidence join that
-        // rejection. A kernel error stores nothing and pins no route.
-        let bindings = PageBindings {
-            remote_order_exists: self
-                .order_pages
-                .get(&request.order_id)
-                .is_some_and(|bound| *bound != page_index),
-            remote_retained_conflict: false,
-            remote_operation_bound: self
-                .operation_pages
-                .get(&request.payment)
-                .is_some_and(|bound| *bound != page_index),
+        // The kernel orders the binding rejections and records the first
+        // result. Stored commands consult only their pinned kernel record.
+        let bindings = if seen.is_some() {
+            PageBindings::default()
+        } else {
+            PageBindings {
+                remote_order_exists: self
+                    .order_pages
+                    .get(&request.order_id)
+                    .is_some_and(|bound| *bound != page_index),
+                remote_retained_conflict: self.pages.iter().any(|(&index, page)| {
+                    index != page_index
+                        && page
+                            .kernel
+                            .conflicts()
+                            .iter()
+                            .any(|conflict| conflict.operation == request.payment)
+                }),
+                remote_operation_bound: self
+                    .operation_pages
+                    .get(&request.payment)
+                    .is_some_and(|bound| *bound != page_index),
+            }
         };
         let page_scope = self.pages[&page_index].scope;
         let applied = self
@@ -726,29 +742,79 @@ impl DelegatedShow {
             .map_err(MappingError::Kernel)
     }
 
-    /// Records a capture observation on the page that owns the bound
-    /// operation, or on the page that first recorded the event key (the
-    /// conflict path for an unbound operation). Fact recording continues
-    /// after a cut: late facts are reconciled under current authority, never
-    /// dropped. A `ReturnRequired` outcome releases any GA slot hold to mirror
-    /// the kernel's inventory release, including a capture after expiry.
+    /// Records a capture observation under one context supplied to both
+    /// pages. A known event key routes to its first-observed page; only a new
+    /// key routes to the operation's bound page. When the two pages differ
+    /// and answer to different fences, this single-context form fails the
+    /// kernel's fence check without mutating either page; the caller then
+    /// supplies each page's current context through
+    /// [`Self::observe_capture_with_contexts`].
     pub fn observe_capture(
         &mut self,
         ctx: Context,
         observation: CaptureObservation,
     ) -> Result<ObservationOutcome, MappingError> {
+        self.observe_capture_with_contexts(ctx, ctx, observation)
+    }
+
+    /// Records a capture observation with the two current contexts named
+    /// explicitly: `event_ctx` for the page that first observed the event key
+    /// and `incoming_ctx` for the page that binds the incoming operation.
+    /// Fact recording continues after a cut: late facts are reconciled under
+    /// current authority, never dropped.
+    ///
+    /// A known `(provider, account, event_id)` routes to its first-observed
+    /// event page — ownership is never overwritten — and only a new key
+    /// routes to the operation's bound page. An incoming operation bound on a
+    /// different page than the event owner is the cross-page conflict neither
+    /// page alone can see, so the map applies
+    /// `Kernel::observe_cross_page_conflict`: both bound orders are
+    /// quarantined, and the event page retains the incoming observation as
+    /// conflict evidence once. If a new conflict exceeds evidence capacity,
+    /// both quarantines still take effect and the call returns `Capacity`.
+    /// This path preserves lifecycle states, stored first results, reserved
+    /// first-capture slots and GA holds.
+    ///
+    /// On a single page the event page's context drives a known key and the
+    /// operation page's context drives a new key. A `ReturnRequired` outcome
+    /// releases any GA slot hold to mirror the kernel's inventory release,
+    /// including a capture after expiry.
+    pub fn observe_capture_with_contexts(
+        &mut self,
+        event_ctx: Context,
+        incoming_ctx: Context,
+        observation: CaptureObservation,
+    ) -> Result<ObservationOutcome, MappingError> {
         let operation = observation.operation;
-        let event_key = (
-            observation.operation.provider,
-            observation.operation.account,
-            observation.event_id,
-        );
-        let page_index = self
-            .operation_pages
-            .get(&observation.operation)
-            .or_else(|| self.event_pages.get(&event_key))
-            .copied()
-            .ok_or(MappingError::UnknownOperation)?;
+        let event_key = (operation.provider, operation.account, observation.event_id);
+        let event_page = self.event_pages.get(&event_key).copied();
+        let operation_page = self.operation_pages.get(&operation).copied();
+        let (page_index, ctx) = match (event_page, operation_page) {
+            (Some(event_index), Some(incoming_index)) if event_index != incoming_index => {
+                // The two distinct page indices are the endpoints of this range.
+                let mut pages = self
+                    .pages
+                    .range_mut(event_index.min(incoming_index)..=event_index.max(incoming_index));
+                let (_, lower) = pages.next().expect("lower page");
+                let (_, upper) = pages.next_back().expect("upper page");
+                let (event, incoming) = if event_index < incoming_index {
+                    (lower, upper)
+                } else {
+                    (upper, lower)
+                };
+                return Kernel::observe_cross_page_conflict(
+                    &mut event.kernel,
+                    event_ctx,
+                    &mut incoming.kernel,
+                    incoming_ctx,
+                    observation,
+                )
+                .map_err(MappingError::Kernel);
+            }
+            (Some(event_index), _) => (event_index, event_ctx),
+            (None, Some(incoming_index)) => (incoming_index, incoming_ctx),
+            (None, None) => return Err(MappingError::UnknownOperation),
+        };
         let result = self
             .pages
             .get_mut(&page_index)
@@ -756,7 +822,7 @@ impl DelegatedShow {
             .kernel
             .observe_capture(ctx, observation)
             .map_err(MappingError::Kernel)?;
-        self.event_pages.insert(event_key, page_index);
+        self.event_pages.entry(event_key).or_insert(page_index);
         if result == ObservationOutcome::ReturnRequired {
             let page = &self.pages[&page_index];
             let order_id = page.orders.iter().copied().find(|order_id| {

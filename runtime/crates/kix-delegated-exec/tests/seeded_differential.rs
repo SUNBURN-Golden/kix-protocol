@@ -13,10 +13,12 @@
 //! mistake. In-memory only: no chain client, no durability, delegated execution
 //! stays disabled. It asserts nothing about private layout.
 //!
-//! Generator choices that exclude documented-undefined behaviour (named, not
-//! hidden):
-//! - capture event ids carry a page namespace, so one event key is only ever
-//!   recorded on one page. Cross-page event keys and quarantine are not asserted.
+//! Generator choices (named, not hidden):
+//! - capture event ids carry a page namespace. Most captures namespace the
+//!   event by the operation's bound page; a `foreign` share deliberately picks
+//!   the namespace from `ns` instead, so one event key is observed under
+//!   operations bound on different pages and the cross-page conflict path
+//!   runs. The coverage guard requires those cross-page events to occur.
 //! - the LCG is the one of `kix-kernel-v5/tests/v4_differential.rs`, but `below`
 //!   reads the high bits (`>> 33`): the low bits of this LCG are periodic.
 
@@ -131,35 +133,30 @@ struct ReserveGen {
 }
 
 #[derive(Clone, Copy, Debug)]
+struct CaptureGen {
+    op_pick: u8,
+    evt: u8,
+    ns: u8,
+    /// Use `ns` even for a bound operation, allowing an event from a
+    /// different page to collide with that operation's observation.
+    foreign: bool,
+    amount: u8,
+    evidence: u8,
+}
+
+#[derive(Clone, Copy, Debug)]
 enum Op {
     Reserve(ReserveGen),
     Replay(u8),
     Mutate(u8, u8),
     Expire(u8),
     MarkUnknown(u8),
-    Capture {
-        op_pick: u8,
-        evt: u8,
-        ns: u8,
-        amount: u8,
-        evidence: u8,
-    },
+    Capture(CaptureGen),
     Lookup(u8),
-    CreateGrant {
-        grant: u8,
-        delegate: u8,
-    },
-    Delegate {
-        grant: u8,
-        page: u32,
-    },
-    Revoke {
-        grant: u8,
-    },
-    Undelegate {
-        grant: u8,
-        page: u32,
-    },
+    CreateGrant { grant: u8, delegate: u8 },
+    Delegate { grant: u8, page: u32 },
+    Revoke { grant: u8 },
+    Undelegate { grant: u8, page: u32 },
 }
 
 /// Self-contained: every index is resolved modulo the state at run time and a
@@ -437,13 +434,14 @@ fn history(seed: u64, profile: &Profile) -> Vec<Step> {
                 8..=13 => Op::Mutate(pick, g.below(4) as u8),
                 14..=31 => Op::Expire(pick),
                 32..=44 => Op::MarkUnknown(pick),
-                45..=66 => Op::Capture {
+                45..=66 => Op::Capture(CaptureGen {
                     op_pick: pick,
-                    evt: g.below(5) as u8,
+                    evt: g.below(3) as u8,
                     ns: g.below(npages) as u8,
+                    foreign: g.below(2) == 0,
                     amount: g.below(5) as u8,
                     evidence: g.below(3) as u8,
-                },
+                }),
                 67..=72 => Op::Lookup(pick),
                 _ if !profile.delegation => Op::Expire(pick),
                 73..=76 => Op::CreateGrant {
@@ -560,13 +558,14 @@ fn observation_label(o: ObservationOutcome) -> &'static str {
     }
 }
 
-const REQUIRED_COMMANDS: [&str; 11] = [
+const REQUIRED_COMMANDS: [&str; 12] = [
     "cmd:reserve",
     "cmd:replay",
     "cmd:mutate",
     "cmd:expire",
     "cmd:mark_payment_unknown",
     "cmd:observe_capture",
+    "cmd:observe_capture_with_contexts",
     "cmd:order_lookup",
     "cmd:create_grant",
     "cmd:delegate_page",
@@ -625,7 +624,7 @@ const REQUIRED_OBSERVATIONS: [&str; 5] = [
     "Conflict",
 ];
 
-const REQUIRED_EXTRA: [&str; 18] = [
+const REQUIRED_EXTRA: [&str; 23] = [
     "reserve:Held",
     "reserve:replayed",
     // Cross-page binding rejections stored as first results (renamed from
@@ -633,6 +632,14 @@ const REQUIRED_EXTRA: [&str; 18] = [
     // first-record/replay semantics via `stored` and `check_replays`).
     "reserve:cross-page-OrderExists",
     "reserve:cross-page-OperationAlreadyBound",
+    // F02 event ownership: a cross-page event conflict actually occurs, under
+    // distinct current fences and at evidence capacity, and retained evidence
+    // fences a fresh binding (including an unbound identity) on another page.
+    "reserve:cross-page-OperationQuarantined",
+    "reserve:cross-page-OperationQuarantined-unbound",
+    "cross-page:conflict",
+    "cross-page:distinct-fences",
+    "cross-page:capacity-unretained",
     "ga:hold",
     "ga:release",
     "ga:release-on-capture",
@@ -732,6 +739,16 @@ impl Subject {
     fn observe(&mut self, ctx: Context, obs: &CaptureObservation) -> Called<ObservationOutcome> {
         let show = &mut self.show;
         guarded(|| show.observe_capture(ctx, obs.clone()))
+    }
+
+    fn observe_with_contexts(
+        &mut self,
+        event_ctx: Context,
+        incoming_ctx: Context,
+        obs: &CaptureObservation,
+    ) -> Called<ObservationOutcome> {
+        let show = &mut self.show;
+        guarded(|| show.observe_capture_with_contexts(event_ctx, incoming_ctx, obs.clone()))
     }
 }
 
@@ -1013,15 +1030,24 @@ impl Model {
         }
         // The cross-page binding facts the map supplies to the routed page's
         // kernel. The kernel's own rejection chain orders them (OrderExists
-        // before OperationAlreadyBound) and stores the rejection as the
-        // command's first result. Cross-page retained-conflict evidence is
-        // not a fact this layer supplies.
+        // before OperationQuarantined before OperationAlreadyBound) and stores
+        // the rejection as the command's first result. Retained conflict
+        // evidence on another page fences an unbound identity too; only
+        // retained evidence blocks, never a conflict whose evidence was not
+        // retained. The existing per-page conflict records are traversed.
         let bindings = PageBindings {
             remote_order_exists: self
                 .order_pages
                 .get(&req.order_id)
                 .is_some_and(|p| *p != target),
-            remote_retained_conflict: false,
+            remote_retained_conflict: self.pages.iter().any(|(&p, pm)| {
+                p != target
+                    && pm
+                        .kernel
+                        .conflicts()
+                        .iter()
+                        .any(|c| c.operation == req.payment)
+            }),
             remote_operation_bound: self
                 .op_pages
                 .get(&req.payment)
@@ -1159,13 +1185,7 @@ impl<'a> Harness<'a> {
             }
             Op::Expire(pick) => self.do_expire(step, now, self.pick_order(pick)),
             Op::MarkUnknown(pick) => self.do_mark(step, now, self.pick_order(pick)),
-            Op::Capture {
-                op_pick,
-                evt,
-                ns,
-                amount: amount_pick,
-                evidence,
-            } => self.do_capture(step, now, op_pick, evt, ns, amount_pick, evidence),
+            Op::Capture(capture) => self.do_capture(step, now, capture),
             Op::Lookup(pick) => self.do_lookup(self.pick_order(pick)),
             Op::CreateGrant { grant, delegate } => self.do_create_grant(grant, delegate),
             Op::Delegate { grant, page } => self.do_delegate(now, grant_id(grant), page),
@@ -1295,6 +1315,18 @@ impl<'a> Harness<'a> {
                             && r == Rejection::OperationAlreadyBound
                         {
                             self.cov.hit("reserve:cross-page-OperationAlreadyBound");
+                        }
+                        // Retained conflict evidence on another page fences a
+                        // fresh binding here, including an unbound identity.
+                        if fresh
+                            && bindings.remote_retained_conflict
+                            && r == Rejection::OperationQuarantined
+                        {
+                            self.cov.hit("reserve:cross-page-OperationQuarantined");
+                            if !self.m.op_pages.contains_key(&req.payment) {
+                                self.cov
+                                    .hit("reserve:cross-page-OperationQuarantined-unbound");
+                            }
                         }
                     }
                 }
@@ -1485,29 +1517,33 @@ impl<'a> Harness<'a> {
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn do_capture(
-        &mut self,
-        step: &Step,
-        now: u64,
-        op_pick: u8,
-        evt: u8,
-        ns: u8,
-        amount_pick: u8,
-        evidence: u8,
-    ) -> Result<(), String> {
+    fn do_capture(&mut self, step: &Step, now: u64, capture: CaptureGen) -> Result<(), String> {
         self.cov.hit("cmd:observe_capture");
+        let CaptureGen {
+            op_pick,
+            evt,
+            ns,
+            foreign,
+            amount: amount_pick,
+            evidence,
+        } = capture;
         let operation = if self.m.known_ops.is_empty() || op_pick % 8 == 7 {
             provider_op(GHOST_ORDER)
         } else {
             self.m.known_ops[usize::from(op_pick) % self.m.known_ops.len()]
         };
-        let namespace = self
-            .m
-            .op_pages
-            .get(&operation)
-            .copied()
-            .unwrap_or(u32::from(ns));
+        // A foreign namespace decouples the event key from the operation's
+        // bound page, so the same key can be observed under operations bound
+        // on different pages: the cross-page conflict path.
+        let namespace = if foreign {
+            u32::from(ns)
+        } else {
+            self.m
+                .op_pages
+                .get(&operation)
+                .copied()
+                .unwrap_or(u32::from(ns))
+        };
         let observation = CaptureObservation {
             event_id: tag(EVT, evt.wrapping_mul(8).wrapping_add(namespace as u8)),
             operation,
@@ -1515,35 +1551,91 @@ impl<'a> Harness<'a> {
             evidence_hash: Hash32::from_bytes([5 + evidence % 2; 32]),
         };
         let key = (operation.provider, operation.account, observation.event_id);
-        let target = self
-            .m
-            .op_pages
-            .get(&operation)
-            .or_else(|| self.m.event_pages.get(&key))
-            .copied();
-        let Some(page) = target else {
-            let ctx = self.m.ctx(step.fence, self.m.first_page(), now);
-            let got = self.subject.observe(ctx, &observation)?;
-            if got != Err(MappingError::UnknownOperation) {
-                return Err(format!(
-                    "unbound operation, unseen event: expected UnknownOperation, got {got:?}"
-                ));
-            }
-            if self.profile.strict {
-                let first = self.m.first_page();
-                let want = self
-                    .m
-                    .pages
-                    .get_mut(&first)
-                    .unwrap()
-                    .kernel
-                    .observe_capture(ctx, observation);
+        let event_page = self.m.event_pages.get(&key).copied();
+        let op_page = self.m.op_pages.get(&operation).copied();
+        let page = match (event_page, op_page) {
+            (Some(ep), Some(op)) if ep != op => {
+                // Cross-page conflict: the event page owns the key and the
+                // incoming page binds the operation. The caller names both
+                // current contexts explicitly; one iteration of the model's
+                // pages yields the two disjoint kernel borrows.
+                self.cov.hit("cmd:observe_capture_with_contexts");
+                let event_ctx = self.m.ctx(step.fence, ep, now);
+                let incoming_ctx = self.m.ctx(step.fence, op, now);
+                let got =
+                    self.subject
+                        .observe_with_contexts(event_ctx, incoming_ctx, &observation)?;
+                let want = {
+                    let mut event_kernel = None;
+                    let mut incoming_kernel = None;
+                    for (&index, pm) in self.m.pages.iter_mut() {
+                        if index == ep {
+                            event_kernel = Some(&mut pm.kernel);
+                        } else if index == op {
+                            incoming_kernel = Some(&mut pm.kernel);
+                        }
+                    }
+                    Kernel::observe_cross_page_conflict(
+                        event_kernel.expect("event page"),
+                        event_ctx,
+                        incoming_kernel.expect("operation page"),
+                        incoming_ctx,
+                        observation.clone(),
+                    )
+                };
                 if !agrees(&got, &want) {
-                    return Err(format!("bare kernel answered {want:?}, map {got:?}"));
+                    return Err(format!(
+                        "cross-page {ep}/{op}: bare kernels answered {want:?}, map answered {got:?}"
+                    ));
                 }
+                self.cut_check_fact("observe_cross_page_conflict", step, ep, &got)?;
+                self.record(&got);
+                match want {
+                    Ok(outcome) => {
+                        self.cov
+                            .hit(format!("observed:{}", observation_label(outcome)));
+                        self.cov.hit("cross-page:conflict");
+                        if self.m.fence(ep) != self.m.fence(op) {
+                            self.cov.hit("cross-page:distinct-fences");
+                        }
+                        // Ownership stays with the event page; the conflict
+                        // records no normal capture and releases no GA hold.
+                    }
+                    Err(KernelError::Capacity) => {
+                        self.cov.hit("cross-page:capacity-unretained");
+                    }
+                    Err(_) => {}
+                }
+                return Ok(());
             }
-            self.record(&got);
-            return Ok(());
+            // A known key routes to its event page whether or not the
+            // operation is bound there; a new key routes to the bound page.
+            (Some(ep), _) => ep,
+            (None, Some(op)) => op,
+            (None, None) => {
+                let ctx = self.m.ctx(step.fence, self.m.first_page(), now);
+                let got = self.subject.observe(ctx, &observation)?;
+                if got != Err(MappingError::UnknownOperation) {
+                    return Err(format!(
+                        "unbound operation, unseen event: expected UnknownOperation, got {got:?}"
+                    ));
+                }
+                if self.profile.strict {
+                    let first = self.m.first_page();
+                    let want = self
+                        .m
+                        .pages
+                        .get_mut(&first)
+                        .unwrap()
+                        .kernel
+                        .observe_capture(ctx, observation);
+                    if !agrees(&got, &want) {
+                        return Err(format!("bare kernel answered {want:?}, map {got:?}"));
+                    }
+                }
+                self.record(&got);
+                return Ok(());
+            }
         };
         let ctx = self.m.ctx(step.fence, page, now);
         let got = self.subject.observe(ctx, &observation)?;
@@ -1564,7 +1656,9 @@ impl<'a> Harness<'a> {
         if let Ok(outcome) = want {
             self.cov
                 .hit(format!("observed:{}", observation_label(outcome)));
-            self.m.event_pages.insert(key, page);
+            // The first successful observation pins the event page; a known
+            // key never overwrites its owner.
+            self.m.event_pages.entry(key).or_insert(page);
             if outcome == ObservationOutcome::ReturnRequired
                 && let Some(order) = self.m.op_orders.get(&operation)
                 && let Some(hold) = self.m.holds.remove(order)
