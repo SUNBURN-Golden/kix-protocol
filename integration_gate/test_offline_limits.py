@@ -9050,5 +9050,231 @@ class FsmReadinessTests(_CommerceDispatchCase):
                     self.assertEqual(journal.read_bytes(), journal_bytes)
 
 
+# F01 direct reservation admission guard (ADR-0004 §5). Setup bodies mirror the
+# published journey fixture shapes with guard-scoped identities; every command
+# goes through FsmHost.call on the product composition.
+_GUARD_CLOCK_MS = 1000000
+_GUARD_REQUEST = '11' * 32
+_GUARD_SETUP_STEPS = (
+    ('reservation_set_clock', {
+        'subject_id': 'clock', 'idempotency_key': 'guard-clock', 'now_ms': _GUARD_CLOCK_MS}),
+    ('reservation_register_show', {
+        'show_id': 'show-guard', 'organizer_role': 'organizer-1', 'capacity': 4,
+        'gate_roles': ['gate-1', 'gate-2'], 'primary_price': 12000, 'resale_cap': 15000,
+        'resale_allowed': True, 'organizer_bps': 100, 'platform_bps': 100,
+        'idempotency_key': 'guard-show'}),
+    ('reservation_hold', {
+        'reservation_id': 'reserve-G', 'idempotency_key': 'guard-hold',
+        'show_id': 'show-guard', 'slot': 0, 'buyer_role': 'buyer-G1',
+        'expires_ms': 1900000}),
+    ('reservation_confirm', {
+        'order_id': 'order-G', 'idempotency_key': 'guard-order',
+        'reservation_id': 'reserve-G', 'amount': 12000, 'quote_ref': 'quote-G'}),
+    ('reservation_observe_payment', {
+        'order_id': 'order-G', 'idempotency_key': 'guard-payment',
+        'payment_ref': 'a1' * 32, 'amount': 12000}),
+    ('reservation_issue', {
+        'issuance_id': 'issue-G', 'idempotency_key': 'guard-issue', 'order_id': 'order-G'}),
+    ('resale_set_clock', {
+        'subject_id': 'clock', 'idempotency_key': 'guard-resale-clock',
+        'now_ms': _GUARD_CLOCK_MS}),
+)
+_GUARD_ADOPT_STEPS = (
+    ('resale_adopt_issued', {
+        'right_id': 'issue-G', 'idempotency_key': 'guard-adopt', 'show_id': 'show-guard',
+        'organizer_role': 'organizer-1', 'capacity': 4, 'gate_roles': ['gate-1', 'gate-2'],
+        'primary_price': 12000, 'resale_cap': 15000, 'resale_allowed': True,
+        'organizer_bps': 100, 'platform_bps': 100, 'reservation_id': 'reserve-G',
+        'slot': 0, 'buyer_role': 'buyer-G1', 'expires_ms': 1900000, 'order_id': 'order-G',
+        'amount': 12000, 'quote_ref': 'quote-G', 'payment_ref': 'a1' * 32}),
+)
+_GUARD_LIST_STEP = ('resale_list_resale', {
+    'listing_id': 'list-G', 'idempotency_key': 'guard-list', 'right_id': 'issue-G',
+    'version': 1, 'seller_role': 'buyer-G1', 'recipient_role': 'buyer-G2',
+    'amount': 12000, 'expires_ms': 1900000, 'reservation_id': 'reserve-G'})
+_GUARD_TRANSFER_STEPS = (
+    _GUARD_LIST_STEP,
+    ('resale_observe_resale_payment', {
+        'listing_id': 'list-G', 'idempotency_key': 'guard-resale-payment',
+        'payment_ref': 'c3' * 32, 'amount': 12000, 'buyer_role': 'buyer-G2'}),
+    ('resale_accept_resale', {
+        'transfer_id': 'transfer-G', 'idempotency_key': 'guard-accept',
+        'listing_id': 'list-G'}),
+)
+
+
+class ReservationOwnershipGuardTests(unittest.TestCase):
+    """Direct reservation commands through FsmHost share the resale ownership.
+
+    After a transfer the original purchaser's direct authorize/consume is
+    STALE_VERSION with zero new consume effects; a live listing on an adopted
+    right is LISTING_LOCKED; unadopted original issuance keeps the existing
+    admission path and the first-result lookup stays effect-free.
+    """
+
+    def _host(self, *, adopt=True):
+        from integration_gate.fsm_host import FsmHost
+
+        host = FsmHost()
+        steps = list(_GUARD_SETUP_STEPS) + (list(_GUARD_ADOPT_STEPS) if adopt else [])
+        for action, body in steps:
+            host.call(action, deepcopy(body))
+        return host
+
+    def _transfer(self, host):
+        for action, body in _GUARD_TRANSFER_STEPS:
+            host.call(action, deepcopy(body))
+
+    def _snapshot(self, host):
+        return {
+            name: (machine.canonical_state(), machine.state_digest(), machine.export_journal())
+            for name, machine in host.machines.items()
+        }
+
+    def _authorize_body(self, *, admission_id='admit-G', key='guard-admit'):
+        return {
+            'admission_id': admission_id, 'idempotency_key': key, 'right_id': 'issue-G',
+            'version': 1, 'holder_role': 'buyer-G1', 'gate_role': 'gate-1',
+            'request': _GUARD_REQUEST, 'expires_ms': 1100000,
+        }
+
+    def _consume_body(self, *, consume_id='consume-G', key='guard-consume'):
+        return {
+            'consume_id': consume_id, 'idempotency_key': key, 'right_id': 'issue-G',
+            'version': 1, 'gate_role': 'gate-1', 'request': _GUARD_REQUEST,
+        }
+
+    def test_direct_authorize_after_transfer_is_stale(self):
+        from integration_gate.fsm_host import FsmRejected
+
+        host = self._host()
+        self._transfer(host)
+        before = self._snapshot(host)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission', self._authorize_body())
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        self.assertEqual(self._snapshot(host), before)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission',
+                      self._authorize_body(admission_id='admit-G2', key='guard-admit-2'))
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        self.assertEqual(self._snapshot(host), before)
+        booking = host.machines['reservation'].view('reserve-G')
+        self.assertEqual(booking['phase'], 'ISSUED')
+        self.assertIsNone(booking['admission_id'])
+        self.assertEqual(booking['right']['version'], 1)
+        moved = host.machines['resale'].view_right('issue-G')['right']
+        self.assertEqual((moved['holder_role'], moved['version']), ('buyer-G2', 2))
+
+    def test_direct_consume_after_transfer_is_stale(self):
+        from integration_gate.fsm_host import FsmRejected
+
+        host = self._host()
+        self._transfer(host)
+        before = self._snapshot(host)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_consume', self._consume_body())
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        self.assertEqual(self._snapshot(host), before)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_consume',
+                      self._consume_body(consume_id='consume-G2', key='guard-consume-2'))
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        self.assertEqual(self._snapshot(host), before)
+        reservation = host.machines['reservation']
+        self.assertEqual(
+            sum(entry['op'] == 'consume' for entry in reservation.export_journal()), 0)
+        booking = reservation.view('reserve-G')
+        self.assertEqual(booking['phase'], 'ISSUED')
+        self.assertIsNone(booking['consume_id'])
+        self.assertEqual(booking['right']['state'], 'ACTIVE')
+
+    def test_active_listing_blocks_direct_authorization(self):
+        from integration_gate.fsm_host import FsmRejected
+
+        host = self._host()
+        action, body = _GUARD_LIST_STEP
+        host.call(action, deepcopy(body))
+        before = self._snapshot(host)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission', self._authorize_body())
+        self.assertEqual(caught.exception.code, 'LISTING_LOCKED')
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_consume', self._consume_body())
+        self.assertEqual(caught.exception.code, 'LISTING_LOCKED')
+        self.assertEqual(self._snapshot(host), before)
+
+    def test_unadopted_original_issuance_admission_succeeds(self):
+        host = self._host(adopt=False)
+        authorized = host.call('reservation_authorize_admission', self._authorize_body())
+        self.assertEqual(authorized['applied'], 'authorize_admission')
+        self.assertEqual(authorized['reservation']['phase'], 'ADMISSION_AUTHORIZED')
+        consumed = host.call('reservation_consume', self._consume_body())
+        self.assertEqual(consumed['applied'], 'consume')
+        self.assertEqual(consumed['evidence']['decision'], 'CONSUMED_ONCE')
+        self.assertEqual(consumed['evidence']['version_after'], 2)
+        self.assertEqual(host.machines['reservation'].view('reserve-G')['phase'], 'CONSUMED')
+
+    def test_adopted_fresh_original_issuance_admission_succeeds(self):
+        host = self._host()
+        resale_before = self._snapshot(host)['resale']
+        authorized = host.call('reservation_authorize_admission', self._authorize_body())
+        self.assertEqual(authorized['applied'], 'authorize_admission')
+        consumed = host.call('reservation_consume', self._consume_body())
+        self.assertEqual(consumed['evidence']['decision'], 'CONSUMED_ONCE')
+        self.assertEqual(host.machines['reservation'].view('reserve-G')['phase'], 'CONSUMED')
+        # The ownership source is read only on the direct admission path.
+        self.assertEqual(self._snapshot(host)['resale'], resale_before)
+
+    def test_rejected_key_replays_original_error_without_new_effect(self):
+        from integration_gate.fsm_host import FsmRejected
+
+        host = self._host()
+        self._transfer(host)
+        body = self._authorize_body()
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission', deepcopy(body))
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        before = self._snapshot(host)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission', deepcopy(body))
+        self.assertEqual(caught.exception.code, 'STALE_VERSION')
+        self.assertEqual(self._snapshot(host), before)
+        changed = deepcopy(body)
+        changed['admission_id'] = 'admit-other'
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission', changed)
+        self.assertEqual(caught.exception.code, 'IDEMPOTENCY_CONFLICT')
+        self.assertEqual(self._snapshot(host), before)
+
+    def test_first_result_replay_after_listing_has_no_new_effect(self):
+        from integration_gate.fsm_host import FsmRejected
+
+        host = self._host()
+        body = self._authorize_body()
+        first = host.call('reservation_authorize_admission', deepcopy(body))
+        # Let the authorization expire, then open a listing on the same right.
+        host.call('reservation_set_clock', {
+            'subject_id': 'clock', 'idempotency_key': 'guard-clock-2', 'now_ms': 1200000})
+        host.call('resale_set_clock', {
+            'subject_id': 'clock', 'idempotency_key': 'guard-resale-clock-2',
+            'now_ms': 1200000})
+        action, list_body = _GUARD_LIST_STEP
+        host.call(action, deepcopy(list_body))
+        before = self._snapshot(host)
+        replayed = host.call('reservation_authorize_admission', deepcopy(body))
+        self.assertIs(replayed['duplicate'], True)
+        self.assertIsNone(replayed['applied'])
+        self.assertEqual(
+            {k: v for k, v in replayed.items() if k not in ('duplicate', 'applied')},
+            {k: v for k, v in first.items() if k not in ('duplicate', 'applied')})
+        self.assertEqual(self._snapshot(host), before)
+        with self.assertRaises(FsmRejected) as caught:
+            host.call('reservation_authorize_admission',
+                      self._authorize_body(admission_id='admit-G2', key='guard-admit-2'))
+        self.assertEqual(caught.exception.code, 'LISTING_LOCKED')
+        self.assertEqual(self._snapshot(host), before)
+
+
 if __name__ == '__main__':
     unittest.main()
