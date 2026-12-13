@@ -2,7 +2,7 @@
 
 Date: 2026-12-14.
 Status: 설계 결정 기록(proposed). 설계 선택은 실행 계획에서 완료됐다(Codex gpt-6.3-astra xhigh 실행 계획 `exec-plan-astra63-1213.md` §3, JunTae 승인 2026-12-13). 이 문서는 그 선택을 저장소의 결정 기록으로 작성한 것이며 정식 검토 대상이다. 구현 완료나 정식 감사 완료를 주장하지 않는다. 병합은 설계 결정의 기록 채택이지 구현 착수·완료나 감사 완료가 아니다.
-Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e560993bbd4c3ffec1be1` (브랜치 `agent/kix-x63-reissue-adr` HEAD와 동일). 빌더 세션은 `git fetch`를 실행하지 않았다(슈퍼바이저가 git·네트워크를 담당). 이 값은 세션 시작 시점의 로컬 캐시 기준이며 영구 최신 HEAD가 아니다. 아래 인용의 줄 번호는 이 base 기준이다.
+Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e560993bbd4c3ffec1be1` (최초 작성 세션 시작 시점의 브랜치 `agent/kix-x63-reissue-adr` HEAD와 동일). 빌더 세션은 `git fetch`를 실행하지 않았다(슈퍼바이저가 git·네트워크를 담당). 이 값은 세션 시작 시점의 로컬 캐시 기준이며 영구 최신 HEAD가 아니다. 아래 인용의 줄 번호는 이 base 기준이다.
 노드: `x63-reissue-adr` (issue 없음, `docs/tasks/`에 이 노드를 이름하는 파일 없음). `docs/adr/`에는 `0001`–`0003`이 있었으므로 다음 빈 번호인 0004를 쓴다.
 
 ## 0. 상태와 효력
@@ -44,7 +44,7 @@ Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e56099
 ### 2.1 용어 정의
 
 - **`LOCAL_RESALE_ADMISSION_V2`** — 이 ADR이 정의하는 로컬 전용 검표 자격 프로파일. 기존 §9–11 기계에 명령을 더하지 않고, 이전이 수락된 권리 하나를 인계받은 로컬 통합 세션 안에서만 재발급·허가·소비·조회 동작을 제공한다. 공개 카탈로그 명령이 아니다.
-- **`REISSUE_PENDING`** — 이전이 수락되어 인계가 확인된 시점부터 정확히 하나의 재발급이 성공할 때까지의 자격 상태. 이 동안 양수인에게 유효한 로컬 자격이 없으므로 검표 허가는 성립하지 않는다(거절). 재발급 중 오류가 나도 이전 사실은 유지되고 상태는 `REISSUE_PENDING`에 남는다. 판매자에게 자동 복귀시키지 않는다. 오류 코드가 아니라 자격 상태다.
+- **`REISSUE_PENDING`** — `accept_resale`이 **수락된 즉시** 시작되어 정확히 하나의 재발급이 성공할 때까지의 자격 상태(§3 행 4). 인계 확인(§4)은 이 상태의 시작점이 아니라 재발급으로 그 상태를 끝내기 위한 선행 조건이다. 이 동안 양수인에게 유효한 로컬 자격이 없으므로 검표 허가는 성립하지 않는다(거절). 인계가 실패하거나 재발급 중 오류가 나도 이전 사실과 판매자 자격 무효는 유지되고 상태는 `REISSUE_PENDING`에 남는다. 판매자에게 자동 복귀시키지 않는다. 오류 코드가 아니라 자격 상태다.
 - **`local_credential_reissued`** — 새 프로파일의 로컬 자격 재발급 성공 여부만 표시하는 구분 필드. 기존 `venue_credential_reissued`(현장 자격 재발급)와 별개이며, 그 필드를 참으로 바꾸지 않는다.
 
 ## 3. 상태 전이
@@ -60,6 +60,8 @@ Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e56099
 | 7 | `consume` | buyer | 3 | `CONSUMED_ONCE`, 이후 신규 소비 거절 |
 | 8 | `settlement` | buyer | 3 | 검표 상태를 유지한 채 별도 정산 진행 |
 
+`REISSUE_PENDING` 구간은 행 4에서 행 5까지다. 인계 성공·실패(§4)와 재발급 실패(§6)는 이 상태를 끝내지 않으며, 재발급 성공만 끝낸다. 이 구간 전체에서 검표 허가는 모든 경로에서 거절된다.
+
 `reissue`는 버전을 추가로 올리지 않는다. 이전이 버전을 한 번 올리고(§10.6), 실제 소비가 한 번 더 올린다(§11.2 `:827`). 리셀이 없는 경로의 버전 순서는 §9.6(`:538`) 그대로다(발행 1, 소비 2). `1 → 2 → 3`은 이 프로파일의 리셀 경로에만 적용한다.
 
 무효화 기제: `MockGates.accept_resale`(`mock_gates.py:469-516`)는 보유자를 수신자로 교체하고 버전을 1 올리며 리스팅·검표 허가를 권리에서 떨어뜨린다. 살아 있는 검표 허가가 묶인 예약에 있으면 이전 자체가 `ADMISSION_LOCKED`로 거절되므로(`resale_fsm.py:874`, 계약 §10.8), 이전이 수락된 경로에서 판매자 쪽 살아 있는 허가는 남지 않는다. 이전 수락 후 판매자의 v1 제시는 버전이 보유자보다 먼저라는 §11.3 순서에 따라 `STALE_VERSION`으로 거절된다.
@@ -68,7 +70,8 @@ Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e56099
 
 - `ReservationMachine`의 원발행 기록은 최초 구매자와 버전 1을 유지한다. 발행 영수증(`kind = 1`)과 재생 스냅샷의 버전 1은 역사적 사실이다(§9.4 `:474`).
 - `ResaleMachine`의 이전 영수증은 새 보유자와 버전 2의 이전 사실을 보존한다.
-- 로컬 통합 세션은 이전이 수락된 권리 하나를 검표 전용 상태로 인계한다. 인계에는 실제 `accept_resale` 영수증과 `view`·`view_right`의 교차 검증이 필요하고, 보유자·`right_id`·`version_after`·공연·좌석·payment reference·transfer ID가 일치해야 한다. 인계 시점 결과는 `REISSUE_PENDING`이다. 세션이 임의의 권리 dict를 입력받아 권리를 생성할 수 없다.
+- 로컬 통합 세션은 이전이 수락된 권리 하나를 검표 전용 상태로 인계한다. 인계에는 실제 `accept_resale` 영수증과 `view`·`view_right`의 교차 검증이 필요하고, 보유자·`right_id`·`version_after`·공연·좌석·payment reference·transfer ID가 일치해야 한다. 인계 시점 결과는 `REISSUE_PENDING`이다 — 이 상태는 수락 시점부터 이미 시작되어 있고(§3 행 4), 인계 성공은 그 상태를 끝내지 않고 검표 권위만 옮긴다. 세션이 임의의 권리 dict를 입력받아 권리를 생성할 수 없다.
+- **인계 실패.** `accept_resale`이 성공했어도 영수증·`view`·`view_right` 교차 검증이 실패하면(보유자·`right_id`·`version_after`·공연·좌석·payment reference·transfer ID 불일치, 또는 영수증·조회 불가) 인계는 실패한다. 실패한 인계는 수락된 이전 사실과 판매자 자격 무효를 보존한다 — 이 둘은 리셀 기계가 이미 수락한 사실이며 롤백하지 않는다. 통합 세션에 검표 권위를 만들지 않고 양수인에게 로컬 자격을 발급하지 않는다(`local_credential_reissued`는 거짓으로 남는다). 권리는 `REISSUE_PENDING`에 남으며, 그 권리에 대해 인계가 확인될 때까지 검표 허가·소비는 모든 경로에서 거절된다: 옛 보유자의 옛 버전 제시는 `STALE_VERSION`(§11.4)이고, 직접 예약 경로는 소유권 원천을 확인할 수 없으면 fail-closed 거절이다(§5). 인계 실패는 로컬 세션 수립 실패이지 새 공개 카탈로그 명령·오류 코드가 아니다. 재검증은 영수증·조회를 다시 읽는 명시적 행동이며 자동 재시도 루프가 아니고(§6), 같은 권리의 두 번째 이전이나 두 번째 리셀을 열지 않는다.
 - 인계 후 현재 검표 권위는 그 세션이 독점 소유하는 `MockGates` 상태 한 개다. 인계 후 원래 리셀 상태와 새 검표 상태에 동시 쓰기를 허용하지 않는다.
 - 원래 리셀 기계의 상태는 이전 시점의 읽기 전용 근거로 사용한다. **이 시연에서는 같은 권리의 두 번째 리셀을 허용하지 않는다**(인계 세션이 그 권리의 추가 리셀 쓰기를 차단). 이것은 기존 §10.2(`:621-622`)의 "이전 뒤 새 리스팅은 새 보유자·새 버전으로만 열린다"를 바꾸지 않는다. 그 규칙은 원래 리셀 기계의 계약으로 남고, 이 프로파일의 인계 세션이 그 경로를 열지 않는다.
 - 통합 조회는 현재 검표 상태와 원발행·이전 영수증을 분리해서 반환한다.
@@ -96,17 +99,18 @@ Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e56099
 
 검표 허가는 여기에 `gate_role`, `request`, `expires_ms`를 결합한다.
 
-- 동일 명령 키와 동일 payload는 최초 영수증을 반환한다(`duplicate: true`, `applied: null`, 효과 한 번 — §9.4·§10.7·§11.5의 최초 결과 규칙).
+- 동일 명령 키와 동일 payload로 이미 **수락된** 명령은 최초 영수증을 반환한다(`duplicate: true`, `applied: null`, 효과 한 번 — §9.4·§10.7·§11.5의 최초 결과 규칙).
 - 동일 명령 키와 다른 payload는 `IDEMPOTENCY_CONFLICT`로 거절한다.
+- 동일 명령 키와 동일 payload로 이미 **거절된** 명령은 살아 있는 기계 안에서 같은 오류를 다시 낸다(§9.4 `:475`, §10.7 `:720`, §11.5 `:902`). 보존된 거절은 묶인 상태가 나중에 바뀌어도 그 키에 원래 오류를 재현하며, 새 효과에는 새 키가 필요하다(§9.4 `:485-486`). 기존 회귀 [`test_resale_fsm.py:460-484`](../../reference/booking_resale_admission/test_resale_fsm.py)가 정산 커밋 전후 같은 키의 `SETTLEMENT_NOT_COMMITTED` 재현과 저널·묶인 상태 불변을 이미 검증한다.
 - 다른 키를 사용해 같은 이전에 두 번째 자격을 발급할 수도 없다. 이전 한 건당 유효 자격 하나, 권리 한 개당 소비 효과 하나다.
-- 재발급 중 오류가 발생하면 이전 사실은 유지하고 자격을 `REISSUE_PENDING`에 둔다. 판매자에게 자동 복귀시키지 않는다.
+- 인계가 실패하거나 재발급 중 오류가 발생하면 이전 사실과 판매자 자격 무효는 유지되고 자격은 `REISSUE_PENDING`에 남는다. 판매자에게 자동 복귀시키지 않는다. 실패한 인계는 검표 권위·양수인 자격을 만들지 않는다(§4).
 
 실패와 replay의 의미:
 
 - `UNKNOWN`은 실패가 아니다. 불확실한 리셀 결제에서는 이전·재발급·소비·정산을 진행하지 않는다. 명시적으로 확인된 결제 사실만 이전을 완료한다.
 - 응답 유실 뒤에는 운영자가 명시적으로 최초 결과 조회를 수행해 복구한다. 조회가 신규 명령 실행으로 이어지지 않는다. 원래 operation identity를 유지한다.
 - 자동 재전송, 자동 복구 루프, 전체 상태 초기화는 금지한다.
-- 거절된 명령은 저널에 들어가지 않고 상태를 바꾸지 않는다(§9.4·§11.5).
+- 거절된 명령은 저널에 들어가지 않고 비즈니스 상태(권리·재고·허가·소비)를 바꾸지 않는다(§9.4 `:479`, §10.7 `:722`, §11.5 `:904`). 거절이 키에 멱등성 기록으로 보존되는 것과 구분한다: 살아 있는 기계는 그 키에 원래 오류를 재현하지만, `restore`는 거절 기록을 복원하지 않는다(§9.4 `:479,486`).
 
 기존 `venue_credential_reissued`, `admission_routing_production`, `offline_admission`, `funds_executed`, `economic_finality_claimed`는 계속 `false`다. 새 프로파일의 로컬 재발급 여부는 `local_credential_reissued`로 구분한다(§2.1).
 
@@ -143,12 +147,13 @@ Base: 이 세션에서 관측한 로컬 `origin/main` `828d1c362713df20e11e56099
 
 관측 base `828d1c362713df20e11e560993bbd4c3ffec1be1` 기준.
 
-- `docs/contracts/BOOKING_RESALE_ADMISSION_GATES.md` §9.4 `:468-496`; §9.5 `:498-531`; §9.6 `:533-539`; §10.2 `:597-622`; §10.5 `:659-696`; §10.6 `:698-711`; §10.8 `:735-760`; §11.2 `:819-838`; §11.3 `:840-867`; §11.4 `:869-893`; §11.7 `:943-955`.
+- `docs/contracts/BOOKING_RESALE_ADMISSION_GATES.md` §9.4 `:468-496`; §9.5 `:498-531`; §9.6 `:533-539`; §10.2 `:597-622`; §10.5 `:659-696`; §10.6 `:698-711`; §10.7 `:713-733`; §10.8 `:735-760`; §11.2 `:819-838`; §11.3 `:840-867`; §11.4 `:869-893`; §11.5 `:895-917`; §11.7 `:943-955`.
 - `reference/booking_resale_admission/mock_gates.py:19`(`ADMISSION_WINDOW_MS`), `:469-516`(`accept_resale`), `:518-573`(`authorize_admission`), `:575-631`(`consume_admission`), `:935`(`generation == 1` 불변식).
 - `reference/booking_resale_admission/resale_fsm.py:869`(`ALREADY_CONSUMED`), `:874`(`ADMISSION_LOCKED`).
 - `reference/booking_resale_admission/test_admission_fsm.py:299`(`test_transfer_then_entry_rejects_both_presentations`).
+- `reference/booking_resale_admission/test_resale_fsm.py:460-484`(`test_bound_transfer_waits_for_mock_commit_and_reconciles` — 같은 키 거절의 원래 오류 재현과 저널 불변).
 - `reference/booking_resale_admission/ticket_operations_session.py:52`(`initiate_from_resale`), `:130`(`TicketOperationsSession`).
 - `reference/booking_resale_admission/admission_fsm.py:145-155`(`ownership_source` 결합).
 - `integration_gate/fsm_host.py:50`(`FsmHost` 조합).
 - `AGENTS.md` §4·§5·§8·§11·§12; `docs/decisions/PROGRAM_DECISIONS_20260928.md` §5.
-- 설계 출처(저장소 밖, 이 세션의 읽기 전용 입력): `/workspace/kix-run/audits/exec-plan-astra63-1213.md` §3(Astra 설계 결정, JunTae 승인 2026-12-13), `/workspace/kix-run/plans/x63-reissue-adr.md`(노드 항목 계획).
+- 설계 출처(저장소 밖, 이 세션의 읽기 전용 입력): `/workspace/kix-run/audits/exec-plan-astra63-1213.md` §3(Astra 설계 결정, JunTae 승인 2026-12-13)과 PR 09 `transfer-handoff`의 인계·인계 실패 제약(`:672-699`), `/workspace/kix-run/plans/x63-reissue-adr.md`(노드 항목 계획).
