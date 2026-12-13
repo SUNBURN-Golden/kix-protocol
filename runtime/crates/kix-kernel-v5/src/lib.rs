@@ -11,7 +11,9 @@
 //! legal/dispute/erasure hold references, and a read-only reclamation report.
 //! A mapping layer may also supply restricted cross-page binding facts
 //! ([`PageBindings`]) whose only effect is a rejection stored as the command's
-//! first result.
+//! first result, or apply a verified cross-page event conflict to two pages
+//! through [`Kernel::observe_cross_page_conflict`], which quarantines both
+//! bound operations and retains the evidence once on the event page.
 //! It does not release observation slots, delete evidence, or clear review.
 //! Those transitions stay stopped on open inputs (owner decision 2026-10-13).
 //!
@@ -991,6 +993,82 @@ impl Kernel {
         self.observations.insert(key, (observation, result));
         self.now_ms = ctx.now_ms;
         Ok(result)
+    }
+
+    /// Restricted cross-page conflict quarantine for two in-memory pages.
+    /// Not a wire, OpenAPI or catalogue command, and not a general quarantine
+    /// setter: an order is quarantined here only through its own bound
+    /// operation in a verified conflict between the two supplied pages.
+    ///
+    /// The mapping layer calls this when the incoming observation's event key
+    /// `(provider, account, event_id)` is already stored on the event page
+    /// while the incoming operation is bound on the incoming page. Neither
+    /// page alone can see that conflict: a plain [`Self::observe_capture`] on
+    /// the event page would reject the unbound incoming operation, and on the
+    /// incoming page it would record a normal first capture.
+    ///
+    /// Every check is read-only and precedes all mutation, so any error
+    /// leaves both pages unchanged. Each page validates its own supplied
+    /// [`Context`] (semantics, fence, clock). The event page must already
+    /// store a different observation under the incoming key, and that stored
+    /// observation's operation must be bound there; the incoming operation
+    /// must be bound on the incoming page (`UnknownOperation` otherwise).
+    /// The same operation on both pages is a mapping-invariant violation
+    /// outside this entry point's domain, not a cross-page conflict
+    /// (`InvalidTransition`, an observed characterization).
+    ///
+    /// On a confirmed conflict both bound orders are quarantined first
+    /// (`review_required`), then both pages advance ordered time, and the
+    /// incoming observation is retained as conflict evidence on the event
+    /// page exactly once. At evidence capacity the call is `Capacity`: both
+    /// quarantines and both time advances still hold, and no evidence is
+    /// retained, so the unbound identity is not fenced on the event page.
+    /// The incoming operation's reserved first-capture slot, the stored first
+    /// results, the lifecycle states and the incoming page's observation set
+    /// are unchanged; the conflict is never recorded as a normal capture.
+    pub fn observe_cross_page_conflict(
+        event_page: &mut Self,
+        event_ctx: Context,
+        incoming_page: &mut Self,
+        incoming_ctx: Context,
+        incoming: CaptureObservation,
+    ) -> Result<ObservationOutcome, KernelError> {
+        event_page.context(event_ctx)?;
+        incoming_page.context(incoming_ctx)?;
+        let key = (
+            incoming.operation.provider,
+            incoming.operation.account,
+            incoming.event_id,
+        );
+        let stored_operation = event_page
+            .observations
+            .get(&key)
+            .ok_or(KernelError::InvalidTransition)?
+            .0
+            .operation;
+        if stored_operation == incoming.operation
+            || !event_page.operations.contains_key(&stored_operation)
+        {
+            return Err(KernelError::InvalidTransition);
+        }
+        if !incoming_page.operations.contains_key(&incoming.operation) {
+            return Err(KernelError::UnknownOperation);
+        }
+        // Bound-order safety takes effect on both pages even if no evidence
+        // slot is available on the event page.
+        event_page.quarantine_bound(stored_operation);
+        incoming_page.quarantine_bound(incoming.operation);
+        event_page.now_ms = event_ctx.now_ms;
+        incoming_page.now_ms = incoming_ctx.now_ms;
+        if !event_page.conflict_is_retained(&incoming) {
+            // A conflicting event is not an applied first capture and
+            // therefore may not spend any operation's promised slot.
+            if event_page.observation_slots_used() >= event_page.limits.observations {
+                return Err(KernelError::Capacity);
+            }
+            event_page.retain_conflict(incoming);
+        }
+        Ok(ObservationOutcome::Conflict)
     }
 
     pub fn order(&self, id: KixId) -> Option<&Order> {
