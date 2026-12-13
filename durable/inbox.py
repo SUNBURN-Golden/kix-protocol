@@ -251,6 +251,10 @@ class DurableInbox:
                             'evidence:' + item_id, 'observation',
                             len(fact.fact_json.encode('utf-8')), now_ms,
                         )
+                # Duplicate-only deliveries never reach _set_state. Close just
+                # their inflow age in the same transaction as the evidence.
+                if plan and all(relation == SAME_FACT for _, _, _, relation in plan):
+                    s.ledger_close('inbox:' + delivery_id)
 
     def process_delivery(self, delivery_id, apply_fn, now_ms):
         """Apply every item still RECEIVED. UnknownOperation leaves UNMATCHED."""

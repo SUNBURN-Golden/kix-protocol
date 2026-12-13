@@ -147,6 +147,27 @@ assertions를 재사용한다. 이미 충분한 이 경계를 복제하는 runti
 
 ## Track K / Track P 대응
 
+### 2026-12-13 보충 근거
+
+기준 커밋은 `aaf03682ade8daf3e17991be17e1901a124d356d`이다. 아래 네 항목은 [개발계획 §10][local-plan]의 미착수 표기와 기존 대응표를 읽을 때 함께 본다. 원래 등급과 결정은 유지한다.
+
+| 범위 | 기준 커밋에서 확인한 구현 | 당시 로컬 검증 기록과 한계 |
+|---|---|---|
+| K5 영속 거래 | `durable/{unit,inbox,outbox}.py`는 최초 결과와 외부 의도를 보존하고 수신 증거와 발송 시도를 기록한다. | [2026-11-12 재실행][local-durable]은 단일 작성자용 PostgreSQL 17.11에서 수행했다. 외부 발송은 모의 처리다. |
+| K on-sale | `onsale/{room,router,unit}.py`는 대기열과 GA 경로를 구현한다. 잔여 수량은 트랜잭션에서 차감한다. | [2026-11-12 로컬 검증][local-onsale]은 합성 한도와 토큰을 사용했다. 실제 판매 부하와 공정성은 미검증이다. |
+| K7 인증 export | `authenticated_export/{source,exporter,verify}.py`는 읽기 전용 스냅샷에서 내보낸 데이터와 manifest를 검증한다. | [2026-11-12 검증][local-export]은 메모리 원천과 로컬 PostgreSQL 원천을 구분한다. 인증은 fixture 범위다. |
+| K7 CPU·SQL 감사 | `analytics_audit/test_source.py`와 `runtime/crates/kix-analytics-audit/tests/conformance.rs`는 Rust 참조 결과와 Polars·DuckDB 결과를 비교한다. | [2026-11-13 검증][local-audit]은 별도 `engines` 기능을 켰다. 기본 workspace 시험에서는 이 기능이 꺼져 있다. |
+
+위 기록은 각 실행 시점에 한정한다. 기준 커밋의 수용 시험이나 CI 성공, 운영 내구성 또는 실거래 승인을 뜻하지 않는다.
+
+[local-plan]: ../DEVELOPMENT_PLAN.md#10-backend-선택-이후-영속-거래
+[local-durable]: ../../validation/2026-10-13-k-stage5-durable-tx/README.md
+[local-onsale]: ../../validation/2026-11-12-k-onsale-admission-control/README.md
+[local-export]: ../../validation/2026-11-12-k-stage7-authenticated-export/README.md
+[local-audit]: ../../validation/2026-11-13-k-stage7-cpu-analytics-sql-audit/README.md
+
+### 기존 대응표
+
 | 요구 | 재사용 source/contract/fixture | coverage와 gap / gate |
 |---|---|---|
 | K1 E-4·수명·측정 | EV-K, EV-PERF; `docs/tasks/TASK_003A_E4_MODEL_SCHEMA.md`, `TASK_003B_E4_PROPERTY_EXPANSION.md`, `TASK_004_PERFORMANCE_MEASUREMENT.md`; `docs/contracts/ADAPTER_EVENT_IDENTITY.md` 초안 0.1, `docs/decisions/CUT_PROOF_I12_20261008.md` 증명 초안, `validation/2026-10-08-k1-adapter-event-identity/README.md`, `validation/2026-10-08-k1-evidence-close/README.md`, `docs/status/ADAPTER_IDENTITY_EVIDENCE_MAP.md`와 `validation/2026-10-20-adapter-identity-evidence-map/README.md`(#223, 계약 §§2–4 대응 위치 지도); `docs/status/LIFECYCLE_ADR_CLAUSE_EVIDENCE_MAP.md`·`scripts/check_lifecycle_adr_evidence_map.py`·`validation/2026-10-26-plan-lifecycle-adr-clause-evidence-map/README.md`(#295, 수명/ADR 절 위치 지도만, 수명·reclamation 정지 유지) | partial; 국소 regression 충분, I06는 계약 초안·I12는 미완결 증명 초안으로 남고 clean-room residual review·열린 입력은 잔여 |

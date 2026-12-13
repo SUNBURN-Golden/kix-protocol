@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Check that every offline test suite is reached by a protocol.yml step.
+"""Check protocol.yml test discovery and list separate local test suites.
 
 In scope, using only the stdlib:
 
 - every ``test_*.py`` under each ``reference/<dir>/`` (recursively);
 - every ``reference/rights_scale/client/**/*.test.mjs``;
-- every ``test_*.py`` module at any depth under ``readiness/`` and
-  ``integration_gate/``, with or without ``__init__.py``.
+- every ``test_*.py`` module at any depth under MODULE_ROOTS, with or
+  without ``__init__.py``.
+
+The four local backend packages have named database-free tests and
+host-dependent acceptance tests. Report unwired modules separately, never
+as CI coverage. A new module must be wired or explicitly classified.
+--run-pure runs just the registered database-free modules locally.
 
 A reference file or node test is reached when a workflow step runs it
 with ``node --test``, names it with ``python -m unittest MODULE`` or
 reaches it through ``python -m unittest discover`` (including the
 ``for VAR in ...; do ... done`` suite list). Discover follows Python
 3.11+ rules: ``test*.py`` directly under the start directory, then only
-subdirectories that are packages. A readiness/integration_gate test
-module is also reached when a module CI runs binds every one of its
+subdirectories that are packages. A Python module under MODULE_ROOTS
+is also reached when a module CI runs binds every one of its
 TestCase classes at top level, through ``from X import Cls`` or ``*``
 (for example ``readiness.test_faults`` importing
 ``ConformanceSensitivityTests``). ``import X`` and ``from pkg import
@@ -34,6 +39,7 @@ import os
 import posixpath
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -42,7 +48,20 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = '.github/workflows/protocol.yml'
 REFERENCE = 'reference'
 NODE_ROOT = 'reference/rights_scale/client'
-MODULE_ROOTS = ('readiness', 'integration_gate')
+MODULE_ROOTS = ('readiness', 'integration_gate', 'durable', 'onsale',
+                'authenticated_export', 'analytics_audit')
+LOCAL_PURE = (
+    'durable.test_pure', 'onsale.test_pure', 'authenticated_export.test_pure',
+    'analytics_audit.test_admission', 'analytics_audit.test_report',
+)
+POSTGRES = 'PostgreSQL 17.11 + psycopg'
+LOCAL_ACCEPTANCE = {
+    'durable.test_durable': POSTGRES,
+    'durable.test_economics_binding': POSTGRES,
+    'onsale.test_onsale': POSTGRES,
+    'authenticated_export.test_export': POSTGRES,
+    'analytics_audit.test_source': POSTGRES + ' + Rust engines (Polars, DuckDB)',
+}
 SKIP_DIRS = {'node_modules', '__pycache__'}
 EXCLUDED = {
     'reference/v0.1':
@@ -349,7 +368,7 @@ def _statements(body):
 
 
 class Modules:
-    """Top-level TestCase bindings of readiness/integration_gate modules."""
+    """Top-level TestCase bindings of Python modules under MODULE_ROOTS."""
 
     def __init__(self, files, errors):
         self.files, self.trees, self.own, self.memo = files, {}, {}, {}
@@ -500,6 +519,9 @@ def check(root, workflow_text, excluded=None):
             running.setdefault(origin, []).append(seed)
     tests = sorted(name for name in module_files
                    if name.rsplit('.', 1)[-1].startswith('test_'))
+    for name in sorted((set(LOCAL_PURE) | LOCAL_ACCEPTANCE.keys()) - set(tests)):
+        errors.append('registered local test missing: ' + name)
+    local = 0
     for name in tests:
         if name in seeds:
             report.append('reached: %s <- %s' % (name, ', '.join(seeds[name])))
@@ -516,14 +538,21 @@ def check(root, workflow_text, excluded=None):
         elif hit:
             errors.append('partially imported test module: %s: missing %s'
                           % (name, ', '.join(c for c in own if c not in hit)))
+        elif name in LOCAL_PURE:
+            report.append('local pure (not wired): ' + name)
+            local += 1
+        elif name in LOCAL_ACCEPTANCE:
+            report.append('local acceptance (not wired): %s requires %s'
+                          % (name, LOCAL_ACCEPTANCE[name]))
+            local += 1
         else:
             errors.append('unreached test module: ' + name)
     for directory, reason in sorted(excluded.items()):
         report.append('excluded: %s: %s' % (directory, reason))
     report.append('ci test discovery ok: reference_suites=%d node_tests=%d '
-                  'modules=%d excluded=%d'
+                  'modules=%d local_only=%d excluded=%d'
                   % (len([d for d in suites if d not in excluded]),
-                     len(node_tests), len(tests), len(excluded)))
+                     len(node_tests), len(tests) - local, local, len(excluded)))
     return sorted(errors), report
 
 
@@ -579,6 +608,8 @@ SELF_TEST_FILES = {
     'readiness/subpackage/test_deep.py': CASE % 'DeepTests',
     'integration_gate/__init__.py': '',
     'integration_gate/test_gate.py': CASE % 'GateTests',
+    **{name.replace('.', '/') + '.py': CASE % 'LocalTests'
+       for name in (*LOCAL_PURE, *LOCAL_ACCEPTANCE)},
 }
 GATE_LINE = 'run: python3 -m unittest integration_gate.test_gate readiness.test_faults'
 
@@ -603,17 +634,32 @@ def self_test():
     """Require each negative control to report its own rule, not just fail."""
     errors, report = _run_fixture(SELF_TEST_FILES, SELF_TEST_WORKFLOW)
     expected = ('ci test discovery ok: reference_suites=3 node_tests=1 '
-                'modules=4 excluded=3')
+                'modules=4 local_only=10 excluded=3')
     via = ('reached: readiness.test_sens <- protocol/Gate via '
            'readiness.test_faults')
-    if errors or report[-1] != expected or via not in report:
+    if (errors or report[-1] != expected or via not in report
+            or 'local pure (not wired): durable.test_pure' not in report
+            or not any(line.startswith('local acceptance (not wired): analytics_audit.test_source')
+                       and 'DuckDB' in line for line in report)):
         print('self-test: synthetic baseline failed: %r %r' % (errors, report),
               file=sys.stderr)
+        return 1
+    wired = SELF_TEST_WORKFLOW.replace(GATE_LINE, GATE_LINE + ' durable.test_pure')
+    errors, report = _run_fixture(SELF_TEST_FILES, wired)
+    if (errors or 'reached: durable.test_pure <- protocol/Gate' not in report
+            or 'local pure (not wired): durable.test_pure' in report):
+        print('self-test: wired pure module misclassified', file=sys.stderr)
         return 1
     faults = SELF_TEST_FILES['readiness/test_faults.py']
     unrolled = SELF_TEST_WORKFLOW.replace(
         'for suite in suite_a suite_b; do', 'for suite in $SUITES; do')
     cases = [
+        ('unregistered backend test',
+         {'onsale/sub/test_future.py': CASE % 'FutureTests'}, None, None,
+         'unreached test module: onsale.sub.test_future'),
+        ('missing registered test',
+         {'authenticated_export/test_pure.py': None}, None, None,
+         'registered local test missing: authenticated_export.test_pure'),
         ('unwired suite directory',
          {'reference/new_suite/test_x.py': CASE % 'XTests'}, None, None,
          'unreached test file: reference/new_suite/test_x.py'),
@@ -693,8 +739,11 @@ def self_test():
 
 
 def main(argv):
+    if argv == ['--run-pure']:
+        return subprocess.run([sys.executable, '-B', '-m', 'unittest', *LOCAL_PURE],
+                              cwd=ROOT, check=False).returncode
     if argv not in ([], ['--self-test']):
-        print('usage: check_ci_test_discovery.py [--self-test]', file=sys.stderr)
+        print('usage: check_ci_test_discovery.py [--self-test|--run-pure]', file=sys.stderr)
         return 2
     if argv:
         return self_test()
