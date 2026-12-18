@@ -1,0 +1,80 @@
+{
+  "record_schema_version": "kix-commerce-recovery-duplicate-ids/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "write_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/queued_conflict",
+  "cases": [
+    {
+      "id": "duplicate-new-trace",
+      "changed_selector": "trace_id",
+      "fresh_id": "duplicate-new-trace",
+      "capture": {
+        "id": "after-duplicate",
+        "selector": "operation_id",
+        "identifier_source": "original",
+        "request_cut": true,
+        "expected_status": "CUT_AVAILABLE"
+      },
+      "lookups": [
+        {
+          "selector": "operation_id",
+          "identifier_source": "original",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "ACCEPTED",
+          "receipt_from": "first-write"
+        },
+        {
+          "selector": "trace_id",
+          "identifier_source": "original",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "ACCEPTED",
+          "receipt_from": "first-write"
+        },
+        {
+          "selector": "trace_id",
+          "identifier_source": "fresh",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "duplicate-new-op",
+      "changed_selector": "operation_id",
+      "fresh_id": "duplicate-new-op",
+      "capture": {
+        "id": "after-duplicate",
+        "selector": "operation_id",
+        "identifier_source": "original",
+        "request_cut": true,
+        "expected_status": "CUT_AVAILABLE"
+      },
+      "lookups": [
+        {
+          "selector": "operation_id",
+          "identifier_source": "original",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "ACCEPTED",
+          "receipt_from": "first-write"
+        },
+        {
+          "selector": "trace_id",
+          "identifier_source": "original",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "selector": "operation_id",
+          "identifier_source": "fresh",
+          "through_from": "after-duplicate#/accepted_through",
+          "expected_status": "UNKNOWN"
+        }
+      ]
+    }
+  ]
+}
