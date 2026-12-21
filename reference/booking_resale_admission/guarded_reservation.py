@@ -38,6 +38,7 @@ reissue, production admission routing or chain finality.
 
 from __future__ import annotations
 
+from mock_gates import GateError, _ident, _version
 from reservation_fsm import ReservationError, ReservationMachine
 
 # Contract §9.6: the original issuance is version 1. A resale transfer raises
@@ -70,7 +71,7 @@ class GuardedReservationMachine(ReservationMachine):
             self._assert_current_ownership(case)
 
     def _ownership_view(self, right_id: str) -> dict | None:
-        """Read the bound ownership source; None means not adopted into resale.
+        """Return the validated right, or None if it was never adopted.
 
         Mirrors AdmissionMachine._ownership_view: UNKNOWN_RIGHT is the definite
         answer that the resale graph has not adopted this right, so the existing
@@ -81,31 +82,41 @@ class GuardedReservationMachine(ReservationMachine):
             viewed = self._ownership.view_right(right_id)
         except Exception as error:
             code = getattr(error, "code", None)
-            if code == "UNKNOWN_RIGHT":
-                return None
             if type(code) is str and code:
+                if code == "UNKNOWN_RIGHT":
+                    return None
                 raise ReservationError(code) from error
             raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE") from error
-        if type(viewed) is not dict:
+        right = viewed.get("right") if type(viewed) is dict else None
+        if type(right) is not dict:
             raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE")
-        return viewed
+        # Validate the complete ownership evidence before classifying refusals.
+        # Only an explicit null listing confirms that the right is unlisted.
+        try:
+            if _ident(right["right_id"]) != right_id:
+                raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE")
+            state = right["state"]
+            if type(state) is not str or state not in ("ACTIVE", "CONSUMED"):
+                raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE")
+            _version(right["version"])
+            _ident(right["holder_role"])
+            if right["listing_id"] is not None:
+                _ident(right["listing_id"])
+        except (KeyError, GateError) as error:
+            raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE") from error
+        return right
 
     def _assert_current_ownership(self, case: dict) -> None:
         if self._ownership is None:
             return
-        viewed = self._ownership_view(case["right_id"])
-        if viewed is None:
+        right = self._ownership_view(case["right_id"])
+        if right is None:
             return
-        right = viewed.get("right")
-        if type(right) is not dict:
-            raise ReservationError("OWNERSHIP_SOURCE_UNAVAILABLE")
-        if right.get("state") == "CONSUMED":
+        if right["state"] == "CONSUMED":
             raise ReservationError("ALREADY_CONSUMED")
-        if right.get("state") != "ACTIVE":
-            raise ReservationError("RIGHT_NOT_ACTIVE")
-        if right.get("version") != _ISSUED_VERSION:
+        if right["version"] != _ISSUED_VERSION:
             raise ReservationError("STALE_VERSION")
-        if right.get("holder_role") != case["buyer_role"]:
+        if right["holder_role"] != case["buyer_role"]:
             raise ReservationError("NOT_HOLDER")
-        if right.get("listing_id") is not None:
+        if right["listing_id"] is not None:
             raise ReservationError("LISTING_LOCKED")

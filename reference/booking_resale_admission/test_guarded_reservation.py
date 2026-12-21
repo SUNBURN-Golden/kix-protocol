@@ -26,10 +26,12 @@ reissue, production admission routing or chain finality.
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from guarded_reservation import GuardedReservationMachine
 from reservation_fsm import ReservationError
 from resale_fsm import ResaleError, ResaleMachine
+from ticket_operations_fixture import load_fixture
 
 CLOCK_MS = 1_000_000
 OFFER_EXPIRES_MS = 1_900_000
@@ -110,18 +112,18 @@ def _transfer(resale):
     resale.accept_resale("transfer-1", idempotency_key="k-accept", listing_id="list-1")
 
 
-def _authorize(tickets, *, admission_id="admit-1", key="k-admit"):
+def _authorize(tickets, *, admission_id="admit-1", key="k-admit", gate_role="gate-1"):
     return tickets.authorize_admission(
         admission_id, idempotency_key=key, right_id="issue-1", version=1,
-        holder_role="buyer-1", gate_role="gate-1", request=REQUEST,
+        holder_role="buyer-1", gate_role=gate_role, request=REQUEST,
         expires_ms=ADMISSION_EXPIRES_MS,
     )
 
 
-def _consume(tickets, *, consume_id="consume-1", key="k-consume"):
+def _consume(tickets, *, consume_id="consume-1", key="k-consume", gate_role="gate-1"):
     return tickets.consume(
         consume_id, idempotency_key=key, right_id="issue-1", version=1,
-        gate_role="gate-1", request=REQUEST,
+        gate_role=gate_role, request=REQUEST,
     )
 
 
@@ -227,6 +229,67 @@ class GuardedReservationTests(unittest.TestCase):
                 self.assertEqual(caught.exception.code, code)
                 self.assertEqual(_snapshot(tickets, resale), before)
                 self.assertEqual(tickets.view("reserve-1")["phase"], "ISSUED")
+
+    def test_malformed_ownership_blocks_new_effects(self):
+        valid = {
+            "right_id": "issue-1", "state": "ACTIVE", "version": 1,
+            "holder_role": "buyer-1", "listing_id": None,
+        }
+        for label, malformed in (
+            ("missing identity and listing", {
+                "state": "ACTIVE", "version": 1, "holder_role": "buyer-1",
+            }),
+            ("missing identity", {k: v for k, v in valid.items() if k != "right_id"}),
+            ("another right", dict(valid, right_id="issue-2")),
+            ("missing listing", {k: v for k, v in valid.items() if k != "listing_id"}),
+            ("invalid listing", dict(valid, listing_id=False)),
+            ("empty listing", dict(valid, listing_id="")),
+            ("missing version", {k: v for k, v in valid.items() if k != "version"}),
+            ("boolean version", dict(valid, version=True)),
+            ("float version", dict(valid, version=1.0)),
+            ("string version", dict(valid, version="1")),
+            ("negative version", dict(valid, version=-1)),
+            ("invalid state", dict(valid, state=None)),
+            ("unknown state", dict(valid, state="UNRECOGNIZED")),
+            ("invalid holder", dict(valid, holder_role=None)),
+        ):
+            with self.subTest(source=label):
+                response = {"right": malformed}
+                tickets, resale = _issued_graph(ownership=_ValueSource(response))
+                before = _snapshot(tickets, resale)
+                with self.assertRaises(ReservationError) as caught:
+                    _authorize(tickets)
+                self.assertEqual(caught.exception.code, "OWNERSHIP_SOURCE_UNAVAILABLE")
+                self.assertEqual(_snapshot(tickets, resale), before)
+
+                # Recover the source for one new authorization. If it breaks
+                # again, the receipt stays readable but consumption must fail.
+                response["right"] = valid
+                first = _authorize(tickets, key="k-valid")
+                self.assertEqual(first["applied"], "authorize_admission")
+                response["right"] = malformed
+                before = _snapshot(tickets, resale)
+                self.assertEqual(
+                    _authorize(tickets, key="k-valid"), first | {"duplicate": True, "applied": None},
+                )
+                with self.assertRaises(ReservationError) as caught:
+                    _consume(tickets)
+                self.assertEqual(caught.exception.code, "OWNERSHIP_SOURCE_UNAVAILABLE")
+                self.assertEqual(_snapshot(tickets, resale), before)
+
+    def test_ticket_operations_session_guards_direct_admission_after_transfer(self):
+        session = load_fixture(Path(__file__).parent / "fixtures/ticket_operations_session.json")
+        tickets, resale = session.booking._machine, session.resale._machine
+        _transfer(resale)
+        moved = session.resale.view_right("issue-1")["right"]
+        self.assertEqual((moved["holder_role"], moved["version"]), ("buyer-2", 2))
+        before = _snapshot(tickets, resale)
+        for command in (_authorize, _consume):
+            with self.subTest(command=command.__name__):
+                with self.assertRaises(ReservationError) as caught:
+                    command(tickets, gate_role="gate-a")
+                self.assertEqual(caught.exception.code, "STALE_VERSION")
+                self.assertEqual(_snapshot(tickets, resale), before)
 
     def test_unadopted_original_issuance_admission_is_preserved(self):
         tickets, resale = _issued_graph(adopt=False)
