@@ -943,7 +943,7 @@ class Live(object):
             'rule': 'The UNKNOWN/loss outcomes in the delivery/loss packs '
                     'belong to COMMERCE_LOSS_RECOVERY_INDEX_V1 and are not '
                     'adverse refusals. The loss-zero scan covers exactly the '
-                    'three entry fixture paths and excludes '
+                    'four entry fixture paths and excludes '
                     'commerce_journey_receipts_v1.json.',
             'loss_fixture_paths': paths,
             'loss_business_reject_count': 0,

@@ -1550,3 +1550,42 @@ explicitly not asserted or decided (owned by
 python3 -B -m unittest reference.booking_resale_admission.test_commerce_refund_after_resale_transfer_vectors
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_refund_after_resale_transfer_reads
 ```
+
+## Recover a lost resale buyer hold
+
+Replay the [buyer-release inputs](../../reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_inputs_v1.json#/cases/0/steps)
+through step 8 on a fresh in-memory gate for each branch. The
+[competing buyer's first attempt](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/0)
+returns `RECIPIENT_MISMATCH` without changing state. Send the
+[recipient hold](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/envelope)
+once. Both losses give the [same caller observation](../../reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/expected_caller)
+of `UNKNOWN`, no receipt and zero follow-up writes.
+
+| Loss | Recovery | Seller's listing | Viewer’s open listings | Resale journal |
+|---|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/91) | `UNKNOWN`, stop | `LISTED`, no hold | `list-1` | 3 |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/92) | `CUT_AVAILABLE` then `ACCEPTED` | `BUY_HELD`, `buyer-2`, `hold-1` | Empty | 4 |
+
+Use [get_operation_recovery](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15)
+with the [original writer, operation and hold subject](../../reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/recovery_request)
+and `request_cut: true`. Only on `CUT_AVAILABLE`, replace that flag with
+`through` containing the full live `accepted_through` on the same gate.
+Compare the recovered [first receipt](../../reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt)
+and echoed cut. Every response denies retry. Never poll or replace the write.
+
+The three state reads use `commerce-resale-read-transport-1` with
+`local fixture resale reads only`. In both branches `get_right` shows
+`issue-1` at version 1 held by `buyer-1`, retaining the primary payment.
+There is no resale payment, transfer, admission or funds execution.
+All nine reads leave journals unchanged. Market visibility is a fixture
+observation. Product policy, privacy, provider facts, legal and accounting
+effects and economic finality remain `UNDETERMINED`. External Commerce
+acceptance remains `UNVERIFIED`. The seven pending product reads, initial
+hold recovery and proposed recovery command remain `NOT_BOUND`.
+
+[Portable fixture](../../reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json) ·
+[Loss index](COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries/3)
+
+```sh
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
+```
