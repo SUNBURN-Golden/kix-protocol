@@ -5332,19 +5332,8 @@ function boundaryEnvelope(action, body) {
   return { operationId: "boundary-op-1", actor: "actor-1", action, body };
 }
 
-test("command numeric boundary conformance: pin and field inventory", () => {
-  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
-  assert.equal(vector.record_schema_version, "kix-command-numeric-boundary-conformance/1");
-  assert.equal(vector.normative, false);
-  assert.equal(vector.standalone, true);
-  assert.equal(vector.domain, DOMAIN);
-  assert.equal(vector.grants, "none");
-  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
-  assert.deepEqual(vector.safe_integer_window, SAFE_INTEGER_WINDOW);
-  assert.deepEqual(vector.integer_bound_semantics.unbounded_value_window, SAFE_INTEGER_WINDOW);
-  assert.ok(vector.non_claims.length >= 5);
-  assert.ok(vector.non_claims.some((line) => line.includes("HOLD_SEMANTIC")));
-
+function assertCommandCataloguePin(vector) {
+  assert.equal(new Set(COMMANDS).size, 94);
   // The pinned catalogue is the 94-action tuple: 40 core, 44 FSM, 10 point query.
   assert.equal(COMMANDS.length, 94);
   assert.equal(OPENAPI_PIN.commandCount, 94);
@@ -5390,6 +5379,25 @@ test("command numeric boundary conformance: pin and field inventory", () => {
   assert.equal(vector.catalogue_pin.openapi_git_blob, OPENAPI_PIN.gitBlob);
   assert.equal(vector.catalogue_pin.source_sha256, OPENAPI_PIN.sourceSha256);
   assert.equal(vector.catalogue_pin.fsm_source_sha256, OPENAPI_PIN.fsmSourceSha256);
+  assert.equal(vector.catalogue_pin.source_git_blob, OPENAPI_PIN.sourceGitBlob);
+  assert.equal(vector.catalogue_pin.fsm_source_git_blob, OPENAPI_PIN.fsmSourceGitBlob);
+  return { coreNames, fsmNames, readNames };
+}
+
+test("command numeric boundary conformance: pin and field inventory", () => {
+  const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
+  assert.equal(vector.record_schema_version, "kix-command-numeric-boundary-conformance/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.standalone, true);
+  assert.equal(vector.domain, DOMAIN);
+  assert.equal(vector.grants, "none");
+  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
+  assert.deepEqual(vector.safe_integer_window, SAFE_INTEGER_WINDOW);
+  assert.deepEqual(vector.integer_bound_semantics.unbounded_value_window, SAFE_INTEGER_WINDOW);
+  assert.ok(vector.non_claims.length >= 5);
+  assert.ok(vector.non_claims.some((line) => line.includes("HOLD_SEMANTIC")));
+
+  const { coreNames, fsmNames, readNames } = assertCommandCataloguePin(vector);
 
   // The recorded field inventory is re-derived from the pinned schemas.
   const fields = commandSchemaFields();
@@ -5661,3 +5669,94 @@ test("command bounded string boundary conformance: length boundaries", () => {
   assert.equal(dispatches, (177 - 40) * 2 + 40);
   assert.equal(rejections, 177 * 2);
 });
+
+const REQUIRED_FIELD_VECTOR_PATH = "sdk/conformance/vectors/command-required-fields.vectors.json";
+
+function requiredFieldInventory() {
+  const rows = [];
+  for (const action of COMMANDS) {
+    if (Object.hasOwn(READ_COMMAND_MACHINES, action)) continue;
+    const scope = Object.hasOwn(FSM_COMMAND_MACHINES, action) ? "fsm" : "core";
+    const schema = COMMAND_SCHEMAS[action];
+    for (const field of schema.required) {
+      assert.ok(Object.hasOwn(schema.properties, field), `${action}.${field} schema`);
+      rows.push({ action, field, scope, types: schemaTypes(schema.properties[field]) });
+    }
+  }
+  return rows;
+}
+
+function requiredPair({ action, field }) {
+  return `${action}.${field}`;
+}
+
+function assertRequiredFieldInventory(rows) {
+  const expected = requiredFieldInventory();
+  const pairs = new Set(rows.map(requiredPair));
+  for (const row of expected) {
+    assert.ok(pairs.has(requiredPair(row)), `missing inventory entry ${requiredPair(row)}`);
+  }
+  assert.equal(pairs.size, rows.length, "duplicate required field");
+  assert.deepEqual(rows, expected);
+  assert.equal(rows.length, 420);
+  assert.equal(rows.filter(({ scope }) => scope === "core").length, 209);
+  assert.equal(rows.filter(({ scope }) => scope === "fsm").length, 211);
+  assert.equal(rows.filter(({ field }) => field === "domain").length, 40);
+}
+
+test("command required field conformance: pin and inventory", () => {
+  const vector = JSON.parse(read(REQUIRED_FIELD_VECTOR_PATH));
+  assert.equal(vector.record_schema_version, "kix-command-required-field-conformance/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.standalone, true);
+  assert.equal(vector.domain, DOMAIN);
+  assert.equal(vector.grants, "none");
+  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
+  const { coreNames, fsmNames } = assertCommandCataloguePin(vector);
+  assertRequiredFieldInventory(vector.required_fields);
+  assert.deepEqual(new Set(vector.required_fields.map(({ action }) => action)), new Set([...coreNames, ...fsmNames]));
+});
+
+test("command required field conformance: omitted inventory entry is detected", () => {
+  const rows = JSON.parse(read(REQUIRED_FIELD_VECTOR_PATH)).required_fields;
+  const [removed] = rows.splice(210, 1);
+  assert.equal(requiredPair(removed), "settlement_initiate.idempotency_key");
+  assert.throws(() => assertRequiredFieldInventory(rows), /missing inventory entry settlement_initiate\.idempotency_key/);
+});
+
+for (const [scenario, expectedCode] of [
+  ["valid controls dispatch once", undefined],
+  ["omissions never reach transport", "MISSING_REQUIRED"],
+  ["incompatible types never reach transport", "WRONG_TYPE"],
+]) {
+  test(`command required field conformance: ${scenario}`, () => {
+    const rows = JSON.parse(read(REQUIRED_FIELD_VECTOR_PATH)).required_fields;
+    assertRequiredFieldInventory(rows);
+    const visited = [];
+    for (const row of rows) {
+      const { action, field, types } = row;
+      const label = `${requiredPair(row)} ${scenario}`;
+      const schema = COMMAND_SCHEMAS[action];
+      const body = minimalBody(schema);
+      // Exercise explicit null as a present value for observe_recovery.allocationId.
+      if (types.includes("null")) body[field] = null;
+      if (expectedCode === "MISSING_REQUIRED") {
+        delete body[field];
+      } else if (expectedCode === "WRONG_TYPE") {
+        const value = wrongValue(schema.properties[field]);
+        const type = Array.isArray(value) ? "array" : Number.isInteger(value) ? "integer" : typeof value;
+        assert.ok(!types.includes(type), label);
+        body[field] = value;
+      }
+
+      const { calls, client } = countingClient();
+      const envelope = boundaryEnvelope(action, body);
+      const expectedCalls = expectedCode ? [] : [structuredClone(envelope)];
+      assert.equal(rejectionCode(() => client.invoke(envelope)), expectedCode, label);
+      assert.deepEqual(calls, expectedCalls, label);
+      visited.push(requiredPair(row));
+    }
+    assert.equal(visited.length, 420, scenario);
+    assert.deepEqual(visited, rows.map(requiredPair), scenario);
+  });
+}
