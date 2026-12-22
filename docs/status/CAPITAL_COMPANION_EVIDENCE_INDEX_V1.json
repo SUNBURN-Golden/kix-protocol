@@ -9098,6 +9098,137 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_repayment_order_restore",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json",
+        "sha256": "73f3027ea8e91aade5a1b2a7be8383cdbdff7510d936f0bfc48acfa879e12e77",
+        "gitBlob": "64789038d3ca7a09cd63b2b758322204aff11fd8"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json",
+        "sha256": "73f3027ea8e91aade5a1b2a7be8383cdbdff7510d936f0bfc48acfa879e12e77",
+        "gitBlob": "64789038d3ca7a09cd63b2b758322204aff11fd8"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_repayment_order_restore.py",
+        "symbol": "CapitalRepaymentOrderRestoreTests.test_repayment_order_restore_pair"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital repayment order restore"
+        }
+      ],
+      "limitations": [
+        "Restoration excludes refused requests. Each reconciliation matches only its own accepted journal. The alternative histories grant no retry, recovery, lending or execution authority."
+      ],
+      "entries": [
+        {
+          "case_id": "original",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "restored",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "original",
+          "kind": "before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/before"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_settlement_view_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after/settlement/view/claim"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after/credit/claim"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_credit_views_0",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after/credit/views/0"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after/shared_exposure"
+        },
+        {
+          "case_id": "original",
+          "kind": "repeat_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/repeat_result"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_repeat",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after_repeat"
+        },
+        {
+          "case_id": "original",
+          "kind": "reconcile_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/reconcile_result"
+        },
+        {
+          "case_id": "original",
+          "kind": "after_reconcile",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/0/after_reconcile"
+        },
+        {
+          "case_id": "restored",
+          "kind": "before",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/before"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_settlement_view_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after/settlement/view/claim"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_credit_claim",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after/credit/claim"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_credit_views_0",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after/credit/views/0"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_shared_exposure",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after/shared_exposure"
+        },
+        {
+          "case_id": "restored",
+          "kind": "repeat_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/repeat_result"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_repeat",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after_repeat"
+        },
+        {
+          "case_id": "restored",
+          "kind": "reconcile_result",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/reconcile_result"
+        },
+        {
+          "case_id": "restored",
+          "kind": "after_reconcile",
+          "ref": "reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json#/cases/1/after_reconcile"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

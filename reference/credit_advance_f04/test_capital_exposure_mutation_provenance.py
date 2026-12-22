@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 55 merged Capital companion families
+Stdlib-only regression over the 56 Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -64,20 +64,20 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 55,
-    'units_total': 1075,
-    'units_checked': 292,
-    'units_skipped': 783,
+    'packs': 56,
+    'units_total': 1095,
+    'units_checked': 294,
+    'units_skipped': 801,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 290,
-    'I2_repaid_monotone_on_repayment': 290,
+    'I1_exposure_only_on_credit_transition': 292,
+    'I2_repaid_monotone_on_repayment': 292,
     'I3_observation_leaves_exposure_unchanged': 84,
     'I4_frozen_face_unchanged_on_observation': 86,
-    'I5_required_fields_explicit': 292,
+    'I5_required_fields_explicit': 294,
 }
 
 _INDEX = None
@@ -136,12 +136,12 @@ class MapCoverageTests(unittest.TestCase):
             ['I1', 'I2', 'I3', 'I4', 'I5'])
         self.assertTrue(set(INVARIANTS).isdisjoint(set(c_support.INVARIANTS)))
 
-    def test_map_has_all_55_packs_in_index_order(self):
+    def test_map_has_all_56_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 55)
-        self.assertEqual(len(set(ids)), 55)
+        self.assertEqual(len(ids), 56)
+        self.assertEqual(len(set(ids)), 56)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(

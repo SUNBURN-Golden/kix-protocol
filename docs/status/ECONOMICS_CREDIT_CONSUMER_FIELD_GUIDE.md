@@ -3117,3 +3117,21 @@ the step-17 diagnostic snapshot, source-pin digest drift, and cross-claim
 variance against `settle-resale`. External `kix-capital` acceptance remains
 `UNVERIFIED`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py)
+
+## Capital repayment order restore
+
+[Replay the comparison](../../reference/credit_advance_f04/test_capital_repayment_order_restore.py)
+against the [synthetic R2 history](../../reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json).
+F04 §§7.3–7.4 preserve the refused key `skip` in the original process while
+restoration replays only accepted commands. After repayment 1 both machines
+have five accepted entries and 30,000 KRW outstanding. Only the restored
+machine applies the one-unit repayment 2. Repeating it leaves 29,999 KRW
+outstanding there. The original still returns `REPAYMENT_ORDER`.
+
+Each reconciliation matches its own journal. Compare the two §7.12 reports
+separately. Combining the branches would count the same advance twice.
+Both retain 100,000 open face and 50,000 reserved. These mock observations
+grant no retry, recovery, lending or execution authority. Mapping remains
+`NOT_BOUND` with repair `NONE`. Product limits and tolerances remain
+`UNDETERMINED` with Astra, legal responsibility remains `UNDETERMINED`
+with User/legal and external kix-capital acceptance remains `UNVERIFIED`.

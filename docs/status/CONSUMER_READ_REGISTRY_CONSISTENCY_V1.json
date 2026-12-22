@@ -189,7 +189,7 @@
       {
         "id": "capital_fact_binding_matrix",
         "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-        "sha256": "4a072b90ef35bfe44ccee93e8c14157c160b9924213335e70617aebfa82637ce",
+        "sha256": "500277c77b473801f299d80b9eb2f3debc6a43eeb706bf559606ab5fc5a617eb",
         "sections": [
           {
             "path": "readBindings.reads",

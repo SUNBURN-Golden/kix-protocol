@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 55
+read-only discovery metadata for `kix-capital`. It associates 56
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -101,7 +101,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_after_paid_payout | self_contained_comparisons | 2 | 26 |
 | capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
 | capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
-| **Total** | | **557** | **518** |
+| capital_repayment_order_restore | self_contained_comparisons | 2 | 18 |
+| **Total** | | **559** | **536** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1079,6 +1080,18 @@ distribution, and `NOT_BOUND` Class B status, rejecting swapped commit/distribut
 pointers, diagnostic-snapshot ownership pointers, and distributed `claim-1`
 substitutions.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py) · [Field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-refund-after-resale-exposure)
+
+## Capital repayment order restore
+
+[capital_repayment_order_restore](../../reference/credit_advance_f04/fixtures/capital_repayment_order_restore_vectors_v1.json) compares the same sequence-2 request after sequence 1.
+The original retains `REPAYMENT_ORDER`. The restored machine accepts one unit
+once. Both journals reconcile locally and neither result authorizes a retry.
+See the [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-repayment-order-restore).
+
+Replay symbol `CapitalRepaymentOrderRestoreTests.test_repayment_order_restore_pair`.
+The common input and output have SHA-256
+`73f3027ea8e91aade5a1b2a7be8383cdbdff7510d936f0bfc48acfa879e12e77` and Git blob
+`64789038d3ca7a09cd63b2b758322204aff11fd8`.
 
 ## Read-only consumption
 

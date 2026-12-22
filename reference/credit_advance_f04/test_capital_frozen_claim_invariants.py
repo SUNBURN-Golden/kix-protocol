@@ -1,6 +1,6 @@
 """Frozen-claim and shared-exposure invariants over the Capital companions.
 
-Stdlib-only regression over the 55 merged Capital companion families.  It
+Stdlib-only regression over the 56 Capital companion families.  It
 reads the published companion index and its referenced envelopes, never
 writes a fixture, never calls a machine and never invents a policy value.
 The committed map is compared to a fresh recomputation, so a silent drift
@@ -57,21 +57,21 @@ REQUIRED_FIELDS = (
      'tolerance', 'within_tolerance', 'observable', *ALWAYS_FALSE_FLAGS}
 )
 EXPECTED_COUNTS = {
-    'packs': 55,
-    'units_total': 1075,
-    'units_checked': 851,
-    'units_skipped': 224,
+    'packs': 56,
+    'units_total': 1095,
+    'units_checked': 869,
+    'units_skipped': 226,
     'findings': 0,
     'class_b': 0,
 }
 EXPECTED_INVARIANT_CHECKED = {
-    'C1_open_face_decomposition': 637,
-    'C2_reserved_note_sum': 261,
-    'C3_snapshot_frozen': 504,
-    'C4_frozen_face_not_revalued': 554,
-    'C5_always_false_flags': 837,
-    'C6_shared_exposure_distinct_claims': 283,
-    'C7_settlement_obligation_arithmetic': 452,
+    'C1_open_face_decomposition': 653,
+    'C2_reserved_note_sum': 267,
+    'C3_snapshot_frozen': 518,
+    'C4_frozen_face_not_revalued': 568,
+    'C5_always_false_flags': 855,
+    'C6_shared_exposure_distinct_claims': 291,
+    'C7_settlement_obligation_arithmetic': 460,
     'C8_settlement_variance_relation': 74,
 }
 EXPECTED_NEGATIVE_INPUT_SKIPS = 28
@@ -147,11 +147,11 @@ def _map_pack(pack_id):
 
 
 class MapCoverageTests(unittest.TestCase):
-    def test_map_has_exactly_the_55_packs_in_index_order(self):
+    def test_map_has_exactly_the_56_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         self.assertEqual(ids, [pack['id'] for pack in _INDEX['packs']])
-        self.assertEqual(len(ids), 55)
-        self.assertEqual(len(set(ids)), 55)
+        self.assertEqual(len(ids), 56)
+        self.assertEqual(len(set(ids)), 56)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -532,7 +532,7 @@ class InvariantTests(unittest.TestCase):
     def test_c7_obligation_arithmetic(self):
         total, skipped, negative = self._scan(INVARIANTS[6])
         self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[6]])
-        self.assertEqual(skipped, 595)
+        self.assertEqual(skipped, 607)
         self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
 
     def _first_obligation_unit(self):
@@ -579,7 +579,7 @@ class InvariantTests(unittest.TestCase):
     def test_c8_settlement_variance_relation(self):
         total, skipped, negative = self._scan(INVARIANTS[7])
         self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[7]])
-        self.assertEqual(skipped, 973)
+        self.assertEqual(skipped, 993)
         self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
 
     def test_c8_negative_control_variance(self):
