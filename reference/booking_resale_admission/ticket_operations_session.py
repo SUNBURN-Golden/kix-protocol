@@ -6,7 +6,12 @@ from admission_session import AdmissionSession
 from booking_session import BookingSession
 from issued_ticket_adapter import IssuedTicketAdapter
 from presentation_source import PresentationSource
-from reservation_fsm import ReservationMachine
+from guarded_reservation import GuardedReservationMachine
+# The product reservation desk is the ownership-guarded composition. The
+# module-level name stays ReservationMachine because the existing composition
+# evidence patches it; the guarded class derives from it and keeps every public
+# command signature, receipt and replay rule.
+from guarded_reservation import GuardedReservationMachine as ReservationMachine
 from resale_fsm import ResaleMachine
 from resale_offer_source import ResaleOfferSource
 from resale_payment_source import ResalePaymentSource
@@ -144,6 +149,10 @@ class TicketOperationsSession:
         book = SettlementMachine()
         tickets = ReservationMachine(settlement_source=book)
         resale = ResaleMachine(ticket_source=tickets, settlement_source=book)
+        # The product path binds the same-graph resale machine exactly once so
+        # direct reservation authorize/consume cannot bypass shared ownership.
+        if isinstance(tickets, GuardedReservationMachine):
+            tickets.bind_ownership_source(resale)
         admission = AdmissionMachine(ticket_source=tickets, ownership_source=resale,
                                      settlement_source=book)
         machines = {"settlement": book, "reservation": tickets,
