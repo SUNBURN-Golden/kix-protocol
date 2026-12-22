@@ -8,9 +8,9 @@ In scope, using only the stdlib:
 - every ``test_*.py`` module at any depth under MODULE_ROOTS, with or
   without ``__init__.py``.
 
-The four local backend packages have named database-free tests and
-host-dependent acceptance tests. Report unwired modules separately, never
-as CI coverage. A new module must be wired or explicitly classified.
+The workflow must name every registered database-free backend module
+in a unittest command. Report unwired host-dependent acceptance tests
+separately. A new module must be wired or explicitly classified.
 --run-pure runs just the registered database-free modules locally.
 
 A reference file or node test is reached when a workflow step runs it
@@ -436,6 +436,7 @@ def check(root, workflow_text, excluded=None):
     errors, report = [], []
     suites, node_tests, module_files = collect(root)
     reached_files, reached_node, seeds = {}, {}, {}
+    named_modules = set()
     commands = 0
 
     def credit(table, key, label):
@@ -454,6 +455,7 @@ def check(root, workflow_text, excluded=None):
                 credit(reached_node, path, label)
                 continue
             if kind == 'module':
+                named_modules.add(data)
                 path = _module_file(root, data)
                 if path is None:
                     errors.append('workflow names missing test module: %s: %s'
@@ -523,6 +525,9 @@ def check(root, workflow_text, excluded=None):
         errors.append('registered local test missing: ' + name)
     local = 0
     for name in tests:
+        if name in LOCAL_PURE and name not in named_modules:
+            errors.append('pure module missing from unittest command: ' + name)
+            continue
         if name in seeds:
             report.append('reached: %s <- %s' % (name, ', '.join(seeds[name])))
             continue
@@ -538,9 +543,6 @@ def check(root, workflow_text, excluded=None):
         elif hit:
             errors.append('partially imported test module: %s: missing %s'
                           % (name, ', '.join(c for c in own if c not in hit)))
-        elif name in LOCAL_PURE:
-            report.append('local pure (not wired): ' + name)
-            local += 1
         elif name in LOCAL_ACCEPTANCE:
             report.append('local acceptance (not wired): %s requires %s'
                           % (name, LOCAL_ACCEPTANCE[name]))
@@ -575,6 +577,8 @@ jobs:
       - name: Gate
         if: always()
         run: python3 -m unittest integration_gate.test_gate readiness.test_faults
+      - name: Pure
+        run: python3 -B -m unittest durable.test_pure onsale.test_pure authenticated_export.test_pure analytics_audit.test_admission analytics_audit.test_report
       - name: Suites
         run: |
           for suite in suite_a suite_b; do
@@ -611,7 +615,6 @@ SELF_TEST_FILES = {
     **{name.replace('.', '/') + '.py': CASE % 'LocalTests'
        for name in (*LOCAL_PURE, *LOCAL_ACCEPTANCE)},
 }
-GATE_LINE = 'run: python3 -m unittest integration_gate.test_gate readiness.test_faults'
 
 
 def _fixture(root, files):
@@ -634,21 +637,16 @@ def self_test():
     """Require each negative control to report its own rule, not just fail."""
     errors, report = _run_fixture(SELF_TEST_FILES, SELF_TEST_WORKFLOW)
     expected = ('ci test discovery ok: reference_suites=3 node_tests=1 '
-                'modules=4 local_only=10 excluded=3')
+                'modules=9 local_only=5 excluded=3')
     via = ('reached: readiness.test_sens <- protocol/Gate via '
            'readiness.test_faults')
     if (errors or report[-1] != expected or via not in report
-            or 'local pure (not wired): durable.test_pure' not in report
-            or not any(line.startswith('local acceptance (not wired): analytics_audit.test_source')
-                       and 'DuckDB' in line for line in report)):
+            or any('reached: %s <- protocol/Pure' % name not in report
+                   for name in LOCAL_PURE)
+            or any('local acceptance (not wired): %s requires %s' % item not in report
+                   for item in LOCAL_ACCEPTANCE.items())):
         print('self-test: synthetic baseline failed: %r %r' % (errors, report),
               file=sys.stderr)
-        return 1
-    wired = SELF_TEST_WORKFLOW.replace(GATE_LINE, GATE_LINE + ' durable.test_pure')
-    errors, report = _run_fixture(SELF_TEST_FILES, wired)
-    if (errors or 'reached: durable.test_pure <- protocol/Gate' not in report
-            or 'local pure (not wired): durable.test_pure' in report):
-        print('self-test: wired pure module misclassified', file=sys.stderr)
         return 1
     faults = SELF_TEST_FILES['readiness/test_faults.py']
     unrolled = SELF_TEST_WORKFLOW.replace(
@@ -725,6 +723,10 @@ def self_test():
          None, 'excluded but wired: reference/v0.2: protocol/Suites'),
         ('empty workflow', {}, '', None, 'sanity: no test-running steps'),
     ]
+    for name in LOCAL_PURE:
+        cases.append(('unwired pure module ' + name, {},
+                      SELF_TEST_WORKFLOW.replace(' ' + name, ''), None,
+                      'pure module missing from unittest command: ' + name))
     for label, extra, workflow, excluded, marker in cases:
         files = dict(SELF_TEST_FILES, **extra)
         text = SELF_TEST_WORKFLOW if workflow is None else workflow
