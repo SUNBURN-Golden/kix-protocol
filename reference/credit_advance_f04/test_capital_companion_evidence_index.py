@@ -433,6 +433,10 @@ PACKS = (
      'CapitalRefundAfterResaleExposureTests.test_checkpoint_replay',
      'Capital refund after resale exposure',
      ('post-resale-refund',), ()),
+    ('capital_repayment_order_restore', 'self_contained_comparisons',
+     'capital_repayment_order_restore_vectors_v1.json', 'capital_repayment_order_restore_vectors_v1.json',
+     'test_capital_repayment_order_restore.py', 'CapitalRepaymentOrderRestoreTests.test_repayment_order_restore_pair',
+     'Capital repayment order restore', ('original', 'restored'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -492,6 +496,10 @@ NON_CLAIMS = [
     'Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness.',
 ]
 LIMITATIONS = {
+    'capital_repayment_order_restore': [
+        'Restoration excludes refused requests. Each reconciliation matches only its own accepted journal. '
+        'The alternative histories grant no retry, recovery, lending or execution authority.',
+    ],
     'settlement_credit_boundary': ['Literal settlement claim copied into F04; frozen face, separate refund obligation and reconciliation gap provide no repair or authority.'],
     'economics_credit_consumer': ['P, F and FD are distinct synthetic histories; economics distribution refusal and settlement phase are separate facts; acceptance does not repay credit.'],
     'capital_refusal': ['51 source-cited reference-only observer refusals; omitted keywords, nulls, booleans and floating numbers retain their original meanings; no new error precedence.'],
@@ -1072,6 +1080,12 @@ def _expected_associations(spec, source, output):
                              keywords_ref=prefix + '/keywords', result_ref=prefix + '/expected_error')
             else:
                 entry['result_ref'] = prefix + '/expected_result'
+            if family == 'capital_repayment_order_restore':
+                for pointer in ('before', 'after/settlement/view/claim', 'after/credit/claim',
+                                'after/credit/views/0', 'after/shared_exposure', 'repeat_result',
+                                'after_repeat', 'reconcile_result', 'after_reconcile'):
+                    observations.append({'case_id': case['case_id'], 'kind': pointer.replace('/', '_'),
+                                         'ref': f'{prefix}/{pointer}'})
             if family == COMPETING_DRAW_FAMILY:
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
@@ -1852,12 +1866,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 557)
-        self.assertEqual(len(self.document['packs']), 55)
+        self.assertEqual(validate_index(self.document), 559)
+        self.assertEqual(len(self.document['packs']), 56)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 518)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 2])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 536)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2202,6 +2216,15 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._reject(swap_observations, 'supplemental observation association')
         self._detached(i, 'input', lambda pack: pack['cases'][0]['view_refs'].reverse(),
                        'group sum case view association: at_total')
+
+    def test_repayment_order_restore_crossed_results(self):
+        family = 'capital_repayment_order_restore'
+
+        def swap_results(document):
+            original, restored = next(p['entries'] for p in document['packs'] if p['id'] == family)
+            original['result_ref'], restored['result_ref'] = restored['result_ref'], original['result_ref']
+
+        self._reject(swap_results, 'entry membership/association/order/type: ' + family)
 
     def test_draw_refusal_after_restore_crossed_result_references(self):
         family = 'capital_draw_refusal_after_restore'
