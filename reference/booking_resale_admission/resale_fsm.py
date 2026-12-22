@@ -1206,3 +1206,60 @@ class ResaleMachine:
             self._gates = committed
             self._rights.pop(normalized["right_id"], None)
             raise
+
+    def _copy_transferred_gates(
+        self, *, acceptance_key: str, transfer_id: str, listing_id: str,
+        right_id: str, show_id: str, slot: int,
+    ) -> MockGates:
+        """Snapshot a single-right local session, never a caller-supplied right.
+
+        The session fences writes at acceptance. Read the stored first result
+        without executing a command, even when the requested key is unknown.
+        """
+        from copy import deepcopy
+
+        prior = self._idempotency.get(acceptance_key)
+        request = self._fingerprint("accept_resale", transfer_id, {"listing_id": listing_id})
+        _require(prior is not None and prior["request"] == request
+                 and prior["error"] is None, "ILLEGAL_TRANSITION")
+        receipt = json.loads(prior["result"])
+        listing = self.view(listing_id)
+        viewed = self.view_right(right_id)
+        ticket, right = viewed["ticket"], viewed["right"]
+        evidence = receipt["evidence"]
+
+        # Compare the complete frozen snapshots, distinguishing bool from int.
+        _require(receipt["applied"] == "accept_resale"
+                 and _canonical(receipt["listing"]) == _canonical(listing)
+                 and _canonical(receipt["right"]) == _canonical(right)
+                 and _canonical(right) == _canonical(self._public_right(right_id)),
+                 "MOCK_INVARIANT")
+        _require(len(self._rights) == 1
+                 and listing["phase"] == TRANSFERRED
+                 and listing["ownership_transferred"] is True
+                 and listing["prior_presentation_valid"] is False
+                 and listing["venue_credential_reissued"] is False
+                 and listing["listing_id"] == listing_id
+                 and listing["transfer_id"] == evidence["transfer_id"] == transfer_id
+                 and self._rights[right_id]["last_transfer_id"] == transfer_id
+                 and listing["slot_state"] == "ISSUED"
+                 and listing["slot_right_id"] == listing["right_id"] == evidence["right_id"]
+                 == ticket["right_id"] == right["right_id"] == right_id
+                 and listing["show_id"] == evidence["show_id"] == ticket["show_id"]
+                 == right["show_id"] == show_id
+                 and type(ticket["slot"]) is int and ticket["slot"] == right["slot"] == slot,
+                 "MOCK_INVARIANT")
+        _require(right["state"] == "ACTIVE"
+                 and right["listing_id"] is None and right["admission_id"] is None
+                 and ticket["active_listing_id"] is None
+                 and listing["seller_role"] == evidence["from_role"]
+                 and listing["recipient_role"] == evidence["to_role"] == listing["holder_role"]
+                 == ticket["holder_role"] == right["holder_role"] == right["last_payer"]
+                 and listing["version"] == 1 and type(ticket["version"]) is int
+                 and listing["version_after"] == evidence["version_after"]
+                 == listing["current_version"] == ticket["version"] == right["version"] == 2
+                 and listing["payment_ref"] is not None
+                 and listing["payment_ref"] == evidence["payment_ref"] == right["last_payment"]
+                 and listing["amount"] == evidence["amount"] == right["last_amount"],
+                 "MOCK_INVARIANT")
+        return deepcopy(self._gates)
