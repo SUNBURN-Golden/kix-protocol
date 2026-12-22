@@ -1,13 +1,14 @@
-"""Single-writer LOCAL_RESALE_ADMISSION_V2 composition through ADR-0004 §4.
+"""Single-writer LOCAL_RESALE_ADMISSION_V2 composition for ADR-0004.
 
 One local session adopts one issued ticket. Acceptance freezes the resale
-desk even if the subsequent explicit handoff fails. No credential is minted.
+desk even if the subsequent explicit handoff fails. Reissue requires an explicit command.
 """
 
 from admission_fixture import SettlementMachine
 from guarded_reservation import GuardedReservationMachine
 from issued_ticket_adapter import IssuedTicketAdapter
 from resale_fsm import ResaleError, ResaleMachine
+from transferred_admission import TransferredAdmission
 
 
 class HandoffError(ValueError):
@@ -89,19 +90,44 @@ class LocalTransferSession:
                 gates = self._resale._copy_transferred_gates(
                     acceptance_key=self._accepted[0], transfer_id=transfer_id,
                     listing_id=listing_id, right_id=right_id, show_id=show_id, slot=slot)
+                seat = gates.view_show(show_id)["show"]["slots"][slot]
+                booking = self._booking.view(seat["reservation_id"])
+                if (booking["issuance_id"] != right_id or booking["reservation_id"] != seat["reservation_id"]
+                        or booking["show_id"] != show_id or booking["slot"] != slot):
+                    raise HandoffError("booking identity mismatch")
+                self._admission = TransferredAdmission(
+                    gates, right_id=right_id, listing_id=listing_id,
+                    transfer_id=transfer_id, booking=booking)
             except Exception as error:
                 raise HandoffError("cannot confirm transfer evidence") from error
-            self._admission = gates
         else:
-            current = self._admission.view_right(right_id)["right"]
+            current = self._admission.view()["right"]
             if (current["show_id"], current["slot"]) != (show_id, slot):
                 raise HandoffError("handoff identity mismatch")
         return self.view_admission()
 
+    def _handed_off(self):
+        if self._admission is None:
+            raise HandoffError("confirmed handoff required")
+        return self._admission
+
+    def set_admission_clock(self, now_ms):
+        return self._handed_off().set_clock(now_ms)
+
+    def reissue(self, *args, **kwargs):
+        return self._handed_off().reissue(*args, **kwargs)
+
+    def authorize(self, *args, **kwargs):
+        return self._handed_off().authorize(*args, **kwargs)
+
+    def consume(self, *args, **kwargs):
+        return self._handed_off().consume(*args, **kwargs)
+
     def view_admission(self):
+        if self._admission is not None:
+            return self._admission.view()
         return {
             "credential_state": None if self._accepted is None else "REISSUE_PENDING",
             "local_credential_reissued": False,
-            "right": None if self._admission is None else
-                     self._admission.view_right(self._adopted)["right"],
+            "right": None,
         }
