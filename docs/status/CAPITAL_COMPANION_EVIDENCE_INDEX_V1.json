@@ -9098,6 +9098,153 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_default_sibling_reads",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json",
+        "sha256": "79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad",
+        "gitBlob": "830c1feccc3032dc48b38ef86d018e9079ab4e5e"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json",
+        "sha256": "79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad",
+        "gitBlob": "830c1feccc3032dc48b38ef86d018e9079ab4e5e"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_default_sibling_reads.py",
+        "symbol": "CapitalDefaultSiblingReadTests.test_socket_free_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital default sibling reads"
+        }
+      ],
+      "limitations": [
+        "Synthetic caller supplies membership. Group membership and sum remain NOT_BOUND with repair NONE.",
+        "Pool membership, limits, netting and visibility remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal.",
+        "The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "before_default",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "after_default",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "before_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "before_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "before_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "before_default",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "before_default",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/0/expected_result/ok/projection"
+        },
+        {
+          "case_id": "after_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_default",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_default",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_default",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/1/expected_result/ok/projection"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_sibling_repay",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/projection"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

@@ -72,6 +72,8 @@ STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS = (
     (FIXTURES + 'capital_cross_claim_history_v1.json', '60d6625b602743f0d4ee6a6a3f0bc7b7d9ed33f9604fdca69af51d45190e5d41'),
     (FIXTURES + REOBSERVED_COMMIT_VECTORS, '93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44'),
 )
+DEFAULT_SIBLING_FAMILY = 'capital_default_sibling_reads'
+DEFAULT_SIBLING_VECTORS = 'capital_default_sibling_reads_vectors_v1.json'
 SIBLING_DRAW_FAMILY = 'capital_sibling_draw_reads'
 SIBLING_DRAW_VECTORS = 'capital_sibling_draw_reads_vectors_v1.json'
 PAYOUT_DISTRIBUTION_GATE_FAMILY = 'capital_payout_distribution_gate'
@@ -433,6 +435,9 @@ PACKS = (
      'CapitalRefundAfterResaleExposureTests.test_checkpoint_replay',
      'Capital refund after resale exposure',
      ('post-resale-refund',), ()),
+    (DEFAULT_SIBLING_FAMILY, 'self_contained_comparisons', DEFAULT_SIBLING_VECTORS, DEFAULT_SIBLING_VECTORS,
+     'test_capital_default_sibling_reads.py', 'CapitalDefaultSiblingReadTests.test_socket_free_replay',
+     'Capital default sibling reads', ('before_default', 'after_default', 'after_sibling_repay'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -699,6 +704,12 @@ LIMITATIONS = {
         'External cash reconciliation remains UNDETERMINED pending provider evidence. '
         'The observer limit is a fixture input. Product limits remain UNDETERMINED with Astra. '
         'External Capital acceptance remains UNVERIFIED.',
+    ],
+    DEFAULT_SIBLING_FAMILY: [
+        'Synthetic caller supplies membership. Group membership and sum remain NOT_BOUND with repair NONE.',
+        'Pool membership, limits, netting and visibility remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal.',
+        'The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED.',
     ],
     SIBLING_DRAW_FAMILY: [
         'Class B synthetic evidence attributes the 100,000 KRW draw to adv-p1-c and counts the claim reservation once.',
@@ -992,17 +1003,30 @@ def _competing_draw_observations(case, prefix, order):
     return observations
 
 
-def _sibling_draw_observations(case, prefix, cut_index):
+def _sibling_observations(case, prefix, scenario, position):
     case_id = case['case_id']
-    snapshot_ref = f'{FIXTURES}capital_predraw_terminal_vectors_v1.json#/scenarios/0/history/{cut_index}/snapshot'
-    _check(case['snapshot_ref'] == snapshot_ref, 'sibling draw source cut: ' + case_id)
+    if scenario == 't2':
+        label = 'default sibling'
+        advances = ('adv-1', 'adv-2', 'adv-3')
+        history = 'capital_terminal_capacity_vectors_v1.json#/scenarios/1/history'
+        cut_index = (0, 1, 9)[position]
+    else:
+        label = 'sibling draw'
+        advances = ('adv-p1-a', 'adv-p1-b', 'adv-p1-c')
+        history = 'capital_predraw_terminal_vectors_v1.json#/scenarios/0/history'
+        cut_index = (10, 11)[position]
+    snapshot_ref = f'{FIXTURES}{history}/{cut_index}/snapshot'
+    _check(case['snapshot_ref'] == snapshot_ref, label + ' source cut: ' + case_id)
     result = case['expected_result']['ok']
     reads = result['reads']
-    subjects = (
-        ('advance_id', 'adv-p1-a'), ('advance_id', 'adv-p1-b'), ('advance_id', 'adv-p1-c'),
-        ('claim_id', 'claim-1'),
-    )
-    _check(len(reads) == len(subjects), 'sibling draw read count: ' + case_id)
+    subjects = [('advance_id', advance) for advance in advances] + [('claim_id', 'claim-1')]
+    if scenario == 't2':
+        _check(result['projection']['shared_exposure_ref'] == snapshot_ref + '/shared_exposure',
+               'default sibling observer cut: ' + case_id)
+        _check(all(row['http_status'] == 200 and row['response']['accepted_through'] ==
+                   {'journal_entries': (12, 13, 14)[position]} for row in reads),
+               'default sibling watermark: ' + case_id)
+    _check(len(reads) == len(subjects), label + ' read count: ' + case_id)
     observations = []
     for i, (read, (field, subject)) in enumerate(zip(reads, subjects, strict=True)):
         kind = 'advance_read' if field == 'advance_id' else 'claim_read'
@@ -1010,11 +1034,11 @@ def _sibling_draw_observations(case, prefix, cut_index):
         request = read['request']
         _check(request['action'] == read['binding_key']['query'] == query
                and request['body'] == {field: subject}
-               and request['operationId'] == f'p1-{case_id}-{subject}',
-               f'sibling draw read identity: {case_id}/{subject}')
+               and request['operationId'] == f'{scenario}-{case_id}-{subject}',
+               f'{label} read identity: {case_id}/{subject}')
         if read['http_status'] == 200:
             _check(read['response']['query'] == query and read['response']['result'][field] == subject,
-                   f'sibling draw response identity: {case_id}/{subject}')
+                   f'{label} response identity: {case_id}/{subject}')
         observations.append({'case_id': case_id, 'kind': kind, 'query': query, 'subject': subject,
                              'ref': f'{prefix}/expected_result/ok/reads/{i}'})
     observations.append({'case_id': case_id, 'kind': 'projection',
@@ -1076,7 +1100,9 @@ def _expected_associations(spec, source, output):
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
             if family == SIBLING_DRAW_FAMILY:
-                observations.extend(_sibling_draw_observations(case, prefix, (10, 11)[i]))
+                observations.extend(_sibling_observations(case, prefix, 'p1', i))
+            if family == DEFAULT_SIBLING_FAMILY:
+                observations.extend(_sibling_observations(case, prefix, 't2', i))
             if family == REFUND_LEG_ORDER_FAMILY:
                 observations.extend(_refund_leg_order_observations(case, prefix))
             if family == REFUND_BENEFICIARY_CONFLICT_FAMILY:
@@ -1852,12 +1878,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 557)
-        self.assertEqual(len(self.document['packs']), 55)
+        self.assertEqual(validate_index(self.document), 560)
+        self.assertEqual(len(self.document['packs']), 56)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 518)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 533)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2705,6 +2731,19 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         diagnostic = 'statement movement commit settlement/claim association: shared_movement_id/claim-h1-a'
         self._reject(swap_refs, diagnostic)
         self._detached(pack_index, 'output', swap_receipts, diagnostic)
+
+    def test_default_sibling_crossed_reads(self):
+        index = next(i for i, spec in enumerate(PACKS) if spec[0] == DEFAULT_SIBLING_FAMILY)
+
+        def cross_cut(source):
+            source['cases'][2]['snapshot_ref'] = source['cases'][1]['snapshot_ref']
+
+        def swap(source):
+            reads = source['cases'][1]['expected_result']['ok']['reads']
+            reads[0]['response'], reads[1]['response'] = reads[1]['response'], reads[0]['response']
+
+        self._detached(index, 'output', cross_cut, 'default sibling source cut')
+        self._detached(index, 'output', swap, 'default sibling response identity')
 
     def test_sibling_draw_reads_crossed_observations(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == SIBLING_DRAW_FAMILY)

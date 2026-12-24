@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 55
+read-only discovery metadata for `kix-capital`. It associates 56
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -101,7 +101,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_after_paid_payout | self_contained_comparisons | 2 | 26 |
 | capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
 | capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
-| **Total** | | **557** | **518** |
+| capital_default_sibling_reads | self_contained_comparisons | 3 | 15 |
+| **Total** | | **560** | **533** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1126,3 +1127,13 @@ funds/PG/bank/KYC, public endpoints, Sui testnet/mainnet, storage engine,
 coin/TIX, secrets or production runtime is introduced or tested.
 A2 non-author exact-head review and exact-head KTX/KIX CI remain supervisor
 delivery gates. Local validation is not merge authorization.
+
+## Capital default sibling reads
+
+[Three T2 checkpoints](../../reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json)
+each index three advance reads, one claim read and one caller projection.
+The [replay verifier](../../reference/credit_advance_f04/test_capital_default_sibling_reads.py)
+checks history positions 0, 1 and 9 and repeats the last reads after the
+historical default receipt at position 10. See the
+[field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-sibling-reads)
+for the caller-supplied membership and capacity calculation. Group queries remain NOT_BOUND.
