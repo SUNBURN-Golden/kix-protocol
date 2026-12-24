@@ -4,27 +4,27 @@
 **Companion index:** [`CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json`](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) ·
 **Checker:** [`scripts/check_capital_exposure_mutation_provenance.py`](../../scripts/check_capital_exposure_mutation_provenance.py) ·
 **Tests:** [`reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py`](../../reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py) ·
-**Date:** 2026-12-09 · **Evidence class:** A2 regression over non-normative companions
+**Date:** 2026-12-24 · **Evidence class:** A2 regression over non-normative companions
 
 This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 56 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
 
 ## Counts
 
-`Counts: units_total=1093 units_checked=292 units_skipped=801 findings=0 class_b=0 packs=56`
+`Counts: units_total=1093 units_checked=295 units_skipped=798 findings=0 class_b=0 packs=56`
 
 | Metric | Value |
 |---|---:|
 | Companion packs | 56 |
 | Published units walked (result refs + observation refs) | 1093 |
-| Units with at least one checked invariant (I1–I4) | 292 |
-| Units with every applied invariant skipped | 801 |
+| Units with at least one checked invariant (I1–I4) | 295 |
+| Units with every applied invariant skipped | 798 |
 | Findings (class C candidates) | 0 |
 | Class B observations | 0 |
-| Skipped (unit, invariant) records | 4423 |
+| Skipped (unit, invariant) records | 4414 |
 
 A unit is one published reference from the companion index (an entry `result_ref` or an observation `ref`). Every skipped unit is labelled explicitly by reason in `skipped_units` of the JSON record and is never counted as a pass.
 
-`Cross-pack: links=9 packs=4 linked_units_total=37 linked_units_checked=4 linked_units_retained_skip=33 link_target_units=2`
+`Cross-pack: links=12 packs=5 linked_units_total=55 linked_units_checked=7 linked_units_retained_skip=48 link_target_units=2`
 
 ## Assertions (I1–I5)
 
@@ -40,11 +40,11 @@ A unit is one published reference from the companion index (an entry `result_ref
 
 | Invariant | checked | skipped_missing_field | skipped_missing_identifier | skipped_no_preceding_checkpoint | skipped_no_observation_pair | skipped_unclassified_step | skipped_duplicate_checkpoint | skipped_link_target | skipped_linked_predecessor_mismatch | class_b_undefined |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| I1 | 290 | 463 | 0 | 72 | 0 | 0 | 262 | 2 | 4 | 0 |
-| I2 | 290 | 463 | 0 | 72 | 0 | 0 | 262 | 2 | 4 | 0 |
-| I3 | 84 | 463 | 0 | 72 | 206 | 0 | 262 | 2 | 4 | 0 |
-| I4 | 86 | 479 | 0 | 92 | 154 | 0 | 278 | 2 | 2 | 0 |
-| I5 | 292 | 383 | 0 | 94 | 25 | 0 | 293 | 2 | 4 | 0 |
+| I1 | 293 | 463 | 0 | 69 | 0 | 0 | 262 | 2 | 4 | 0 |
+| I2 | 293 | 463 | 0 | 69 | 0 | 0 | 262 | 2 | 4 | 0 |
+| I3 | 84 | 463 | 0 | 69 | 209 | 0 | 262 | 2 | 4 | 0 |
+| I4 | 86 | 479 | 0 | 89 | 157 | 0 | 278 | 2 | 2 | 0 |
+| I5 | 295 | 383 | 0 | 91 | 25 | 0 | 293 | 2 | 4 | 0 |
 
 Skip reasons are explicit and never count as passes: `skipped_missing_field` (required field absent), `skipped_missing_identifier` (exposure/face amount without `advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` (isolated or first checkpoint in scenario and no documented cross-pack link), `skipped_no_observation_pair` (credit/settlement transition outside the I3/I4 observation categories), `skipped_unclassified_step` (operation/step token outside the frozen classification sets), `skipped_duplicate_checkpoint` (observation unit already consumed by a joined or enclosing entry checkpoint), `skipped_link_target` (unit is itself the documented predecessor target), and `skipped_linked_predecessor_mismatch` (the documented target resolved but carried no sample for the unit `advance_id`/`claim_id`).
 
@@ -109,11 +109,13 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 53 | `capital_refund_after_paid_payout` | 28 | 0 | 28 | 5 | skip:missing | skip:missing | skip:missing | skip:no-prev | skip:no-prev |
 | 54 | `capital_shared_exposure_reconcile_completeness` | 16 | 2 | 14 | 9 | ok | ok | ok | ok | ok |
 | 55 | `capital_refund_after_resale_exposure` | 1 | 1 | 0 | 8 | ok | ok | ok | ok | ok |
-| 56 | `capital_default_sibling_reads` | 18 | 0 | 18 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
+| 56 | `capital_default_sibling_reads` | 18 | 3 | 15 | 8 | ok | ok | skip:no-obs | skip:no-obs | ok |
 
 ## Cross-pack checkpoint links
 
-Each link pins a source pack unit pointer and a target companion path and pointer, with both file digests. A linked unit is checked against the predecessor state carried by the target pointer, or retained with an explicit named reason and that pointer; it is never silently passed.
+T2 snapshot_ref identifies the matching read. Its separate predecessor, input and result establish the transition. The four point reads and projection per case are retained as consumed descendants. I3 and I4 lack an observation pair for these operations.
+
+Each link pins a source pack unit pointer and a target companion path and pointer, with both file digests. A linked unit is checked against its documented predecessor, or retained with an explicit named reason and that pointer; it is never silently passed.
 
 - **1** `capital_draw_restore_checkpoints` case `capture` → `capital_later_statement` `/scenarios/0/setup_results/2/result/ok/settlement` (`observation` / `restore_checks`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json` sha256 `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b` git-blob `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`; target `reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json` sha256 `8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317` git-blob `bbbd19e8ba7db7f7617a5fe0742e1663aa336cff`; units linked=1 target=0.
 - **2** `capital_draw_restore_checkpoints` case `commit` → `capital_later_statement` `/scenarios/0/setup_results/3/result/ok/settlement` (`observation` / `restore_checks`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_draw_restore_checkpoints_vectors_v1.json` sha256 `0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b` git-blob `0b4584cfc7ea1504a1b27b979f2a94baa0b974dc`; target `reference/credit_advance_f04/fixtures/capital_later_statement_vectors_v1.json` sha256 `8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317` git-blob `bbbd19e8ba7db7f7617a5fe0742e1663aa336cff`; units linked=1 target=0.
@@ -124,6 +126,12 @@ Each link pins a source pack unit pointer and a target companion path and pointe
 - **7** `capital_refund_by_asset_group` case `krw_refund_bound` → `capital_asset_claim_isolation` `/cases/0/expected_result/ok` (`observation` / `refund_lines`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_refund_by_asset_group_vectors_v1.json` sha256 `8fc98f28e568bd652d021d17ac7cc5ed3636c18301eea73b9073daff0c25736a` git-blob `44d3c521e901c0a9ae61f6c15eac84d0b7b604e0`; target `reference/credit_advance_f04/fixtures/capital_asset_claim_isolation_vectors_v1.json` sha256 `feeb6559b64b93f8670ab591ab3fdded635e8b03cf5f7e7f606cfd5a0c28c6a2` git-blob `2c749018b7c19f2bc8684ed0b845a2208a5e66be`; units linked=6 target=0.
 - **8** `capital_frozen_face_after_close` case `original_commit_face` → `capital_frozen_face_after_close` `/after_close` (`credit_mutation` / `draw`), link kind `same_pack`; source `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; target `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; units linked=4 target=2.
 - **9** `capital_frozen_face_after_close` case `later_distribution_face` → `capital_frozen_face_after_close` `/after_close` (`credit_non_mutation` / `draw`), link kind `same_pack`; source `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; target `reference/credit_advance_f04/fixtures/capital_frozen_face_after_close_vectors_v1.json` sha256 `ffdf846271f226ad754eacbb73894cf128a170ac3ebf75e64bf7c777e7091902` git-blob `492fce281a413d8d34ed518c71d27f6b5d5e2633`; units linked=4 target=2.
+- T2 journal 12 (repay-part, adv-1) from `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/initial_snapshot` via `reference/credit_advance_f04/fixtures/capital_terminal_capacity_v1.json#/scenarios/1/steps/0` and `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/0/result`.
+- **10** `capital_default_sibling_reads` case `before_default` → `capital_terminal_capacity` `/scenarios/1/history/0/snapshot` (`credit_mutation` / `repay`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json` sha256 `79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad` git-blob `830c1feccc3032dc48b38ef86d018e9079ab4e5e`; target `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json` sha256 `a2af57887d5fa17679a0634da9e320d6362e7df24c44695791971b97a336bd69` git-blob `521a81028179c0df0ebe37c43f3a43069d90f3dc`; units linked=6 target=1.
+- T2 journal 13 (default-a, adv-1) from `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/0/snapshot` via `reference/credit_advance_f04/fixtures/capital_terminal_capacity_v1.json#/scenarios/1/steps/1` and `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/1/result`.
+- **11** `capital_default_sibling_reads` case `after_default` → `capital_terminal_capacity` `/scenarios/1/history/1/snapshot` (`credit_non_mutation` / `default`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json` sha256 `79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad` git-blob `830c1feccc3032dc48b38ef86d018e9079ab4e5e`; target `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json` sha256 `a2af57887d5fa17679a0634da9e320d6362e7df24c44695791971b97a336bd69` git-blob `521a81028179c0df0ebe37c43f3a43069d90f3dc`; units linked=6 target=1.
+- T2 journal 14 (repay-b-later, adv-2) from `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/8/snapshot` via `reference/credit_advance_f04/fixtures/capital_terminal_capacity_v1.json#/scenarios/1/steps/9` and `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json#/scenarios/1/history/9/result`.
+- **12** `capital_default_sibling_reads` case `after_sibling_repay` → `capital_terminal_capacity` `/scenarios/1/history/9/snapshot` (`credit_mutation` / `repay`), link kind `cross_pack`; source `reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json` sha256 `79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad` git-blob `830c1feccc3032dc48b38ef86d018e9079ab4e5e`; target `reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json` sha256 `a2af57887d5fa17679a0634da9e320d6362e7df24c44695791971b97a336bd69` git-blob `521a81028179c0df0ebe37c43f3a43069d90f3dc`; units linked=6 target=1.
 
 ### Retained linked-unit skips
 
@@ -162,6 +170,21 @@ Each link pins a source pack unit pointer and a target companion path and pointe
 | `capital_frozen_face_after_close` | `/cases/1/after/credit/claim` | `skipped_missing_field`, `skipped_no_observation_pair` | `/after_close` |
 | `capital_frozen_face_after_close` | `/cases/1/after/credit/views/1` | `skipped_linked_predecessor_mismatch`, `skipped_no_observation_pair` | `/after_close` |
 | `capital_frozen_face_after_close` | `/cases/1/after/shared_exposure` | `skipped_missing_field`, `skipped_no_observation_pair` | `/after_close` |
+| `capital_default_sibling_reads` | `/cases/0/expected_result/ok/reads/0` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/0/snapshot` |
+| `capital_default_sibling_reads` | `/cases/0/expected_result/ok/reads/1` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/0/snapshot` |
+| `capital_default_sibling_reads` | `/cases/0/expected_result/ok/reads/2` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/0/snapshot` |
+| `capital_default_sibling_reads` | `/cases/0/expected_result/ok/reads/3` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/scenarios/1/history/0/snapshot` |
+| `capital_default_sibling_reads` | `/cases/0/expected_result/ok/projection` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/0/snapshot` |
+| `capital_default_sibling_reads` | `/cases/1/expected_result/ok/reads/0` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/1/snapshot` |
+| `capital_default_sibling_reads` | `/cases/1/expected_result/ok/reads/1` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/1/snapshot` |
+| `capital_default_sibling_reads` | `/cases/1/expected_result/ok/reads/2` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/1/snapshot` |
+| `capital_default_sibling_reads` | `/cases/1/expected_result/ok/reads/3` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/scenarios/1/history/1/snapshot` |
+| `capital_default_sibling_reads` | `/cases/1/expected_result/ok/projection` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/1/snapshot` |
+| `capital_default_sibling_reads` | `/cases/2/expected_result/ok/reads/0` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/9/snapshot` |
+| `capital_default_sibling_reads` | `/cases/2/expected_result/ok/reads/1` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/9/snapshot` |
+| `capital_default_sibling_reads` | `/cases/2/expected_result/ok/reads/2` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/9/snapshot` |
+| `capital_default_sibling_reads` | `/cases/2/expected_result/ok/reads/3` | `skipped_duplicate_checkpoint`, `skipped_missing_field` | `/scenarios/1/history/9/snapshot` |
+| `capital_default_sibling_reads` | `/cases/2/expected_result/ok/projection` | `skipped_duplicate_checkpoint` | `/scenarios/1/history/9/snapshot` |
 
 ## Class B and class C observations
 
@@ -169,6 +192,7 @@ No contract-stated provenance relation was violated in this walk and no undefine
 
 ## Limitation note
 
+- T2 grouping is caller-supplied. Group membership and aggregate reads remain NOT_BOUND with repair=NONE. Pool membership, limits, netting and visibility remain UNDETERMINED with Astra.
 - Non-normative assertion map only; it is not a review, acceptance, grade, semantic qualification or exposure authorization.
 - This walker asserts only I1-I5 exposure-mutation provenance over the published companion references without re-running C1-C8.
 - The walker invents no netting rule, waterfall, tolerance, product limit, repayment term, legal responsibility or new protocol command.

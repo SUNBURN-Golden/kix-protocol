@@ -483,6 +483,22 @@ def self_test() -> int:
         and any('has no reason' in item for item in empty_problems),
     ))
 
+    t2_index = {'packs': [pack for pack in real_index['packs']
+                          if pack['id'] in (support.T2_PACK, 'capital_terminal_capacity')]}
+    detached = support.load_documents(t2_index, ROOT)
+    cases = detached[support.T2_PATH]['cases']
+    cases[0]['snapshot_ref'] = cases[1]['snapshot_ref']
+    _, problems = support.build_cross_pack_links(t2_index, documents=detached)
+    controls.append(('crossed T2 snapshot_ref',
+                     any('T2 snapshot_ref' in problem for problem in problems)))
+    detached = support.load_documents(t2_index, ROOT)
+    step = detached[support.TERMINAL_INPUT]['scenarios'][1]['steps'][9]
+    step['arguments']['advance_id'] = 'adv-1'
+    report = support.build_report(t2_index, detached)
+    controls.append(('fabricated T2 repayment attribution',
+                     any(f.pack_id == support.T2_PACK and 'operation subject' in f.detail
+                         for f in report['findings'])))
+
     for label, ok in controls:
         if not ok:
             print('self-test FAIL: did not detect ' + label, file=sys.stderr)
