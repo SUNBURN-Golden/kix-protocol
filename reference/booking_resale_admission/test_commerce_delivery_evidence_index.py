@@ -7,7 +7,7 @@ import unittest
 
 from test_commerce_companion_evidence_index import (
     BUYER_HOLD_RECOVERY, COMPETING_RESALE_BUYER, _check_replay_location, _resolve, _same,
-    _validate_buyer_hold_branch,
+    LISTING_LOSS, _validate_buyer_hold_branch, _validate_listing_branch,
 )
 from test_commerce_journey_receipts import _decode, _pin, _read
 
@@ -43,13 +43,13 @@ RECOVERY_BINDING_KEY = {
     "query": "get_operation_recovery",
 }
 LOSS_SOURCES = (
-    INITIAL_HOLD, RESALE_PAYMENT, LOST_DELISTING, BUYER_HOLD_RECOVERY, COMPETING_RESALE_BUYER,
+    INITIAL_HOLD, RESALE_PAYMENT, LOST_DELISTING, BUYER_HOLD_RECOVERY, LISTING_LOSS, COMPETING_RESALE_BUYER,
     f"{FIXTURE_DIR}/commerce_resale_buyer_release_inputs_v1.json",
     f"{FIXTURE_DIR}/commerce_resale_buyer_release_receipts_v1.json",
     JOURNEY_RECEIPTS, PAYMENT_INPUTS, PAYMENT_RECEIPTS,
     ORDER_INPUTS, ORDER_RECEIPTS, VECTORS, READ_BINDINGS,
 )
-# Ordered coverage: initial hold, resale payment recovery, lost delisting, buyer hold.
+# Ordered coverage: initial hold, resale payment recovery, lost delisting, buyer hold, listing.
 LOSS_ENTRIES = (
     {
         "fixture_path": INITIAL_HOLD,
@@ -97,6 +97,18 @@ LOSS_ENTRIES = (
             "symbol": "CommerceGateDispatchTests.test_buyer_hold_recovery",
         },
         "receipt": f"{COMPETING_RESALE_BUYER}#/steps/1/receipt",
+        "bound": True,
+    },
+    {
+        "fixture_path": LISTING_LOSS,
+        "schema": "kix-commerce-listing-loss-recovery/1",
+        "fixture_case_id": "listing-cancel-before-entry",
+        "source_vector_id": None,
+        "replay": {
+            "path": REPLAY_PATH,
+            "symbol": "CommerceGateDispatchTests.test_listing_loss_recovery",
+        },
+        "receipt": f"{ORDER_RECEIPTS}#/cases/0/steps/8/receipt",
         "bound": True,
     },
 )
@@ -356,6 +368,9 @@ class CommerceDeliveryEvidenceIndexTests(unittest.TestCase):
             self.check_loss_case(case, position, source_case, fixture, spec, documents)
             if path == BUYER_HOLD_RECOVERY:
                 _validate_buyer_hold_branch(fixture, documents[COMPETING_RESALE_BUYER], position)
+            elif path == LISTING_LOSS:
+                self.assertEqual(fixture["sources"], documents[LOST_DELISTING]["sources"])
+                _validate_listing_branch(fixture, documents[ORDER_INPUTS], documents[ORDER_RECEIPTS], position)
 
     def check_loss_recovery(self, recovery, spec, fixture, documents):
         self.assertEqual(set(recovery), LOSS_RECOVERY_KEYS)
@@ -587,6 +602,20 @@ class CommerceDeliveryEvidenceIndexTests(unittest.TestCase):
         entry["cases"].reverse()
         with self.assertRaisesRegex(AssertionError, "loss case order"):
             self.assert_loss_recovery_index(loss, self.loss_documents)
+
+    def test_listing_loss_crossed_evidence(self):
+        for field in ("get_listing", "list_open_listings", "get_right", "get_credential", "cut", "receipt"):
+            with self.subTest(field=field):
+                fixture = deepcopy(self.loss_documents[LISTING_LOSS])
+                before, after = (case["observations"] for case in fixture["cases"])
+                if field == "cut":
+                    after["request-cut"]["response"]["accepted_through"] = before["get_right"]["response"]["accepted_through"]
+                elif field == "receipt":
+                    after["recover-first-receipt"]["receipt_ref"] = f"{ORDER_RECEIPTS}#/cases/0/steps/12/receipt"
+                else:
+                    after[field] = before[field]
+                with self.assertRaisesRegex(AssertionError, "listing loss|recovered receipt"):
+                    self.assert_loss_recovery_index(self.loss_index, self.loss_documents | {LISTING_LOSS: fixture})
 
     def test_buyer_hold_loss_crossed_evidence(self):
         for query in ("get_listing", "list_open_listings", "get_right"):

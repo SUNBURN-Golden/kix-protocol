@@ -119,8 +119,8 @@
     {
       "id": "journey_read_coverage_matrix",
       "path": "docs/status/COMMERCE_JOURNEY_READ_COVERAGE_MATRIX_V1.json",
-      "sha256": "c33becc0587b9b2a78df5e72729ea474e67dceabc50d511dd0c40e26c09642f7",
-      "gitBlob": "ae75cff4dce71aba9de61cbf9a8093075b908bf1"
+      "sha256": "81d965d0320111b714e8ac3f2903cdede80db1b6aa4fc929f00dd5b334eb9d7c",
+      "gitBlob": "b93a1523b56b7cf5be0a404b778f7317130d822c"
     },
     {
       "id": "read_model_queries",
@@ -137,14 +137,14 @@
     {
       "id": "commerce_loss_recovery_index",
       "path": "docs/status/COMMERCE_LOSS_RECOVERY_INDEX_V1.json",
-      "sha256": "37da0590f2fbc277cfc9c2d9b5e693ae34113057d64a7cb6912c23fa64ea9438",
-      "gitBlob": "893d4c17ffbe45b2c1d56817c08ad0859fe499c4"
+      "sha256": "04c79313bec81481e6a261a49dac68d2eaf6b5cf2f28fa2ac8361695a3ac65b2",
+      "gitBlob": "d4097834f4ce7ce24607b356e7d9fc7ff814c4c2"
     },
     {
       "id": "commerce_companion_evidence_index",
       "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
-      "gitBlob": "7db59b5de1215d82935230c6ad72db2ed3036e68"
+      "sha256": "7b6ffbde28a7736dd1459f1a67dec7be296702b4ee0d277848430b20d3523dc9",
+      "gitBlob": "964f56fbd9b62d7fb138c7caca3ad51f253b61f7"
     }
   ],
   "summary": {
@@ -876,12 +876,13 @@
     ]
   },
   "loss_exclusion": {
-    "rule": "The UNKNOWN/loss outcomes in the delivery/loss packs belong to COMMERCE_LOSS_RECOVERY_INDEX_V1 and are not adverse refusals. The loss-zero scan covers exactly the four entry fixture paths and excludes commerce_journey_receipts_v1.json.",
+    "rule": "The UNKNOWN/loss outcomes in the delivery/loss packs belong to COMMERCE_LOSS_RECOVERY_INDEX_V1 and are not adverse refusals. The loss-zero scan covers exactly the five entry fixture paths and excludes commerce_journey_receipts_v1.json.",
     "loss_fixture_paths": [
       "reference/booking_resale_admission/fixtures/commerce_initial_hold_loss_v1.json",
       "reference/booking_resale_admission/fixtures/commerce_resale_payment_recovery_v1.json",
       "reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json",
-      "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json"
+      "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json",
+      "reference/booking_resale_admission/fixtures/commerce_listing_loss_recovery_v1.json"
     ],
     "loss_business_reject_count": 0,
     "withheld_fixture_path": "reference/booking_resale_admission/fixtures/commerce_withheld_resale_refusal_v1.json",

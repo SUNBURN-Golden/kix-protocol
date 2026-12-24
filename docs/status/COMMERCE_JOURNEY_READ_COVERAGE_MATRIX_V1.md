@@ -27,7 +27,7 @@ fixture itself binds no read; every citation here is a derived observation mappi
 | `journey_receipts` | `reference/booking_resale_admission/fixtures/commerce_journey_receipts_v1.json` | `6819d46a7b86e1a16bae83be90666560bb45aa66d3d6f0d5e050e03e7a952998` | `e9f34b8f35ed7f6a0867f1d2036bda521ee15eab` |
 | `read_binding_by_transport` | `docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json` | `53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280` | `335ff159a2b9f23b9c63536075e10767180e887e` |
 | `read_name_coverage` | `docs/status/COMMERCE_READ_NAME_COVERAGE_V1.json` | `b03a3ee7cb0feb96c6f75c6872a3694b6d3f1bcb91919d316e5f8a95ebf585f2` | `cdf7da4500fe28c1207caf2550720e547157c124` |
-| `companion_evidence_index` | `docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json` | `094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d` | `7db59b5de1215d82935230c6ad72db2ed3036e68` |
+| `companion_evidence_index` | `docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json` | `7b6ffbde28a7736dd1459f1a67dec7be296702b4ee0d277848430b20d3523dc9` | `964f56fbd9b62d7fb138c7caca3ad51f253b61f7` |
 
 Qualification: external consumer acceptance `UNVERIFIED`; semantic consumption `HOLD_SEMANTIC`;
 observation basis `TRANSPORT_RESOLUTION_ONLY`; journey fixture binds reads `false`; product policy `UNDETERMINED`;

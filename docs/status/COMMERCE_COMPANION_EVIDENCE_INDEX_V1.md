@@ -1589,3 +1589,28 @@ hold recovery and proposed recovery command remain `NOT_BOUND`.
 ```sh
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
 ```
+
+## Recover a seller’s missing initial listing reply
+
+The [paired fixture](../../reference/booking_resale_admission/fixtures/commerce_listing_loss_recovery_v1.json)
+replays steps 0–7 and then 9–10 of [listing-cancel-before-entry](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_inputs_v1.json#/cases/0).
+This moves venue adoption before step 8 so both histories start with the same eligible credential.
+The seller attempts `resale_list_resale` once. Both calls time out with `UNKNOWN`, no receipt and zero follow-up writes.
+
+| Loss point | Recovery for the original operation and listing | Market and seller | Venue presentation |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93) | `UNKNOWN`, no cut | Empty page and HTTP 404 `NOT_FOUND` at resale position 2 | Fresh |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/94) | Echo the complete live `CUT_AVAILABLE` cut to recover the [first receipt](../../reference/booking_resale_admission/fixtures/commerce_entry_resale_order_receipts_v1.json#/cases/0/steps/8/receipt) as `ACCEPTED` | Both reads show `list-1` as `LISTED` at resale position 3 | `LISTING_LOCKED` |
+
+Neither result grants a retry. Absence at a read cut cannot prove rejection.
+The holder remains `buyer-1` at version 1. The original payment and issuance stay intact.
+The credential remains `ELIGIBLE` at admission position 2 with no admission or consumption.
+The venue checks presentation separately from credential phase. Process-local cut placeholders
+cannot be used for recovery.
+
+[Loss index](COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries/4) ·
+[Offline verification](../../validation/2026-12-24-plan-commerce-listing-loss-recovery/README.md)
+
+This synthetic replay leaves unsupported reads `NOT_BOUND`, including initial reservation-hold recovery.
+External Commerce acceptance remains `UNVERIFIED`. Product policy, provider facts, privacy,
+legal and accounting effects and economic finality remain `UNDETERMINED`.
