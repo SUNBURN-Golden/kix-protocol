@@ -45,8 +45,8 @@
     },
     "companion_evidence_index": {
       "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
-      "gitBlob": "7db59b5de1215d82935230c6ad72db2ed3036e68"
+      "sha256": "34cafd3542b2f9bca892b883d58384b936f8eee811089a7c83c8a076ed9e4492",
+      "gitBlob": "a81b44f8fdbcfd112484f8a49a74b460cba0c825"
     }
   },
   "counts": {
