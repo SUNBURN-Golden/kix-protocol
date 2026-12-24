@@ -72,6 +72,8 @@ STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS = (
     (FIXTURES + 'capital_cross_claim_history_v1.json', '60d6625b602743f0d4ee6a6a3f0bc7b7d9ed33f9604fdca69af51d45190e5d41'),
     (FIXTURES + REOBSERVED_COMMIT_VECTORS, '93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44'),
 )
+ZERO_CLOSE_FAMILY = 'capital_zero_exposure_close_reads'
+ZERO_CLOSE_VECTORS = 'capital_zero_exposure_close_reads_vectors_v1.json'
 DEFAULT_SIBLING_FAMILY = 'capital_default_sibling_reads'
 DEFAULT_SIBLING_VECTORS = 'capital_default_sibling_reads_vectors_v1.json'
 SIBLING_DRAW_FAMILY = 'capital_sibling_draw_reads'
@@ -438,6 +440,9 @@ PACKS = (
     (DEFAULT_SIBLING_FAMILY, 'self_contained_comparisons', DEFAULT_SIBLING_VECTORS, DEFAULT_SIBLING_VECTORS,
      'test_capital_default_sibling_reads.py', 'CapitalDefaultSiblingReadTests.test_socket_free_replay',
      'Capital default sibling reads', ('before_default', 'after_default', 'after_sibling_repay'), ()),
+    (ZERO_CLOSE_FAMILY, 'self_contained_comparisons', ZERO_CLOSE_VECTORS, ZERO_CLOSE_VECTORS,
+     'test_capital_zero_exposure_close_reads.py', 'CapitalZeroExposureCloseReadTests.test_socket_free_replay',
+     'Capital zero exposure close reads', ('after_full_repay', 'after_close', 'after_capacity_reuse'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -706,6 +711,12 @@ LIMITATIONS = {
         'External Capital acceptance remains UNVERIFIED.',
     ],
     DEFAULT_SIBLING_FAMILY: [
+        'Synthetic caller supplies membership. Group membership and sum remain NOT_BOUND with repair NONE.',
+        'Pool membership, limits, netting and visibility remain UNDETERMINED with Astra. '
+        'Legal responsibility remains UNDETERMINED with User/legal.',
+        'The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED.',
+    ],
+    ZERO_CLOSE_FAMILY: [
         'Synthetic caller supplies membership. Group membership and sum remain NOT_BOUND with repair NONE.',
         'Pool membership, limits, netting and visibility remain UNDETERMINED with Astra. '
         'Legal responsibility remains UNDETERMINED with User/legal.',
@@ -1005,11 +1016,16 @@ def _competing_draw_observations(case, prefix, order):
 
 def _sibling_observations(case, prefix, scenario, position):
     case_id = case['case_id']
-    if scenario == 't2':
+    if scenario == 't1':
+        label = 'zero exposure close'
+        advances = ('adv-1', 'adv-2', 'adv-3')
+        history = 'capital_terminal_capacity_vectors_v1.json#/scenarios/0/history'
+        cut_index, watermark = ((3, 13), (7, 14), (9, 15))[position]
+    elif scenario == 't2':
         label = 'default sibling'
         advances = ('adv-1', 'adv-2', 'adv-3')
         history = 'capital_terminal_capacity_vectors_v1.json#/scenarios/1/history'
-        cut_index = (0, 1, 9)[position]
+        cut_index, watermark = ((0, 12), (1, 13), (9, 14))[position]
     else:
         label = 'sibling draw'
         advances = ('adv-p1-a', 'adv-p1-b', 'adv-p1-c')
@@ -1020,12 +1036,12 @@ def _sibling_observations(case, prefix, scenario, position):
     result = case['expected_result']['ok']
     reads = result['reads']
     subjects = [('advance_id', advance) for advance in advances] + [('claim_id', 'claim-1')]
-    if scenario == 't2':
+    if scenario in ('t1', 't2'):
         _check(result['projection']['shared_exposure_ref'] == snapshot_ref + '/shared_exposure',
-               'default sibling observer cut: ' + case_id)
+               label + ' observer cut: ' + case_id)
         _check(all(row['http_status'] == 200 and row['response']['accepted_through'] ==
-                   {'journal_entries': (12, 13, 14)[position]} for row in reads),
-               'default sibling watermark: ' + case_id)
+                   {'journal_entries': watermark} for row in reads),
+               label + ' watermark: ' + case_id)
     _check(len(reads) == len(subjects), label + ' read count: ' + case_id)
     observations = []
     for i, (read, (field, subject)) in enumerate(zip(reads, subjects, strict=True)):
@@ -1101,6 +1117,8 @@ def _expected_associations(spec, source, output):
                 observations.extend(_competing_draw_observations(case, prefix, order))
             if family == SIBLING_DRAW_FAMILY:
                 observations.extend(_sibling_observations(case, prefix, 'p1', i))
+            if family == ZERO_CLOSE_FAMILY:
+                observations.extend(_sibling_observations(case, prefix, 't1', i))
             if family == DEFAULT_SIBLING_FAMILY:
                 observations.extend(_sibling_observations(case, prefix, 't2', i))
             if family == REFUND_LEG_ORDER_FAMILY:
@@ -1878,12 +1896,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 560)
-        self.assertEqual(len(self.document['packs']), 56)
+        self.assertEqual(validate_index(self.document), 563)
+        self.assertEqual(len(self.document['packs']), 57)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 533)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 3])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 548)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2733,7 +2751,13 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(pack_index, 'output', swap_receipts, diagnostic)
 
     def test_default_sibling_crossed_reads(self):
-        index = next(i for i, spec in enumerate(PACKS) if spec[0] == DEFAULT_SIBLING_FAMILY)
+        self._crossed_terminal_reads(DEFAULT_SIBLING_FAMILY, 'default sibling')
+
+    def test_zero_exposure_close_crossed_reads(self):
+        self._crossed_terminal_reads(ZERO_CLOSE_FAMILY, 'zero exposure close')
+
+    def _crossed_terminal_reads(self, family, label):
+        index = next(i for i, spec in enumerate(PACKS) if spec[0] == family)
 
         def cross_cut(source):
             source['cases'][2]['snapshot_ref'] = source['cases'][1]['snapshot_ref']
@@ -2742,8 +2766,8 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             reads = source['cases'][1]['expected_result']['ok']['reads']
             reads[0]['response'], reads[1]['response'] = reads[1]['response'], reads[0]['response']
 
-        self._detached(index, 'output', cross_cut, 'default sibling source cut')
-        self._detached(index, 'output', swap, 'default sibling response identity')
+        self._detached(index, 'output', cross_cut, label + ' source cut')
+        self._detached(index, 'output', swap, label + ' response identity')
 
     def test_sibling_draw_reads_crossed_observations(self):
         pack_index = next(i for i, spec in enumerate(PACKS) if spec[0] == SIBLING_DRAW_FAMILY)

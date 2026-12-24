@@ -1348,3 +1348,10 @@ The [consumer guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-def
 and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-sibling-reads)
 trace synthetic T2 point reads across default and sibling repayment.
 The [validation report](../validation/2026-12-24-plan-plan-capital-default-sibling-reads/README.md) lists the local checks and results.
+
+## Capital zero exposure close reads
+
+The [consumer guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-zero-exposure-close-reads)
+and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-zero-exposure-close-reads)
+link the T1 reads for repayment, explicit close and capacity reuse.
+See the [local validation report](../validation/2026-12-24-plan-capital-zero-exposure-close-reads/README.md).

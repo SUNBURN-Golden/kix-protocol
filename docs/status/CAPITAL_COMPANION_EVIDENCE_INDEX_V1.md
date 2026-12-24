@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 56
+read-only discovery metadata for `kix-capital`. It associates 57
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -102,7 +102,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
 | capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
 | capital_default_sibling_reads | self_contained_comparisons | 3 | 15 |
-| **Total** | | **560** | **533** |
+| capital_zero_exposure_close_reads | self_contained_comparisons | 3 | 15 |
+| **Total** | | **563** | **548** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1137,3 +1138,11 @@ checks history positions 0, 1 and 9 and repeats the last reads after the
 historical default receipt at position 10. See the
 [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-sibling-reads)
 for the caller-supplied membership and capacity calculation. Group queries remain NOT_BOUND.
+
+## Capital zero exposure close reads
+
+The [T1 vectors](../../reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json)
+and [replay](../../reference/credit_advance_f04/test_capital_zero_exposure_close_reads.py)
+separate full repayment, release on close and capacity reuse at credit journal
+entries 13, 14 and 15. The [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-zero-exposure-close-reads)
+explains how to count the claim once across the caller-selected advances.
