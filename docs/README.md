@@ -131,6 +131,10 @@ the exact first receipt of write 1,024 through either selector.
 [Recovery identity-limit vectors](../sdk/conformance/vectors/commerce-recovery-identity-limit.vectors.json) ·
 [Recovery identity-limit validation](../validation/2026-12-02-plan-plan-producer-recovery-identity-limit/README.md)
 
+The [receipt byte companion](../sdk/conformance/vectors/commerce-recovery-receipt-bytes.vectors.json)
+checks recovery immediately below, at and above 65,536 canonical UTF-8 bytes.
+[Receipt byte validation](../validation/2026-12-24-plan-producer-recovery-receipt-bytes/README.md)
+
 The single-identifier conflict companion verifies that only the untouched
 original identifier can recover the first receipt after a conflicting write.
 [Single-identifier conflict validation](../validation/2026-12-02-plan-producer-recovery-single-id-conflict/README.md)

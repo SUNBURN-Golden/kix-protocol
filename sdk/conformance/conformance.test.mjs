@@ -1416,11 +1416,11 @@ test("published recovery retention boundary companion binding", () => {
   ]);
 });
 
-test("published recovery identity limit companion binding", () => {
-  const vector = JSON.parse(read(COMMERCE_RECOVERY_IDENTITY_VECTORS));
+function recoveryLimitCompanion(vectorPath, version) {
+  const vector = JSON.parse(read(vectorPath));
   const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
   const grant = "local fixture resale reads only";
-  assert.equal(vector.record_schema_version, "kix-commerce-recovery-identity-limit/1");
+  assert.equal(vector.record_schema_version, version);
   assert.equal(vector.normative, false);
   assert.equal(vector.binding_index, COMMERCE_READ_BINDINGS);
   assert.equal(vector.profile_revision, RESALE_REVISION);
@@ -1459,7 +1459,7 @@ test("published recovery identity limit companion binding", () => {
   const publishedProfile = parseStrict(read(profile.profile_path));
   assert.equal(publishedProfile.grants, grant);
   for (const { vectors } of [manifest, publishedProfile]) {
-    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_IDENTITY_VECTORS));
+    assert.ok(vectors.every(({ path }) => path !== vectorPath));
   }
   const gatePin = manifest.contract.integration_gate;
   const openapi = JSON.parse(read(gatePin.path));
@@ -1477,6 +1477,11 @@ test("published recovery identity limit companion binding", () => {
   }
   const writePin = manifest.vectors.find(({ name }) => name === "resale-read-transport");
   assert.equal(vector.write_ref, `${writePin.path}#/deadline_recovery/queued_conflict`);
+  return vector;
+}
+
+test("published recovery identity limit companion binding", () => {
+  const vector = recoveryLimitCompanion(COMMERCE_RECOVERY_IDENTITY_VECTORS, "kix-commerce-recovery-identity-limit/1");
   assert.deepEqual(vector.write_id_prefixes, {
     operation_id: "op-identity-", trace_id: "trace-identity-", idempotency_key: "key-identity-",
   });
@@ -1494,6 +1499,68 @@ test("published recovery identity limit companion binding", () => {
   assert.deepEqual(vector.lookups, [
     ...bothSelectors(1024, "ACCEPTED"), ...bothSelectors(1025, "UNKNOWN"),
   ]);
+});
+
+test("published recovery receipt bytes companion binding", () => {
+  const vector = recoveryLimitCompanion(
+    "sdk/conformance/vectors/commerce-recovery-receipt-bytes.vectors.json",
+    "kix-commerce-recovery-receipt-bytes/1",
+  );
+  assert.equal(vector.receipt_limit_bytes, 65536);
+  assert.equal(vector.characterization,
+    "Source-informed boundary characterization. Catalogue reachability unestablished.");
+  assert.deepEqual(vector.write_id_prefixes, {
+    operation_id: "op-bytes-", trace_id: "trace-bytes-", idempotency_key: "key-bytes-",
+  });
+  assert.equal(vector.control_receipt.logical_time_ms, 1);
+  assert.equal(vector.control_receipt.applied, "set_clock");
+  assert.equal(vector.control_receipt.duplicate, false);
+  const byteCount = (text) => Buffer.byteLength(text, "utf8");
+  function reconstruct(row, measure = byteCount) {
+    const receipt = { ...vector[row.base_receipt], logical_time_ms: row.logical_time_ms,
+      [row.padding_field]: row.multibyte_prefix };
+    const remaining = row.target_bytes - measure(independentCanonical(receipt));
+    receipt[row.padding_field] += row.ascii_fill.repeat(remaining);
+    return independentCanonical(receipt);
+  }
+
+  function verify(candidate, measure = byteCount) {
+    assert.equal(candidate.cases.length, 3);
+    const statuses = ["ACCEPTED"];
+    for (const [index, row] of candidate.cases.entries()) {
+      const number = index + 2;
+      const target = [65535, 65536, 65537][index];
+      const receipt = reconstruct(row, measure);
+      assert.equal(byteCount(receipt), target);
+      assert.ok(receipt.length < target);
+      const status = target <= vector.receipt_limit_bytes ? "ACCEPTED" : "UNKNOWN";
+      assert.deepEqual(row, {
+        receipt_number: number, base_receipt: "control_receipt", logical_time_ms: number,
+        padding_field: "boundary_padding", multibyte_prefix: "한", ascii_fill: "x",
+        target_bytes: target, expected_status: status,
+      });
+      statuses.push(status);
+    }
+    assert.deepEqual(candidate.lookups, statuses.flatMap((expected_status, index) =>
+      ["operation_id", "trace_id"].map((selector) =>
+        ({ receipt_number: index + 1, selector, expected_status, retry_granted: false }))));
+  }
+  verify(vector);
+  const faults = {
+    wrong_target: (v) => { v.cases[1].target_bytes++; },
+    character_count: () => (text) => text.length,
+    escaped_unicode: () => (text) => byteCount(text.replace("한", "\\ud55c")),
+    missing_selector: (v) => { v.lookups.pop(); },
+    altered_receipt: (v) => { v.cases[1].logical_time_ms = 2; },
+    oversized_accepted: (v) => { v.lookups.at(-1).expected_status = "ACCEPTED"; },
+    retry_granted: (v) => { v.lookups.at(-1).retry_granted = true; },
+  };
+  assert.deepEqual(vector.negative_controls, Object.keys(faults));
+  for (const name of vector.negative_controls) {
+    const candidate = structuredClone(vector);
+    const measure = faults[name](candidate);
+    assert.throws(() => verify(candidate, measure), assert.AssertionError, name);
+  }
 });
 
 test("published recovery single-id conflict companion binding", () => {
