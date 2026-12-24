@@ -1,0 +1,47 @@
+{
+  "record_schema_version": "kix-commerce-recovery-evicted-receipt-identity/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "retention_ref": "sdk/conformance/vectors/commerce-recovery-retention-boundary.vectors.json",
+  "cases": [
+    {
+      "id": "reuse-operation-id",
+      "write_130": {"operation_id": "op-clock-1", "trace_id": "trace-clock-130"},
+      "receipt_capture": "r130",
+      "fresh_selector": "trace_id",
+      "cut_capture": "cut130",
+      "lookups": [
+        {"id": "fresh-selector", "selector": "trace_id", "write_number": 130,
+         "through_from": "cut130#/accepted_through", "expected_status": "ACCEPTED", "receipt_from": "r130"},
+        {"id": "reused-selector", "selector": "operation_id", "write_number": 1,
+         "through_from": "cut130#/accepted_through", "expected_status": "UNKNOWN"},
+        {"id": "other-evicted-selector", "selector": "trace_id", "write_number": 1,
+         "through_from": "cut130#/accepted_through", "expected_status": "UNKNOWN"}
+      ]
+    },
+    {
+      "id": "reuse-trace-id",
+      "write_130": {"operation_id": "op-clock-130", "trace_id": "trace-clock-1"},
+      "receipt_capture": "r130",
+      "fresh_selector": "operation_id",
+      "cut_capture": "cut130",
+      "lookups": [
+        {"id": "fresh-selector", "selector": "operation_id", "write_number": 130,
+         "through_from": "cut130#/accepted_through", "expected_status": "ACCEPTED", "receipt_from": "r130"},
+        {"id": "reused-selector", "selector": "trace_id", "write_number": 1,
+         "through_from": "cut130#/accepted_through", "expected_status": "UNKNOWN"},
+        {"id": "other-evicted-selector", "selector": "operation_id", "write_number": 1,
+         "through_from": "cut130#/accepted_through", "expected_status": "UNKNOWN"}
+      ]
+    }
+  ],
+  "negative_control": {
+    "lookup_id": "reused-selector",
+    "assign_receipt_from": "r130"
+  }
+}
