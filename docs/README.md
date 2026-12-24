@@ -1341,3 +1341,9 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 | 문서 | 다루는 것 | 상태(문서가 스스로 적은 대로) |
 |---|---|---|
 | [ADR-0004](adr/0004-local-resale-credential-reissue.md) | 공식 리셀 양수인의 로컬 검표 자격(`LOCAL_RESALE_ADMISSION_V2`): 동일 `right_id`·generation 유지, 발행 1→이전 2→재발급 2→소비 3 버전 전이, 이전 수락 즉시 기존 자격 무효, `REISSUE_PENDING`(인계 실패는 이전 사실 보존·자격 없음·권위 없음), 이전 한 건당 한 번의 재발급, 직접 예약 검표 우회 차단, `UNBOUND` 이전 후 후속 정산. 기존 §11.4의 두 `STALE_VERSION` 거절과 원발행 증거, `venue_credential_reissued=false` 보존 | 설계 결정 기록(proposed). 정식 검토 대상. 구현 완료·정식 감사 완료 주장 없음. 원본 계약·카탈로그·SDK·기존 golden 불변 |
+
+## Capital default sibling reads
+
+The [consumer guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-sibling-reads)
+and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-sibling-reads)
+trace synthetic T2 point reads across default and sibling repayment.

@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
-      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
+      "sha256": "4dc57a5c6594f167e5a5a178c41827871443562f553bdd3917e5fdcb9c9f01e2",
+      "gitBlob": "42b0927b7cb059ae397bb3ffe70bf6ca59fc178d"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -795,6 +795,13 @@
           "anchor_kind": "result_ref",
           "read": "get_credit_claim",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_sibling_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -962,6 +969,13 @@
           "family_id": "capital_refund_after_resale_exposure",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_sibling_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+          "anchor_kind": "observation",
           "read": "get_credit_advance",
           "read_status": "BOUND"
         }
@@ -1279,10 +1293,10 @@
     }
   ],
   "summary": {
-    "family_count": 55,
+    "family_count": 56,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 131,
+    "cell_count": 133,
     "not_bound_cell_count": 23
   },
   "nonClaims": [

@@ -4,7 +4,7 @@
 **Consumer:** `kix-capital` · **Date:** 2026-12-08 · **Evidence class:** B
 
 This is a non-normative, machine-readable navigation record for integration
-step 3. It keys the eight consumer facts to the 55 merged Capital companion
+step 3. It keys the eight consumer facts to the 56 indexed Capital companion
 families and to the three published point reads under
 `read-model-reference-1`. It is **not** a review, an acceptance, a grade, a
 semantic qualification or an authority to expose, mutate or execute anything.
@@ -41,13 +41,13 @@ component or refund read.
 | `settlement_obligation` | 25 | 25 | 0 | `get_settlement` | — |
 | `refund_obligation` | 16 | 16 | 0 | `get_settlement` (nested claim) | — |
 | `mock_refund_acceptance` | 10 | 10 | 0 | `get_settlement` (nested claim) | — |
-| `frozen_claim_face` | 36 | 36 | 0 | `get_credit_claim` | — |
-| `reserved_outstanding_exposure` | 21 | 21 | 0 | `get_credit_advance` | — |
+| `frozen_claim_face` | 37 | 37 | 0 | `get_credit_claim` | — |
+| `reserved_outstanding_exposure` | 22 | 22 | 0 | `get_credit_advance` | — |
 | `shared_exposure_group_membership_and_sum` | 8 | 0 | 8 | — | No published read exposes membership or group sum; owner Astra. |
 | `payout_effect` | 8 | 0 | 8 | — | Payout completion is provider cash; owner payment provider. |
 | `reconciliation_status` | 7 | 0 | 7 | — | Reconciliation and tolerance are not published; owner payment provider and Astra. |
 
-Totals: `families=55 facts=8 reads=3 cells=131 not_bound=23`.
+Totals: `families=56 facts=8 reads=3 cells=133 not_bound=23`.
 
 ## Family coverage
 
@@ -63,55 +63,56 @@ readable facts and facts with no published observation.
 | 4 | `capital_cross_claim_history` | refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
 | 5 | `capital_cross_group_capture_id` | frozen_claim_face, settlement_obligation | BOUND |
 | 6 | `capital_cross_payee_movement` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
-| 7 | `capital_discounted_line_refund` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
-| 8 | `capital_distribution_receipt_replay` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
-| 9 | `capital_draw_refusal_after_restore` | reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 10 | `capital_draw_restore_checkpoints` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
-| 11 | `capital_equal_gross_claim_binding` | settlement_obligation | BOUND |
-| 12 | `capital_free_paid_claim_boundary` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 13 | `capital_frozen_face_after_close` | frozen_claim_face, settlement_obligation | BOUND |
-| 14 | `capital_fully_held_statement` | frozen_claim_face, settlement_obligation | BOUND |
-| 15 | `capital_group_sum_boundary` | shared_exposure_group_membership_and_sum | NOT_BOUND |
-| 16 | `capital_later_statement` | frozen_claim_face, settlement_obligation | BOUND |
-| 17 | `capital_mixed_checkpoint_views` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
-| 18 | `capital_offer_distribution_cut` | frozen_claim_face, settlement_obligation | BOUND |
-| 19 | `capital_offsetting_claim_gaps` | reconciliation_status, reserved_outstanding_exposure | BOUND, NOT_BOUND |
-| 20 | `capital_omitted_exposure_members` | shared_exposure_group_membership_and_sum | NOT_BOUND |
-| 21 | `capital_operation_replay` | reconciliation_status, reserved_outstanding_exposure, settlement_obligation | BOUND, NOT_BOUND |
-| 22 | `capital_overlapping_exposure_groups` | shared_exposure_group_membership_and_sum | NOT_BOUND |
-| 23 | `capital_overlapping_line_refunds` | frozen_claim_face, refund_obligation | BOUND |
-| 24 | `capital_paid_group_claim_source` | frozen_claim_face, settlement_obligation | BOUND |
-| 25 | `capital_payee_order_recovery` | payout_effect | NOT_BOUND |
-| 26 | `capital_payout_conflict_exposure` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
-| 27 | `capital_payout_distribution_gate` | frozen_claim_face, payout_effect, settlement_obligation | BOUND, NOT_BOUND |
-| 28 | `capital_payout_exposure` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
-| 29 | `capital_predraw_terminal` | reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 30 | `capital_reconcile_freshness` | reconciliation_status | NOT_BOUND |
-| 31 | `capital_refund_after_paid_payout` | frozen_claim_face, mock_refund_acceptance, payout_effect, reconciliation_status, refund_obligation | BOUND, NOT_BOUND |
-| 32 | `capital_refund_after_resale_exposure` | frozen_claim_face, mock_refund_acceptance, reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
-| 33 | `capital_refund_beneficiary_conflict` | frozen_claim_face, mock_refund_acceptance, refund_obligation | BOUND |
-| 34 | `capital_refund_by_asset_group` | frozen_claim_face, refund_obligation, settlement_obligation | BOUND |
-| 35 | `capital_refund_composition` | frozen_claim_face, refund_obligation | BOUND |
-| 36 | `capital_refund_effect_checkpoints` | frozen_claim_face, mock_refund_acceptance | BOUND |
-| 37 | `capital_refund_evidence_gate` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
-| 38 | `capital_refund_identity` | mock_refund_acceptance, refund_obligation | BOUND |
-| 39 | `capital_refund_leg_order` | refund_obligation, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 40 | `capital_refund_movement_identity` | frozen_claim_face, mock_refund_acceptance | BOUND |
-| 41 | `capital_refund_movement_overage` | frozen_claim_face, mock_refund_acceptance | BOUND |
-| 42 | `capital_refund_reserved_cash` | frozen_claim_face, mock_refund_acceptance, payout_effect, refund_obligation | BOUND, NOT_BOUND |
-| 43 | `capital_refund_versus_repayment` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
-| 44 | `capital_refusal` | settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
-| 45 | `capital_reobserved_commit_movement` | frozen_claim_face, settlement_obligation | BOUND |
-| 46 | `capital_resale_distribution_checkpoints` | settlement_obligation | BOUND |
-| 47 | `capital_shared_exposure_reconcile_completeness` | frozen_claim_face, reconciliation_status, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
-| 48 | `capital_sibling_draw_reads` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
-| 49 | `capital_split_capture_claim` | reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 50 | `capital_split_refund_movements` | mock_refund_acceptance, refund_obligation, reserved_outstanding_exposure | BOUND |
-| 51 | `capital_statement_component_identity` | frozen_claim_face, settlement_obligation | BOUND |
-| 52 | `capital_statement_movement_scope` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 53 | `capital_terminal_capacity` | reserved_outstanding_exposure | BOUND |
-| 54 | `economics_credit_consumer` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
-| 55 | `settlement_credit_boundary` | reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 7 | `capital_default_sibling_reads` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
+| 8 | `capital_discounted_line_refund` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
+| 9 | `capital_distribution_receipt_replay` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
+| 10 | `capital_draw_refusal_after_restore` | reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 11 | `capital_draw_restore_checkpoints` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
+| 12 | `capital_equal_gross_claim_binding` | settlement_obligation | BOUND |
+| 13 | `capital_free_paid_claim_boundary` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 14 | `capital_frozen_face_after_close` | frozen_claim_face, settlement_obligation | BOUND |
+| 15 | `capital_fully_held_statement` | frozen_claim_face, settlement_obligation | BOUND |
+| 16 | `capital_group_sum_boundary` | shared_exposure_group_membership_and_sum | NOT_BOUND |
+| 17 | `capital_later_statement` | frozen_claim_face, settlement_obligation | BOUND |
+| 18 | `capital_mixed_checkpoint_views` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
+| 19 | `capital_offer_distribution_cut` | frozen_claim_face, settlement_obligation | BOUND |
+| 20 | `capital_offsetting_claim_gaps` | reconciliation_status, reserved_outstanding_exposure | BOUND, NOT_BOUND |
+| 21 | `capital_omitted_exposure_members` | shared_exposure_group_membership_and_sum | NOT_BOUND |
+| 22 | `capital_operation_replay` | reconciliation_status, reserved_outstanding_exposure, settlement_obligation | BOUND, NOT_BOUND |
+| 23 | `capital_overlapping_exposure_groups` | shared_exposure_group_membership_and_sum | NOT_BOUND |
+| 24 | `capital_overlapping_line_refunds` | frozen_claim_face, refund_obligation | BOUND |
+| 25 | `capital_paid_group_claim_source` | frozen_claim_face, settlement_obligation | BOUND |
+| 26 | `capital_payee_order_recovery` | payout_effect | NOT_BOUND |
+| 27 | `capital_payout_conflict_exposure` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
+| 28 | `capital_payout_distribution_gate` | frozen_claim_face, payout_effect, settlement_obligation | BOUND, NOT_BOUND |
+| 29 | `capital_payout_exposure` | frozen_claim_face, payout_effect | BOUND, NOT_BOUND |
+| 30 | `capital_predraw_terminal` | reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 31 | `capital_reconcile_freshness` | reconciliation_status | NOT_BOUND |
+| 32 | `capital_refund_after_paid_payout` | frozen_claim_face, mock_refund_acceptance, payout_effect, reconciliation_status, refund_obligation | BOUND, NOT_BOUND |
+| 33 | `capital_refund_after_resale_exposure` | frozen_claim_face, mock_refund_acceptance, reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 34 | `capital_refund_beneficiary_conflict` | frozen_claim_face, mock_refund_acceptance, refund_obligation | BOUND |
+| 35 | `capital_refund_by_asset_group` | frozen_claim_face, refund_obligation, settlement_obligation | BOUND |
+| 36 | `capital_refund_composition` | frozen_claim_face, refund_obligation | BOUND |
+| 37 | `capital_refund_effect_checkpoints` | frozen_claim_face, mock_refund_acceptance | BOUND |
+| 38 | `capital_refund_evidence_gate` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
+| 39 | `capital_refund_identity` | mock_refund_acceptance, refund_obligation | BOUND |
+| 40 | `capital_refund_leg_order` | refund_obligation, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 41 | `capital_refund_movement_identity` | frozen_claim_face, mock_refund_acceptance | BOUND |
+| 42 | `capital_refund_movement_overage` | frozen_claim_face, mock_refund_acceptance | BOUND |
+| 43 | `capital_refund_reserved_cash` | frozen_claim_face, mock_refund_acceptance, payout_effect, refund_obligation | BOUND, NOT_BOUND |
+| 44 | `capital_refund_versus_repayment` | frozen_claim_face, refund_obligation, reserved_outstanding_exposure | BOUND |
+| 45 | `capital_refusal` | settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 46 | `capital_reobserved_commit_movement` | frozen_claim_face, settlement_obligation | BOUND |
+| 47 | `capital_resale_distribution_checkpoints` | settlement_obligation | BOUND |
+| 48 | `capital_shared_exposure_reconcile_completeness` | frozen_claim_face, reconciliation_status, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
+| 49 | `capital_sibling_draw_reads` | frozen_claim_face, reserved_outstanding_exposure | BOUND |
+| 50 | `capital_split_capture_claim` | reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 51 | `capital_split_refund_movements` | mock_refund_acceptance, refund_obligation, reserved_outstanding_exposure | BOUND |
+| 52 | `capital_statement_component_identity` | frozen_claim_face, settlement_obligation | BOUND |
+| 53 | `capital_statement_movement_scope` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 54 | `capital_terminal_capacity` | reserved_outstanding_exposure | BOUND |
+| 55 | `economics_credit_consumer` | frozen_claim_face, reserved_outstanding_exposure, settlement_obligation | BOUND |
+| 56 | `settlement_credit_boundary` | reconciliation_status, refund_obligation, reserved_outstanding_exposure, settlement_obligation, shared_exposure_group_membership_and_sum | BOUND, NOT_BOUND |
 
 ## Owner register
 
@@ -131,7 +132,7 @@ python3 scripts/check_capital_fact_binding_matrix.py
 python3 scripts/check_capital_fact_binding_matrix.py --self-test
 ```
 
-The checker derives the 55 family ids from the merged companion index,
+The checker derives the 56 family ids from the merged companion index,
 recomputes every pin, requires every pointer to be an exact companion
 reference that resolves and matches its pinned bytes, requires every
 `NOT_BOUND` cell to name an existing owner with `repair: "NONE"`, rechecks

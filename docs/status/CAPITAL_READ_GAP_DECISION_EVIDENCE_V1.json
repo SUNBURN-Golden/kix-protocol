@@ -36,20 +36,20 @@
     {
       "id": "capital_fact_binding_matrix",
       "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-      "sha256": "4a072b90ef35bfe44ccee93e8c14157c160b9924213335e70617aebfa82637ce",
-      "gitBlob": "7ff6dfd4845d9b62b774d0b813832ac8e6c86fed"
+      "sha256": "356acdfde453f3738d82db878f5dd59484bcde8d4de5a3d9245bd972126bda2b",
+      "gitBlob": "ba448ed6c94d93fcbba543307540b7fb03e4757d"
     },
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
-      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
+      "sha256": "4dc57a5c6594f167e5a5a178c41827871443562f553bdd3917e5fdcb9c9f01e2",
+      "gitBlob": "42b0927b7cb059ae397bb3ffe70bf6ca59fc178d"
     },
     {
       "id": "capital_adverse_outcome_index",
       "path": "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json",
-      "sha256": "6fbbd298bdb165f72737f4d86cde94d48cd0c742db1390986707684db34cc00d",
-      "gitBlob": "19e122a73b5cc89c127358e59f4968d0720b0444"
+      "sha256": "71ff00c56879c8086593341330e1459113627b7531a558b4cb701e541f05cb66",
+      "gitBlob": "1584584836029deaf965232a963f25464ba08c5a"
     },
     {
       "id": "credit_advance_f04_contract",

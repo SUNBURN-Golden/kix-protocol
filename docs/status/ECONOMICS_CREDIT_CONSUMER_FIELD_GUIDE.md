@@ -3117,3 +3117,30 @@ the step-17 diagnostic snapshot, source-pin digest drift, and cross-claim
 variance against `settle-resale`. External `kix-capital` acceptance remains
 `UNVERIFIED`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py)
+
+## Capital default sibling reads
+
+The [T2 vectors](../../reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json)
+pair three `get_credit_advance` results with one `get_credit_claim` result
+at each credit journal watermark. Use the same `accepted_through.journal_entries`
+across the four reads. An advance's `accepted_entries` counts only its own entries.
+
+| Checkpoint | Journal | adv-1 | adv-2 | Caller total (KRW) |
+|---|---:|---|---:|---:|
+| before_default | 12 | DRAWN 50,000 | 30,000 | 80,000 |
+| after_default | 13 | DEFAULTED 50,000 | 30,000 | 80,000 |
+| after_sibling_repay | 14 | DEFAULTED 50,000 | 20,000 | 70,000 |
+
+The default leaves the note NOTED with 70,000 drawn less 20,000 repaid.
+The caller supplies adv-1 and adv-2 as group members. The approved adv-3
+has no draw. Count claim-1 once across the siblings. Its frozen open face
+and reservation both stay at 100,000 with zero residual, 97,000 confirmed
+cash and zero recovery due. The duplicate default receipt repeats adv-1's
+historical result. Only a fresh adv-2 read reveals its later 10,000 repayment.
+The [socket-free replay](../../reference/credit_advance_f04/test_capital_default_sibling_reads.py)
+checks the projection against the T2 observer and finishes reconciliation locally.
+
+The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
+remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
+visibility remain UNDETERMINED with Astra. Legal responsibility remains
+UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
