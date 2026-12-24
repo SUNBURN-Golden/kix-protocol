@@ -1347,3 +1347,4 @@ SD1(`OPEN`, owner User), A5, RS-4 L2(`FAILED_MEASUREMENT`/HOLD) 및 Stage-5 gate
 The [consumer guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-sibling-reads)
 and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-sibling-reads)
 trace synthetic T2 point reads across default and sibling repayment.
+The [validation report](../validation/2026-12-24-plan-plan-capital-default-sibling-reads/README.md) lists the local checks and results.
