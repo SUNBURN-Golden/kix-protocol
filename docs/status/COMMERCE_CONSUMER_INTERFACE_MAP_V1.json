@@ -48,8 +48,8 @@
     },
     "resale_read_transport": {
       "path": "docs/status/COMMERCE_RESALE_READ_TRANSPORT.md",
-      "sha256": "bfbb14b5c4e6c4abb4baa0cea6f453c63945fa6991472464c38d9d115565f643",
-      "gitBlob": "a0e4b104f962c0f94dd496b8761755040c31af91"
+      "sha256": "ca1964a0dc4b30af31038c1f84ed8fe29bca94a800fab2634585bffdfa81dddb",
+      "gitBlob": "60e4b29fcd2dbc75c6abac375c835dad5fc6417d"
     },
     "contract_only_openapi": {
       "path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",

@@ -2463,6 +2463,144 @@ class RecoveryIdentityLimitTests(_RoutedResaleReadCase):
                     self.assertEqual(commerce.canonical(reply['body']['receipt']), first_receipt)
 
 
+class RecoveryReceiptBytesTests(_RoutedResaleReadCase):
+    def setUp(self):
+        super().setUp()
+        self.vector = json.loads((COMMERCE_VECTORS / 'commerce-recovery-receipt-bytes.vectors.json').read_bytes())
+
+    @staticmethod
+    def _encoded(value):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'),
+                          allow_nan=False).encode('utf-8')
+
+    def _padded(self, base, case, measure=len):
+        field = case['padding_field']
+        receipt = {**base, field: case['multibyte_prefix']}
+        remaining = case['target_bytes'] - measure(self._encoded(receipt))
+        receipt[field] += case['ascii_fill'] * remaining
+        return receipt
+
+    def _check_recovery(self, reply, lookup, cut, original):
+        self.assertIs(lookup['retry_granted'], False)
+        if lookup['expected_status'] == 'UNKNOWN':
+            self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False})
+        else:
+            self.assertEqual(reply['accepted_through'], cut)
+            self.assertEqual(reply['body']['status'], 'ACCEPTED')
+            self.assertIs(reply['body']['retry_granted'], False)
+            self.assertEqual(self._encoded(reply['body']['receipt']), original)
+
+    def test_published_recovery_receipt_bytes(self):
+        from integration_gate import resale_reads
+        from integration_gate.catalogue import load_catalogue
+        from integration_gate.schema import parse_envelope
+
+        v = self.vector
+        self.assertEqual((resale_reads.MAX_BODY_BYTES, v['receipt_limit_bytes']), (65536, 65536))
+        self.assertEqual((resale_reads.RECOVERY_RECEIPTS, resale_reads.RECOVERY_IDENTITIES), (128, 2048))
+        self.assertEqual((v['method'], v['query'], v['cut_query']),
+                         ('POST', 'get_operation_recovery', 'list_open_listings'))
+        manifest, openapi, *recovery_schemas = self._listing_page_contract(v)
+        _, _, *cut_schemas = self._listing_page_contract(dict(v, path=v['cut_path'], query=v['cut_query']))
+        path, pointer = v['write_ref'].split('#')
+        pin, = [row for row in manifest['vectors'] if row['path'] == path]
+        write = self._pointer_value(self._pinned_json(path, pin['sha256']), pointer)
+        actor, subject = write['actor'], write['subject']
+        self.assertEqual(actor, 'fixture')
+        self.assertEqual(subject, {'action': 'resale_set_clock', 'field': 'subject_id', 'id': 'clock'})
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        prefixes = v['write_id_prefixes']
+        originals, keys = {}, []
+        real_call = gate.fsm.call
+
+        def perform(number):
+            keys.append(f"{prefixes['idempotency_key']}{number}")
+            envelope = {
+                'operationId': f"{prefixes['operation_id']}{number}",
+                'actor': actor, 'action': subject['action'],
+                'body': dict(write['first_body'], now_ms=number, idempotency_key=keys[-1]),
+            }
+            return gate.perform(*parse_envelope(envelope, self.catalogue.commands),
+                                trace_id=f"{prefixes['trace_id']}{number}")
+
+        self.assertEqual([case['target_bytes'] for case in v['cases']], [65535, 65536, 65537])
+        for number, case in enumerate([None, *v['cases']], 1):
+            if case is None:
+                status, receipt, _ = perform(number)
+                self.assertEqual(receipt, v['control_receipt'])
+            else:
+                # Inject only after the real FSM advances, before the worker records acceptance.
+                def inject(action, body):
+                    base = real_call(action, body)
+                    self.assertEqual(base, dict(v[case['base_receipt']], logical_time_ms=case['logical_time_ms']))
+                    return self._padded(base, case)
+
+                with patch.object(gate.fsm, 'call', side_effect=inject) as wrapped:
+                    status, receipt, _ = perform(number)
+                    wrapped.assert_called_once()
+            self.assertEqual(status, 200)
+            self.assertIs(receipt['duplicate'], False)
+            self.assertEqual((receipt['applied'], receipt['logical_time_ms']), ('set_clock', number))
+            originals[number] = self._encoded(receipt)
+            if case:
+                self.assertEqual(len(originals[number]), case['target_bytes'])
+                self.assertLess(len(originals[number].decode('utf-8')), case['target_bytes'])
+
+        journal = commerce.snapshot(gate.fsm)['resale'][1]
+        self.assertEqual([entry['idempotency_key'] for entry in journal], keys)
+
+        def observe(request, prefix=''):
+            query = v[prefix + 'query']
+            request_schema, response_schema = cut_schemas if prefix else recovery_schemas
+            self.assertTrue(self._matches_schema(request_schema, request, openapi))
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, v['method'], v[prefix + 'path'], request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, 200)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi))
+            if 'body' in reply:
+                digest = hashlib.sha256(self._encoded({'query': query, 'input': request})).hexdigest()
+                self.assertEqual(reply['query_digest'], digest)
+            return reply
+
+        cut = observe({'actor': actor}, 'cut_')['accepted_through']
+        self.assertEqual((cut['source'], cut['journal_entries'], cut['logical_time_ms']), ('resale', 4, 4))
+        self.assertEqual([(row['receipt_number'], row['selector'], row['expected_status'])
+                          for row in v['lookups']], [
+            (n, selector, 'UNKNOWN' if n == 4 else 'ACCEPTED')
+            for n in range(1, 5) for selector in ('operation_id', 'trace_id')
+        ])
+        for lookup in v['lookups']:
+            number, selector = lookup['receipt_number'], lookup['selector']
+            with self.subTest(number=number, selector=selector):
+                request = {'actor': actor, 'subject': subject, selector: f'{prefixes[selector]}{number}'}
+                reply = observe(dict(request, through=cut))
+                self._check_recovery(reply, lookup, cut, originals[number])
+                if number == 4:
+                    self._check_recovery(observe(dict(request, request_cut=True)), lookup, cut, originals[number])
+
+    def test_recovery_receipt_bytes_negative_controls(self):
+        case = self.vector['cases'][1]
+        base = dict(self.vector['control_receipt'], logical_time_ms=3)
+        for measure, actual in (
+            (lambda data: len(data.decode('utf-8')), 65538),
+            (lambda data: len(data.decode('utf-8').encode('ascii', 'backslashreplace')), 65533),
+        ):
+            self.assertEqual(len(self._encoded(self._padded(base, case, measure))), actual)
+
+        original = self._padded(base, case)
+        altered = dict(original, boundary_padding=original['boundary_padding'][:-1] + 'y')
+        reply = {'accepted_through': {}, 'body': {'status': 'ACCEPTED', 'retry_granted': False,
+                                                   'receipt': altered}}
+        with self.assertRaises(AssertionError):
+            self._check_recovery(reply, self.vector['lookups'][4], {}, self._encoded(original))
+        for invalid in (reply, {'status': 'UNKNOWN', 'retry_granted': True}):
+            with self.assertRaises(AssertionError):
+                self._check_recovery(invalid, self.vector['lookups'][-1], {}, b'')
+
+
 class RecoverySingleIdConflictTests(_RoutedResaleReadCase):
     def test_published_recovery_single_id_conflict(self):
         from integration_gate.catalogue import load_catalogue
