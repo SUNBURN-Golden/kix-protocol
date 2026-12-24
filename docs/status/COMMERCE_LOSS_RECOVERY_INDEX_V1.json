@@ -37,6 +37,11 @@
       "gitBlob": "e9f34b8f35ed7f6a0867f1d2036bda521ee15eab"
     },
     {
+      "path": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json",
+      "sha256": "25cc2565b09aae5708eecf35e2b41db4fa5c86ac515e920ddfaf9ddb51de0e80",
+      "gitBlob": "23c0ef9707e963012752449fca575f647bf32b83"
+    },
+    {
       "path": "reference/booking_resale_admission/fixtures/commerce_payment_ref_scope_inputs_v1.json",
       "sha256": "a3f879f954b858117bd3cc73499456d3da59564064afcf5c9c6a7379e6a4779f",
       "gitBlob": "a923e6041fb801012950d9d8ebd81dd4af1dde6c"
@@ -295,6 +300,60 @@
           "request_cut_status": "CUT_AVAILABLE",
           "recover_first_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/1/observations/recover-first-receipt",
           "recovered_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+          "retry_granted": false
+        }
+      ]
+    },
+    {
+      "fixture_path": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json",
+      "fixture_schema_version": "kix-commerce-release-loss-recovery/1",
+      "fixture_case_id": "release-loss-recovery",
+      "source_vector_id": null,
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_release_loss_recovery"
+      },
+      "recovery": {
+        "status": "BOUND",
+        "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+        "binding_key": {
+          "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+          "method": "POST",
+          "path": "/x-kix-contract-only/read/get_operation_recovery",
+          "query": "get_operation_recovery"
+        },
+        "profile_revision": "commerce-resale-read-transport-1",
+        "grants": "local fixture resale reads only",
+        "retry_granted": false,
+        "fallback_ref": null
+      },
+      "cases": [
+        {
+          "case_id": "loss-before-dispatch",
+          "fault_point": "before_dispatch",
+          "outcome": "UNKNOWN",
+          "follow_up_calls": 0,
+          "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/expected_caller",
+          "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/cases/0/producer_evidence",
+          "producer_receipt_ref": null,
+          "request_cut_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/cases/0/observations/request-cut",
+          "request_cut_status": "UNKNOWN",
+          "recover_first_receipt_ref": null,
+          "recovered_receipt_ref": null,
+          "retry_granted": false
+        },
+        {
+          "case_id": "loss-after-dispatch",
+          "fault_point": "after_dispatch",
+          "outcome": "UNKNOWN",
+          "follow_up_calls": 0,
+          "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/expected_caller",
+          "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/cases/1/producer_evidence",
+          "producer_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/11/receipt",
+          "request_cut_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/cases/1/observations/request-cut",
+          "request_cut_status": "CUT_AVAILABLE",
+          "recover_first_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/cases/1/observations/recover-first-receipt",
+          "recovered_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/11/receipt",
           "retry_granted": false
         }
       ]

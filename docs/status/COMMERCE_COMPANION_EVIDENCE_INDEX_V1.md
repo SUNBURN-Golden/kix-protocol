@@ -1589,3 +1589,34 @@ hold recovery and proposed recovery command remain `NOT_BOUND`.
 ```sh
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
 ```
+
+## Recover a lost buyer-hold release reply
+
+Start with `list-1` held for `buyer-2` under `hold-1`. The wrong buyer's
+release leaves that hold intact. Both histories then attempt the same
+[release](../../reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_inputs_v1.json#/cases/0/steps/11/body)
+once. The [caller](../../reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/expected_caller)
+sees `UNKNOWN`, no receipt and zero follow-up calls in either history.
+
+| Lost reply | Recovery | Seller detail and open market at 1000000 ms | Resale journal |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93) | `UNKNOWN`, no cut | `BUY_HELD`, empty page | 4 entries |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/94) | `CUT_AVAILABLE` then `ACCEPTED` | `LISTED`, only `list-1` | 5 entries |
+
+Request a cut with the [original identity](../../reference/booking_resale_admission/fixtures/commerce_release_loss_recovery_v1.json#/recovery_request).
+Only when available, pass the full cut back to the same gate as `through`.
+The [first receipt](../../reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json#/cases/0/steps/11/receipt)
+establishes acceptance. Read `get_listing` and `list_open_listings` separately
+for current availability. In both histories `get_right` still shows `buyer-1`
+holding `issue-1` at version 1. The primary payment remains historical.
+There is no resale payment, transfer, funds execution or admission.
+
+These process-local reads append nothing and grant no retry. The
+[delivery loss index](COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries/4)
+keeps producer evidence separate from the caller observation. External
+Commerce acceptance remains unverified. Policy, provider facts, privacy,
+legal and accounting effects and economic finality remain undetermined.
+
+```sh
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_release_loss_recovery
+```

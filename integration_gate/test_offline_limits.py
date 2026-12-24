@@ -3946,7 +3946,8 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                                  ('AUTHORIZED', 'admit-after', None) if authorized else ('ELIGIBLE', None, None))
 
     @contextmanager
-    def _lost_resale_reply(self, gate, fixture, case, receipt, receipt_ref, recovery, openapi, queries):
+    def _lost_resale_reply(self, gate, fixture, case, receipt, receipt_ref, recovery, openapi, queries,
+                           *, accepted_entries=4):
         envelope, identity = fixture['envelope'], fixture['recovery_request']
         body = envelope['body']
         accepted = case['fault_point'] == 'after_dispatch'
@@ -3999,7 +4000,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             if accepted:
                 through = self._check_release_replay_read(
                     gate, point, request, {'status': 'CUT_AVAILABLE', 'retry_granted': False},
-                    4, recovery, openapi, logical_time_ms=1000000,
+                    accepted_entries, recovery, openapi, logical_time_ms=1000000,
                 )
                 lookup = deepcopy(observations['recover-first-receipt'])
                 self.assertEqual(lookup['receipt_ref'], receipt_ref)
@@ -4018,7 +4019,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 echoed_cut = self._check_release_replay_read(
                     gate, lookup, live_request,
                     {'status': 'ACCEPTED', 'retry_granted': False, 'receipt': receipt},
-                    4, recovery, openapi, logical_time_ms=1000000,
+                    accepted_entries, recovery, openapi, logical_time_ms=1000000,
                 )
                 self._assert_outcome(echoed_cut, through)
             else:
@@ -4132,6 +4133,91 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self._assert_outcome(credential, outcomes[10]['receipt']['credential'])
                     self.assertEqual((credential['phase'], credential['admission_id'], credential['consume_id']),
                                      ('ELIGIBLE', None, None))
+
+    def test_release_loss_recovery(self):
+        path = COMMERCE_FIXTURES / 'commerce_release_loss_recovery_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-release-loss-recovery/1')
+        self.assertEqual(fixture['case_id'], 'release-loss-recovery')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        self.assertEqual({key: pin['path'] for key, pin in sources.items()}, {
+            'input': f'{base}/commerce_resale_buyer_release_inputs_v1.json',
+            'outcome': f'{base}/commerce_resale_buyer_release_receipts_v1.json',
+            'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        inputs, outputs, transport = (
+            self._read_handoff_source(sources[name]) for name in ('input', 'outcome', 'binding_index')
+        )
+        self.assertEqual(outputs['fixture'], sources['input'])
+        steps, outcomes = inputs['cases'][0]['steps'], outputs['cases'][0]['steps']
+        prefix = sources['input']['path'] + '#/cases/0/steps'
+        receipt_ref = sources['outcome']['path'] + '#/cases/0/steps/11/receipt'
+        release = outcomes[11]['receipt']
+        self.assertEqual(fixture['input_ref'], prefix + '/11/body')
+        self._assert_outcome(fixture['envelope'], {
+            'operationId': 'op-release-market-release-hold', 'actor': 'buyer-2',
+            'action': 'resale_release_hold', 'body': steps[11]['body'],
+        })
+        self._assert_outcome(fixture['recovery_request'], {
+            'operation_id': fixture['envelope']['operationId'], 'actor': 'buyer-2',
+            'subject': {'action': 'resale_release_hold', 'field': 'hold_id', 'id': 'hold-1'},
+        })
+        openapi, contracts = self._release_replay_read_contracts(transport, (
+            (15, 'get_operation_recovery'), (11, 'get_listing'), (10, 'list_open_listings'), (12, 'get_right'),
+        ))
+        requests = {
+            'get_listing': {'actor': 'buyer-1', 'listing_id': 'list-1'},
+            'list_open_listings': {'actor': 'viewer'},
+            'get_right': {'actor': 'buyer-1', 'right_id': 'issue-1'},
+        }
+        held = outcomes[9]['receipt']
+        self.assertEqual(steps[10]['expect_error'], 'BUYER_MISMATCH')
+        self.assertEqual(len(fixture['cases']), 2)
+        for index, case in enumerate(fixture['cases']):
+            fault = ('before_dispatch', 'after_dispatch')[index]
+            with self.subTest(fault_point=fault):
+                self.assertEqual((case['id'], case['fault_point']), ('loss-' + fault.replace('_', '-'), fault))
+                self.assertEqual(case['caller_observation_ref'], path.relative_to(ROOT).as_posix() + '#/expected_caller')
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+                for i in range(11):
+                    self._dispatch_issuance_history_step(gate, steps[i], outcomes[i], f'{prefix}/{i}/body')
+                before = commerce.snapshot(gate.fsm)
+                self.assertEqual((len(before['resale'][1]), len(before['admission'][1])), (4, 0))
+                if index == 0:
+                    baseline = before
+                else:
+                    self._assert_unchanged(case, baseline, before)
+
+                with self._lost_resale_reply(gate, fixture, case, release, receipt_ref,
+                                             contracts['get_operation_recovery'], openapi, requests,
+                                             accepted_entries=5) as cut:
+                    snapshot = outcomes[10 + index]['diagnostic_snapshot']
+                    listing, right = snapshot['listing'], snapshot['resale_right']
+                    phase = 'LISTED' if index else 'BUY_HELD'
+                    self.assertEqual((listing['phase'], right['ticket']['sale_phase']), (phase, phase))
+                    self.assertEqual((listing['buyer_role'], listing['hold_id']),
+                                     (None, None) if index else ('buyer-2', 'hold-1'))
+                    self._assert_outcome(right['right'], held['right'])
+                    self.assertEqual((right['right']['holder_role'], right['right']['version']), ('buyer-1', 1))
+                    self._assert_outcome([listing['payment_ref'], listing['transfer_id'], right['right']['admission_id'],
+                                          listing['ownership_transferred'], listing['funds_executed']],
+                                         [None, None, None, False, False])
+                    summary = {key: listing[key] for key in (
+                        'listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase',
+                    )}
+                    page = {'entries': [summary] if index else [], 'next_cursor': None, 'truncated': False}
+                    bodies = {'get_listing': listing, 'list_open_listings': page, 'get_right': right}
+                    for query, request in requests.items():
+                        observed = self._check_release_replay_read(
+                            gate, case['observations'][query], request, bodies[query], 4 + index,
+                            contracts[query], openapi, logical_time_ms=1000000,
+                        )
+                        if cut is not None:
+                            self._assert_outcome(observed, cut)
+                        cut = observed
 
     def test_buyer_hold_recovery(self):
         path = COMMERCE_FIXTURES / 'commerce_buyer_hold_recovery_v1.json'
