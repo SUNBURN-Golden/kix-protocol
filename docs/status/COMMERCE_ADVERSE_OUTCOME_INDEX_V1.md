@@ -134,7 +134,7 @@ No in-scope outcome needs the `NOT_BOUND` branch. The branch is implemented and 
 
 ## Delivery/loss boundary
 
-The loss-zero scan covers exactly the four `COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries[*].fixture_path` fixtures (`commerce_initial_hold_loss_v1.json`, `commerce_resale_payment_recovery_v1.json`, `commerce_lost_delisting_receipt_v1.json`, `commerce_buyer_hold_recovery_v1.json`) and excludes `commerce_journey_receipts_v1.json`. Those fixtures contain zero caller-visible `business-reject` outcomes and zero `rejection_code` keys. The delivery pack contains exactly one delivered refusal (`refusal-delivered`); its two `UNKNOWN` cases stay fenced with zero follow-up calls and are not enumerated here.
+The loss-zero scan covers exactly the five `COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries[*].fixture_path` fixtures (`commerce_initial_hold_loss_v1.json`, `commerce_resale_payment_recovery_v1.json`, `commerce_lost_delisting_receipt_v1.json`, `commerce_buyer_hold_recovery_v1.json`, `commerce_listing_loss_recovery_v1.json`) and excludes `commerce_journey_receipts_v1.json`. Those fixtures contain zero caller-visible `business-reject` outcomes and zero `rejection_code` keys. The delivery pack contains exactly one delivered refusal (`refusal-delivered`); its two `UNKNOWN` cases stay fenced with zero follow-up calls and are not enumerated here.
 
 ## Verification
 
