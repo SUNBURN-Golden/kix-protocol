@@ -6,8 +6,8 @@
   "task": "plan-capital-provenance-cross-pack-checkpoint",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "4dc57a5c6594f167e5a5a178c41827871443562f553bdd3917e5fdcb9c9f01e2",
-    "gitBlob": "42b0927b7cb059ae397bb3ffe70bf6ca59fc178d"
+    "sha256": "6584832ef368017b58a5a04379dac7d33f8c561d5edd45622c1086793d4e250e",
+    "gitBlob": "b02d10d167609c2291c6edf8b01645dc12b4b7ff"
   },
   "contracts": [
     {
@@ -90,46 +90,46 @@
     }
   ],
   "counts": {
-    "packs": 56,
-    "units_total": 1093,
+    "packs": 57,
+    "units_total": 1111,
     "units_checked": 292,
-    "units_skipped": 801,
+    "units_skipped": 819,
     "findings": 0,
     "class_b": 0
   },
   "status_counts": {
     "I1_exposure_only_on_credit_transition": {
       "checked": 290,
-      "skipped_missing_field": 463,
+      "skipped_missing_field": 466,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 72,
+      "skipped_no_preceding_checkpoint": 75,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 262,
+      "skipped_duplicate_checkpoint": 274,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I2_repaid_monotone_on_repayment": {
       "checked": 290,
-      "skipped_missing_field": 463,
+      "skipped_missing_field": 466,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 72,
+      "skipped_no_preceding_checkpoint": 75,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 262,
+      "skipped_duplicate_checkpoint": 274,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I3_observation_leaves_exposure_unchanged": {
       "checked": 84,
-      "skipped_missing_field": 463,
+      "skipped_missing_field": 466,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 72,
+      "skipped_no_preceding_checkpoint": 75,
       "skipped_no_observation_pair": 206,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 262,
+      "skipped_duplicate_checkpoint": 274,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
@@ -138,10 +138,10 @@
       "checked": 86,
       "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 92,
+      "skipped_no_preceding_checkpoint": 95,
       "skipped_no_observation_pair": 154,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 278,
+      "skipped_duplicate_checkpoint": 293,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 2,
       "class_b_undefined": 0
@@ -150,10 +150,10 @@
       "checked": 292,
       "skipped_missing_field": 383,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 94,
+      "skipped_no_preceding_checkpoint": 97,
       "skipped_no_observation_pair": 25,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 293,
+      "skipped_duplicate_checkpoint": 308,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
@@ -8098,6 +8098,154 @@
       "id": "capital_default_sibling_reads",
       "shape": "self_contained_comparisons",
       "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/55",
+      "fields": [
+        "advance_id",
+        "claim_id",
+        "drawn_exposure",
+        "open_face",
+        "outstanding_exposure",
+        "repaid_exposure",
+        "reserved_open",
+        "snapshot_frozen"
+      ],
+      "sections": [
+        {
+          "section": "self_contained_comparisons",
+          "units": 3,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_no_preceding_checkpoint",
+            "I2_repaid_monotone_on_repayment": "skipped_no_preceding_checkpoint",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_preceding_checkpoint",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_preceding_checkpoint",
+            "I5_required_fields_explicit": "skipped_no_preceding_checkpoint"
+          },
+          "counts": {
+            "units": 3,
+            "checked": 0,
+            "skipped": 3
+          }
+        },
+        {
+          "section": "observations:advance_read",
+          "units": 9,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+            "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+            "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+            "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+            "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+          },
+          "counts": {
+            "units": 9,
+            "checked": 0,
+            "skipped": 9
+          }
+        },
+        {
+          "section": "observations:claim_read",
+          "units": 3,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_missing_field",
+            "I2_repaid_monotone_on_repayment": "skipped_missing_field",
+            "I3_observation_leaves_exposure_unchanged": "skipped_missing_field",
+            "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+            "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+          },
+          "counts": {
+            "units": 3,
+            "checked": 0,
+            "skipped": 3
+          }
+        },
+        {
+          "section": "observations:projection",
+          "units": 3,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+            "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+            "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+            "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+            "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+          },
+          "counts": {
+            "units": 3,
+            "checked": 0,
+            "skipped": 3
+          }
+        }
+      ],
+      "counts": {
+        "units": 18,
+        "checked": 0,
+        "skipped": 18
+      },
+      "status_counts": {
+        "I1_exposure_only_on_credit_transition": {
+          "checked": 0,
+          "skipped_missing_field": 3,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 3,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I2_repaid_monotone_on_repayment": {
+          "checked": 0,
+          "skipped_missing_field": 3,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 3,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I3_observation_leaves_exposure_unchanged": {
+          "checked": 0,
+          "skipped_missing_field": 3,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 3,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 12,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I4_frozen_face_unchanged_on_observation": {
+          "checked": 0,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 3,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 15,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I5_required_fields_explicit": {
+          "checked": 0,
+          "skipped_missing_field": 0,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 3,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 15,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        }
+      }
+    },
+    {
+      "id": "capital_zero_exposure_close_reads",
+      "shape": "self_contained_comparisons",
+      "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/56",
       "fields": [
         "advance_id",
         "claim_id",
@@ -35781,6 +35929,546 @@
     {
       "pack_id": "capital_default_sibling_reads",
       "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_zero_exposure_close_reads",
+      "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
       "invariant": "I5_required_fields_explicit",
       "status": "skipped_duplicate_checkpoint"
     }

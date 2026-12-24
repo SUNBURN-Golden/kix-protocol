@@ -9245,6 +9245,153 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/projection"
         }
       ]
+    },
+    {
+      "id": "capital_zero_exposure_close_reads",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json",
+        "sha256": "b04b5c1bcd758e0a274ce1fb81a52e31203f175d2543882248508ed436744fb6",
+        "gitBlob": "11d52971c3c0b6c8035a8d7d1515547124c52815"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json",
+        "sha256": "b04b5c1bcd758e0a274ce1fb81a52e31203f175d2543882248508ed436744fb6",
+        "gitBlob": "11d52971c3c0b6c8035a8d7d1515547124c52815"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_zero_exposure_close_reads.py",
+        "symbol": "CapitalZeroExposureCloseReadTests.test_socket_free_replay"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital zero exposure close reads"
+        }
+      ],
+      "limitations": [
+        "Synthetic caller supplies membership. Group membership and sum remain NOT_BOUND with repair NONE.",
+        "Pool membership, limits, netting and visibility remain UNDETERMINED with Astra. Legal responsibility remains UNDETERMINED with User/legal.",
+        "The read-model-reference-1 profile retains HOLD_SEMANTIC. External Capital acceptance remains UNVERIFIED."
+      ],
+      "entries": [
+        {
+          "case_id": "after_full_repay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "after_close",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": [
+        {
+          "case_id": "after_full_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_full_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_full_repay",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_full_repay",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_full_repay",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/0/expected_result/ok/projection"
+        },
+        {
+          "case_id": "after_close",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_close",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_close",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_close",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_close",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/1/expected_result/ok/projection"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/1"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "kind": "advance_read",
+          "query": "get_credit_advance",
+          "subject": "adv-3",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/2"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "kind": "claim_read",
+          "query": "get_credit_claim",
+          "subject": "claim-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3"
+        },
+        {
+          "case_id": "after_capacity_reuse",
+          "kind": "projection",
+          "ref": "reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json#/cases/2/expected_result/ok/projection"
+        }
+      ]
     }
   ],
   "supporting_evidence": [

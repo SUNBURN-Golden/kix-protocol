@@ -3144,3 +3144,32 @@ The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
 remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
 visibility remain UNDETERMINED with Astra. Legal responsibility remains
 UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
+
+## Capital zero exposure close reads
+
+The [T1 vectors](../../reference/credit_advance_f04/fixtures/capital_zero_exposure_close_reads_vectors_v1.json)
+pair three `get_credit_advance` responses with one `get_credit_claim` response
+at each credit journal cut. Check the request subject and query digest, then
+match `accepted_through.journal_entries` to the source snapshot. The same
+query digest can appear at multiple cuts. Amounts are synthetic KRW.
+
+| Step | Entries | adv-1 phase / note | Outstanding by advance (1, 2, 3) | Claim reserved / residual |
+|---|---:|---|---|---|
+| repay-rest | 13 | DRAWN / NOTED | 0, 30,000, 0 | 70,000 / 30,000 |
+| close-fresh | 14 | CLOSED / RELEASED | 0, 30,000, 0 | 30,000 / 70,000 |
+| draw-c-fresh | 15 | CLOSED / RELEASED | 0, 30,000, 40,000 | 70,000 / 30,000 |
+
+Full repayment clears adv-1 exposure. Its 40,000 reservation still blocks
+adv-3 until explicit close. A fresh draw then uses that capacity. Historical
+receipts retain their original views. Count the frozen 100,000 face of
+claim-1 once. Include closed adv-1 in cumulative draws of 110,000 and
+repayments of 40,000, leaving 70,000 outstanding.
+
+The [offline replay](../../reference/credit_advance_f04/test_capital_zero_exposure_close_reads.py)
+uses caller-supplied grouping and a fixture limit. Published reads retain
+`grants=none` and `HOLD_SEMANTIC`. Group membership, sums and unsupported
+observation mappings remain `NOT_BOUND` with repair `NONE`. Product limits,
+pool membership, netting and visibility remain UNDETERMINED with Astra.
+Legal responsibility remains UNDETERMINED with User/legal. External Capital
+acceptance remains UNVERIFIED. This defines no refund, repayment attribution,
+terminal policy or funds movement.
