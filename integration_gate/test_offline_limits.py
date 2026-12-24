@@ -578,9 +578,12 @@ class _CommerceDispatchCase(unittest.TestCase):
         return gate
 
     def _route_read(self, gate, method, path, request, *, request_id=None):
+        raw = commerce.canonical(request).encode('utf-8')
+        return self._route_read_bytes(gate, method, path, raw, request_id=request_id)
+
+    def _route_read_bytes(self, gate, method, path, raw, *, request_id=None):
         from integration_gate.server import GateHandler, TRACE_HEADER
 
-        raw = commerce.canonical(request).encode('utf-8')
         handler = GateHandler.__new__(GateHandler)
         handler.server = gate
         handler.command = method
@@ -2091,6 +2094,207 @@ class ResalePointWatermarkTests(_RoutedResaleReadCase):
                     self.assertEqual(status, 422)
                     self.assertEqual(expected['body'], {'error': 'READ_WATERMARK_UNMET', 'rejected': True})
                     self.assertEqual(commerce.canonical(reply), commerce.canonical(expected['body']))
+
+
+class ReadIdentifierBoundaryTests(_RoutedResaleReadCase):
+    def setUp(self):
+        path = COMMERCE_VECTORS / 'commerce-read-identifier-boundaries.vectors.json'
+        self.vector = json.loads(path.read_bytes())
+        self.cases = {case['id']: case for case in self.vector['cases']}
+
+    def _inventory(self, vector):
+        self.assertEqual(vector['record_schema_version'], 'kix-commerce-read-identifier-boundaries/1')
+        self.assertIs(vector['normative'], False)
+        self.assertEqual(vector['profile_revision'], 'commerce-resale-read-transport-1')
+        self.assertEqual(vector['manifest_sha256'], 'a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe')
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        queries = [row['query'] for row in index['bindings'] if row['manifest_sha256'] == vector['manifest_sha256']]
+        self.assertEqual(len(queries), 6)
+        self.assertEqual(len(set(queries)), 6)
+        self.assertCountEqual([route['query'] for route in vector['routes']], queries)
+        required = {'minimum', 'maximum', 'empty', 'overlength', 'leading', 'trailing', 'unicode-edge',
+                    'internal', 'multibyte', 'high', 'low', 'invalid-utf8'}
+        self.assertCountEqual([case['id'] for case in vector['cases']], required)
+        contracts = {}
+        for route in vector['routes']:
+            query = route['query']
+            manifest, document, schema, _ = self._listing_page_contract({**vector, **route})
+            contracts[query] = document, schema
+            props = schema['properties']
+            identifiers = {'/' + key: spec for key, spec in props.items()
+                           if key not in ('cursor', 'minimum_watermark', 'through') and spec['type'] == 'string'}
+            bases = route['base_requests']
+            if query == 'get_operation_recovery':
+                identifiers.update({'/subject/' + key: spec for key, spec in props['subject']['properties'].items()})
+                path, pointer = vector['write_ref'].split('#')
+                pin, = [row for row in manifest['vectors'] if row['name'] == 'resale-read-transport']
+                self.assertEqual(path, pin['path'])
+                write = self._pointer_value(self._pinned_json(path, pin['sha256']), pointer)
+                self.assertEqual(bases, {
+                    key: {'actor': write['actor'], 'subject': write['subject'], key: write[key], 'request_cut': True}
+                    for key in ('operation_id', 'trace_id')
+                })
+            for base in bases.values():
+                self.assertTrue(self._matches_schema(schema, base, document), base)
+            self.assertCountEqual([field['pointer'] for field in route['fields']], identifiers.keys(), query)
+            for field in route['fields']:
+                pointer = field['pointer']
+                spec = identifiers[pointer]
+                self.assertIsInstance(self._pointer_value(bases[field['base']], pointer), str)
+                self.assertEqual(spec['type'], 'string')
+                for key in ('minLength', 'maxLength'):
+                    self.assertEqual(field[key], spec[key])
+                self.assertCountEqual(field['case_ids'], required, (query, pointer))
+        return contracts
+
+    def test_published_identifier_inventory(self):
+        self._inventory(self.vector)
+        self.assertEqual(sum(len(route['fields']) for route in self.vector['routes']), 16)
+        # A case label alone cannot establish that its value exercises the boundary.
+        for route, pointer, case, request, raw in self._requests(self.cases):
+            name = case['id']
+            with self.subTest(query=route['query'], pointer=pointer, case=name):
+                if name == 'invalid-utf8':
+                    self.assertIsNone(request)
+                    self.assertIsNone(case['expected']['schema_valid'])
+                    self.assertIsNone(case['expected']['parser_error'])
+                    with self.assertRaises(UnicodeDecodeError):
+                        raw.decode('utf-8')
+                    continue
+                value = self._pointer_value(request, pointer)
+                maximum = 64 if pointer == '/trace_id' else 100
+                lengths = {'empty': 0, 'minimum': 1, 'maximum': maximum, 'overlength': maximum + 1,
+                           'multibyte': maximum}
+                if name in lengths:
+                    self.assertEqual(len(value), lengths[name])
+                if name == 'multibyte':
+                    self.assertTrue(all(ord(char) > 0xffff for char in value))
+                if name in ('high', 'low'):
+                    self.assertEqual(ord(value), 0xd800 if name == 'high' else 0xdc00)
+                if name in ('leading', 'trailing', 'unicode-edge', 'internal'):
+                    self.assertEqual(value, {'leading': ' a', 'trailing': 'a ', 'unicode-edge': '\u2003a',
+                                             'internal': 'a b'}[name])
+
+    def _requests(self, case_ids):
+        for route in self.vector['routes']:
+            for field in route['fields']:
+                for name in field['case_ids']:
+                    if name not in case_ids:
+                        continue
+                    case = self.cases[name]
+                    request = deepcopy(route['base_requests'][field['base']])
+                    parent, _, key = field['pointer'].rpartition('/')
+                    target = self._pointer_value(request, parent)
+                    value = case['value']
+                    if case['representation'] == 'hex':
+                        # Replace only the contents of the selected JSON string.
+                        target[key] = 'WIRE_MARKER'
+                        raw = json.dumps(request).encode('ascii')
+                        self.assertEqual(raw.count(b'WIRE_MARKER'), 1)
+                        raw = raw.replace(b'WIRE_MARKER', bytes.fromhex(value))
+                        request = None
+                    elif case['representation'] == 'code-unit':
+                        target[key] = chr(int(value, 16))
+                        raw = json.dumps(request, ensure_ascii=True).encode('ascii')
+                    else:
+                        self.assertEqual(case['representation'], 'text')
+                        maximum = field['maxLength']
+                        count = {None: 1, 'maxLength': maximum, 'maxLength+1': maximum + 1}[case.get('repeat')]
+                        target[key] = value * count
+                        raw = json.dumps(request, ensure_ascii=False).encode('utf-8')
+                    yield route, field['pointer'], case, request, raw
+
+    def _check_parser(self, contract, query, request, expected):
+        from integration_gate.read_schema import parse_read
+        from integration_gate.schema import EnvelopeError
+
+        document, schema = contract
+        self.assertIs(self._matches_schema(schema, request, document), expected['schema_valid'])
+        if expected['parser_error'] is None:
+            self.assertEqual(parse_read(query, deepcopy(request)), request)
+        else:
+            with self.assertRaises(EnvelopeError) as caught:
+                parse_read(query, deepcopy(request))
+            self.assertEqual(caught.exception.error, expected['parser_error'])
+
+    def test_identifier_boundaries(self):
+        contracts = self._inventory(self.vector)
+        for route, pointer, case, request, _ in self._requests(self.cases):
+            if request is not None:
+                query = route['query']
+                with self.subTest(query=query, pointer=pointer, case=case['id']):
+                    self._check_parser(contracts[query], query, request, case['expected'])
+
+    def _check_route(self, gate, route, request, raw, expected):
+        from integration_gate.read_schema import parse_read
+
+        query = route['query']
+        before = commerce.snapshot(gate.fsm)
+        with (
+            patch('integration_gate.server.parse_read', wraps=parse_read) as parser,
+            patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch,
+        ):
+            status, reply, _ = self._route_read_bytes(gate, route['method'], route['path'], raw)
+        self.assertEqual(commerce.snapshot(gate.fsm), before)
+        if expected['error'] == 'INVALID_JSON':
+            parser.assert_not_called()
+        else:
+            parser.assert_called_once_with(query, request)
+        self.assertEqual(dispatch.call_count, expected['dispatch_count'])
+        if expected['http_status'] == 'route':
+            self.assertIsNone(expected['error'])
+            dispatch.assert_called_once_with(query, request)
+            self.assertEqual(status, route['accepted_http_status'])
+            if status == 404:
+                self.assertEqual(reply, {'error': 'NOT_FOUND', 'rejected': True})
+            elif query == 'get_operation_recovery':
+                self.assertEqual(reply, {'status': 'UNKNOWN', 'retry_granted': False})
+        else:
+            dispatch.assert_not_called()
+            self.assertEqual(status, expected['http_status'])
+            self.assertEqual(reply, {'error': expected['error'], 'rejected': True})
+
+    def _replay(self, names):
+        from integration_gate.catalogue import load_catalogue
+
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        for route, pointer, case, request, raw in self._requests(names):
+            with self.subTest(query=route['query'], pointer=pointer, case=case['id']):
+                self._check_route(gate, route, request, raw, case['expected'])
+
+    def test_identifier_unicode_layers(self):
+        self._replay({'multibyte', 'unicode-edge', 'high', 'low', 'invalid-utf8'})
+
+    def test_identifier_route_refusals(self):
+        self._replay({'minimum', 'maximum', 'empty', 'overlength', 'leading', 'trailing', 'internal'})
+
+    def test_missing_identifier_coverage_rejected(self):
+        for pointer in ('/subject/id', '/trace_id'):
+            vector = deepcopy(self.vector)
+            recovery = next(route for route in vector['routes'] if route['query'] == 'get_operation_recovery')
+            fields = recovery['fields']
+            field = next(row for row in fields if row['pointer'] == pointer)
+            if pointer == '/subject/id':
+                fields.remove(field)
+            else:
+                field['case_ids'].remove('overlength')
+            with self.subTest(pointer=pointer), self.assertRaises(AssertionError):
+                self._inventory(vector)
+
+    def test_wrong_identifier_verdict_rejected(self):
+        from integration_gate.catalogue import load_catalogue
+
+        contracts = self._inventory(self.vector)
+        route, _, case, request, raw = next(self._requests({'leading'}))
+        expected = case['expected']
+        query = route['query']
+        with self.assertRaises(AssertionError):
+            self._check_parser(contracts[query], query, request, {**expected, 'schema_valid': False})
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        with self.assertRaises(AssertionError):
+            self._check_route(gate, route, request, raw, {**expected, 'error': 'READ_REQUEST_INVALID'})
 
 
 class RecoveryRequestShapeTests(_CommerceDispatchCase):
