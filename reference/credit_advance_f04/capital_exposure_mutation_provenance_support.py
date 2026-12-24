@@ -46,7 +46,9 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
+from shared_exposure import SharedExposureError, observe_shared_exposure
 from capital_frozen_claim_invariant_support import (
+    InvariantInputError,
     INDEX_GIT_BLOB,
     INDEX_PATH,
     INDEX_SHA256,
@@ -57,7 +59,7 @@ from capital_frozen_claim_invariant_support import (
     Finding,
     git_blob_sha,
     iter_nodes,
-    load_documents,
+    load_documents as _load_unit_documents,
     load_index,
     resolve,
     unit_refs,
@@ -67,15 +69,21 @@ MAP_PATH = 'docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.json'
 MAP_MD_PATH = 'docs/status/CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.md'
 RECORD_SCHEMA = 'kix-capital-exposure-mutation-provenance-map/2'
 RECORD_KIND = 'NON_NORMATIVE_ASSERTION_MAP'
-RECORD_DATE = '2026-12-09'
-TASK = 'plan-capital-provenance-cross-pack-checkpoint'
+RECORD_DATE = '2026-12-24'
+TASK = 'plan-capital-default-sibling-provenance'
 
-# Cross-pack checkpoint links.  A single-checkpoint comparison family names
-# the predecessor state only through an entry ``checkpoint_ref`` that points
-# into another (or the same) pinned companion pack.  The table below records
-# every such pointer on the live companion index, with the source and target
-# file pins copied from the index, so the walker can resolve the predecessor
-# without changing the index or any fixture.
+# Most links use index checkpoint_ref. T2 cases instead publish snapshot_ref
+# for the matching read and require a separate predecessor for the transition.
+T2_PACK = 'capital_default_sibling_reads'
+T2_SCENARIO = 'T2_default_retains_capacity'
+T2_PATH = 'reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json'
+TERMINAL_INPUT = 'reference/credit_advance_f04/fixtures/capital_terminal_capacity_v1.json'
+TERMINAL_OUTPUT = 'reference/credit_advance_f04/fixtures/capital_terminal_capacity_vectors_v1.json'
+T2_CUTS = (
+    ('before_default', 0, 'repay-part', 'repay', 'adv-1', 20000),
+    ('after_default', 1, 'default-a', 'default', 'adv-1', 0),
+    ('after_sibling_repay', 9, 'repay-b-later', 'repay', 'adv-2', 10000),
+)
 DRAW_RESTORE_PATH = (
     'reference/credit_advance_f04/fixtures/'
     'capital_draw_restore_checkpoints_vectors_v1.json')
@@ -99,6 +107,11 @@ ASSET_CLAIM_ISOLATION_PATH = (
     'capital_asset_claim_isolation_vectors_v1.json')
 
 _SOURCE_PINS = {
+    T2_PACK: (
+        T2_PATH,
+        '79b35b8170d7686c87946b1042f53852daf5d97c463e26bae84be5151df983ad',
+        '830c1feccc3032dc48b38ef86d018e9079ab4e5e',
+    ),
     'capital_draw_restore_checkpoints': (
         DRAW_RESTORE_PATH,
         '0a467d90bf63a81f6935c9638f4ce705a05703e9e275fd7ff2efc41129184e1b',
@@ -122,6 +135,14 @@ _SOURCE_PINS = {
 }
 
 _TARGET_PINS = {
+    TERMINAL_INPUT: (
+        '6141cdd29e398856c8be91b4edc369742f654446b771662b53129aa471ea03a7',
+        'c0c9ea558447886f1925e8ee9b05f312f30411c0',
+    ),
+    TERMINAL_OUTPUT: (
+        'a2af57887d5fa17679a0634da9e320d6362e7df24c44695791971b97a336bd69',
+        '521a81028179c0df0ebe37c43f3a43069d90f3dc',
+    ),
     LATER_STATEMENT_PATH: (
         '8d9949eec525ade2369437dde20f11f3aaa0a70b1d0a387af36bd64f33294317',
         'bbbd19e8ba7db7f7617a5fe0742e1663aa336cff',
@@ -169,6 +190,37 @@ def _cross_pack_link(link_kind, source_pack, source_unit_ref, case_id,
     }
 
 
+def load_documents(index: dict, root: Path = ROOT) -> dict:
+    """Include T2 operation input, which has no result or observation units."""
+    documents = _load_unit_documents(index, root)
+    if any(pack['id'] == T2_PACK for pack in index['packs']):
+        documents[TERMINAL_INPUT] = resolve(root, TERMINAL_INPUT, documents)
+    return documents
+
+
+def _t2_link(index, cut):
+    case, h, step, op, subject, amount = cut
+    output = TERMINAL_OUTPUT + '#/scenarios/1'
+    predecessor = (f'/history/{h - 1}/snapshot' if h else '/initial_snapshot')
+    sha, blob = _TARGET_PINS[TERMINAL_INPUT]
+    return _cross_pack_link(
+        'cross_pack', T2_PACK, f'{T2_PATH}#/cases/{index}/expected_result',
+        case, 'capital_terminal_capacity', TERMINAL_OUTPUT,
+        f'/scenarios/1/history/{h}/snapshot', 'output',
+        'credit_mutation' if op == 'repay' else 'credit_non_mutation', op,
+        'T2 input, applied non-duplicate result and credit journal extension',
+    ) | {
+        'scenario_id': T2_SCENARIO, 'step_id': step, 'history_index': h,
+        'advance_id': subject, 'repayment_amount': amount,
+        'journal_entries': 12 + index, 'predecessor_ref': output + predecessor,
+        'operation_path': TERMINAL_INPUT, 'operation_sha256': sha,
+        'operation_gitBlob': blob,
+        'operation_ref': f'{TERMINAL_INPUT}#/scenarios/1/steps/{h}',
+        'result_ref': f'{output}/history/{h}/result',
+    }
+
+
+T2_LINKS = tuple(_t2_link(i, cut) for i, cut in enumerate(T2_CUTS))
 CROSS_PACK_LINKS = (
     _cross_pack_link(
         'cross_pack', 'capital_draw_restore_checkpoints',
@@ -243,6 +295,7 @@ CROSS_PACK_LINKS = (
         'fixture kind SYNTHETIC_FROZEN_FACE_AFTER_CLOSE_VECTORS; case '
         'expected_result error; fixture limitation FACE_SNAPSHOT_FROZEN '
         '(draw refused with zero new exposure)'),
+    *T2_LINKS,
 )
 
 CONTRACTS = (
@@ -507,6 +560,9 @@ CLASS_B_REQUIRED_KEYS = (
 )
 
 LIMITATIONS = [
+    'T2 grouping is caller-supplied. Group membership and aggregate reads '
+    'remain NOT_BOUND with repair=NONE. Pool membership, limits, netting and '
+    'visibility remain UNDETERMINED with Astra.',
     'Non-normative assertion map only; it is not a review, acceptance, '
     'grade, semantic qualification or exposure authorization.',
     'This walker asserts only I1-I5 exposure-mutation provenance over the '
@@ -680,7 +736,7 @@ def _link_units(index: dict, link: dict) -> tuple:
     return linked, targets
 
 
-def build_cross_pack_links(index: dict, link_table=None) -> tuple:
+def build_cross_pack_links(index: dict, link_table=None, documents=None, root=ROOT) -> tuple:
     """Validate the documented cross-pack link table against ``index``.
 
     The table is authoritative for which ``checkpoint_ref`` pointers are
@@ -730,6 +786,28 @@ def build_cross_pack_links(index: dict, link_table=None) -> tuple:
     for pack in index.get('packs', []):
         for entry in pack.get('entries') or []:
             checkpoint_ref = entry.get('checkpoint_ref')
+            if pack['id'] == T2_PACK:
+                expected = next((item for item in T2_LINKS
+                                 if item['case_id'] == entry.get('case_id')), None)
+                if (not expected or checkpoint_ref is not None
+                        or entry.get('input_ref', '') + '/expected_result'
+                        != expected['source_unit_ref']
+                        or table_by_key.get((T2_PACK, entry.get('result_ref'))) != expected):
+                    problems.append('T2 case or link drift: %s' % entry.get('case_id'))
+                    continue
+                case = resolve(root, entry['input_ref'], documents)
+                checkpoint_ref = case.get('snapshot_ref')
+                if (case.get('case_id') != expected['case_id']
+                        or checkpoint_ref != expected['target_ref']):
+                    problems.append('T2 snapshot_ref or identity drift: %s' % entry['input_ref'])
+                    continue
+                terminal = next((p for p in index['packs']
+                                 if p['id'] == expected['target_pack']), {})
+                for role, path in [('input', TERMINAL_INPUT), ('output', TERMINAL_OUTPUT)]:
+                    pin = terminal.get(role, {})
+                    if (pin.get('path') != path or
+                            (pin.get('sha256'), pin.get('gitBlob')) != _TARGET_PINS[path]):
+                        problems.append('T2 terminal %s pin drift' % role)
             if not isinstance(checkpoint_ref, str) or not checkpoint_ref:
                 continue
             ref = entry.get('result_ref')
@@ -824,7 +902,10 @@ def validate_cross_pack_link_pins(links, root: Path = ROOT) -> list:
     """Re-hash every linked source and target file against the table pins."""
     problems = []
     for link in links:
-        for role in ('source', 'target'):
+        roles = ['source', 'target']
+        if link['source_pack'] == T2_PACK:
+            roles.append('operation')
+        for role in roles:
             path = link.get(role + '_path')
             expected_sha = link.get(role + '_sha256')
             expected_blob = link.get(role + '_gitBlob')
@@ -1458,6 +1539,183 @@ def _aggregate_section_status(statuses) -> str:
     return _most_specific_skip(ranked)
 
 
+class _T2Mismatch(Exception):
+    def __init__(self, detail, invariant):
+        super().__init__(detail)
+        self.invariant = invariant
+
+
+def _require_t2(actual, expected, detail, invariant=INVARIANTS[4]):
+    # JSON equality keeps false, 0 and 0.0 distinct in detached controls.
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise _T2Mismatch(detail, invariant)
+
+
+def _check_t2_operation(link, step, history, previous, current):
+    h = link['history_index']
+    op, subject = link['step_op'], link['advance_id']
+    amount = link['repayment_amount']
+    row = history[h]
+    receipt = row['result']['ok']
+    _require_t2([step['step_id'], row['step_id'], step['operation'],
+                 receipt['applied'], receipt['duplicate']],
+                [link['step_id'], link['step_id'], op, op, False],
+                'operation or accepted receipt drift')
+    args = dict(step['arguments'])
+    _require_t2([args.pop('advance_id'), args.pop('idempotency_key')],
+                [subject, link['step_id']], 'operation subject or key drift')
+    tail = {'advance_id': subject, 'idempotency_key': link['step_id'],
+            'op': op, 'body': args}
+    _require_t2(current['journal'], previous['journal'] + [tail],
+                'credit journal extension drift')
+    _require_t2(len(current['journal']), link['journal_entries'], 'journal position drift')
+    view = next(v for v in current['views'] if v['advance_id'] == subject)
+    _require_t2(receipt['credit'], view, 'receipt subject or view drift')
+    effect = {'outstanding_exposure': view['outstanding_exposure']}
+    if op == 'repay':
+        _require_t2(args['amount'], amount, 'repayment amount drift', INVARIANTS[1])
+        effect.update(args)
+    else:
+        _require_t2(args, {'reason': view['default_reason']}, 'default reason drift')
+        effect['note_status'] = 'NOTED'
+    _require_t2(receipt['effect'], effect, 'receipt effect drift')
+
+    # Between default and repayment, and immediately after repayment,
+    # only refusals and historical receipts occur. Never take their views.
+    for j in (range(2, 9) if h == 1 else (10,) if h == 9 else ()):
+        result = history[j]['result']
+        if j in (7, 8, 10):
+            replay = result['ok']
+            _require_t2([replay['duplicate'], replay['applied']], [True, None],
+                        f'historical receipt drift at history/{j}')
+        else:
+            _require_t2(list(result), ['error'], f'refusal drift at history/{j}')
+        _require_t2(history[j]['snapshot'], row['snapshot'],
+                    f'current state changed at history/{j}')
+
+
+def _check_t2_views(link, previous, current):
+    position = link['journal_entries']
+    subjects = ['adv-1', 'adv-2', 'adv-3']
+    for credit, journal in ((previous, position - 1), (current, position)):
+        views = credit['views']
+        _require_t2([v['advance_id'] for v in views], subjects, 'advance identity drift')
+        _require_t2([v['phase'] for v in views],
+                    ['DEFAULTED' if journal >= 13 else 'DRAWN', 'DRAWN', 'APPROVED'],
+                    'advance phase drift')
+        _require_t2([v['note_status'] for v in views], ['NOTED', 'NOTED', None],
+                    'note status drift')
+        _require_t2([v['draw_id'] for v in views], ['draw-1', 'draw-2', None],
+                    'draw identity drift')
+        _require_t2([v['drawn_exposure'] for v in views], [70000, 30000, 0],
+                    'drawn exposure drift')
+        _require_t2([v['repaid_exposure'] for v in views],
+                    [20000 if journal >= 12 else 0, 10000 if journal == 14 else 0, 0],
+                    'repaid exposure drift', INVARIANTS[1])
+        for view in views:
+            _require_t2(view['outstanding_exposure'],
+                        view['drawn_exposure'] - view['repaid_exposure'],
+                        'outstanding exposure drift', INVARIANTS[0])
+        for view in [*views, credit['claim']]:
+            _require_t2([view['claim_id'], view['trade_id'], view['currency'],
+                         view['snapshot_frozen'], view['open_face'], view['reserved_open'],
+                         view['residual_unreserved'], view['confirmed_cash_on_face'],
+                         view['recovery_due_on_face']],
+                        ['claim-1', 'trade-claim-1', 'KRW', True, 100000, 100000, 0, 97000, 0],
+                        'frozen claim drift')
+        _require_t2(json.loads(credit['canonical_state']),
+                    {'cases': views, 'journal': credit['journal']}, 'canonical state drift')
+    for before, after in zip(previous['views'], current['views']):
+        delta = (link['repayment_amount']
+                 if after['advance_id'] == link['advance_id'] else 0)
+        _require_t2(after['outstanding_exposure'], before['outstanding_exposure'] - delta,
+                    'unattributed exposure change', INVARIANTS[0])
+        _require_t2(after['repaid_exposure'], before['repaid_exposure'] + delta,
+                    'unattributed repayment', INVARIANTS[1])
+
+
+def _check_t2_reads(link, ok, snapshot, scenario):
+    credit = snapshot['credit']
+    views, claim = credit['views'], credit['claim']
+    _require_t2(len(ok['reads']), 4, 'point read count drift')
+    for read, expected in zip(ok['reads'], [*views, claim]):
+        field, query = (('claim_id', 'get_credit_claim') if expected is claim
+                        else ('advance_id', 'get_credit_advance'))
+        request, response = read['request'], read['response']
+        subject = expected[field]
+        _require_t2([request['action'], request['body'], request['operationId'],
+                     read['binding_key']['query'], read['http_status'], response['query'],
+                     response['accepted_through'], response['result'][field]],
+                    [query, {field: subject}, f"t2-{link['case_id']}-{subject}",
+                     query, 200, query, {'journal_entries': link['journal_entries']}, subject],
+                    f'read identity or watermark drift for {subject}')
+        _require_t2(response['result'], expected, f'stale checkpoint read for {subject}')
+
+    shared = observe_shared_exposure(scenario['group_id'], views[:2], limit=scenario['limit'])
+    _require_t2(snapshot['shared_exposure'], shared, 'shared exposure drift')
+    fields = ('drawn_exposure', 'outstanding_exposure', 'repaid_exposure')
+    projection = {
+        'caller_supplied_membership': {'group_id': scenario['group_id'],
+                                       'advance_ids': ['adv-1', 'adv-2']},
+        'shared_exposure_ref': link['target_ref'] + '/shared_exposure',
+        'currency': claim['currency'], 'claim_count': 1, 'drawn_advance_count': 2,
+        'claim': {k: claim[k] for k in ('claim_id', 'open_face', 'reserved_open',
+                                         'residual_unreserved')},
+        'reserved_open': claim['reserved_open'],
+        'totals': {k: shared['observable']['group_' + k] for k in fields},
+        'exposure_by_advance': {
+            v['advance_id']: {k: v[k] for k in ('draw_id', *fields)} for v in views},
+    }
+    _require_t2(ok['projection'], projection, 'projection or single reservation drift')
+
+
+def _t2_transition(link, ok, documents, root):
+    mismatch = 'skipped_linked_predecessor_mismatch'
+    if not link:
+        return _empty_statuses(mismatch), []
+    ref = link['source_unit_ref']
+
+    def reject(detail, status, invariant=INVARIANTS[4]):
+        return _empty_statuses(status), [_finding(T2_PACK, ref, '', invariant, detail)]
+
+    try:
+        previous = resolve(root, link['predecessor_ref'], documents)['credit']
+        if not previous:
+            return reject('missing predecessor', mismatch)
+    except (InvariantInputError, KeyError, TypeError):
+        return reject('missing predecessor', mismatch)
+    try:
+        scenario = resolve(root, TERMINAL_INPUT + '#/scenarios/1', documents)
+        output = resolve(root, TERMINAL_OUTPUT + '#/scenarios/1', documents)
+        _require_t2([scenario['scenario_id'], output['scenario_id']],
+                    [T2_SCENARIO] * 2, 'T2 scenario drift')
+        snapshot = resolve(root, link['target_ref'], documents)
+        current = snapshot['credit']
+        step = resolve(root, link['operation_ref'], documents)
+        receipt = resolve(root, link['result_ref'], documents).get('ok', {})
+        classification = classify_step(step.get('operation'),
+                                       receipt.get('applied') is not None,
+                                       receipt.get('duplicate') is True)
+        if classification != (link['step_class'], link['step_op']):
+            return reject('unverified operation classification', 'skipped_unclassified_step')
+        _check_t2_views(link, previous, current)
+        _check_t2_operation(link, step, output['history'], previous, current)
+        _check_t2_reads(link, ok, snapshot, scenario)
+    except _T2Mismatch as error:
+        return reject(str(error), mismatch, error.invariant)
+    except KeyError as error:
+        status = ('skipped_missing_identifier' if error.args[0] in ('advance_id', 'claim_id')
+                  else 'skipped_missing_field')
+        return reject(f'missing T2 field {error}', status)
+    except (IndexError, TypeError, ValueError, SharedExposureError) as error:
+        return reject(f'incomplete T2 evidence: {error}', 'skipped_missing_field')
+
+    advances, claims = {}, {}
+    _update_timeline(advances, claims, extract_snapshot(previous))
+    return evaluate_transition(T2_PACK, ref, advances, claims,
+                               extract_snapshot(current), *classification)
+
+
 def _evaluate_pack(pack: dict, position: int, documents: dict,
                    root: Path = ROOT, links=None) -> dict:
     pack_id = pack['id']
@@ -1674,6 +1932,15 @@ def _evaluate_pack(pack: dict, position: int, documents: dict,
             document = resolve(root, ref, documents)
             case_doc = resolve(root, entry['input_ref'], documents)
             ok = document.get('ok') if isinstance(document, dict) else None
+
+            if pack_id == T2_PACK:
+                link = links_by_case.get(entry['case_id'])
+                statuses, found = _t2_transition(link, ok, documents, root)
+                record(ref, statuses, extract_snapshot(document).fields)
+                pack_findings.extend(found)
+                evaluated_entry_refs.append(ref)
+                consumed_case_prefixes.append(entry['input_ref'])
+                continue
 
             # 1) Multi-checkpoint sequence under ok.checkpoints[*].
             if (isinstance(ok, dict)
@@ -1938,7 +2205,7 @@ def build_report(index: dict, documents: dict, root: Path = ROOT,
                  link_table=None) -> dict:
     """Walk every pack in index order and return the deterministic report."""
     links, link_problems = build_cross_pack_links(
-        index, link_table=link_table)
+        index, link_table=link_table, documents=documents, root=root)
     links_by_pack = {}
     for link in links:
         links_by_pack.setdefault(link['source_pack'], []).append(link)
@@ -2178,14 +2445,23 @@ def render_human_map(map_record: dict) -> str:
     add('')
     add('## Cross-pack checkpoint links')
     add('')
+    add('T2 snapshot_ref identifies the matching read. Its separate predecessor, '
+        'input and result establish the transition. The four point reads and '
+        'projection per case are retained as consumed descendants. I3 and I4 '
+        'lack an observation pair for these operations.')
+    add('')
     add('Each link pins a source pack unit pointer and a target companion path '
         'and pointer, with both file digests. A linked unit is checked against '
-        'the predecessor state carried by the target pointer, or retained with '
+        'its documented predecessor, or retained with '
         'an explicit named reason and that pointer; it is never silently '
         'passed.')
     add('')
     for position, link in enumerate(
             map_record.get('cross_pack_links', []), start=1):
+        if link['source_pack'] == T2_PACK:
+            add('- T2 journal {journal_entries} ({step_id}, {advance_id}) '
+                'from `{predecessor_ref}` via `{operation_ref}` and '
+                '`{result_ref}`.'.format(**link))
         target_pointer = (link['target_ref'].partition('#')[2]
                           or link['target_ref'])
         add('- **%d** `%s` case `%s` → `%s` `%s` (`%s` / `%s`), link kind '

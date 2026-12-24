@@ -66,18 +66,18 @@ from capital_exposure_mutation_provenance_support import (
 EXPECTED_COUNTS = {
     'packs': 56,
     'units_total': 1093,
-    'units_checked': 292,
-    'units_skipped': 801,
+    'units_checked': 295,
+    'units_skipped': 798,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 290,
-    'I2_repaid_monotone_on_repayment': 290,
+    'I1_exposure_only_on_credit_transition': 293,
+    'I2_repaid_monotone_on_repayment': 293,
     'I3_observation_leaves_exposure_unchanged': 84,
     'I4_frozen_face_unchanged_on_observation': 86,
-    'I5_required_fields_explicit': 292,
+    'I5_required_fields_explicit': 295,
 }
 
 _INDEX = None
@@ -645,8 +645,108 @@ class DetachedMutationTests(unittest.TestCase):
         self.assertIn(INVARIANTS[2], _finding_invariants(report))
 
 
+class DefaultSiblingProvenanceTests(unittest.TestCase):
+    def test_checkpoints_and_consumed_descendants(self):
+        rows = [r for r in _REPORT['linked_unit_resolutions']
+                if r['pack_id'] == support.T2_PACK]
+        self.assertEqual(len(rows), 18)
+        self.assertEqual(sum(r['resolution'] == 'checked' for r in rows), 3)
+        links = [link for link in _REPORT['cross_pack_links']
+                 if link['source_pack'] == support.T2_PACK]
+        self.assertEqual(len(links), 3)
+        for link, h, step, journal in zip(links, (0, 1, 9),
+                                         ('repay-part', 'default-a', 'repay-b-later'),
+                                         (12, 13, 14)):
+            self.assertEqual(link['target_pin_role'], 'output')
+            self.assertTrue(link['target_ref'].endswith(f'/scenarios/1/history/{h}/snapshot'))
+            self.assertEqual(resolve(ROOT, link['operation_ref'], _DOCUMENTS)['step_id'], step)
+            receipt = resolve(ROOT, link['result_ref'], _DOCUMENTS)['ok']
+            self.assertIs(receipt['duplicate'], False)
+            self.assertEqual(receipt['applied'], link['step_op'])
+            for key, count in [('predecessor_ref', journal - 1), ('target_ref', journal)]:
+                credit = resolve(ROOT, link[key], _DOCUMENTS)['credit']
+                self.assertEqual(len(credit['journal']), count)
+                self.assertEqual(credit['claim']['reserved_open'], 100000)
+            self.assertEqual([v['outstanding_exposure'] for v in credit['views']],
+                             [50000, 20000 if h == 9 else 30000, 0])
+            matching = [r for r in rows if r['target_ref'] == link['target_ref']]
+            self.assertEqual(len(matching), 6)
+            for row in matching:
+                if row['ref'] == link['source_unit_ref']:
+                    self.assertEqual([row['statuses'][k] for k in INVARIANTS],
+                                     ['checked', 'checked', 'skipped_no_observation_pair',
+                                      'skipped_no_observation_pair', 'checked'])
+                else:
+                    self.assertEqual(row['resolution'], 'retained_skip')
+        self.assertIn('Group membership and aggregate reads remain NOT_BOUND', _COMMITTED_MD)
+        self.assertIn('visibility remain UNDETERMINED with Astra', _COMMITTED_MD)
+
+    def test_detached_t2_corruption(self):
+        source = support.T2_PATH + '#/cases/2'
+        ok = source + '/expected_result/ok'
+        output = support.TERMINAL_OUTPUT + '#/scenarios/1/history'
+        step = support.TERMINAL_INPUT + '#/scenarios/1/steps/9'
+        receipt = output + '/9/result/ok'
+        controls = [
+            (ok + '/reads/1/response/result', 'outstanding_exposure', 30000, 'stale checkpoint'),
+            (ok + '/reads/1/request/body', 'advance_id', 'adv-1', 'read identity'),
+            (ok + '/reads/3/response/accepted_through', 'journal_entries', 13, 'watermark'),
+            (ok + '/projection', 'reserved_open', 200000, 'single reservation'),
+            (ok + '/projection', 'shared_exposure_ref', 'crossed', 'projection'),
+            (step + '/arguments', 'advance_id', 'adv-1', 'operation subject'),
+            (step + '/arguments', 'amount', 20000, 'journal extension'),
+            (receipt + '/effect', 'amount', 20000, 'receipt effect'),
+            (receipt, 'applied', 'draw', 'accepted receipt'),
+            (output + '/9/result', 'ok', resolve(ROOT, output + '/8/result/ok', _DOCUMENTS),
+             'unverified operation'),
+            (output + '/9/snapshot/credit/views/0', 'outstanding_exposure', 40000,
+             'outstanding exposure drift'),
+            (output + '/9/snapshot/credit/views/1', 'repaid_exposure', 0, 'repaid exposure drift'),
+            (output + '/7/snapshot/credit/views/0', 'outstanding_exposure', 70000,
+             'current state changed'),
+            (output + '/10/result/ok', 'duplicate', False, 'historical receipt'),
+        ]
+        for ref, key, value, diagnostic in controls:
+            with self.subTest(ref=ref, field=key):
+                path = ref.partition('#')[0]
+                docs = dict(_DOCUMENTS)
+                docs[path] = copy.deepcopy(_DOCUMENTS[path])
+                resolve(ROOT, ref, docs)[key] = value
+                report = build_report({'packs': [_pack('capital_terminal_capacity'),
+                                                  _pack(support.T2_PACK)]}, docs)
+                self.assertTrue(any(f.pack_id == support.T2_PACK and diagnostic in f.detail
+                                    for f in report['findings']), diagnostic)
+
+    def test_t2_crossed_snapshot_and_operation_pin(self):
+        docs = {support.T2_PATH: copy.deepcopy(_DOCUMENTS[support.T2_PATH])}
+        cases = docs[support.T2_PATH]['cases']
+        cases[1]['snapshot_ref'] = cases[0]['snapshot_ref']
+        _, problems = build_cross_pack_links(_INDEX, documents=docs)
+        self.assertTrue(any('T2 snapshot_ref' in problem for problem in problems))
+        stale = dict(support.T2_LINKS[2], operation_gitBlob='0' * 40)
+        self.assertTrue(validate_cross_pack_link_pins([stale]))
+
+    def test_t2_incomplete_evidence_never_passes(self):
+        link = support.T2_LINKS[2]
+        for ref, field, status in [
+                (link['predecessor_ref'], 'credit', 'skipped_linked_predecessor_mismatch'),
+                (link['operation_ref'], 'operation', 'skipped_unclassified_step'),
+                (link['target_ref'] + '/credit/views/1', 'advance_id', 'skipped_missing_identifier'),
+                (link['target_ref'] + '/credit/views/1', 'repaid_exposure', 'skipped_missing_field')]:
+            with self.subTest(field=field):
+                path = ref.partition('#')[0]
+                docs = dict(_DOCUMENTS)
+                docs[path] = copy.deepcopy(_DOCUMENTS[path])
+                del resolve(ROOT, ref, docs)[field]
+                ok = resolve(ROOT, link['source_unit_ref'], _DOCUMENTS)['ok']
+                statuses, findings = support._t2_transition(link, ok, docs, ROOT)
+                self.assertEqual(set(statuses.values()), {status})
+                self.assertTrue(findings)
+
+
 class CrossPackLinkTests(unittest.TestCase):
     LINKED_PACKS = (
+        support.T2_PACK,
         'capital_draw_restore_checkpoints',
         'capital_overlapping_line_refunds',
         'capital_refund_by_asset_group',
@@ -668,6 +768,8 @@ class CrossPackLinkTests(unittest.TestCase):
         for pack in _INDEX['packs']:
             for entry in pack.get('entries', []):
                 checkpoint_ref = entry.get('checkpoint_ref')
+                if pack['id'] == support.T2_PACK:
+                    checkpoint_ref = resolve(ROOT, entry['input_ref'], _DOCUMENTS)['snapshot_ref']
                 if isinstance(checkpoint_ref, str) and checkpoint_ref:
                     index_refs.append(
                         (pack['id'], entry['result_ref'], checkpoint_ref))
