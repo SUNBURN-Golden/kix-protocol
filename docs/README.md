@@ -225,7 +225,9 @@ The filtered listing pages companion checks that buyer-held and cancelled rows
 are skipped before the page limit. It uses the first page's live cursor to read
 the remaining listing at the same resale snapshot.
 [Filtered listing pages vectors](../sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json) ·
-[Filtered listing pages validation](../validation/2026-12-06-plan-producer-filtered-listing-pages/README.md)
+[Filtered listing pages validation](../validation/2026-12-06-plan-producer-filtered-listing-pages/README.md) ·
+[Maximum listing page vectors](../sdk/conformance/vectors/commerce-max-listing-page.vectors.json) ·
+[Maximum listing page validation](../validation/2026-12-24-plan-producer-max-listing-page/README.md)
 
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded

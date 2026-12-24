@@ -1972,6 +1972,90 @@ class FilteredListingPagesTests(_RoutedResaleReadCase):
                 assert_entries(reply, case)
 
 
+class MaxListingPageTests(_RoutedResaleReadCase):
+    def test_max_listing_page(self):
+        vector_path = COMMERCE_VECTORS / 'commerce-max-listing-page.vectors.json'
+        vector = json.loads(vector_path.read_bytes())
+        method, path, query = (vector[key] for key in ('method', 'path', 'query'))
+        manifest, openapi, request_schema, response_schema = self._listing_page_contract(vector)
+        responses = openapi['paths'][path][method.lower()]['responses']
+        error_schema = responses['400']['content']['application/json']['schema']
+        gate, clock, accept_listing = self._listing_page_setup(vector, manifest, 'max-page')
+        self.assertEqual(clock, 1000000)
+
+        listings = vector['listings']
+        summaries, replies = {}, {}
+
+        def assert_entries(reply, case):
+            expected = [summaries[listing_id] for listing_id in case['expected_ids']]
+            self.assertEqual(reply['body']['entries'], expected, f'{case["id"]}: ordered listing summaries')
+
+        for case in vector['cases']:
+            target = case['after_listings']
+            for number in range(len(summaries) + 1, target + 1):
+                row = listings[number - 1]
+                summaries[row['listing_id']] = accept_listing(row, number)
+            journal = gate.fsm.machines['resale'].export_journal()
+            listing_ids = [entry['subject_id'] for entry in journal if entry['op'] == 'list_resale']
+            self.assertEqual(listing_ids, list(summaries))
+            self.assertEqual(len(journal), 1 + 2 * target)
+
+            request = dict(case['request'])
+            if 'cursor_from' in case:
+                source = case['cursor_from']
+                request['cursor'] = self._pointer_value(replies[source['id']], source['path'])
+            valid = self._matches_schema(request_schema, request, openapi)
+            before = commerce.snapshot(gate.fsm)
+            if case['id'] == 'over-maximum':
+                expected = case['expected']
+                self.assertIs(valid, expected['schema_valid'])
+                with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
+                    status, reply, _ = self._route_read(gate, method, path, request)
+                dispatch.assert_not_called()
+                self.assertEqual(commerce.snapshot(gate.fsm), before)
+                self.assertEqual(status, expected['http_status'])
+                self.assertEqual(reply, {'error': expected['error'], 'rejected': True})
+                self.assertTrue(self._matches_schema(error_schema, reply, openapi), reply)
+                continue
+
+            self.assertTrue(valid, request)
+            status, reply, observation = self._route_read(gate, method, path, request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(status, 200, reply)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+            assert_entries(reply, case)
+            self.assertIs(reply['body']['truncated'], case['truncated'])
+            self.assertIs(reply['body']['next_cursor'] is not None, case['cursor_present'])
+
+            query_bytes = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+            self.assertEqual(reply['query_digest'], hashlib.sha256(query_bytes).hexdigest())
+            cut = reply['accepted_through']
+            self.assertEqual(cut['source'], 'resale')
+            self.assertEqual(cut['logical_time_ms'], clock)
+            self.assertEqual(cut['journal_entries'], len(journal))
+            self.assertTrue(gate.resale_reads._covers(cut, cut))
+            replies[case['id']] = reply
+
+        self.assertEqual(replies['page-one']['accepted_through'], replies['page-two']['accepted_through'])
+
+        combined = replies['page-one']['body']['entries'] + replies['page-two']['body']['entries']
+        ids = [entry['listing_id'] for entry in combined]
+        self.assertEqual(ids, listing_ids)
+        self.assertEqual(len(ids), 101)
+        self.assertEqual(len(set(ids)), 101)
+
+        control = vector['control']
+        with self.subTest(control=control['id']):
+            case, = [row for row in vector['cases'] if row['id'] == control['base']]
+            altered = deepcopy(replies[control['base']])
+            source = control['entry_from']
+            altered['body']['entries'][0] = deepcopy(self._pointer_value(replies[source['id']], source['path']))
+            self.assertTrue(self._matches_schema(response_schema, altered, openapi), altered)
+            with self.assertRaisesRegex(AssertionError, 'ordered listing summaries'):
+                assert_entries(altered, case)
+
+
 class ResalePointWatermarkTests(_RoutedResaleReadCase):
     def test_minimum_watermarks_on_bound_point_reads(self):
         vector_path = COMMERCE_VECTORS / 'commerce-resale-point-watermarks.vectors.json'

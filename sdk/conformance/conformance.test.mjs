@@ -94,6 +94,7 @@ const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerc
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_DEFAULT_LISTING_PAGE_VECTORS = "sdk/conformance/vectors/commerce-default-listing-page.vectors.json";
+const COMMERCE_MAX_LISTING_PAGE_VECTORS = "sdk/conformance/vectors/commerce-max-listing-page.vectors.json";
 const COMMERCE_FILTERED_LISTING_PAGES_VECTORS = "sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json";
 const COMMERCE_RECOVERY_SHAPE_VECTORS = "sdk/conformance/vectors/commerce-recovery-request-shapes.vectors.json";
 const COMMERCE_RECOVERY_RESPONSE_VECTORS = "sdk/conformance/vectors/commerce-recovery-response-shapes.vectors.json";
@@ -3061,6 +3062,42 @@ test("published default listing page companion binding", () => {
       expected_ids: ids, truncated: false, cursor_present: false,
     },
   ]);
+});
+
+test("published max listing page companion binding", () => {
+  const { shows, listings, cases, control, ...header } = JSON.parse(read(COMMERCE_MAX_LISTING_PAGE_VECTORS));
+  assertListingPageCompanionBinding(header, COMMERCE_MAX_LISTING_PAGE_VECTORS, "kix-commerce-max-listing-page/1");
+  assert.deepEqual(shows, [..."ABCDEFG"].map(letter => ({
+    show_id: `show-max-${letter}`, capacity: letter === "G" ? 5 : 16,
+  })));
+  const ids = Array.from({ length: 101 }, (_, i) => `max-${String(101 - i).padStart(3, "0")}`);
+  assert.deepEqual(listings, ids.map((listing_id, i) => ({
+    listing_id, show_id: shows[Math.floor(i / 16)].show_id, slot: i % 16,
+  })));
+  const request = { actor: "viewer", limit: 100 };
+  const first100 = ids.slice(0, 100);
+  assert.deepEqual(cases, [
+    {
+      id: "max-at-100", after_listings: 100, request,
+      expected_ids: first100, truncated: false, cursor_present: false,
+    },
+    {
+      id: "page-one", after_listings: 101, request,
+      expected_ids: first100, truncated: true, cursor_present: true,
+    },
+    {
+      id: "page-two", after_listings: 101, request,
+      cursor_from: { id: "page-one", path: "/body/next_cursor" },
+      expected_ids: ids.slice(100), truncated: false, cursor_present: false,
+    },
+    {
+      id: "over-maximum", after_listings: 101, request: { actor: "viewer", limit: 101 },
+      expected: { schema_valid: false, http_status: 400, error: "READ_REQUEST_INVALID" },
+    },
+  ]);
+  assert.deepEqual(control, {
+    id: "repeat-boundary-entry", base: "page-two", entry_from: { id: "page-one", path: "/body/entries/99" },
+  });
 });
 
 test("published filtered listing pages companion binding", () => {
