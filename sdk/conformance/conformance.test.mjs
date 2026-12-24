@@ -5332,6 +5332,53 @@ function boundaryEnvelope(action, body) {
   return { operationId: "boundary-op-1", actor: "actor-1", action, body };
 }
 
+function assertCataloguePin(vector) {
+  // The vector pins the catalogue and every pinned source byte.
+  const openapiBytes = read(OPENAPI_PATH);
+  const sourceBytes = read(SOURCE_PATH);
+  const fsmBytes = read(OPENAPI_PIN.fsmSourcePath);
+  assert.deepEqual(vector.catalogue_pin, {
+    generated_catalogue: "sdk/generated/catalogue.ts",
+    command_count: COMMANDS.length,
+    core_command_count: OPENAPI_PIN.coreCommandCount,
+    fsm_command_count: OPENAPI_PIN.fsmCommandCount,
+    read_command_count: OPENAPI_PIN.readCommandCount,
+    openapi_path: OPENAPI_PATH,
+    openapi_sha256: sha256Hex(openapiBytes),
+    openapi_git_blob: gitBlobId(openapiBytes),
+    source_path: SOURCE_PATH,
+    source_sha256: sha256Hex(sourceBytes),
+    source_git_blob: gitBlobId(sourceBytes),
+    fsm_source_path: OPENAPI_PIN.fsmSourcePath,
+    fsm_source_sha256: sha256Hex(fsmBytes),
+    fsm_source_git_blob: gitBlobId(fsmBytes),
+  });
+  assert.equal(vector.catalogue_pin.openapi_sha256, OPENAPI_PIN.sha256);
+  assert.equal(vector.catalogue_pin.openapi_git_blob, OPENAPI_PIN.gitBlob);
+  assert.equal(vector.catalogue_pin.source_sha256, OPENAPI_PIN.sourceSha256);
+  assert.equal(vector.catalogue_pin.fsm_source_sha256, OPENAPI_PIN.fsmSourceSha256);
+}
+
+function assertUnboundVector(vectorPath) {
+  // Standalone companion: no manifest or profile binds this vector.
+  const boundVectors = [];
+  for (const directory of ["sdk/compat/manifests", "sdk/compat/profiles"]) {
+    for (const entry of readdirSync(resolve(ROOT, directory))) {
+      if (!entry.endsWith(".json")) {
+        continue;
+      }
+      const document = JSON.parse(read(`${directory}/${entry}`));
+      for (const reference of document.vectors ?? []) {
+        boundVectors.push({ path: reference.path, source: `${directory}/${entry}` });
+      }
+    }
+  }
+  assert.equal(
+    boundVectors.some(({ path }) => path === vectorPath),
+    false,
+  );
+}
+
 test("command numeric boundary conformance: pin and field inventory", () => {
   const vector = JSON.parse(read(NUMERIC_BOUNDARY_VECTOR_PATH));
   assert.equal(vector.record_schema_version, "kix-command-numeric-boundary-conformance/1");
@@ -5366,30 +5413,7 @@ test("command numeric boundary conformance: pin and field inventory", () => {
     assert.equal(COMMANDS.includes(name), true, name);
   }
 
-  // The vector pins the catalogue and every pinned source byte.
-  const openapiBytes = read(OPENAPI_PATH);
-  const sourceBytes = read(SOURCE_PATH);
-  const fsmBytes = read(OPENAPI_PIN.fsmSourcePath);
-  assert.deepEqual(vector.catalogue_pin, {
-    generated_catalogue: "sdk/generated/catalogue.ts",
-    command_count: COMMANDS.length,
-    core_command_count: OPENAPI_PIN.coreCommandCount,
-    fsm_command_count: OPENAPI_PIN.fsmCommandCount,
-    read_command_count: OPENAPI_PIN.readCommandCount,
-    openapi_path: OPENAPI_PATH,
-    openapi_sha256: sha256Hex(openapiBytes),
-    openapi_git_blob: gitBlobId(openapiBytes),
-    source_path: SOURCE_PATH,
-    source_sha256: sha256Hex(sourceBytes),
-    source_git_blob: gitBlobId(sourceBytes),
-    fsm_source_path: OPENAPI_PIN.fsmSourcePath,
-    fsm_source_sha256: sha256Hex(fsmBytes),
-    fsm_source_git_blob: gitBlobId(fsmBytes),
-  });
-  assert.equal(vector.catalogue_pin.openapi_sha256, OPENAPI_PIN.sha256);
-  assert.equal(vector.catalogue_pin.openapi_git_blob, OPENAPI_PIN.gitBlob);
-  assert.equal(vector.catalogue_pin.source_sha256, OPENAPI_PIN.sourceSha256);
-  assert.equal(vector.catalogue_pin.fsm_source_sha256, OPENAPI_PIN.fsmSourceSha256);
+  assertCataloguePin(vector);
 
   // The recorded field inventory is re-derived from the pinned schemas.
   const fields = commandSchemaFields();
@@ -5478,23 +5502,7 @@ test("command numeric boundary conformance: pin and field inventory", () => {
     }
   }
 
-  // Standalone companion: no manifest or profile binds this vector.
-  const boundVectors = [];
-  for (const directory of ["sdk/compat/manifests", "sdk/compat/profiles"]) {
-    for (const entry of readdirSync(resolve(ROOT, directory))) {
-      if (!entry.endsWith(".json")) {
-        continue;
-      }
-      const document = JSON.parse(read(`${directory}/${entry}`));
-      for (const reference of document.vectors ?? []) {
-        boundVectors.push({ path: reference.path, source: `${directory}/${entry}` });
-      }
-    }
-  }
-  assert.equal(
-    boundVectors.some(({ path }) => path === NUMERIC_BOUNDARY_VECTOR_PATH),
-    false,
-  );
+  assertUnboundVector(NUMERIC_BOUNDARY_VECTOR_PATH);
 });
 
 test("command numeric boundary conformance: rejected values never reach transport", () => {
@@ -5660,4 +5668,155 @@ test("command bounded string boundary conformance: length boundaries", () => {
   }
   assert.equal(dispatches, (177 - 40) * 2 + 40);
   assert.equal(rejections, 177 * 2);
+});
+
+const STRUCTURED_VECTOR_PATH = "sdk/conformance/vectors/command-structured-fields.vectors.json";
+
+function assertStructuredFields(fields, expected) {
+  const keys = fields.map(({ action, field }) => `${action}.${field}`);
+  assert.equal(new Set(keys).size, fields.length, "duplicate structured field");
+  assert.deepEqual(fields, expected);
+}
+
+function assertStructuredCases(cases) {
+  const ids = cases.map(({ id }) => id);
+  assert.equal(new Set(ids).size, cases.length, "duplicate structured case");
+  const accepted = {
+    boolean: { true: true, false: false },
+    array: { empty: [], populated: ["fixture-a", "fixture-b"] },
+    object: { empty: {}, populated: { fixture: [{ sample: true }, 2, null] } },
+  };
+  const expected = [];
+  for (const [type, valid] of Object.entries(accepted)) {
+    const invalid = { string: "fixture", integer: 1, boolean: false, array: [], object: {}, null: null };
+    delete invalid[type];
+    if (type === "boolean") {
+      Object.assign(invalid, { string: "true", zero: 0, "false-string": "false" });
+    }
+    for (const [kind, values] of Object.entries({ accept: valid, reject: invalid })) {
+      for (const [name, value] of Object.entries(values)) {
+        expected.push({
+          id: `${type}-${name}`, applies_to: type, kind, value,
+          expected_sdk_code: kind === "accept" ? null : "WRONG_TYPE",
+        });
+      }
+    }
+  }
+  assert.deepEqual(cases, expected);
+}
+
+test("command structured field conformance: pin and field inventory", () => {
+  const vector = JSON.parse(read(STRUCTURED_VECTOR_PATH));
+  assert.equal(vector.record_schema_version, "kix-command-structured-field-conformance/1");
+  assert.equal(vector.normative, false);
+  assert.equal(vector.standalone, true);
+  assert.equal(vector.domain, DOMAIN);
+  assert.equal(vector.grants, "none");
+  assert.equal(vector.semantic_consumer_status, "HOLD_SEMANTIC");
+  assert.ok(vector.non_claims.some((line) => line.includes("handler acceptance")));
+  assertCataloguePin(vector);
+  assertUnboundVector(STRUCTURED_VECTOR_PATH);
+
+  const { commands } = JSON.parse(read(OPENAPI_PIN.fsmSourcePath));
+  const { schemas } = JSON.parse(read(OPENAPI_PATH)).components;
+  const actions = Object.keys(FSM_COMMAND_MACHINES).sort();
+  assert.equal(actions.length, 44);
+  assert.deepEqual(actions, Object.keys(commands).sort());
+  for (const action of actions) {
+    assert.ok(COMMANDS.includes(action) && !Object.hasOwn(READ_COMMAND_MACHINES, action), action);
+    const schema = COMMAND_SCHEMAS[action];
+    assert.deepEqual(schema, schemas[action], action);
+    assert.deepEqual(schema.properties, commands[action].schema.properties, action);
+    assert.deepEqual(schema.required, commands[action].schema.required, action);
+  }
+
+  const counts = { boolean: 0, array: 0, object: 0 };
+  const expected = [];
+  for (const { action, field, property, schema } of commandSchemaFields()) {
+    if (!Object.hasOwn(commands, action)) continue;
+    const types = schemaTypes(property);
+    for (const type of types) {
+      if (!Object.hasOwn(counts, type)) continue;
+      counts[type]++;
+      expected.push({ action, field, type, required: schema.required.includes(field), nullable: types.includes("null") });
+    }
+  }
+  expected.sort((a, b) => a.action.localeCompare(b.action) || a.field.localeCompare(b.field));
+  assert.deepEqual(counts, { boolean: 3, array: 4, object: 2 });
+  assert.deepEqual(vector.expected_counts, counts);
+  const { fields, case_classes: cases } = vector;
+  assertStructuredFields(fields, expected);
+  assert.throws(() => assertStructuredFields(fields.slice(1), expected), assert.AssertionError);
+  assert.throws(() => assertStructuredFields([...fields, fields[0]], expected), /duplicate structured field/);
+  assert.throws(() => assertStructuredFields([...fields, { ...fields[0], field: "extra" }], expected), assert.AssertionError);
+  assertStructuredCases(cases);
+  assert.throws(() => assertStructuredCases(cases.slice(1)), assert.AssertionError);
+  assert.throws(() => assertStructuredCases([...cases, cases[0]]), /duplicate structured case/);
+
+  const path = "sdk/conformance/vectors/commerce-distribution-order.vectors.json";
+  const commerce = JSON.parse(read(path));
+  assert.equal(commerce.profile_revision, COMMERCE_REVISION);
+  assert.equal(commerce.vector_id, "booking-resale/distribute-resale");
+  assert.deepEqual(vector.reused_cases, [{
+    action: "settlement_distribute", field: "order", path,
+    profile_revision: commerce.profile_revision, vector_id: commerce.vector_id,
+    replaces: { "array-populated": ["original", "duplicate", "missing", "unknown"], "array-string": ["string"] },
+  }]);
+  const reusedIds = Object.values(vector.reused_cases[0].replaces).flat();
+  assert.deepEqual(commerce.cases.map(({ id }) => id).sort(), reusedIds.sort());
+
+  // Two accepted values per field plus three additional Commerce arrays.
+  // Seven rejections per boolean and five per array or object.
+  for (const [kind, count] of [["accept", 21], ["reject", 51]]) {
+    const labels = [...structuredInputs(kind)].map(({ label }) => label);
+    assert.equal(labels.length, count, kind);
+    assert.equal(new Set(labels).size, count, kind);
+  }
+});
+
+// Substitute the Commerce inputs only for order. The gate and handler outcomes
+// are separate from the SDK's outer-type check, even for duplicate recipients.
+function* structuredInputs(kind) {
+  const vector = JSON.parse(read(STRUCTURED_VECTOR_PATH));
+  const [reuse] = vector.reused_cases;
+  const { cases } = JSON.parse(read(reuse.path));
+  for (const { action, field, type } of vector.fields) {
+    for (const row of vector.case_classes) {
+      if (row.applies_to !== type || row.kind !== kind) continue;
+      const ids = action === reuse.action && field === reuse.field && reuse.replaces[row.id];
+      const inputs = ids ? ids.map((id) => ({ id, value: cases.find((entry) => entry.id === id).order })) : [row];
+      for (const { id, value } of inputs) {
+        const body = fullBody(COMMAND_SCHEMAS[action]);
+        body[field] = structuredClone(value);
+        yield { label: `${action}.${field}/${id}`, envelope: boundaryEnvelope(action, body), code: row.expected_sdk_code };
+      }
+    }
+  }
+}
+
+test("command structured field conformance: accepted values forward unchanged", () => {
+  for (const { label, envelope } of structuredInputs("accept")) {
+    const snapshot = structuredClone(envelope);
+    const calls = [];
+    const opaque = { result: label };
+    const client = createLocalCallClient({
+      transport(request) {
+        calls.push(structuredClone(request));
+        return opaque;
+      },
+    });
+    assert.equal(client.invoke(envelope), opaque, label);
+    assert.deepEqual(calls, [snapshot], label);
+    assert.deepEqual(envelope, snapshot, label);
+  }
+});
+
+test("command structured field conformance: rejected values never reach transport", () => {
+  for (const { label, envelope, code } of structuredInputs("reject")) {
+    const snapshot = structuredClone(envelope);
+    const { calls, client } = countingClient();
+    assert.equal(rejectionCode(() => client.invoke(envelope)), code, label);
+    assert.equal(calls.length, 0, label);
+    assert.deepEqual(envelope, snapshot, label);
+  }
 });

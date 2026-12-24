@@ -1,0 +1,90 @@
+{
+  "record_schema_version": "kix-command-structured-field-conformance/1",
+  "normative": false,
+  "standalone": true,
+  "domain": "kix:fixture:lifecycle:0.3",
+  "catalogue_pin": {
+    "generated_catalogue": "sdk/generated/catalogue.ts",
+    "command_count": 94,
+    "core_command_count": 40,
+    "fsm_command_count": 44,
+    "read_command_count": 10,
+    "openapi_path": "docs/contracts/openapi/kix-protocol.contract-only.openapi.json",
+    "openapi_sha256": "768aabd8e756d789a20d7b2fb65c20076017eadc8e8dfafe0b9d13ef7ae7f77d",
+    "openapi_git_blob": "f096739d515a9e13e26f4fa1f89cdff421e03763",
+    "source_path": "reference/v0.3-rc1/protocol_contract.json",
+    "source_sha256": "ed827de1a8bfe7c48612473965793dcaab65137e575f862761fd160f77ae4c1e",
+    "source_git_blob": "619ae21c82ca3df5661bd3831613f15fa65225ff",
+    "fsm_source_path": "docs/contracts/openapi/fsm-command-contract.json",
+    "fsm_source_sha256": "2732173bd7a4fe71cfea4201f53261aaae59b0fe5416f64fe0a4e216ecd73f5f",
+    "fsm_source_git_blob": "d3eaf469e4b3c1ffda7d7ecd5b52a84524525356"
+  },
+  "grants": "none",
+  "semantic_consumer_status": "HOLD_SEMANTIC",
+  "expected_counts": {
+    "boolean": 3,
+    "array": 4,
+    "object": 2
+  },
+  "fields": [
+    {"action": "admission_adopt_issued", "field": "gate_roles", "type": "array", "required": true, "nullable": false},
+    {"action": "admission_adopt_issued", "field": "resale_allowed", "type": "boolean", "required": true, "nullable": false},
+    {"action": "credit_offer", "field": "face", "type": "object", "required": true, "nullable": false},
+    {"action": "resale_adopt_issued", "field": "gate_roles", "type": "array", "required": true, "nullable": false},
+    {"action": "resale_adopt_issued", "field": "resale_allowed", "type": "boolean", "required": true, "nullable": false},
+    {"action": "reservation_register_show", "field": "gate_roles", "type": "array", "required": true, "nullable": false},
+    {"action": "reservation_register_show", "field": "resale_allowed", "type": "boolean", "required": true, "nullable": false},
+    {"action": "settlement_distribute", "field": "order", "type": "array", "required": true, "nullable": false},
+    {"action": "settlement_initiate", "field": "policy", "type": "object", "required": true, "nullable": false}
+  ],
+  "case_classes": [
+    {"id": "boolean-true", "applies_to": "boolean", "kind": "accept", "value": true, "expected_sdk_code": null},
+    {"id": "boolean-false", "applies_to": "boolean", "kind": "accept", "value": false, "expected_sdk_code": null},
+    {"id": "boolean-string", "applies_to": "boolean", "kind": "reject", "value": "true", "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-integer", "applies_to": "boolean", "kind": "reject", "value": 1, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-array", "applies_to": "boolean", "kind": "reject", "value": [], "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-object", "applies_to": "boolean", "kind": "reject", "value": {}, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-null", "applies_to": "boolean", "kind": "reject", "value": null, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-zero", "applies_to": "boolean", "kind": "reject", "value": 0, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "boolean-false-string", "applies_to": "boolean", "kind": "reject", "value": "false", "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "array-empty", "applies_to": "array", "kind": "accept", "value": [], "expected_sdk_code": null},
+    {"id": "array-populated", "applies_to": "array", "kind": "accept", "value": ["fixture-a", "fixture-b"], "expected_sdk_code": null},
+    {"id": "array-string", "applies_to": "array", "kind": "reject", "value": "fixture", "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "array-integer", "applies_to": "array", "kind": "reject", "value": 1, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "array-boolean", "applies_to": "array", "kind": "reject", "value": false, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "array-object", "applies_to": "array", "kind": "reject", "value": {}, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "array-null", "applies_to": "array", "kind": "reject", "value": null, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "object-empty", "applies_to": "object", "kind": "accept", "value": {}, "expected_sdk_code": null},
+    {"id": "object-populated", "applies_to": "object", "kind": "accept", "value": {"fixture": [{"sample": true}, 2, null]}, "expected_sdk_code": null},
+    {"id": "object-string", "applies_to": "object", "kind": "reject", "value": "fixture", "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "object-integer", "applies_to": "object", "kind": "reject", "value": 1, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "object-boolean", "applies_to": "object", "kind": "reject", "value": false, "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "object-array", "applies_to": "object", "kind": "reject", "value": [], "expected_sdk_code": "WRONG_TYPE"},
+    {"id": "object-null", "applies_to": "object", "kind": "reject", "value": null, "expected_sdk_code": "WRONG_TYPE"}
+  ],
+  "reused_cases": [
+    {
+      "action": "settlement_distribute",
+      "field": "order",
+      "path": "sdk/conformance/vectors/commerce-distribution-order.vectors.json",
+      "profile_revision": "commerce-fixture-8ba7f6c-1",
+      "vector_id": "booking-resale/distribute-resale",
+      "replaces": {
+        "array-populated": [
+          "original",
+          "duplicate",
+          "missing",
+          "unknown"
+        ],
+        "array-string": [
+          "string"
+        ]
+      }
+    }
+  ],
+  "non_claims": [
+    "The SDK checks outer JSON types only. These arrays have no item constraints and these objects have no nested schema.",
+    "Dispatch does not prove handler acceptance, valid roles, settlement policy, allocation correctness or credit eligibility.",
+    "Product policy remains UNDETERMINED. No new grants. Expanded catalogue consumers remain HOLD_SEMANTIC."
+  ]
+}
