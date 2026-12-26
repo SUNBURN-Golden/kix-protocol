@@ -438,6 +438,10 @@ PACKS = (
     (DEFAULT_SIBLING_FAMILY, 'self_contained_comparisons', DEFAULT_SIBLING_VECTORS, DEFAULT_SIBLING_VECTORS,
      'test_capital_default_sibling_reads.py', 'CapitalDefaultSiblingReadTests.test_socket_free_replay',
      'Capital default sibling reads', ('before_default', 'after_default', 'after_sibling_repay'), ()),
+    ('capital_sibling_draw_identity', 'setup_and_history', 'capital_sibling_draw_identity_v1.json',
+     'capital_sibling_draw_identity_vectors_v1.json', 'test_capital_sibling_draw_identity.py',
+     'CapitalSiblingDrawIdentityTests.test_complete_history_vectors', 'Capital sibling draw identity',
+     ('R4_same_draw_id_across_advances', 'R5_distinct_draw_ids_control'), ((10, 4), (10, 4))),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -497,6 +501,7 @@ NON_CLAIMS = [
     'Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness.',
 ]
 LIMITATIONS = {
+    'capital_sibling_draw_identity': ['Cross-advance draw_id uniqueness is UNDETERMINED (JunTae). Synthetic replay counts each advance and each distinct claim at its own level.'],
     'settlement_credit_boundary': ['Literal settlement claim copied into F04; frozen face, separate refund obligation and reconciliation gap provide no repair or authority.'],
     'economics_credit_consumer': ['P, F and FD are distinct synthetic histories; economics distribution refusal and settlement phase are separate facts; acceptance does not repay credit.'],
     'capital_refusal': ['51 source-cited reference-only observer refusals; omitted keywords, nulls, booleans and floating numbers retain their original meanings; no new error precedence.'],
@@ -1878,12 +1883,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 560)
-        self.assertEqual(len(self.document['packs']), 56)
+        self.assertEqual(validate_index(self.document), 588)
+        self.assertEqual(len(self.document['packs']), 57)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 533)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 28])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 543)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):

@@ -1348,3 +1348,7 @@ The [consumer guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-def
 and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-sibling-reads)
 trace synthetic T2 point reads across default and sibling repayment.
 The [validation report](../validation/2026-12-24-plan-plan-capital-default-sibling-reads/README.md) lists the local checks and results.
+
+## 2026-12-27 Capital sibling draw identity
+
+- [R4/R5 replay guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-identity) · [Consumer index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#sibling-draw-identity) · [Validation](../validation/2026-12-27-plan-capital-sibling-draw-identity/README.md) — Synthetic sibling draws share a frozen claim. Cross-advance uniqueness remains UNDETERMINED.
