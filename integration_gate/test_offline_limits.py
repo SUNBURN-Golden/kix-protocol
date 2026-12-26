@@ -4220,10 +4220,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                                           listing['ownership_transferred'], listing['funds_executed']],
                                          [None, None, None, False, False])
 
-    def test_relisted_ticket_reads(self):
-        path = COMMERCE_FIXTURES / 'commerce_relisted_ticket_reads_v1.json'
-        fixture = json.loads(path.read_bytes())
-        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-relisted-ticket-reads/1')
+    def _listing_prefix(self, fixture, through, operation_prefix, reads):
         self.assertIs(fixture['normative'], False)
         self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
         sources = fixture['sources']
@@ -4242,21 +4239,21 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         input_ref = sources['input']['path'] + '#/cases/0/steps'
         outcome_ref = sources['outcome']['path'] + '#/cases/0/steps'
         self.assertEqual(fixture['source_prefix'], {
-            'input_steps_ref': input_ref, 'outcome_steps_ref': outcome_ref, 'through_step': 12,
+            'input_steps_ref': input_ref, 'outcome_steps_ref': outcome_ref, 'through_step': through,
         })
 
         published = self._read_handoff_source(sources['binding_index'])
-        openapi, contracts = self._release_replay_read_contracts(published)
+        openapi, contracts = self._release_replay_read_contracts(published, reads)
         gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
         accepted = {}
-        for number, (step, golden) in enumerate(zip(inputs['steps'][:13], outcomes['steps'][:13], strict=True)):
+        for number, (step, golden) in enumerate(zip(inputs['steps'][:through + 1], outcomes['steps'][:through + 1], strict=True)):
             step_id, action, body = step['id'], step['action'], step['body']
             with self.subTest(step=step_id):
                 self.assertEqual((golden['id'], golden['action'], golden['input_ref']),
                                  (step_id, action, f'{input_ref}/{number}/body'))
                 before = commerce.snapshot(gate.fsm)
                 status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': {
-                    'operationId': 'op-relisted-prefix-' + step_id, 'actor': body.get('gate_role', 'fixture-actor'),
+                    'operationId': operation_prefix + step_id, 'actor': body.get('gate_role', 'fixture-actor'),
                     'action': action, 'body': body,
                 }})
                 self.assertEqual(dispatch['journalDecision'], 'inactive')
@@ -4269,6 +4266,80 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self._assert_outcome((status, payload), (200, golden['receipt']))
                     accepted[step_id] = payload
 
+        return gate, published, contracts, openapi, inputs, accepted
+
+    def test_competing_listing_reads(self):
+        path = COMMERCE_FIXTURES / 'commerce_competing_listing_reads_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-competing-listing-reads/1')
+        gate, published, contracts, openapi, inputs, accepted = self._listing_prefix(
+            fixture, 10, 'op-competing-prefix-',
+            ((10, 'list_open_listings'), (11, 'get_listing'), (12, 'get_right'), (13, 'get_presentation')),
+        )
+        payment = accepted['payment']['reservation']
+        issuance = accepted['issue']['evidence']
+        self.assertEqual((payment['phase'], payment['issuance_id'], payment['right']), ('PAYMENT_NOTED', None, None))
+        self.assertEqual((issuance['issuance_id'], issuance['payment_ref']), ('issue-1', payment['payment_ref']))
+        write = fixture['competing_write']
+        self._assert_outcome(write['envelope'], {
+            'operationId': 'op-competing-list-write', 'actor': 'buyer-1', 'action': 'resale_list_resale',
+            'body': {**inputs['steps'][8]['body'], 'listing_id': 'list-2', 'idempotency_key': 'competing-list'},
+        })
+        before = commerce.snapshot(gate.fsm)
+        self.assertEqual([entry['op'] for entry in before['admission'][1]], ['set_clock', 'adopt_issued'])
+        first, second = fixture['checkpoints']
+        self.assertEqual((first['step_id'], second['step_id']), ('admission-adopt', 'competing-list'))
+        for checkpoint in (first, second):
+            with self.subTest(checkpoint=checkpoint['step_id']):
+                if checkpoint is second:
+                    status, response, dispatch = self._parse_and_dispatch(gate, write)
+                    self._assert_unchanged({'id': 'competing-list'}, before, commerce.snapshot(gate.fsm))
+                    self.assertEqual(dispatch['journalDecision'], 'inactive')
+                    self._assert_outcome((status, response), (422, {'error': 'RIGHT_SALE_LOCKED', 'rejected': True}))
+                    self._assert_outcome((status, response), (write['http_status'], write['response']))
+                self._check_competing_listing_checkpoint(gate, checkpoint, published, contracts, openapi, accepted)
+
+    def _check_competing_listing_checkpoint(self, gate, checkpoint, published, contracts, openapi, accepted):
+        listing = accepted['list']['listing']
+        self.assertEqual((listing['listing_id'], listing['phase'], listing['attached']), ('list-1', 'LISTED', True))
+        fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
+        page = {'entries': [{k: listing[k] for k in fields}], 'next_cursor': None, 'truncated': False}
+        comparison = {'right_id': 'issue-1', 'holder_role': 'buyer-1', 'version': 1}
+        right = checkpoint['observations']['get_right']['response']['body']
+        self._assert_outcome(right['right'], accepted['list']['right'])
+        self.assertEqual(right['right']['listing_id'], 'list-1')
+        presentation = checkpoint['observations']['get_presentation']['response']['body']
+        self._assert_outcome(presentation['right'], right['right'])
+        self._assert_outcome(presentation['presentation'], {
+            **comparison, 'current_version': 1, 'current_holder_role': 'buyer-1', 'matches_current_right': False,
+            'venue_credential_reissued': False, 'admission_routing_production': False,
+        })
+        venue = self._check_listing_and_credential_reads(
+            gate, checkpoint, published, contracts, openapi, page, (3, 2),
+            credential_prefix='op-competing-credential-', listings=[listing], extra_reads=[
+                ('listing-list-2', 'get_listing', 11, {'actor': 'buyer-1', 'listing_id': 'list-2'}, None),
+                ('get_right', 'get_right', 12, {'actor': 'buyer-1', 'right_id': 'issue-1'}, right),
+                ('get_presentation', 'get_presentation', 13, {'actor': 'buyer-1', **comparison}, presentation),
+            ],
+        )
+        credential = venue['credential']
+        self._assert_outcome(credential, accepted['admission-adopt']['credential'])
+        for record in (accepted['issue']['evidence'], right['right'], credential, venue['presentation']):
+            self._assert_outcome({key: record[key] for key in comparison}, comparison)
+        self.assertEqual((credential['phase'], credential['admission_id'], credential['consume_id']),
+                         ('ELIGIBLE', None, None))
+        self.assertIs(venue['presentation']['fresh'], False)
+        self.assertEqual(venue['presentation']['decision'], 'LISTING_LOCKED')
+
+    def test_relisted_ticket_reads(self):
+        path = COMMERCE_FIXTURES / 'commerce_relisted_ticket_reads_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-relisted-ticket-reads/1')
+        gate, published, contracts, openapi, inputs, accepted = self._listing_prefix(
+            fixture, 12, 'op-relisted-prefix-', ((10, 'list_open_listings'), (11, 'get_listing')),
+        )
+        input_ref = fixture['source_prefix']['input_steps_ref']
+        outcome_ref = fixture['source_prefix']['outcome_steps_ref']
         fixture_ref = path.relative_to(ROOT).as_posix() + '#/relist_write'
         write_refs = {label: f'{outcome_ref}/{number}/receipt' for label, number in (
             ('payment_receipt', 4), ('issuance_receipt', 5), ('cancellation_receipt', 12),
@@ -4337,7 +4408,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         self.assertEqual([entry['op'] for entry in admission_journal], ['set_clock', 'adopt_issued'])
 
     def _check_listing_and_credential_reads(self, gate, checkpoint, published, contracts, openapi, page, counts,
-                                            *, credential_prefix, listings=()):
+                                            *, credential_prefix, listings=(), extra_reads=()):
         from integration_gate.constants import LOCAL_CALL_PATH
 
         comparison = {'right_id': 'issue-1', 'version': 1, 'holder_role': 'buyer-1'}
@@ -4356,6 +4427,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
              {'actor': 'buyer-1', 'listing_id': listing['listing_id']}, listing)
             for listing in listings
         )
+        resale_reads.extend(extra_reads)
         reads = [
             (name, contracts[query][0], position, request, 'resale', counts[0], 'read_only', body)
             for name, query, position, request, body in resale_reads
@@ -4385,6 +4457,12 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                             for source, (_, journal) in state.items()}
                     for label, state in (('before', before), ('after', after))
                 })
+                if query == 'get_listing' and expected_body is None:
+                    self.assertTrue(self._matches_schema(contracts[query][2], request, openapi))
+                    self.assertEqual(dispatch['journalDecision'], 'read_only')
+                    self._assert_outcome((status, response), (404, {'error': 'NOT_FOUND', 'rejected': True}))
+                    self._assert_outcome((status, response), (observation['http_status'], observation['response']))
+                    continue
                 self.assertEqual((status, observation['http_status']), (200, 200))
                 self.assertEqual(dispatch['journalDecision'], decision)
                 self.assertEqual(set(response), set(binding['response_envelope'][0]['keys']))
