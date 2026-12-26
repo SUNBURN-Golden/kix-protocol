@@ -16,11 +16,11 @@ This Markdown mirror accompanies `docs/status/CAPITAL_READ_GAP_DECISION_EVIDENCE
 
 | Gap (matrix fact) | Existing owner | Existing blocker | Evidence cells | Supporting refs | Adverse outcomes | Owner questions |
 |---|---|---|---:|---:|---:|---:|
-| `shared_exposure_group_membership_and_sum` (`#/facts/5`) | `Astra` | `real pool membership and group sum limit` | 8 | 1 | 33 | 2 |
+| `shared_exposure_group_membership_and_sum` (`#/facts/5`) | `Astra` | `real pool membership and group sum limit` | 9 | 1 | 33 | 2 |
 | `payout_effect` (`#/facts/6`) | `payment provider` | `payout completion and cash movement` | 8 | 0 | 0 | 3 |
 | `reconciliation_status` (`#/facts/7`) | `payment provider`, `Astra` | `reconciliation tolerance and repair policy`, `external cash reconciliation status` | 7 | 1 | 8 | 3 |
 
-Total: 23 matrix evidence cells across the three facts, 2 supporting observer fixtures, 41 adverse outcomes that already cite the same matrix blocker rows, and 8 owner questions. No gap has a published read, request subject, binding, route, fallback or command.
+Total: 24 matrix evidence cells across the three facts, 2 supporting observer fixtures, 41 adverse outcomes that already cite the same matrix blocker rows, and 8 owner questions. No gap has a published read, request subject, binding, route, fallback or command.
 
 ## Gap 1 — shared-exposure group membership and sum
 
@@ -29,7 +29,7 @@ Total: 23 matrix evidence cells across the three facts, 2 supporting observer fi
 - **Existing blocker:** `real pool membership and group sum limit` (`#/facts/5/undetermined/0`).
 - **Status:** `read_status: "NOT_BOUND"`, `repair: "NONE"`.
 
-Existing merged companions that already carry the underlying observations:
+Indexed companions that already carry the underlying observations:
 
 | Family | Anchor | Artifact reference |
 |---|---|---|
@@ -41,6 +41,7 @@ Existing merged companions that already carry the underlying observations:
 | `capital_group_sum_boundary` | `observation` | `reference/credit_advance_f04/fixtures/capital_group_sum_boundary_vectors_v1.json#/credit_views/0` |
 | `capital_shared_exposure_reconcile_completeness` | `observation` | `reference/credit_advance_f04/fixtures/capital_shared_exposure_reconcile_completeness_vectors_v1.json#/cases/2/expected_result/ok` |
 | `capital_refund_after_resale_exposure` | `result_ref` | `reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result` |
+| `capital_equal_member_substitution` | `result_ref` | `reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result` |
 
 Supporting observer fixture: `reference/credit_advance_f04/fixtures/shared_exposure_v1.json#/scenarios/0/expected` (`sha256 cdb001701376c02cd3515bcdd939193922c960bdcaebf80ca8d3f0d7732c1c03`).
 
@@ -60,7 +61,7 @@ Supporting observer fixture: `reference/credit_advance_f04/fixtures/shared_expos
 - **Existing blocker:** `payout completion and cash movement` (`#/facts/6/undetermined/0`).
 - **Status:** `read_status: "NOT_BOUND"`, `repair: "NONE"`. Cash settlement is not observed.
 
-Existing merged companions that already carry the underlying observations:
+Indexed companions that already carry the underlying observations:
 
 | Family | Anchor | Artifact reference |
 |---|---|---|
@@ -92,7 +93,7 @@ No adverse-outcome row cites this fact's owner row; the gap's evidence is the co
 - **Existing blockers:** `reconciliation tolerance and repair policy` (`#/facts/7/undetermined/0`, `Astra`) and `external cash reconciliation status` (`#/facts/7/undetermined/1`, `payment provider`).
 - **Status:** `read_status: "NOT_BOUND"`, `repair: "NONE"`.
 
-Existing merged companions that already carry the underlying observations:
+Indexed companions that already carry the underlying observations:
 
 | Family | Anchor | Artifact reference |
 |---|---|---|

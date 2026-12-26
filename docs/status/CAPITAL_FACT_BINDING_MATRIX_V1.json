@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "4dc57a5c6594f167e5a5a178c41827871443562f553bdd3917e5fdcb9c9f01e2",
-      "gitBlob": "42b0927b7cb059ae397bb3ffe70bf6ca59fc178d"
+      "sha256": "7f32fba875982cbc6829c12d7fea9cdf9005bc1137057c4a8dae98931fccceff",
+      "gitBlob": "7f37735461456e2bbed94bf601d75a8d58f4176f"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -1072,6 +1072,15 @@
           "read_status": "NOT_BOUND",
           "owner": "Astra",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_equal_member_substitution",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1293,11 +1302,11 @@
     }
   ],
   "summary": {
-    "family_count": 56,
+    "family_count": 57,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 133,
-    "not_bound_cell_count": 23
+    "cell_count": 134,
+    "not_bound_cell_count": 24
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",

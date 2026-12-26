@@ -3144,3 +3144,25 @@ The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
 remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
 visibility remain UNDETERMINED with Astra. Legal responsibility remains
 UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
+
+## Capital equal member substitution
+
+To check which advance a report covers, follow each case’s `view_refs` in the
+[S6 comparison pack](../../reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json)
+and compare the referenced IDs with `expected_result.ok.claims[0].advance_ids`.
+The [replay](../../reference/credit_advance_f04/test_capital_equal_member_substitution.py)
+captures both views after `s6-credit-reconcile`. The original first draw receipt
+predates the second reservation.
+
+| Case | Members of stl-s6 | Drawn / repaid / outstanding (KRW) | Within fixture limit of 20,000 KRW |
+|---|---|---|---|
+| first_only | adv-gap-1 | 10,000 / 0 / 10,000 | true |
+| second_only | adv-gap-2 | 10,000 / 0 / 10,000 | true |
+| full | adv-gap-1, adv-gap-2 | 20,000 / 0 / 20,000 | true |
+
+All three reports count one frozen claim with 100,000 KRW face, 20,000 reserved
+and 80,000 unreserved. Only the ID list distinguishes the singleton reports.
+The observer accepts either caller-supplied list. The evidence check rejects a
+substitution against the expected case. Reconciliation completeness and the
+refund component remain `NOT_BOUND`, with repair `NONE`. Astra’s product limits
+and tolerance remain `UNDETERMINED`. The comparison grants no exposure authority.
