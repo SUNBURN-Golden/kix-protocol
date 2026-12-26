@@ -160,6 +160,11 @@ receipt with its matching action and returns bare `UNKNOWN` with the crossed act
 [Recovery action binding vectors](../sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json) ·
 [Recovery action binding validation](../validation/2026-12-04-plan-producer-recovery-action-binding/README.md)
 
+The recovery subject pair companion crosses two equal-gross settlements with
+each commit’s operation and trace IDs for both cut requests and receipt lookups.
+[Recovery subject pair vectors](../sdk/conformance/vectors/commerce-recovery-subject-pair.vectors.json) ·
+[Recovery subject pair validation](../validation/2026-12-27-plan-producer-recovery-subject-pair/README.md)
+
 The read recovery isolation companion checks that successful and refused
 settlement point reads preserve recovery of the first commit receipt by both
 original identifiers. Identifiers supplied only to point reads return bare

@@ -1,0 +1,243 @@
+{
+  "record_schema_version": "kix-commerce-recovery-subject-pair/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/get_operation_recovery",
+  "query": "get_operation_recovery",
+  "source_pins": {
+    "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json": "8fca0866f08203dea7d005fe47895cbaead8b59bc720d7b16729e7f1033c550c",
+    "sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json": "dcdf2722a014be32eac069845706044cc1f80f02c782f5a495ceac8c031029a6",
+    "sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json": "e28252dc180a33b7b26055b8b87c450e023973214adaf921758988ab4de9fb32"
+  },
+  "commits": [
+    {
+      "id": "first",
+      "write_ref": "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json#/writes/3",
+      "operation_id": "bound-commit",
+      "trace_id": "bound-commit-trace",
+      "subject": {"action": "settlement_commit", "field": "settlement_id", "id": "settle-read-1"},
+      "receipt_id": "r_first",
+      "journal_entries": 4
+    },
+    {
+      "id": "second",
+      "write_ref": "sdk/conformance/vectors/commerce-settlement-subject-collision.vectors.json#/second_writes/3",
+      "operation_id": "collision-commit",
+      "trace_id": "collision-commit-trace",
+      "subject": {"action": "settlement_commit", "field": "settlement_id", "id": "list-1"},
+      "receipt_id": "r_second",
+      "journal_entries": 8
+    }
+  ],
+  "captures": [
+    {
+      "id": "cut_first_operation_first",
+      "commit_id": "first",
+      "selector": "operation_id",
+      "subject_id": "settle-read-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+        "accepted_through": {"source": "settlement", "journal_entries": 8}
+      }
+    },
+    {
+      "id": "cut_first_operation_second",
+      "commit_id": "first",
+      "selector": "operation_id",
+      "subject_id": "list-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "cut_first_trace_first",
+      "commit_id": "first",
+      "selector": "trace_id",
+      "subject_id": "settle-read-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+        "accepted_through": {"source": "settlement", "journal_entries": 8}
+      }
+    },
+    {
+      "id": "cut_first_trace_second",
+      "commit_id": "first",
+      "selector": "trace_id",
+      "subject_id": "list-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "cut_second_operation_first",
+      "commit_id": "second",
+      "selector": "operation_id",
+      "subject_id": "settle-read-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "cut_second_operation_second",
+      "commit_id": "second",
+      "selector": "operation_id",
+      "subject_id": "list-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+        "accepted_through": {"source": "settlement", "journal_entries": 8}
+      }
+    },
+    {
+      "id": "cut_second_trace_first",
+      "commit_id": "second",
+      "selector": "trace_id",
+      "subject_id": "settle-read-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "cut_second_trace_second",
+      "commit_id": "second",
+      "selector": "trace_id",
+      "subject_id": "list-1",
+      "request_cut": true,
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "CUT_AVAILABLE", "retry_granted": false},
+        "accepted_through": {"source": "settlement", "journal_entries": 8}
+      }
+    }
+  ],
+  "lookups": [
+    {
+      "id": "lookup_first_operation_first",
+      "commit_id": "first",
+      "selector": "operation_id",
+      "subject_id": "settle-read-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "ACCEPTED", "retry_granted": false},
+        "receipt_from": "r_first"
+      }
+    },
+    {
+      "id": "lookup_first_operation_second",
+      "commit_id": "first",
+      "selector": "operation_id",
+      "subject_id": "list-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "lookup_first_trace_first",
+      "commit_id": "first",
+      "selector": "trace_id",
+      "subject_id": "settle-read-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "ACCEPTED", "retry_granted": false},
+        "receipt_from": "r_first"
+      }
+    },
+    {
+      "id": "lookup_first_trace_second",
+      "commit_id": "first",
+      "selector": "trace_id",
+      "subject_id": "list-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "lookup_second_operation_first",
+      "commit_id": "second",
+      "selector": "operation_id",
+      "subject_id": "settle-read-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "lookup_second_operation_second",
+      "commit_id": "second",
+      "selector": "operation_id",
+      "subject_id": "list-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "ACCEPTED", "retry_granted": false},
+        "receipt_from": "r_second"
+      }
+    },
+    {
+      "id": "lookup_second_trace_first",
+      "commit_id": "second",
+      "selector": "trace_id",
+      "subject_id": "settle-read-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "UNKNOWN", "retry_granted": false}
+      }
+    },
+    {
+      "id": "lookup_second_trace_second",
+      "commit_id": "second",
+      "selector": "trace_id",
+      "subject_id": "list-1",
+      "through_from": "cut_second_operation_second#/accepted_through",
+      "expected": {
+        "http_status": 200,
+        "body": {"status": "ACCEPTED", "retry_granted": false},
+        "receipt_from": "r_second"
+      }
+    }
+  ],
+  "swaps": [
+    {
+      "base": "lookup_first_operation_first",
+      "op": "replace",
+      "path": "/expected/receipt_from",
+      "value_from": {
+        "id": "lookup_second_operation_second",
+        "path": "/expected/receipt_from"
+      }
+    },
+    {
+      "base": "lookup_second_operation_second",
+      "op": "replace",
+      "path": "/expected/receipt_from",
+      "value_from": {
+        "id": "lookup_first_operation_first",
+        "path": "/expected/receipt_from"
+      }
+    }
+  ]
+}
