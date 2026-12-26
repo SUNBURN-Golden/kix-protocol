@@ -7,7 +7,7 @@ import unittest
 
 from test_commerce_companion_evidence_index import (
     BUYER_HOLD_RECOVERY, COMPETING_RESALE_BUYER, _check_replay_location, _resolve, _same,
-    _validate_buyer_hold_branch,
+    BIND_LOSS, BIND_SOURCES, _validate_bind_loss_branch, _validate_buyer_hold_branch,
 )
 from test_commerce_journey_receipts import _decode, _pin, _read
 
@@ -47,9 +47,9 @@ LOSS_SOURCES = (
     f"{FIXTURE_DIR}/commerce_resale_buyer_release_inputs_v1.json",
     f"{FIXTURE_DIR}/commerce_resale_buyer_release_receipts_v1.json",
     JOURNEY_RECEIPTS, PAYMENT_INPUTS, PAYMENT_RECEIPTS,
-    ORDER_INPUTS, ORDER_RECEIPTS, VECTORS, READ_BINDINGS,
+    ORDER_INPUTS, ORDER_RECEIPTS, BIND_LOSS, *BIND_SOURCES.values(),
 )
-# Ordered coverage: initial hold, resale payment recovery, lost delisting, buyer hold.
+# Ordered coverage: initial hold, resale payment recovery, lost delisting, buyer hold, settlement binding.
 LOSS_ENTRIES = (
     {
         "fixture_path": INITIAL_HOLD,
@@ -97,6 +97,18 @@ LOSS_ENTRIES = (
             "symbol": "CommerceGateDispatchTests.test_buyer_hold_recovery",
         },
         "receipt": f"{COMPETING_RESALE_BUYER}#/steps/1/receipt",
+        "bound": True,
+    },
+    {
+        "fixture_path": BIND_LOSS,
+        "schema": "kix-commerce-bind-loss-recovery/1",
+        "fixture_case_id": "bind-loss-recovery",
+        "source_vector_id": None,
+        "replay": {
+            "path": REPLAY_PATH,
+            "symbol": "CommerceGateDispatchTests.test_bind_loss_recovery",
+        },
+        "receipt": f"{BIND_LOSS}#/bind_receipt",
         "bound": True,
     },
 )
@@ -330,6 +342,8 @@ class CommerceDeliveryEvidenceIndexTests(unittest.TestCase):
                     **documents[COMPETING_RESALE_BUYER]["sources"],
                     "competing_buyer": self.loss_pins[COMPETING_RESALE_BUYER],
                 })
+            if path == BIND_LOSS:
+                names = set(BIND_SOURCES)
             self.assertEqual(set(fixture["sources"]), names)
             for name, pin in fixture["sources"].items():
                 self.assertEqual(pin, self.loss_pins[pin["path"]], name)
@@ -356,6 +370,8 @@ class CommerceDeliveryEvidenceIndexTests(unittest.TestCase):
             self.check_loss_case(case, position, source_case, fixture, spec, documents)
             if path == BUYER_HOLD_RECOVERY:
                 _validate_buyer_hold_branch(fixture, documents[COMPETING_RESALE_BUYER], position)
+            if path == BIND_LOSS:
+                _validate_bind_loss_branch(fixture, documents, position)
 
     def check_loss_recovery(self, recovery, spec, fixture, documents):
         self.assertEqual(set(recovery), LOSS_RECOVERY_KEYS)
@@ -587,6 +603,22 @@ class CommerceDeliveryEvidenceIndexTests(unittest.TestCase):
         entry["cases"].reverse()
         with self.assertRaisesRegex(AssertionError, "loss case order"):
             self.assert_loss_recovery_index(loss, self.loss_documents)
+
+    def test_bind_loss_index_crossed_evidence(self):
+        for query in ("get_listing", "by-listing-id"):
+            with self.subTest(query=query):
+                fixture = deepcopy(self.loss_documents[BIND_LOSS])
+                before, after = fixture["cases"]
+                after["observations"][query] = before["observations"][query]
+                with self.assertRaisesRegex(AssertionError, "bind loss " + query):
+                    self.assert_loss_recovery_index(self.loss_index, self.loss_documents | {BIND_LOSS: fixture})
+        for field, error in (("producer_evidence_ref", "producer pointer"),
+                             ("recovered_receipt_ref", "recovered receipt")):
+            loss = deepcopy(self.loss_index)
+            before, after = loss["entries"][4]["cases"]
+            after[field] = before[field] or LOSS_ENTRIES[3]["receipt"]
+            with self.assertRaisesRegex(AssertionError, error):
+                self.assert_loss_recovery_index(loss, self.loss_documents)
 
     def test_buyer_hold_loss_crossed_evidence(self):
         for query in ("get_listing", "list_open_listings", "get_right"):
