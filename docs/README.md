@@ -94,6 +94,11 @@ crossed calls return HTTP 400 before dispatch.
 [Crossed-envelope vectors](../sdk/conformance/vectors/commerce-crossed-read-envelopes.vectors.json) ·
 [Crossed-envelope validation](../validation/2026-12-07-plan-producer-crossed-read-envelopes/README.md)
 
+The six remaining local-call point reads complete digest coverage for all ten
+published point queries under `read-model-reference-1`.
+[Local point digest vectors](../sdk/conformance/vectors/local-point-query-digests.vectors.json) ·
+[Socket-free validation](../validation/2026-12-27-plan-producer-local-point-digests/README.md)
+
 The presentation companion pins distinct UTF-8 digests for canonically equivalent
 Hangul labels on both transports and checks the holder comparison against the
 same transferred fixture right.

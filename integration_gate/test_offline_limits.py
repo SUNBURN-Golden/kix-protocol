@@ -962,6 +962,59 @@ class CrossedReadEnvelopeTests(_BoundResaleReadCase):
 
 
 class ReadQueryDigestTests(_BoundResaleReadCase):
+    def test_local_only_point_query_digests(self):
+        from integration_gate.catalogue import load_catalogue
+        from reference.read_model.generate_fixtures import build_scenario
+
+        self.catalogue = load_catalogue(ROOT)
+        gate = self._dispatch_gate(store=None)
+        # Use the connected synthetic machines (including ReservationMachine
+        # in place of GuardedReservationMachine), excluding fault variants.
+        scenario = build_scenario()['machines']
+        gate.fsm.machines = {name: scenario[name] for name in gate.fsm.machines}
+
+        def snapshot():
+            return deepcopy({
+                name: (machine.export_journal(), machine.canonical_state(), machine.state_digest())
+                for name, machine in gate.fsm.machines.items()
+            })
+
+        def dispatch(request, source):
+            before = snapshot()
+            status, reply = self._local_call(gate, request)
+            self.assertEqual(snapshot(), before)
+            self.assertEqual(status, 200, reply)
+            self.assertIsInstance(reply['result'], dict)
+            expected = source['expected']['ok']
+            digest = reply.pop('query_digest')
+            self.assertRegex(digest, r'^[0-9a-f]{64}\Z')
+            self.assertEqual(reply, {
+                'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+                'query': source['query'],
+                'result': expected['body'], 'accepted_through': expected['accepted_through'],
+            })
+            return digest
+
+        record = json.loads((COMMERCE_VECTORS / 'local-point-query-digests.vectors.json').read_bytes())
+        invocation = json.loads((ROOT / record['invocation_vectors']).read_bytes())
+        sources = {row['name']: row['source_ref'] for row in invocation['queries']}
+        self.assertCountEqual([row['query'] for row in record['vectors']], [
+            'get_show', 'get_booking', 'get_admission', 'get_credential',
+            'get_credit_advance', 'get_credit_claim',
+        ])
+        for row in record['vectors']:
+            query, request = row['query'], row['request']
+            with self.subTest(query=query):
+                path, fragment = sources[query].split('#')
+                fixtures = json.loads((ROOT / path).read_bytes())
+                digest = dispatch(request, self._pointer_value(fixtures, fragment))
+                self.assertEqual(digest, row['query_digest'])
+                if query == 'get_show':
+                    other = self._pointer_value(fixtures, '/queries/get_show/vectors/1')
+                    body = {'show_id': other['input']['subject_id']}
+                    self.assertEqual(body, {'show_id': 'show-b'})
+                    self.assertNotEqual(dispatch({**request, 'body': body}, other), digest)
+
     def test_paired_read_query_digests(self):
         from integration_gate.constants import LOCAL_CALL_PATH
         from integration_gate.read_schema import READ_PATHS, parse_read

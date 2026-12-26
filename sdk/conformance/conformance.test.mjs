@@ -5661,3 +5661,62 @@ test("command bounded string boundary conformance: length boundaries", () => {
   assert.equal(dispatches, (177 - 40) * 2 + 40);
   assert.equal(rejections, 177 * 2);
 });
+
+test("local-only point query digests", () => {
+  const path = "sdk/conformance/vectors/local-point-query-digests.vectors.json";
+  const { vectors, ...header } = JSON.parse(read(path));
+  assert.deepEqual(header, {
+    record_schema_version: "kix-local-point-query-digests/1",
+    normative: false,
+    binding_index: COMMERCE_READ_BINDINGS,
+    invocation_vectors: "sdk/conformance/vectors/point-query-invocation.vectors.json",
+    profile_revision: READ_MODEL_REVISION,
+  });
+  for (const published of [MANIFEST_PATH, PROFILE_PATH]) {
+    assert.ok(JSON.parse(read(published)).vectors.every((row) => row.path !== path));
+  }
+
+  const invocation = JSON.parse(read(header.invocation_vectors));
+  const { manifest_sha256, method, path: route } = invocation;
+  const local = (row) => row.manifest_sha256 === manifest_sha256 && row.method === method && row.path === route;
+  const bindings = JSON.parse(read(COMMERCE_READ_BINDINGS)).bindings.filter(local);
+  const paired = JSON.parse(read(COMMERCE_READ_DIGEST_VECTORS)).vectors.filter(local);
+  assert.deepEqual(vectors.map((row) => row.query).sort(), [
+    "get_admission", "get_booking", "get_credential", "get_credit_advance", "get_credit_claim", "get_show",
+  ]);
+  const keys = [...paired, ...vectors].map(readBindingKey);
+  assert.equal(keys.length, 10);
+  assert.equal(new Set(keys).size, 10);
+  assert.deepEqual(keys.sort(), bindings.map(readBindingKey).sort());
+
+  for (const [i, vector] of vectors.entries()) {
+    const { query, hash_input_utf8_hex, query_digest } = vector;
+    const { operation_id, actor, name, body } = invocation.queries.find((row) => row.name === query);
+    assert.deepEqual(vector, {
+      manifest_sha256, method, path: route, query,
+      request: { operationId: operation_id, actor, action: name, body },
+      hash_input_utf8_hex, query_digest,
+    });
+    checkReadQueryDigest(vector, true);
+    const swapped = vectors[(i + 1) % vectors.length].query_digest;
+    const altered = (query_digest[0] === "0" ? "1" : "0") + query_digest.slice(1);
+    for (const expected of [swapped, altered]) {
+      assert.throws(() => checkReadQueryDigest({ ...vector, query_digest: expected }, true), {
+        code: "ERR_ASSERTION",
+        message: /^query digest mismatch:/,
+        actual: query_digest,
+        expected,
+      });
+    }
+  }
+
+  const show = vectors.find((row) => row.query === "get_show");
+  const reservation = JSON.parse(read("reference/read_model/vectors/reservation.json"));
+  const other = pointerValue(reservation, "#/queries/get_show/vectors/1");
+  assert.ok(other.expected.ok);
+  assert.equal(other.input.subject_id, "show-b");
+  const request = { ...show.request, body: { show_id: other.input.subject_id } };
+  const bytes = readQueryDigestBytes({ query: show.query, request }, true);
+  assert.notEqual(Buffer.from(bytes).toString("hex"), show.hash_input_utf8_hex);
+  assert.notEqual(sha256Hex(bytes), show.query_digest);
+});
