@@ -6847,6 +6847,79 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
         for label in ('booking-B', 'admission-B'):
             self._assert_outcome(reads['consume-A'][label]['result'], reads['authorize-B-conflict'][label]['result'])
 
+    def test_cross_listing_payment_ref(self):
+        from integration_gate.schema import parse_envelope
+
+        path = COMMERCE_FIXTURES / 'commerce_cross_listing_payment_ref_v1.json'
+        fixture = json.loads(path.read_bytes())
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        setup = f'{base}/commerce_cross_ticket_admission_id_v1.json'
+        transfer = f'{base}/commerce_cross_listing_transfer_id_v1.json'
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'setup': setup, 'transfer': transfer, 'binding_index': COMMERCE_READ_TRANSPORT,
+        })
+        docs = {pin['path']: self._read_handoff_source(pin) for pin in sources.values()}
+        openapi, contracts = self._release_replay_read_contracts(
+            docs[COMMERCE_READ_TRANSPORT], ((11, 'get_listing'), (12, 'get_right')))
+        self.assertEqual(fixture['setup_refs'], [f'{setup}#/steps/{i}' for i in range(10)] +
+                         [f'{transfer}#/steps/{i}' for i in (0, 1, 2, 4, 5)])
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None))
+        self.assertEqual(set(gate.fsm.machines), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
+        receipts = {}
+        for ref in fixture['setup_refs']:
+            source, pointer = ref.split('#')
+            step = self._pointer_value(docs[source], pointer)
+            status, payload, dispatch = self._parse_and_dispatch(gate, step)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self._assert_outcome((status, payload), (200, step['receipt']))
+            receipts[step['id']] = payload
+
+        for ticket in 'AB':
+            issued = receipts[f'issue-{ticket}']['reservation']
+            paid = receipts[f'payment-{ticket}']['reservation']
+            self.assertEqual((paid['phase'], paid['order_id'], paid['payment_ref']),
+                             ('PAYMENT_NOTED', issued['order_id'], issued['payment_ref']))
+            self.assertEqual(issued['right']['right_id'], f'issue-{ticket}')
+            self.assertEqual(receipts[f'list-{ticket}']['listing']['phase'], 'LISTED')
+
+        current = {ticket: receipts[f'list-{ticket}'] for ticket in 'AB'}
+        spec = self.catalogue.fsm['commands']['resale_observe_resale_payment']
+        for step, checkpoint, target, count in zip(
+                fixture['steps'], fixture['checkpoints'], 'ABB', (6, 6, 7), strict=True):
+            envelope = step['envelope']
+            self.assertEqual(envelope['action'], 'resale_observe_resale_payment')
+            before = commerce.snapshot(gate.fsm)
+            status, payload, dispatch = gate.perform(
+                *parse_envelope(deepcopy(envelope), self.catalogue.commands), trace_id=step['trace_id'])
+            after = commerce.snapshot(gate.fsm)
+            self.assertEqual(dispatch['journalDecision'], 'inactive')
+            self.assertEqual(status, step['http_status'])
+            if step['id'] == 'resale-payment-B-conflict':
+                self._assert_outcome((status, payload), (422, {'error': 'PAYMENT_BINDING_CONFLICT', 'rejected': True}))
+                self._assert_outcome(payload, step['rejection'])
+                self._assert_unchanged(step, before, after)
+            else:
+                self._assert_outcome((status, payload), (200, step['receipt']))
+                self.assertIs(payload['duplicate'], False)
+                self.assertEqual(payload['applied'], 'observe_resale_payment')
+                commerce.check_journal(self, spec, envelope['body'], before, after, {'resale': 1})
+                current[target] = payload
+
+            observations = checkpoint['observations']
+            for ticket, receipt in current.items():
+                actor = f'buyer-{ticket}'
+                for view, identity in (('listing', f'listing-{ticket}'), ('right', f'issue-{ticket}')):
+                    observation = observations[f'{view}-{ticket}']
+                    request = {'actor': actor, f'{view}_id': identity}
+                    body = receipt[view]
+                    if view == 'right':
+                        body = dict(observation['response']['body'], right=body)
+                    self._check_release_replay_read(
+                        gate, observation, request, body, count, contracts[f'get_{view}'], openapi,
+                        logical_time_ms=receipts['resale-clock']['logical_time_ms'])
+        self._assert_outcome(fixture['checkpoints'][0]['observations'], fixture['checkpoints'][1]['observations'])
+
     def test_cross_listing_transfer_id(self):
         from integration_gate.schema import parse_envelope
 
