@@ -227,6 +227,11 @@ the remaining listing at the same resale snapshot.
 [Filtered listing pages vectors](../sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json) ·
 [Filtered listing pages validation](../validation/2026-12-06-plan-producer-filtered-listing-pages/README.md)
 
+The listing page watermark companion checks which captured minimum cuts permit
+the current page and which return HTTP 422 on the published resale route.
+[Listing page watermark vectors](../sdk/conformance/vectors/commerce-listing-page-watermarks.vectors.json) ·
+[Listing page watermark validation](../validation/2026-12-27-plan-producer-listing-page-watermarks/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
