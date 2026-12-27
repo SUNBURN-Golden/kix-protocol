@@ -209,6 +209,11 @@ truncated cut to the settlement view and first-receipt recovery routes on one ga
 [Watermark refusal pair vectors](../sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json) ·
 [Watermark refusal pair validation](../validation/2026-12-05-plan-producer-watermark-refusal-pair/README.md)
 
+The valid-cut companion reuses a pre-commit settlement watermark. A current
+point read shows the commit while recovery through that cut stays UNKNOWN.
+[Valid cut vectors](../sdk/conformance/vectors/commerce-valid-cut-semantics.vectors.json) ·
+[Valid cut validation](../validation/2026-12-27-plan-producer-valid-cut-semantics/README.md)
+
 The open-listings page companion checks that the new listing appears before the
 buyer hold and that the page is empty after transfer. Both replies carry their
 process-local watermarks. Detached replies check the 100-entry boundary and

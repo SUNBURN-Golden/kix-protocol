@@ -272,6 +272,36 @@ provider facts, legal and accounting effects, and economic finality remain
 `UNDETERMINED`. [Watermark refusal pair vectors](../../sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json) ·
 [Builder validation](../../validation/2026-12-05-plan-producer-watermark-refusal-pair/README.md)
 
+## One valid settlement cut before commit
+
+The [valid cut vectors](../../sdk/conformance/vectors/commerce-valid-cut-semantics.vectors.json)
+use the same dedicated POST bindings and fixture setup as the refusal pair.
+On one gate, run the companion through `bind`. Read `settlement-organizer`
+without a minimum and save the entire `accepted_through` as the early cut
+(`CAPTURED`, settlement position 3). Check both intervening refusals. Perform
+`bound-commit` once with trace `bound-commit-trace` and save the original
+receipt as canonical UTF-8. Repeat the organizer read before `accept` to get
+the covering cut (`COMMITTED`, position 4). Resolve each `name#/pointer`
+against the named live reply, preserving the generation and token.
+
+| Dedicated request | Cut | HTTP 200 result |
+| --- | --- | --- |
+| `get_settlement.minimum_watermark` | Early | Full covering view with `commit_movement_id=move-read-1` and the covering watermark |
+| `get_operation_recovery.through` | Early | Exactly `{"status":"UNKNOWN","retry_granted":false}` |
+| `get_operation_recovery.through` | Covering | `ACCEPTED` with the byte-identical first receipt and `retry_granted=false` |
+
+For each recovery row use the commit actor and subject above, once per
+selector (`operation_id` or `trace_id`), omitting `request_cut`. A minimum
+sets a freshness floor. A recovery cut limits which receipts can be returned.
+Detached predictions substitute the stale view or disclose the later receipt
+too early. The replay rejects both mistakes and checks all five machines and
+journals around each of the seven reads.
+
+This non-normative evidence retains the grant `local fixture resale reads only`
+and all `HOLD_SEMANTIC`, `NOT_BOUND` and `TRANSPORT_BOUND_ONLY` classifications.
+The refusal pair's production and external acceptance limits apply unchanged.
+[Builder validation](../../validation/2026-12-27-plan-producer-valid-cut-semantics/README.md)
+
 ## Additional point-read companions
 
 The crossed-envelope companion sends the eight published query-digest requests

@@ -91,6 +91,7 @@ const COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS = "sdk/conformance/vectors/c
 const COMMERCE_SETTLEMENT_TRADE_BINDING_VECTORS = "sdk/conformance/vectors/commerce-settlement-trade-binding.vectors.json";
 const COMMERCE_CROSS_TRANSPORT_WATERMARKS = "sdk/conformance/vectors/commerce-cross-transport-watermarks.vectors.json";
 const COMMERCE_RESALE_POINT_WATERMARK_VECTORS = "sdk/conformance/vectors/commerce-resale-point-watermarks.vectors.json";
+const COMMERCE_VALID_CUT_SEMANTICS_VECTORS = "sdk/conformance/vectors/commerce-valid-cut-semantics.vectors.json";
 const COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS = "sdk/conformance/vectors/commerce-watermark-refusal-pair.vectors.json";
 const COMMERCE_LISTING_PAGE_SCHEMA_VECTORS = "sdk/conformance/vectors/commerce-listing-page-schema.vectors.json";
 const COMMERCE_DEFAULT_LISTING_PAGE_VECTORS = "sdk/conformance/vectors/commerce-default-listing-page.vectors.json";
@@ -3217,14 +3218,11 @@ test("published resale point watermarks companion binding", () => {
   }));
 });
 
-test("published watermark refusal pair", () => {
-  const { routes, capture, variants, cases, ...header } = JSON.parse(read(COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS));
+function verifySettlementCompanion(header, routes, version, vectorPath) {
   const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
   const grant = "local fixture resale reads only";
-  const point = "get_settlement";
-  const recovery = "get_operation_recovery";
   assert.deepEqual(header, {
-    record_schema_version: "kix-commerce-watermark-refusal-pair/1",
+    record_schema_version: version,
     normative: false,
     profile_revision: RESALE_REVISION,
     binding_index: COMMERCE_READ_BINDINGS,
@@ -3255,7 +3253,7 @@ test("published watermark refusal pair", () => {
   const publishedProfile = parseStrict(read(profile.profile_path));
   assert.equal(publishedProfile.grants, grant);
   for (const { vectors } of [manifest, publishedProfile]) {
-    assert.ok(vectors.every(({ path }) => path !== COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS));
+    assert.ok(vectors.every(({ path }) => path !== vectorPath));
   }
 
   const gatePin = manifest.contract.integration_gate;
@@ -3272,6 +3270,94 @@ test("published watermark refusal pair", () => {
   assert.equal(replay.source, setupPin.path);
   assert.equal(sha256Hex(read(setupPin.path)), setupPin.sha256);
 
+  for (const { path, query } of routes) {
+    const key = readBindingKey({ manifest_sha256: digest, method: header.method, path, query });
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, key);
+    const [binding] = matches;
+    assert.equal(binding.grants, grant, key);
+    const operation = openapi.paths[path][header.method.toLowerCase()];
+    assert.equal(operation.operationId, query, key);
+    for (const [ref, schema] of [
+      [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
+      [binding.response_ref, operation.responses["200"].content["application/json"].schema],
+    ]) {
+      const [artifact, pointer] = ref.split("#");
+      assert.equal(artifact, gatePin.path, key);
+      assert.equal(pointerValue(openapi, `#${pointer}`), schema, key);
+    }
+  }
+
+  return replay;
+}
+
+test("published valid cut semantics", () => {
+  const { routes, write, captures, cases, negative_controls, ...header } =
+    JSON.parse(read(COMMERCE_VALID_CUT_SEMANTICS_VECTORS));
+  const replay = verifySettlementCompanion(
+    header, routes, "kix-commerce-valid-cut-semantics/1", COMMERCE_VALID_CUT_SEMANTICS_VECTORS,
+  );
+  const point = "get_settlement";
+  const recovery = "get_operation_recovery";
+  const organizer = replay.bound_reads.find(({ id }) => id === "settlement-organizer");
+  assert.equal(organizer.query, point);
+  assert.deepEqual(organizer.request, { actor: "organizer", listing_id: "list-1" });
+  const steps = replay.bound_companion;
+  const bind = steps.findIndex(({ id }) => id === "bind");
+  assert.deepEqual(steps.slice(bind, bind + 5).map(({ id }) => id),
+    ["bind", "conflicting-bind", "before-commit", "commit", "accept"]);
+  const commit = steps[bind + 3];
+  assert.equal(commit.action, "settlement_commit");
+  assert.equal(commit.body.settlement_id, "settle-read-1");
+  assert.equal(commit.body.movement_id, "move-read-1");
+  assert.equal(replay.recovery.actor, "commerce-journey-fixture");
+  assert.deepEqual(write, {
+    step_id: commit.id, actor: replay.recovery.actor, operation_id: "bound-commit", trace_id: "bound-commit-trace",
+  });
+  assert.deepEqual(routes, [
+    { query: point, path: `/x-kix-contract-only/read/${point}`, watermark_at: "/minimum_watermark" },
+    {
+      query: recovery, path: `/x-kix-contract-only/read/${recovery}`, watermark_at: "/through",
+      subject: { action: commit.action, field: "settlement_id", id: commit.body.settlement_id },
+    },
+  ]);
+  const capture = (id, after_step, journal_entries, fields) => ({
+    id, after_step, read_id: organizer.id, watermark_ref: "#/accepted_through",
+    expected_watermark: { source: "settlement", journal_entries },
+    expected: { http_status: 200, ...fields },
+  });
+  assert.deepEqual(captures, [
+    capture("early", "bind", 3, { phase: "CAPTURED" }),
+    capture("covering", commit.id, 4, { phase: "COMMITTED", commit_movement_id: commit.body.movement_id }),
+  ]);
+  const lookups = (cut, expected) => ["operation", "trace"].map((identity) => ({
+    id: `${cut}-${identity}`, query: recovery, selector: `${identity}_id`,
+    through_from: `${cut}#/accepted_through`, expected: { http_status: 200, ...expected },
+  }));
+  assert.deepEqual(cases, [
+    {
+      id: "current", query: point, minimum_watermark_from: "early#/accepted_through",
+      expected: { http_status: 200, body_from: "covering#/body" },
+    },
+    ...lookups("early", { body: { status: "UNKNOWN", retry_granted: false } }),
+    ...lookups("covering", {
+      body: { status: "ACCEPTED", retry_granted: false }, receipt_from: write.operation_id,
+    }),
+  ]);
+  assert.deepEqual(negative_controls, [
+    { case: "current", substitute_body_from: "early#/body" },
+    { case: "early-operation", substitute_body_from: "covering-operation#/body" },
+    { case: "early-trace", substitute_body_from: "covering-trace#/body" },
+  ]);
+});
+
+test("published watermark refusal pair", () => {
+  const { routes, capture, variants, cases, ...header } = JSON.parse(read(COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS));
+  const replay = verifySettlementCompanion(
+    header, routes, "kix-commerce-watermark-refusal-pair/1", COMMERCE_WATERMARK_REFUSAL_PAIR_VECTORS,
+  );
+  const point = "get_settlement";
+  const recovery = "get_operation_recovery";
   assert.deepEqual(capture, {
     after_step: "commit",
     read_id: "settlement-organizer",
@@ -3299,24 +3385,6 @@ test("published watermark refusal pair", () => {
       },
     },
   ]);
-  for (const { path, query } of routes) {
-    const key = readBindingKey({ manifest_sha256: digest, method: header.method, path, query });
-    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
-    assert.equal(matches.length, 1, key);
-    const [binding] = matches;
-    assert.equal(binding.grants, grant, key);
-    const operation = openapi.paths[path][header.method.toLowerCase()];
-    assert.equal(operation.operationId, query, key);
-    for (const [ref, schema] of [
-      [binding.request_schema_ref, operation.requestBody.content["application/json"].schema],
-      [binding.response_ref, operation.responses["200"].content["application/json"].schema],
-    ]) {
-      const [artifact, pointer] = ref.split("#");
-      assert.equal(artifact, gatePin.path, key);
-      assert.equal(pointerValue(openapi, `#${pointer}`), schema, key);
-    }
-  }
-
   assert.deepEqual(variants, [
     { id: "genuine", token_change: "unchanged" },
     { id: "altered", token_change: "replace-first-hex-digit" },
