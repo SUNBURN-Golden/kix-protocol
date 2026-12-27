@@ -4835,6 +4835,54 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             with self.assertRaisesRegex(AssertionError, 'Commerce dispatch outcome differs'):
                 self._assert_outcome((recovery_status, recovery_response), predicted)
 
+    def test_cancel_refusal_after_issue_reads(self):
+        prefix = 'reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_'
+        fixture = json.loads((ROOT / (prefix + 'reads_v1.json')).read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-cancel-refusal-after-issue-reads/1')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['semantic_consumer_status'], 'HOLD_SEMANTIC')
+        self.assertEqual(fixture['source_input']['path'], prefix + 'inputs_v1.json')
+        self.assertEqual(fixture['source_output']['path'], prefix + 'receipts_v1.json')
+        self.assertEqual(fixture['binding_index']['path'], COMMERCE_READ_TRANSPORT)
+        self._read_handoff_source(fixture['binding_index'])
+        case, = self._read_handoff_source(fixture['source_input'])['cases']
+        result, = self._read_handoff_source(fixture['source_output'])['cases']
+        self.assertEqual(len(case['steps']), 9)
+        self.assertEqual(len(fixture['checkpoints']), 4)
+        gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+        initial = commerce.snapshot(gate.fsm)
+        errors = {5: 'COMPENSATION_UNDEFINED', 7: 'COMPENSATION_UNDEFINED', 8: 'CANCEL_AFTER_ISSUE'}
+        for i, (step, row) in enumerate(zip(case['steps'], result['steps'], strict=True)):
+            envelope = {key: step[key] for key in ('operationId', 'actor', 'action', 'body')}
+            before = commerce.snapshot(gate.fsm)
+            status, response, _ = self._parse_and_dispatch(gate, {'envelope': envelope})
+            after = commerce.snapshot(gate.fsm)
+            if i in errors:
+                self.assertEqual(row['rejection_code'], errors[i])
+                self._assert_outcome((status, response), (422, {'error': errors[i], 'rejected': True}))
+                self._assert_unchanged(step, before, after)
+            else:
+                self._assert_outcome((status, response), (200, row['receipt']))
+            if i < 5:
+                continue
+            point = fixture['checkpoints'][i - 5]
+            self.assertEqual(point['id'], step['id'])
+            self.assertEqual(point['input_ref'], row['input_ref'])
+            self.assertEqual(point['outcome_ref'], prefix + f'receipts_v1.json#/cases/0/steps/{i}')
+            self._assert_outcome(point['write_reply'], {'http_status': status, 'response': response})
+            for machine in ('admission', 'settlement'):
+                self.assertEqual(after[machine], initial[machine])
+                self.assertEqual(len(after[machine][1]), 0)
+            current = result['steps'][4 if i == 5 else 6]['receipt']
+            booking = current['reservation']
+            self.assertIsNone(booking['admission_id'])
+            self.assertIsNone(booking['consume_id'])
+            self.assertIs(booking['compensation_defined'], False)
+            self.assertEqual(booking['phase'], 'PAYMENT_NOTED' if i == 5 else 'ISSUED')
+            self._check_reserve_b_reads(
+                gate, point, current, 'b2' * 32, 5 if i == 5 else 6,
+                route=('POST', '/x-kix-contract-only/local-call'))
+
     def test_issuance_read_after_loss(self):
         fixture_path = COMMERCE_FIXTURES / 'commerce_issuance_read_after_loss_v1.json'
         fixture = json.loads(fixture_path.read_bytes())
