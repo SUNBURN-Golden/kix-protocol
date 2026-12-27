@@ -4413,9 +4413,31 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 responses[name] = response
         return responses['get_credential']['result']
 
-    def test_closed_resale_ticket(self):
+    def _credential_read_contract(self, published):
         from integration_gate.constants import LOCAL_CALL_PATH
 
+        profile, = (row for row in published['profiles']
+                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
+                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
+        manifest = self._pinned_json(profile['manifest_path'], READ_MODEL_REFERENCE_MANIFEST_SHA256)
+        self.assertEqual(manifest['profile_revision'], 'read-model-reference-1')
+        local_key = {
+            'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256,
+            'method': 'POST', 'path': LOCAL_CALL_PATH, 'query': 'get_credential',
+        }
+        self.assertEqual([i for i, row in enumerate(published['bindings'])
+                          if all(row[field] == value for field, value in local_key.items())], [6])
+        local_binding = published['bindings'][6]
+        self.assertEqual((local_binding['grants'], local_binding['request_subject']), ('none', 'body.right_id'))
+        contract_pin = manifest['contract']['contract_only']
+        local_contract = self._read_handoff_source(contract_pin)
+        path, pointer = local_binding['request_schema_ref'].split('#')
+        self.assertEqual(path, contract_pin['path'])
+        credential_schema = self._pointer_value(local_contract, pointer)
+        return local_key, local_binding, local_contract, credential_schema
+
+    def test_closed_resale_ticket(self):
         fixture = json.loads((COMMERCE_FIXTURES / 'commerce_closed_resale_ticket_v1.json').read_bytes())
         self.assertEqual(fixture['record_schema_version'], 'kix-commerce-closed-resale-ticket/1')
         self.assertIs(fixture['normative'], False)
@@ -4441,25 +4463,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
 
         published = self._read_handoff_source(sources['binding_index'])
         openapi, contracts = self._release_replay_read_contracts(published, ((11, 'get_listing'), (12, 'get_right')))
-        profile, = (row for row in published['profiles']
-                    if row['manifest_sha256'] == READ_MODEL_REFERENCE_MANIFEST_SHA256)
-        self.assertEqual((profile['profile_revision'], profile['grants'], profile['semanticConsumerStatus']),
-                         ('read-model-reference-1', 'none', 'HOLD_SEMANTIC'))
-        manifest = self._pinned_json(profile['manifest_path'], READ_MODEL_REFERENCE_MANIFEST_SHA256)
-        self.assertEqual(manifest['profile_revision'], 'read-model-reference-1')
-        local_key = {
-            'manifest_sha256': READ_MODEL_REFERENCE_MANIFEST_SHA256,
-            'method': 'POST', 'path': LOCAL_CALL_PATH, 'query': 'get_credential',
-        }
-        self.assertEqual([i for i, row in enumerate(published['bindings'])
-                          if all(row[field] == value for field, value in local_key.items())], [6])
-        local_binding = published['bindings'][6]
-        self.assertEqual((local_binding['grants'], local_binding['request_subject']), ('none', 'body.right_id'))
-        contract_pin = manifest['contract']['contract_only']
-        local_contract = self._read_handoff_source(contract_pin)
-        path, pointer = local_binding['request_schema_ref'].split('#')
-        self.assertEqual(path, contract_pin['path'])
-        credential_schema = self._pointer_value(local_contract, pointer)
+        credential_contract = self._credential_read_contract(published)
 
         gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
         accepted = {}
@@ -4501,8 +4505,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                                            commerce.snapshot(gate.fsm), {'resale': 1})
                     listing = receipt['listing']
                 reads = self._check_closed_resale_ticket_reads(
-                    gate, checkpoint, count, openapi, contracts, local_key, local_binding, local_contract,
-                    credential_schema,
+                    gate, checkpoint, count, openapi, contracts, *credential_contract,
                 )
                 listing_view = reads['get_listing']['body']
                 self._assert_outcome(listing_view, listing)
@@ -4539,6 +4542,14 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 'actor': 'gate-a', 'action': 'get_credential', 'body': comparison,
             },
         }
+        return self._check_resale_and_credential_reads(
+            gate, checkpoint, requests, count, openapi, contracts, local_key, local_binding, local_contract,
+            credential_schema,
+        )
+
+    def _check_resale_and_credential_reads(self, gate, checkpoint, requests, count, openapi, contracts,
+                                           local_key, local_binding, local_contract, credential_schema):
+        comparison = requests['get_credential']['body']
         observations = checkpoint['observations']
         self.assertEqual(observations.keys(), requests.keys())
         reads = {}
@@ -6083,6 +6094,103 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             {'slot': 1, 'state': 'FREE', 'reservation_id': None, 'right_id': None},
         ])
         return results
+
+    def test_cancel_payment_order(self):
+        path = COMMERCE_FIXTURES / 'commerce_cancel_payment_order_v1.json'
+        fixture = json.loads(path.read_bytes())
+        sources = {key: self._read_handoff_source(pin) for key, pin in fixture['sources'].items()}
+        published = sources['binding_index']
+        openapi, contracts = self._release_replay_read_contracts(published, (
+            (10, 'list_open_listings'), (11, 'get_listing'), (12, 'get_right'), (13, 'get_presentation'),
+        ))
+        credential_contract = self._credential_read_contract(published)
+        seller = {'right_id': 'issue-1', 'version': 1, 'holder_role': 'buyer-1'}
+        requests = {
+            'list_open_listings': {'actor': 'viewer'},
+            'get_listing': {'actor': 'buyer-1', 'listing_id': 'list-1'},
+            'get_right': {'actor': 'buyer-1', 'right_id': 'issue-1'},
+            'get_presentation': {'actor': 'buyer-1', **seller},
+            'get_credential': {'operationId': 'op-order-credential', 'actor': 'gate-a',
+                               'action': 'get_credential', 'body': seller},
+        }
+        cancel = sources['entry_inputs']['cases'][0]['steps'][12]
+        payment = sources['payment_inputs']['cases'][0]['steps'][10]
+        common = None
+        for case, cancelled, commands, refusal in zip(
+            fixture['cases'], (True, False), ((cancel, payment), (payment, cancel)),
+            ('TERMINAL_IMMUTABLE', 'COMPENSATION_UNDEFINED'), strict=True,
+        ):
+            self.assertEqual(case['id'], 'cancel-first' if cancelled else 'payment-first')
+            gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+            for key, position in [('entry', i) for i in range(11)] + [('hold', 9)]:
+                source = sources[key + '_inputs']['cases'][0]['steps'][position]
+                outcome = sources[key + '_receipts']['cases'][0]['steps'][position]
+                ref = fixture['sources'][key + '_inputs']['path'] + f'#/cases/0/steps/{position}/body'
+                self._dispatch_issuance_history_step(gate, source, outcome, ref)
+            held = outcome['receipt']['listing']
+            self._assert_outcome(tuple(held[k] for k in (
+                'phase', 'listing_id', 'right_id', 'seller_role', 'current_version', 'buyer_role', 'hold_id',
+            )), ('BUY_HELD', 'list-1', 'issue-1', 'buyer-1', 1, 'buyer-2', 'hold-1'))
+            start = commerce.snapshot(gate.fsm)
+            self.assertEqual((len(start['resale'][1]), len(start['admission'][1])), (4, 2))
+            if common is None:
+                common = start
+            else:
+                self._assert_unchanged(case, common, start)
+
+            for index, (command, step, point) in enumerate(zip(
+                commands, case['steps'], case['checkpoints'], strict=True,
+            )):
+                self.assertEqual((step['id'], point['step_id']), (command['id'],) * 2)
+                self._assert_outcome(step['envelope'], {
+                    'operationId': 'op-order-' + command['id'], 'actor': 'buyer-1' if command is cancel else 'buyer-2',
+                    'action': command['action'], 'body': command['body'],
+                })
+                before = commerce.snapshot(gate.fsm)
+                status, result, dispatch = self._parse_and_dispatch(gate, step)
+                after = commerce.snapshot(gate.fsm)
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                field = 'rejection' if index else 'receipt'
+                self._assert_outcome((status, result), (step['http_status'], step[field]))
+                if index:
+                    self._assert_outcome((status, result), (422, {'error': refusal, 'rejected': True}))
+                    self._assert_unchanged(step, before, after)
+                else:
+                    self.assertEqual(status, 200)
+                    commerce.check_journal(self, self.catalogue.fsm['commands'][command['action']],
+                                           command['body'], before, after, {'resale': 1})
+                    receipt = result
+                    self._assert_outcome(tuple(receipt[k] for k in (
+                        'applied', 'duplicate', 'funds_executed', 'compensation_defined', 'venue_credential_reissued',
+                    )), (command['action'].removeprefix('resale_'), False, False, False, False))
+                    self._assert_outcome(tuple(receipt['listing'][k] for k in (
+                        'phase', 'attached', 'terminal', 'buyer_role', 'hold_id', 'payment_ref',
+                        'ownership_transferred', 'transfer_id',
+                    )), ('CANCELLED', False, True, None, None, None, False, None) if cancelled else
+                        ('PAYMENT_NOTED', True, False, 'buyer-2', 'hold-1', 'cd' * 32, False, None))
+                reads = self._check_resale_and_credential_reads(
+                    gate, point, requests, 5, openapi, contracts, *credential_contract,
+                )
+                self.assertEqual(reads['list_open_listings']['body']['entries'], [])
+                self._assert_outcome(reads['get_listing']['body'], receipt['listing'])
+                right = reads['get_right']['body']
+                presentation = reads['get_presentation']['body']
+                active = None if cancelled else 'list-1'
+                self._assert_outcome(receipt['right'], dict(outcome['receipt']['right'], listing_id=active))
+                for view in (right, presentation):
+                    self._assert_outcome(view['right'], receipt['right'])
+                ticket = right['ticket']
+                self._assert_outcome((ticket['active_listing_id'], ticket['sale_phase'], ticket['eligible']),
+                                     (active, None if cancelled else 'PAYMENT_NOTED', cancelled))
+                self.assertIs(presentation['presentation']['matches_current_right'], cancelled)
+                venue = reads['get_credential']['result']
+                credential = venue['credential']
+                self._assert_outcome({k: credential[k] for k in seller}, seller)
+                self._assert_outcome(tuple(credential[k] for k in (
+                    'phase', 'admission_id', 'consume_id', 'venue_credential_reissued',
+                )), ('ELIGIBLE', None, None, False))
+                self._assert_outcome((venue['presentation']['fresh'], venue['presentation']['decision']),
+                                     (cancelled, None if cancelled else 'LISTING_LOCKED'))
 
     def test_resale_payment_checkpoints(self):
         from integration_gate.constants import LOCAL_CALL_PATH

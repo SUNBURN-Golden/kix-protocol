@@ -1589,3 +1589,28 @@ hold recovery and proposed recovery command remain `NOT_BOUND`.
 ```sh
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
 ```
+
+## Seller cancellation and resale payment order
+
+[Paired fixture](../../reference/booking_resale_admission/fixtures/commerce_cancel_payment_order_v1.json)
+· [Companion pairs 93–96](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93)
+
+Both histories start at the same `BUY_HELD` listing. Compare the five reads after
+the accepted command and again after the refusal. Both open pages are empty,
+so use the seller's listing detail and the venue presentation to distinguish them.
+
+| History | Accepted listing phase | Second command refused with | Active listing | Seller presentation matches | Venue presentation |
+|---|---|---|---|---|---|
+| [Cancel first](../../reference/booking_resale_admission/fixtures/commerce_cancel_payment_order_v1.json#/cases/0) | `CANCELLED` | `TERMINAL_IMMUTABLE` | None | Yes | Fresh |
+| [Observe payment first](../../reference/booking_resale_admission/fixtures/commerce_cancel_payment_order_v1.json#/cases/1) | `PAYMENT_NOTED` | `COMPENSATION_UNDEFINED` | `list-1` | No | `LISTING_LOCKED` |
+
+The seller keeps `issue-1` at version 1. The credential phase stays `ELIGIBLE`
+in both histories, but only cancellation restores ticket eligibility. Neither
+history admits a holder, transfers the right, moves funds or issues a refund.
+The refusals leave all five machine states and journals unchanged. Local-call
+evidence remains `HOLD_SEMANTIC`. External acceptance is `UNVERIFIED` and
+compensation, payout and production visibility remain `UNDETERMINED`.
+
+```sh
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_cancel_payment_order
+```
