@@ -3144,3 +3144,29 @@ The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
 remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
 visibility remain UNDETERMINED with Astra. Legal responsibility remains
 UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
+
+## Capital overcapture claim isolation
+
+Both histories confirm `cap-1` for 4,000 KRW and `cap-2` for 6,000 KRW
+from the [capture plan](../../reference/economics/fixtures/capture_plan.json).
+Only the second submits `cap-3` for one more KRW before settlement.
+Economics refuses it locally. Neither a capture nor a completion is recorded
+for that ID. No provider failure, replacement, retry or repayment occurs.
+
+| Case in the [vector pack](../../reference/credit_advance_f04/fixtures/capital_overcapture_claim_isolation_vectors_v1.json) | Extra request | Confirmed / open / remaining | Committed gross | Frozen face / reserved / residual | Drawn / repaid / outstanding |
+| --- | --- | --- | ---: | --- | --- |
+| `#/cases/0` · `confirmed_only` | None | 10,000 / 0 / 0 | 10,000 | 10,000 / 6,000 / 4,000 | 6,000 / 0 / 6,000 |
+| `#/cases/1` · `confirmed_then_over_capture` | `OVER_CAPTURE` | 10,000 / 0 / 0 | 10,000 | 10,000 / 6,000 / 4,000 | 6,000 / 0 / 6,000 |
+
+The [replay](../../reference/credit_advance_f04/test_capital_overcapture_claim_isolation.py)
+compares the complete Economics view around refusal, then the committed
+envelopes and F04 snapshots across histories. It uses the first advance and
+beneficiary role in [consumer scenario 0](../../reference/credit_advance_f04/fixtures/economics_credit_consumer_v1.json).
+The draw freezes the committed face. Adding the refused unit to gross or
+to face and residual together fails the confirmed-capture arithmetic check.
+
+All amounts are synthetic KRW. No funds executed. Product limits remain
+`UNDETERMINED` with Astra and legal responsibility remains `UNDETERMINED`
+with the User and legal counsel. External `kix-capital` acceptance remains
+`UNVERIFIED`. This [supplemental evidence](../../validation/2026-12-27-plan-capital-overcapture-claim-isolation/README.md)
+is outside the 56-family companion index.
