@@ -1,10 +1,12 @@
 # plan-capital-sibling-draw-identity
 
 Supervisor-supplied node brief, no issue or repository task document.
-Local origin/main, base and unchanged branch HEAD were
-`901f3bbf48fcc22d6a0f23ddc6e8ceb302379428`. Supervisor prohibited fetch,
-network access and publication. Implementation is an uncommitted worktree
-delta. No final commit, exact-head KTX/KIX run, A2 review or merge is claimed.
+PR #700 base (`origin/main`) is `5369a15ddae430bec22f4404ecbfd6806d2d41b5`
+and the post-rebase implementation head verified here is
+`406241974fcf16ddc6fe12e8362d2c98afc06fe7`. This validation record refresh
+is an uncommitted worktree delta on top of that head; `git`, `gh`, network
+access, commit and push were prohibited in this session. No final task
+commit SHA, exact-head KTX/KIX CI run, A2 review or merge is claimed.
 
 ## Coverage before implementation
 
@@ -40,35 +42,40 @@ design owner Astra. No class C discrepancy found. This source-informed mock
 evidence establishes no durable identity guarantee, production behavior,
 real payments, exposure authority or external acceptance.
 
-The index adds 28 requests and 10 checkpoints. The frozen map checks all 38.
-Provenance checks both initial snapshots, eight approval/binding receipts
-and eight history results. It skips eight settlement results without credit
-fields, four offers without predecessors and eight duplicate snapshot
-references. No new map findings. Direct replay comparisons cover non-mutation
-where I3/I4 lack an observation pair. The shared-exposure cell also updates
-the read-gap Markdown mirror. No published binding changes.
+The companion index now covers 58 packs, 632 entries (+28 requests) and 561
+observations (+10 checkpoints). The frozen-claim map covers 58 packs and 1193
+units (965 checked, 228 skipped; C7 skipped 677, C8 skipped 1091; 0 findings)
+and checks all 38 units of `capital_sibling_draw_identity`. The provenance
+map covers 58 packs and 1193 units (344 checked, 849 skipped; 0 findings);
+for `capital_sibling_draw_identity` it checks 18 units (both initial
+snapshots, eight approval/binding receipts and eight history results) and
+skips 20 (eight settlement results without credit fields, four offers without
+predecessors and eight duplicate snapshot references). Direct replay
+comparisons cover non-mutation where I3/I4 lack an observation pair. The
+fact-binding matrix covers 58 families, 141 cells and 26 `NOT_BOUND`; the
+shared-exposure cell updates `CAPITAL_READ_GAP_DECISION_EVIDENCE_V1.{json,md}`,
+and `CONSUMER_READ_REGISTRY_CONSISTENCY_V1.json` updates the matrix SHA-256
+pin. No published binding changes.
 
 ## Local commands and results
 
-Run from repository root with F=reference/credit_advance_f04.
-Python 3.13.5. Reviewed .github/workflows/protocol.yml and ktx-kernel.yml.
+Run from repository root with `F=reference/credit_advance_f04` on post-rebase
+implementation head `406241974fcf16ddc6fe12e8362d2c98afc06fe7` (PR base
+`5369a15ddae430bec22f4404ecbfd6806d2d41b5`). Python 3.13.5. Reviewed
+`.github/workflows/protocol.yml` and `.github/workflows/ktx-kernel.yml`.
 
 | Command | Result |
 |---|---|
-| `git status -sb`, `git rev-parse origin/main HEAD HEAD:reference/v0.3-rc1` | Initially clean, refs above, tree a6ecb124dc2b2267ca6be19e39fbe2aef143074b |
-| `PYTHONPATH=$F python3 -B -m unittest test_capital_sibling_draw_identity` | 7 passed |
-| `python3 -B $F/capital_frozen_claim_invariant_support.py`, `python3 -B $F/capital_exposure_mutation_provenance_support.py` | Both maps regenerated |
-| `PYTHONPATH=$F python3 -B -m unittest test_capital_frozen_claim_invariants test_capital_exposure_mutation_provenance` | Initial run had two stale C7/C8 skip counts. Updated to 637 and 1029 and reran both suites below |
-| `python3 -B -m unittest discover -s "$F" -t "$F" -p "test_${suite}.py"` | Passed capital_sibling_draw_identity 7, capital_operation_replay_vectors 10, capital_sibling_draw_reads 3, credit_fsm 14, shared_exposure_contract 19, capital_companion_evidence_index 57, capital_frozen_claim_invariants 55, capital_exposure_mutation_provenance 44 |
-| `python3 -B -m unittest discover -s "$F" -t "$F"` | 549 passed |
-| In runtime, `cargo fmt --all -- --check` | Passed |
-| In runtime, `cargo test --offline --locked -p kix-kernel`, `cargo clippy --offline --locked -p kix-kernel --all-targets -- -D warnings`, `cargo tree --offline --locked -p kix-kernel --edges normal` | All blocked before build by missing offline duckdb for kix-analytics-audit |
-| `python3 -B "scripts/check_${check}.py"` and again with `--self-test` | Passed docs_index, credit_evidence_map, class_b_index, ci_test_discovery, capital_fact_binding_matrix, capital_adverse_outcome_index, capital_read_gap_decision_evidence and capital_exposure_mutation_provenance |
+| `python3 -B -m unittest discover -s "$F" -t "$F" -p "test_${suite}.py"` | Passed: `capital_sibling_draw_identity` 7, `capital_operation_replay_vectors` 10, `capital_sibling_draw_reads` 3, `credit_fsm` 14, `shared_exposure_contract` 19, `capital_companion_evidence_index` 58, `capital_frozen_claim_invariants` 56 (C7 skipped 677, C8 skipped 1091, including `test_recovery_index_order_and_identity`, committed JSON/MD map parity verified), `capital_exposure_mutation_provenance` 45 (including `test_recovery_index_order_and_identity`, committed JSON/MD map parity verified) |
+| `python3 -B -m unittest discover -s "$F" -t "$F"` | 560 passed |
 | `python3 -B -m unittest integration_gate.test_offline_limits` | 89 passed |
-| `git hash-object runtime/crates/kix-kernel/{src/lib.rs,tests/quarantine_capacity.rs}` | Before and after matched 69564b166f0c27f9af5d8422f0a466b18d74c20f and b607996c83a119c349f1cc90469ac1ba82764e20 |
-| `git diff --check`, `git diff --exit-code HEAD -- reference/v0.3-rc1 runtime .aiops docs/tasks .github` | Clean |
+| All 47 stdlib offline checks in `.github/workflows/protocol.yml` (plain + `--self-test`, plus `scripts/check_stage5_host.py --self-test`), including `docs_index`, `credit_evidence_map`, `class_b_index`, `ci_test_discovery`, `capital_fact_binding_matrix`, `capital_adverse_outcome_index`, `capital_read_gap_decision_evidence`, `capital_exposure_mutation_provenance` and `consumer_read_registry_consistency` | All 47 passed |
+| `python3 -B scripts/verify_runtime_architecture.py` and `python3 -B scripts/test_runtime_architecture.py` | Passed (7 tests) |
+| In `runtime/`, `cargo fmt --all -- --check` | Passed |
+| In `runtime/`, `cargo test --offline --locked -p kix-kernel`, `cargo clippy --offline --locked -p kix-kernel --all-targets -- -D warnings`, `cargo tree --offline --locked -p kix-kernel --edges normal` | All blocked before build by missing offline `polars` for `kix-analytics-audit` |
+| Python SHA-1 Git-blob verification of `runtime/crates/kix-kernel/src/lib.rs` and `runtime/crates/kix-kernel/tests/quarantine_capacity.rs` (without invoking `git`) | Before and after matched `69564b166f0c27f9af5d8422f0a466b18d74c20f` and `b607996c83a119c349f1cc90469ac1ba82764e20` |
 
-## Changed paths
+## Changed paths (22 files)
 
 - `docs/README.md`
 - `docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json`
@@ -82,6 +89,7 @@ Python 3.13.5. Reviewed .github/workflows/protocol.yml and ktx-kernel.yml.
 - `docs/status/CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.md`
 - `docs/status/CAPITAL_READ_GAP_DECISION_EVIDENCE_V1.json`
 - `docs/status/CAPITAL_READ_GAP_DECISION_EVIDENCE_V1.md`
+- `docs/status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.json`
 - `docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md`
 - `reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json`
 - `reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json`
