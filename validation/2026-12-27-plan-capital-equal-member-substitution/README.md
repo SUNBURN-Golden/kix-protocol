@@ -1,9 +1,11 @@
 # Capital equal member substitution
 
 Task `plan-capital-equal-member-substitution` uses the supplied node brief.
-There is no issue or task file. The observed local origin/main and branch HEAD
-were both `901f3bbf48fcc22d6a0f23ddc6e8ceb302379428`. The supervisor prohibits
-network access and owns publication, final SHA and hosted CI.
+There is no issue or task file. The PR base (`origin/main`) is
+`5369a15ddae430bec22f4404ecbfd6806d2d41b5`, and the prior PR head before this
+validation update was `a99fffc09c0e101c42f1cc9109848f2fba54804b`. The
+supervisor prohibits git/network access and owns commit, publication, PR
+description updates, final SHA and hosted CI.
 
 ## Coverage before this change
 
@@ -27,30 +29,30 @@ No external acceptance, execution, durability or production claim follows.
 
 ## Local verification
 
-Commands used Python 3 with `PYTHONDONTWRITEBYTECODE=1`. F04 commands ran
-in `reference/credit_advance_f04` or used that path from the root.
+Commands ran on the current worktree (PR #706 on base
+`5369a15ddae430bec22f4404ecbfd6806d2d41b5`, updating head
+`a99fffc09c0e101c42f1cc9109848f2fba54804b`) using Python 3 with
+`PYTHONDONTWRITEBYTECODE=1` and `-B`. F04 commands ran in
+`reference/credit_advance_f04` or used that path from the repository root.
 
 | Command | Result |
 |---|---|
-| `git rev-parse origin/main HEAD`, `git status -sb` | Same SHA above, clean start on `agent/kix-plan-capital-equal-member-substitution` |
-| `python3 -m unittest test_capital_equal_member_substitution` | Initial two errors exposed the observer’s bare report. Wrapped it in the fixture’s ok envelope and all 3 passed |
-| `python3 settlement_credit_boundary_vectors.py \| cmp - fixtures/settlement_credit_boundary_vectors_v1.json`, `python3 shared_exposure.py --check` | Byte match and pass |
-| `python3 capital_frozen_claim_invariant_support.py`, `python3 capital_exposure_mutation_provenance_support.py` | Rebuilt both maps, 1,096 units each, zero findings |
-| `python3 -m unittest test_capital_{equal_member_substitution,omitted_exposure_members,shared_exposure_reconcile_completeness,companion_evidence_index,frozen_claim_invariants,exposure_mutation_provenance}` | 169 ran, two stale skip counts for C7 and C8. Each increased by three because reports lack obligations and variance |
-| `python3 -m unittest test_capital_frozen_claim_invariants test_capital_equal_member_substitution` | 59 passed after correction. Full F04 below includes all six suites |
-| `python3 -m unittest discover -s "reference/$suite" -t "reference/$suite"` | All passed. settlement_f01_f03 225, booking_resale_admission 1190, credit_advance_f04 548, ai_delegation 182, token_reward 397, provider_facts 86, payment_effects 28, economics 99 |
-| `python3 -m unittest integration_gate.test_offline_limits` | 89 passed |
+| `python3 -B -m unittest test_capital_equal_member_substitution` | 3 passed |
+| `python3 -B settlement_credit_boundary_vectors.py \| cmp - fixtures/settlement_credit_boundary_vectors_v1.json`, `python3 -B shared_exposure.py --check` | Byte match and pass |
+| `python3 -B -m unittest test_capital_equal_member_substitution test_capital_omitted_exposure_members test_capital_shared_exposure_reconcile_completeness test_capital_companion_evidence_index test_capital_frozen_claim_invariants test_capital_exposure_mutation_provenance` | 170 passed. Both committed maps match fresh recomputation over 58 packs and 1,158 units each with zero findings and zero class_b (`CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.json`: 930 checked, 228 skipped; `CAPITAL_EXPOSURE_MUTATION_PROVENANCE_MAP_V1.json`: 326 checked, 832 skipped) |
+| `python3 -B -m unittest discover -s "reference/$suite" -t "reference/$suite"` | All passed. `settlement_f01_f03` 225, `booking_resale_admission` 1190, `credit_advance_f04` 557, `ai_delegation` 182, `token_reward` 397, `provider_facts` 86, `payment_effects` 28, `economics` 99 |
+| `python3 -B -m unittest integration_gate.test_offline_limits` | 89 passed |
 | `python3 -B -m unittest durable.test_pure onsale.test_pure authenticated_export.test_pure analytics_audit.test_admission analytics_audit.test_report` | 151 passed |
-| `python3 "$file" $flag` for each line matching `^ +python3 scripts/check_` in `.github/workflows/protocol.yml` | All 97 passed including self-tests. Matrix has 57 families, 134 cells, 24 unbound. Adverse index retains 95 unbound outcomes |
-| In runtime, `cargo fmt --all -- --check` | Passed |
-| In runtime, `cargo test -p kix-kernel --locked --offline`, `cargo clippy -p kix-kernel --all-targets --locked --offline -- -D warnings`, `cargo tree -p kix-kernel --edges normal --locked --offline` | Each exited 101 during resolution. The offline registry lacks duckdb required by kix-analytics-audit. No kernel test or lint result |
-| `git hash-object runtime/crates/kix-kernel/{src/lib.rs,tests/quarantine_capacity.rs}` | Before and after, respectively `69564b166f0c27f9af5d8422f0a466b18d74c20f` and `b607996c83a119c349f1cc90469ac1ba82764e20` |
-| `git rev-parse HEAD:reference/v0.3-rc1`, `git diff --exit-code HEAD -- reference/v0.3-rc1`, `git status --porcelain --untracked-files=all -- reference/v0.3-rc1` | Tree `a6ecb124dc2b2267ca6be19e39fbe2aef143074b`, unchanged |
-| `git diff --check` | Passed |
+| Every `python3 scripts/check_*` and `python3 validation/2026-11-10-plan-commerce-consumer-binding-index/check_consumer_binding_index.py` command in `.github/workflows/protocol.yml` (99 commands total: 97 `scripts/check_*` plus 2 consumer-binding-index commands) | All 99 passed including self-tests. Matrix has 58 families, 8 facts, 3 reads, 139 cells, 26 unbound. Adverse index retains 95 unbound outcomes across 8 families. Read-gap decision evidence has 3 gaps, 26 cells, 41 adverse, 11 pins. Exposure mutation provenance confirms 58 packs, 1,158 units, 326 checked, 832 skipped, 0 findings |
+| `cargo fmt --manifest-path runtime/Cargo.toml --all -- --check` | Passed |
+| In `runtime/`, `cargo test -p kix-kernel --locked --offline`, `cargo clippy -p kix-kernel --all-targets --locked --offline -- -D warnings`, `cargo tree -p kix-kernel --edges normal --locked --offline` | Each exited 101 during offline resolution (`no matching package named 'polars' found` required by `kix-analytics-audit`). No local kernel test or lint result |
+| Python SHA-1 git-blob verification (and `test_locked_kernel_blobs_match_agents_md_section_4` in both invariant/provenance suites) for `runtime/crates/kix-kernel/{src/lib.rs,tests/quarantine_capacity.rs}` | Matched locked blobs `69564b166f0c27f9af5d8422f0a466b18d74c20f` and `b607996c83a119c349f1cc90469ac1ba82764e20` |
 
-No fetch, commit, publication or merge. No hosted KTX or KIX run ID or
-conclusion exists for these uncommitted changes. A2 non-author review and
-both exact-head workflows remain delivery gates.
+No git command, fetch, commit, publication or merge was performed in this
+session. No hosted KTX or KIX run ID or conclusion exists for these uncommitted
+changes. Updating the PR description to match PR base
+`5369a15ddae430bec22f4404ecbfd6806d2d41b5` and the published head SHA, A2
+non-author review, and both exact-head workflows remain delivery gates.
 
 ## Changed paths
 
