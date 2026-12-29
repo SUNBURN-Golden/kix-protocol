@@ -51,6 +51,7 @@ PR, hosted KTX or KIX run, independent A2 review or merge took place.
 - `docs/status/CAPITAL_FROZEN_CLAIM_INVARIANTS_MAP_V1.md`
 - `docs/status/CAPITAL_READ_GAP_DECISION_EVIDENCE_V1.json`
 - `docs/status/CAPITAL_READ_GAP_DECISION_EVIDENCE_V1.md`
+- `docs/status/CONSUMER_READ_REGISTRY_CONSISTENCY_V1.json`
 - `docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md`
 - `reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json`
 - `reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json`
