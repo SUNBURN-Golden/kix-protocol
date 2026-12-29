@@ -6,8 +6,8 @@
   "task": "plan-capital-provenance-cross-pack-checkpoint",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "4aa5d96ba5697002b8137c862272ddb8dab33e9167a4b3be688b2f008e0a848c",
-    "gitBlob": "400be918399e93caab9a45fac93afb6662017068"
+    "sha256": "8f369105953e7919b6c847c61e0b35eb3db8706e853496904bf2ec66d8a1f21e",
+    "gitBlob": "ca54f65f679a43932940ed8c71d8e2911c1a44af"
   },
   "contracts": [
     {
@@ -90,70 +90,70 @@
     }
   ],
   "counts": {
-    "packs": 57,
-    "units_total": 1131,
-    "units_checked": 310,
-    "units_skipped": 821,
+    "packs": 58,
+    "units_total": 1193,
+    "units_checked": 344,
+    "units_skipped": 849,
     "findings": 0,
     "class_b": 0
   },
   "status_counts": {
     "I1_exposure_only_on_credit_transition": {
-      "checked": 308,
-      "skipped_missing_field": 471,
+      "checked": 342,
+      "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 76,
+      "skipped_no_preceding_checkpoint": 82,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 270,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I2_repaid_monotone_on_repayment": {
-      "checked": 308,
-      "skipped_missing_field": 471,
+      "checked": 342,
+      "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 76,
+      "skipped_no_preceding_checkpoint": 82,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 270,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I3_observation_leaves_exposure_unchanged": {
-      "checked": 84,
-      "skipped_missing_field": 471,
+      "checked": 90,
+      "skipped_missing_field": 479,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 76,
-      "skipped_no_observation_pair": 224,
+      "skipped_no_preceding_checkpoint": 82,
+      "skipped_no_observation_pair": 252,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 270,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I4_frozen_face_unchanged_on_observation": {
-      "checked": 86,
-      "skipped_missing_field": 501,
+      "checked": 92,
+      "skipped_missing_field": 515,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 94,
-      "skipped_no_observation_pair": 160,
+      "skipped_no_preceding_checkpoint": 96,
+      "skipped_no_observation_pair": 186,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 286,
+      "skipped_duplicate_checkpoint": 300,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 2,
       "class_b_undefined": 0
     },
     "I5_required_fields_explicit": {
-      "checked": 310,
-      "skipped_missing_field": 391,
+      "checked": 344,
+      "skipped_missing_field": 399,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 98,
-      "skipped_no_observation_pair": 25,
+      "skipped_no_preceding_checkpoint": 100,
+      "skipped_no_observation_pair": 29,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 301,
+      "skipped_duplicate_checkpoint": 315,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
@@ -8243,9 +8243,174 @@
       }
     },
     {
-      "id": "capital_sibling_draw_identity",
+      "id": "capital_default_repayment_order",
       "shape": "setup_and_history",
       "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/56",
+      "fields": [
+        "advance_id",
+        "canonical_state",
+        "claim_id",
+        "drawn_exposure",
+        "open_face",
+        "outstanding_exposure",
+        "repaid_exposure",
+        "reserved_open",
+        "snapshot_frozen"
+      ],
+      "sections": [
+        {
+          "section": "setup_steps",
+          "units": 30,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_observation_pair",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 30,
+            "checked": 16,
+            "skipped": 14
+          }
+        },
+        {
+          "section": "steps",
+          "units": 14,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "checked",
+            "I4_frozen_face_unchanged_on_observation": "checked",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 14,
+            "checked": 14,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:step_snapshot",
+          "units": 14,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+            "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+            "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+            "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+            "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+          },
+          "counts": {
+            "units": 14,
+            "checked": 0,
+            "skipped": 14
+          }
+        },
+        {
+          "section": "observations:initial_snapshot",
+          "units": 2,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_observation_pair",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:restore_checks",
+          "units": 2,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "checked",
+            "I4_frozen_face_unchanged_on_observation": "checked",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        }
+      ],
+      "counts": {
+        "units": 62,
+        "checked": 34,
+        "skipped": 28
+      },
+      "status_counts": {
+        "I1_exposure_only_on_credit_transition": {
+          "checked": 34,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 6,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I2_repaid_monotone_on_repayment": {
+          "checked": 34,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 6,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I3_observation_leaves_exposure_unchanged": {
+          "checked": 6,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 6,
+          "skipped_no_observation_pair": 28,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I4_frozen_face_unchanged_on_observation": {
+          "checked": 6,
+          "skipped_missing_field": 14,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_observation_pair": 26,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I5_required_fields_explicit": {
+          "checked": 34,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_observation_pair": 4,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 14,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        }
+      }
+    },
+    {
+      "id": "capital_sibling_draw_identity",
+      "shape": "setup_and_history",
+      "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/57",
       "fields": [
         "advance_id",
         "canonical_state",
@@ -35932,6 +36097,1182 @@
       "ref": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/projection",
       "invariant": "I5_required_fields_explicit",
       "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/5/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/5/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/6/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/6/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/9/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/9/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/10/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/10/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/11/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/11/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/13/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/13/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/14/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/14/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/5/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/5/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/6/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/6/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/9/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/9/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/10/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/10/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/11/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/11/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/13/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/13/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/14/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/14/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/initial_snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/initial_snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/initial_snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_default_repayment_order",
+      "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/initial_snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
     },
     {
       "pack_id": "capital_sibling_draw_identity",

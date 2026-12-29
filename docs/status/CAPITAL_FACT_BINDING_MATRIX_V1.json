@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "4aa5d96ba5697002b8137c862272ddb8dab33e9167a4b3be688b2f008e0a848c",
-      "gitBlob": "400be918399e93caab9a45fac93afb6662017068"
+      "sha256": "8f369105953e7919b6c847c61e0b35eb3db8706e853496904bf2ec66d8a1f21e",
+      "gitBlob": "ca54f65f679a43932940ed8c71d8e2911c1a44af"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -292,6 +292,13 @@
           "family_id": "capital_refund_after_resale_exposure",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
           "read": "get_settlement",
           "read_status": "BOUND"
         }
@@ -804,6 +811,13 @@
           "read_status": "BOUND"
         },
         {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
           "family_id": "capital_sibling_draw_identity",
           "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
           "anchor_kind": "observation",
@@ -987,6 +1001,13 @@
           "read_status": "BOUND"
         },
         {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
           "family_id": "capital_sibling_draw_identity",
           "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/result",
           "anchor_kind": "result_ref",
@@ -1082,6 +1103,15 @@
           "family_id": "capital_refund_after_resale_exposure",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
           "read": null,
           "read_status": "NOT_BOUND",
           "owner": "Astra",
@@ -1287,6 +1317,15 @@
           "read_status": "NOT_BOUND",
           "owner": "Astra",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1316,11 +1355,11 @@
     }
   ],
   "summary": {
-    "family_count": 57,
+    "family_count": 58,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 136,
-    "not_bound_cell_count": 24
+    "cell_count": 141,
+    "not_bound_cell_count": 26
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",

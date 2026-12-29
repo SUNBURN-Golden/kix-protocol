@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 57 indexed Capital companion families
+Stdlib-only regression over the 58 indexed Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -64,20 +64,20 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 57,
-    'units_total': 1131,
-    'units_checked': 310,
-    'units_skipped': 821,
+    'packs': 58,
+    'units_total': 1193,
+    'units_checked': 344,
+    'units_skipped': 849,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 308,
-    'I2_repaid_monotone_on_repayment': 308,
-    'I3_observation_leaves_exposure_unchanged': 84,
-    'I4_frozen_face_unchanged_on_observation': 86,
-    'I5_required_fields_explicit': 310,
+    'I1_exposure_only_on_credit_transition': 342,
+    'I2_repaid_monotone_on_repayment': 342,
+    'I3_observation_leaves_exposure_unchanged': 90,
+    'I4_frozen_face_unchanged_on_observation': 92,
+    'I5_required_fields_explicit': 344,
 }
 
 _INDEX = None
@@ -137,11 +137,76 @@ class MapCoverageTests(unittest.TestCase):
         self.assertTrue(set(INVARIANTS).isdisjoint(set(c_support.INVARIANTS)))
 
     def test_map_has_all_57_packs_in_index_order(self):
+        """Check the original 57 plus every appended family against the full index."""
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 57)
-        self.assertEqual(len(set(ids)), 57)
+        self.assertEqual(len(ids), 58)
+        self.assertEqual(len(set(ids)), 58)
+
+    def test_recovery_index_order_and_identity(self):
+        ids = [pack["id"] for pack in _COMMITTED_MAP["packs"]]
+        self.assertEqual(ids, [
+            'settlement_credit_boundary',
+            'economics_credit_consumer',
+            'capital_refusal',
+            'capital_operation_replay',
+            'capital_terminal_capacity',
+            'capital_cross_claim_history',
+            'capital_refund_composition',
+            'capital_refund_identity',
+            'capital_reconcile_freshness',
+            'capital_predraw_terminal',
+            'capital_later_statement',
+            'capital_mixed_checkpoint_views',
+            'capital_omitted_exposure_members',
+            'capital_payee_order_recovery',
+            'capital_offsetting_claim_gaps',
+            'capital_commerce_refund_checkpoints',
+            'capital_overlapping_exposure_groups',
+            'capital_resale_distribution_checkpoints',
+            'capital_group_sum_boundary',
+            'capital_draw_refusal_after_restore',
+            'capital_equal_gross_claim_binding',
+            'capital_refund_versus_repayment',
+            'capital_statement_component_identity',
+            'capital_split_capture_claim',
+            'capital_payout_exposure',
+            'capital_asset_claim_isolation',
+            'capital_refund_effect_checkpoints',
+            'capital_discounted_line_refund',
+            'capital_draw_restore_checkpoints',
+            'capital_free_paid_claim_boundary',
+            'capital_fully_held_statement',
+            'capital_split_refund_movements',
+            'capital_refund_movement_identity',
+            'capital_payout_conflict_exposure',
+            'capital_cross_payee_movement',
+            'capital_overlapping_line_refunds',
+            'capital_refund_by_asset_group',
+            'capital_competing_draw_order',
+            'capital_reobserved_commit_movement',
+            'capital_distribution_receipt_replay',
+            'capital_offer_distribution_cut',
+            'capital_frozen_face_after_close',
+            'capital_paid_group_claim_source',
+            'capital_cross_group_capture_id',
+            'capital_statement_movement_scope',
+            'capital_sibling_draw_reads',
+            'capital_payout_distribution_gate',
+            'capital_refund_reserved_cash',
+            'capital_refund_leg_order',
+            'capital_refund_evidence_gate',
+            'capital_refund_beneficiary_conflict',
+            'capital_refund_movement_overage',
+            'capital_refund_after_paid_payout',
+            'capital_shared_exposure_reconcile_completeness',
+            'capital_refund_after_resale_exposure',
+            'capital_default_sibling_reads',
+            'capital_default_repayment_order',
+            'capital_sibling_draw_identity',
+        ])
+        self.assertEqual(len(set(ids)), 58)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -394,6 +459,7 @@ class TimelineAndClassificationTests(unittest.TestCase):
             'capital_reconcile_freshness',
             'capital_operation_replay',
             'capital_terminal_capacity',
+            'capital_default_repayment_order',
             'capital_shared_exposure_reconcile_completeness',
         ):
             self.assertGreater(

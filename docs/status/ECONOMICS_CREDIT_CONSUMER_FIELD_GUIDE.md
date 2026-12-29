@@ -3180,3 +3180,24 @@ The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
 remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
 visibility remain UNDETERMINED with Astra. Legal responsibility remains
 UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
+
+## Capital default and partial repayment order
+
+The [paired inputs](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json)
+reuse T2's committed settlement, frozen claim and two drawn advances. Read the
+[current snapshots](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json)
+alongside the first receipts. D1's replay of the successful repayment still
+reports DRAWN even though the current advance is DEFAULTED.
+
+| Order | adv-1 outstanding (KRW) | adv-2 outstanding (KRW) | Group (KRW) | Within fixture limit of 80,000 |
+|---|---:|---:|---:|---|
+| D1 repay then default | 50,000 | 30,000 | 80,000 | Yes |
+| D2 default then attempt repayment | 70,000 | 30,000 | 100,000 | No |
+
+D2 returns `TERMINAL_IMMUTABLE` twice. In both branches the full 100,000 KRW
+face remains reserved and adv-3 cannot draw. Reconciliation observes the
+accepted journal without collecting or repairing anything. Restoration uses
+the same settlement source. Rejected receipts and reconciliation caches have
+no persistence guarantee. Membership and the limit are fixture inputs.
+Product limits, repayment terms, collection, netting, underwriting and legal
+enforceability remain `UNDETERMINED`.

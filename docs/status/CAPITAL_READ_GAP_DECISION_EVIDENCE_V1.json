@@ -36,20 +36,20 @@
     {
       "id": "capital_fact_binding_matrix",
       "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-      "sha256": "0ac277656f71d88c438fea2a5ffdc6844d9cb220b1904a8fd4bf99c561d52197",
-      "gitBlob": "1d0f1c6f3b4541714970d4d9cdb76ff0a6040d6d"
+      "sha256": "795536cf6afbc1172766adfbdd03d03178af73f5ae97f79ac36cec2ed70a5fc7",
+      "gitBlob": "abc8552b6a32cc794a4b9058c8d5c63ef6733c48"
     },
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "4aa5d96ba5697002b8137c862272ddb8dab33e9167a4b3be688b2f008e0a848c",
-      "gitBlob": "400be918399e93caab9a45fac93afb6662017068"
+      "sha256": "8f369105953e7919b6c847c61e0b35eb3db8706e853496904bf2ec66d8a1f21e",
+      "gitBlob": "ca54f65f679a43932940ed8c71d8e2911c1a44af"
     },
     {
       "id": "capital_adverse_outcome_index",
       "path": "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json",
-      "sha256": "7c16dbe62a4f4939d73998526d82d64a7fd4091c7a9b1fced85e82e31d9c0652",
-      "gitBlob": "ff007c6a0a4c4ce28c61a0b143359c82b220c567"
+      "sha256": "202903feddaa073e81c462f264fcf32c8d1537d1e08ea8195b9c2265097bec1f",
+      "gitBlob": "b4adcde44031467a70b3109dc3aad848eb7a8cf5"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -211,8 +211,16 @@
           "repair": "NONE"
         },
         {
-          "family_id": "capital_sibling_draw_identity",
+          "family_id": "capital_default_repayment_order",
           "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/8",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_sibling_draw_identity",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/9",
           "artifact_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
           "anchor_kind": "observation",
           "owner": "Astra",
@@ -540,6 +548,14 @@
           "family_id": "capital_refund_after_resale_exposure",
           "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/6",
           "artifact_ref": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/7/cells/7",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/result",
           "anchor_kind": "result_ref",
           "owner": "Astra",
           "repair": "NONE"
