@@ -9247,6 +9247,567 @@
       ]
     },
     {
+      "id": "capital_default_repayment_order",
+      "shape": "setup_and_history",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json",
+        "sha256": "0a89d28edaf278831c78418aa21099e1eac2504a52a778b39db92cf12f0a8e45",
+        "gitBlob": "3f71c9dbf2ba5d02e1b7d772d6b6d4fc3a98f87c"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json",
+        "sha256": "777a391f2639289ca6811b3d59aeb696df4e4cb9a9a085dc16dbbcd202c8d453",
+        "gitBlob": "f0199827e401a40ec4d9c6a773d5a49943a3a275"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_default_repayment_order.py",
+        "symbol": "CapitalDefaultRepaymentOrderTests.test_complete_history_vectors"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital default and partial repayment order"
+        }
+      ],
+      "limitations": [
+        "Synthetic retained exposure only. No automatic collection, repair or product limit."
+      ],
+      "entries": [
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "initiate",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/0/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/0/arguments",
+          "operation": "initiate",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "authorize",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/1/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/1/arguments",
+          "operation": "authorize",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "capture",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/2/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/2/arguments",
+          "operation": "capture",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "commit",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/3/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/3/arguments",
+          "operation": "commit",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "offer-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/4/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/4/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "approve-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/5/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/5/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "bind-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/6/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/6/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "draw-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/7",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/7/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/7/arguments",
+          "operation": "draw",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "offer-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/8",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/8/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/8/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "approve-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/9",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/9/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/9/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "bind-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/10",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/10/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/10/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "draw-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/11",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/11/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/11/arguments",
+          "operation": "draw",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "offer-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/12",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/12/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/12/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "approve-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/13",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/13/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/13/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "setup_steps",
+          "step_id": "bind-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/14",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/setup_results/14/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/setup_steps/14/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "repay-part",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/0/arguments",
+          "operation": "repay"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "default-a",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/1/arguments",
+          "operation": "default"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "draw-c-blocked",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/2/arguments",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "late-repay-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/3/arguments",
+          "operation": "repay"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "late-default-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/4/arguments",
+          "operation": "default"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "reconcile",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/5/arguments",
+          "operation": "reconcile"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "section": "steps",
+          "step_id": "reconcile-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/0/steps/6/arguments",
+          "operation": "reconcile"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "initiate",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/0/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/0/arguments",
+          "operation": "initiate",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "authorize",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/1/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/1/arguments",
+          "operation": "authorize",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "capture",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/2/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/2/arguments",
+          "operation": "capture",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "commit",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/3/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/3/arguments",
+          "operation": "commit",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "offer-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/4/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/4/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "approve-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/5/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/5/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "bind-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/6/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/6/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "draw-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/7",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/7/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/7/arguments",
+          "operation": "draw",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "offer-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/8",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/8/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/8/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "approve-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/9",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/9/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/9/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "bind-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/10",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/10/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/10/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "draw-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/11",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/11/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/11/arguments",
+          "operation": "draw",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "offer-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/12",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/12/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/12/arguments",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "approve-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/13",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/13/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/13/arguments",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "setup_steps",
+          "step_id": "bind-3",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/14",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/setup_results/14/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/setup_steps/14/arguments",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "default-a",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/0/arguments",
+          "operation": "default"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "repay-part",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/1/arguments",
+          "operation": "repay"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "draw-c-blocked",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/2/arguments",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "late-repay-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/3/arguments",
+          "operation": "repay"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "late-default-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/4/arguments",
+          "operation": "default"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "reconcile",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/5/arguments",
+          "operation": "reconcile"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "section": "steps",
+          "step_id": "reconcile-replay",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/result",
+          "arguments_ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json#/scenarios/1/steps/6/arguments",
+          "operation": "reconcile"
+        }
+      ],
+      "observations": [
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "repay-part",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/0/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "default-a",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/1/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "draw-c-blocked",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/2/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "late-repay-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/3/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "late-default-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/4/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "reconcile",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/5/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "step_snapshot",
+          "step_id": "reconcile-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/history/6/snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "initial_snapshot",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/initial_snapshot"
+        },
+        {
+          "scenario_id": "D1_repayment_before_default",
+          "kind": "restore_checks",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/0/restore_checks"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "default-a",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/0/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "repay-part",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/1/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "draw-c-blocked",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/2/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "late-repay-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/3/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "late-default-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/4/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "reconcile",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "step_snapshot",
+          "step_id": "reconcile-replay",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/6/snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "initial_snapshot",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/initial_snapshot"
+        },
+        {
+          "scenario_id": "D2_default_before_repayment",
+          "kind": "restore_checks",
+          "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/restore_checks"
+        }
+      ]
+    },
+    {
       "id": "capital_equal_member_substitution",
       "shape": "self_contained_comparisons",
       "input": {

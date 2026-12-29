@@ -72,6 +72,7 @@ STATEMENT_MOVEMENT_SCOPE_SOURCE_PINS = (
     (FIXTURES + 'capital_cross_claim_history_v1.json', '60d6625b602743f0d4ee6a6a3f0bc7b7d9ed33f9604fdca69af51d45190e5d41'),
     (FIXTURES + REOBSERVED_COMMIT_VECTORS, '93c923fbd2798a9be0eeaf2a95d3188cb011993b5d5542c891f91a994bf0ac44'),
 )
+DEFAULT_ORDER_FAMILY = 'capital_default_repayment_order'
 DEFAULT_SIBLING_FAMILY = 'capital_default_sibling_reads'
 DEFAULT_SIBLING_VECTORS = 'capital_default_sibling_reads_vectors_v1.json'
 SIBLING_DRAW_FAMILY = 'capital_sibling_draw_reads'
@@ -438,6 +439,11 @@ PACKS = (
     (DEFAULT_SIBLING_FAMILY, 'self_contained_comparisons', DEFAULT_SIBLING_VECTORS, DEFAULT_SIBLING_VECTORS,
      'test_capital_default_sibling_reads.py', 'CapitalDefaultSiblingReadTests.test_socket_free_replay',
      'Capital default sibling reads', ('before_default', 'after_default', 'after_sibling_repay'), ()),
+    (DEFAULT_ORDER_FAMILY, 'setup_and_history', 'capital_default_repayment_order_v1.json',
+     'capital_default_repayment_order_vectors_v1.json', 'test_capital_default_repayment_order.py',
+     'CapitalDefaultRepaymentOrderTests.test_complete_history_vectors',
+     'Capital default and partial repayment order',
+     ('D1_repayment_before_default', 'D2_default_before_repayment'), ((15, 7), (15, 7))),
     ('capital_equal_member_substitution', 'self_contained_comparisons',
      'capital_equal_member_substitution_vectors_v1.json', 'capital_equal_member_substitution_vectors_v1.json',
      'test_capital_equal_member_substitution.py', 'CapitalEqualMemberSubstitutionTests.test_equal_member_substitution',
@@ -501,6 +507,7 @@ NON_CLAIMS = [
     'Local checks do not establish exact-head hosted KTX/KIX CI, independent review or production readiness.',
 ]
 LIMITATIONS = {
+    DEFAULT_ORDER_FAMILY: ['Synthetic retained exposure only. No automatic collection, repair or product limit.'],
     'capital_equal_member_substitution': [
         'Equal totals cannot identify caller-supplied members. Reconciliation completeness remains NOT_BOUND. '
         'The synthetic limit grants no authority. Astra product limits and tolerance remain UNDETERMINED.',
@@ -1409,6 +1416,8 @@ def _expected_associations(spec, source, output):
                 entry = {'scenario_id': sid, 'section': section, 'step_id': step['step_id'],
                          'input_ref': ipath + '#' + prefix + '/' + section + '/' + str(j),
                          'result_ref': opath + '#' + prefix + '/' + result_section + '/' + str(j) + '/result'}
+                if family == DEFAULT_ORDER_FAMILY:
+                    entry['arguments_ref'] = entry['input_ref'] + '/arguments'
                 for key in ('operation', 'target'):
                     if key in step:
                         entry[key] = step[key]
@@ -1894,12 +1903,12 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 563)
-        self.assertEqual(len(self.document['packs']), 57)
+        self.assertEqual(validate_index(self.document), 607)
+        self.assertEqual(len(self.document['packs']), 58)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 3])
-        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 533)
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 44, 3])
+        self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 551)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
     def test_refused_claim_substitution(self):
@@ -2765,6 +2774,14 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         diagnostic = 'statement movement commit settlement/claim association: shared_movement_id/claim-h1-a'
         self._reject(swap_refs, diagnostic)
         self._detached(pack_index, 'output', swap_receipts, diagnostic)
+
+    def test_default_order_crossed_snapshots(self):
+        def swap(document):
+            pack = next(p for p in document['packs'] if p['id'] == DEFAULT_ORDER_FAMILY)
+            left, right = [o for o in pack['observations'] if o.get('step_id') == 'repay-part']
+            left['ref'], right['ref'] = right['ref'], left['ref']
+
+        self._reject(swap, 'supplemental observation association')
 
     def test_default_sibling_crossed_reads(self):
         index = next(i for i, spec in enumerate(PACKS) if spec[0] == DEFAULT_SIBLING_FAMILY)

@@ -1349,6 +1349,13 @@ and [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-defa
 trace synthetic T2 point reads across default and sibling repayment.
 The [validation report](../validation/2026-12-24-plan-plan-capital-default-sibling-reads/README.md) lists the local checks and results.
 
+## Capital default and partial repayment order
+
+The [paired F04 histories](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-and-partial-repayment-order)
+show why a 20,000 KRW partial repayment changes retained exposure only before
+default. The [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-and-partial-repayment-order)
+links the vectors and [local verification](../validation/2026-12-27-plan-capital-default-repayment-order/README.md).
+
 ## Capital equal member substitution
 
 - [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-equal-member-substitution) · [Builder evidence](../validation/2026-12-27-plan-capital-equal-member-substitution/README.md)

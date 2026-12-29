@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 57 indexed Capital companion families
+Stdlib-only regression over the 58 indexed Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -64,20 +64,20 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 57,
-    'units_total': 1096,
-    'units_checked': 292,
-    'units_skipped': 804,
+    'packs': 58,
+    'units_total': 1158,
+    'units_checked': 326,
+    'units_skipped': 832,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 290,
-    'I2_repaid_monotone_on_repayment': 290,
-    'I3_observation_leaves_exposure_unchanged': 84,
-    'I4_frozen_face_unchanged_on_observation': 86,
-    'I5_required_fields_explicit': 292,
+    'I1_exposure_only_on_credit_transition': 324,
+    'I2_repaid_monotone_on_repayment': 324,
+    'I3_observation_leaves_exposure_unchanged': 90,
+    'I4_frozen_face_unchanged_on_observation': 92,
+    'I5_required_fields_explicit': 326,
 }
 
 _INDEX = None
@@ -148,8 +148,8 @@ class MapCoverageTests(unittest.TestCase):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 57)
-        self.assertEqual(len(set(ids)), 57)
+        self.assertEqual(len(ids), 58)
+        self.assertEqual(len(set(ids)), 58)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -402,6 +402,7 @@ class TimelineAndClassificationTests(unittest.TestCase):
             'capital_reconcile_freshness',
             'capital_operation_replay',
             'capital_terminal_capacity',
+            'capital_default_repayment_order',
             'capital_shared_exposure_reconcile_completeness',
         ):
             self.assertGreater(

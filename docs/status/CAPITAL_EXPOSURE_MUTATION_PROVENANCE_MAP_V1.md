@@ -6,21 +6,21 @@
 **Tests:** [`reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py`](../../reference/credit_advance_f04/test_capital_exposure_mutation_provenance.py) ·
 **Date:** 2026-12-09 · **Evidence class:** A2 regression over non-normative companions
 
-This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 57 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
+This is a non-normative, stdlib-only assertion map with invariant IDs **I1–I5** (separate from the merged C1–C8 frozen-claim map). It walks every published reference declared by the 58 merged Capital companion families, decodes JSON-encoded `canonical_state` strings in place, excludes historical duplicate receipts (F04 §7.3), and checks that refund acceptance/movement, payout/effect, distribution and reconcile/restore observations do not mutate frozen F04 exposure or claim capacity. It is **not** a review, an acceptance, a semantic qualification, a product decision or an authority to expose, mutate or execute anything.
 
 ## Counts
 
-`Counts: units_total=1096 units_checked=292 units_skipped=804 findings=0 class_b=0 packs=57`
+`Counts: units_total=1158 units_checked=326 units_skipped=832 findings=0 class_b=0 packs=58`
 
 | Metric | Value |
 |---|---:|
-| Companion packs | 57 |
-| Published units walked (result refs + observation refs) | 1096 |
-| Units with at least one checked invariant (I1–I4) | 292 |
-| Units with every applied invariant skipped | 804 |
+| Companion packs | 58 |
+| Published units walked (result refs + observation refs) | 1158 |
+| Units with at least one checked invariant (I1–I4) | 326 |
+| Units with every applied invariant skipped | 832 |
 | Findings (class C candidates) | 0 |
 | Class B observations | 0 |
-| Skipped (unit, invariant) records | 4438 |
+| Skipped (unit, invariant) records | 4634 |
 
 A unit is one published reference from the companion index (an entry `result_ref` or an observation `ref`). Every skipped unit is labelled explicitly by reason in `skipped_units` of the JSON record and is never counted as a pass.
 
@@ -40,11 +40,11 @@ A unit is one published reference from the companion index (an entry `result_ref
 
 | Invariant | checked | skipped_missing_field | skipped_missing_identifier | skipped_no_preceding_checkpoint | skipped_no_observation_pair | skipped_unclassified_step | skipped_duplicate_checkpoint | skipped_link_target | skipped_linked_predecessor_mismatch | class_b_undefined |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| I1 | 290 | 466 | 0 | 72 | 0 | 0 | 262 | 2 | 4 | 0 |
-| I2 | 290 | 466 | 0 | 72 | 0 | 0 | 262 | 2 | 4 | 0 |
-| I3 | 84 | 466 | 0 | 72 | 206 | 0 | 262 | 2 | 4 | 0 |
-| I4 | 86 | 479 | 0 | 95 | 154 | 0 | 278 | 2 | 2 | 0 |
-| I5 | 292 | 383 | 0 | 97 | 25 | 0 | 293 | 2 | 4 | 0 |
+| I1 | 324 | 474 | 0 | 78 | 0 | 0 | 276 | 2 | 4 | 0 |
+| I2 | 324 | 474 | 0 | 78 | 0 | 0 | 276 | 2 | 4 | 0 |
+| I3 | 90 | 474 | 0 | 78 | 234 | 0 | 276 | 2 | 4 | 0 |
+| I4 | 92 | 493 | 0 | 97 | 180 | 0 | 292 | 2 | 2 | 0 |
+| I5 | 326 | 391 | 0 | 99 | 29 | 0 | 307 | 2 | 4 | 0 |
 
 Skip reasons are explicit and never count as passes: `skipped_missing_field` (required field absent), `skipped_missing_identifier` (exposure/face amount without `advance_id`/`claim_id`), `skipped_no_preceding_checkpoint` (isolated or first checkpoint in scenario and no documented cross-pack link), `skipped_no_observation_pair` (credit/settlement transition outside the I3/I4 observation categories), `skipped_unclassified_step` (operation/step token outside the frozen classification sets), `skipped_duplicate_checkpoint` (observation unit already consumed by a joined or enclosing entry checkpoint), `skipped_link_target` (unit is itself the documented predecessor target), and `skipped_linked_predecessor_mismatch` (the documented target resolved but carried no sample for the unit `advance_id`/`claim_id`).
 
@@ -110,7 +110,8 @@ Skip reasons are explicit and never count as passes: `skipped_missing_field` (re
 | 54 | `capital_shared_exposure_reconcile_completeness` | 16 | 2 | 14 | 9 | ok | ok | ok | ok | ok |
 | 55 | `capital_refund_after_resale_exposure` | 1 | 1 | 0 | 8 | ok | ok | ok | ok | ok |
 | 56 | `capital_default_sibling_reads` | 18 | 0 | 18 | 8 | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev | skip:no-prev |
-| 57 | `capital_equal_member_substitution` | 3 | 0 | 3 | 3 | skip:missing | skip:missing | skip:missing | skip:no-prev | skip:no-prev |
+| 57 | `capital_default_repayment_order` | 62 | 34 | 28 | 9 | ok | ok | ok | ok | ok |
+| 58 | `capital_equal_member_substitution` | 3 | 0 | 3 | 3 | skip:missing | skip:missing | skip:missing | skip:no-prev | skip:no-prev |
 
 ## Cross-pack checkpoint links
 
