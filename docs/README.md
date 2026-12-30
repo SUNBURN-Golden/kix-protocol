@@ -1366,3 +1366,5 @@ links the vectors and [local verification](../validation/2026-12-27-plan-capital
 - [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-equal-member-substitution) · [Builder evidence](../validation/2026-12-27-plan-capital-equal-member-substitution/README.md)
 
 - [Protocol validation for plan-plan-capital-equal-outstanding-capacity](../validation/2026-12-27-plan-plan-capital-equal-outstanding-capacity/README.md)
+
+- [Protocol validation for plan-capital-overcapture-claim-isolation](../validation/2026-12-27-plan-capital-overcapture-claim-isolation/README.md)
