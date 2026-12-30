@@ -9806,6 +9806,51 @@
           "ref": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/restore_checks"
         }
       ]
+    },
+    {
+      "id": "capital_equal_member_substitution",
+      "shape": "self_contained_comparisons",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json",
+        "sha256": "073c2b89798cc00b99793192736ae13cb55b6426d264a8fbcaf8f2a6ed46cb2d",
+        "gitBlob": "4db27e79ab27e90c98c08f9591726a0862633c2d"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json",
+        "sha256": "073c2b89798cc00b99793192736ae13cb55b6426d264a8fbcaf8f2a6ed46cb2d",
+        "gitBlob": "4db27e79ab27e90c98c08f9591726a0862633c2d"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_equal_member_substitution.py",
+        "symbol": "CapitalEqualMemberSubstitutionTests.test_equal_member_substitution"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital equal member substitution"
+        }
+      ],
+      "limitations": [
+        "Equal totals cannot identify caller-supplied members. Reconciliation completeness remains NOT_BOUND. The synthetic limit grants no authority. Astra product limits and tolerance remain UNDETERMINED."
+      ],
+      "entries": [
+        {
+          "case_id": "first_only",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result"
+        },
+        {
+          "case_id": "second_only",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/1/expected_result"
+        },
+        {
+          "case_id": "full",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/2/expected_result"
+        }
+      ],
+      "observations": []
     }
   ],
   "supporting_evidence": [

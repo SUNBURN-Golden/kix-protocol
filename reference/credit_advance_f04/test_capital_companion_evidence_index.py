@@ -444,6 +444,10 @@ PACKS = (
      'CapitalDefaultRepaymentOrderTests.test_complete_history_vectors',
      'Capital default and partial repayment order',
      ('D1_repayment_before_default', 'D2_default_before_repayment'), ((15, 7), (15, 7))),
+    ('capital_equal_member_substitution', 'self_contained_comparisons',
+     'capital_equal_member_substitution_vectors_v1.json', 'capital_equal_member_substitution_vectors_v1.json',
+     'test_capital_equal_member_substitution.py', 'CapitalEqualMemberSubstitutionTests.test_equal_member_substitution',
+     'Capital equal member substitution', ('first_only', 'second_only', 'full'), ()),
 )
 ORDERED_CHECKPOINTS = {
     'capital_payout_exposure': (
@@ -504,6 +508,10 @@ NON_CLAIMS = [
 ]
 LIMITATIONS = {
     DEFAULT_ORDER_FAMILY: ['Synthetic retained exposure only. No automatic collection, repair or product limit.'],
+    'capital_equal_member_substitution': [
+        'Equal totals cannot identify caller-supplied members. Reconciliation completeness remains NOT_BOUND. '
+        'The synthetic limit grants no authority. Astra product limits and tolerance remain UNDETERMINED.',
+    ],
     'settlement_credit_boundary': ['Literal settlement claim copied into F04; frozen face, separate refund obligation and reconciliation gap provide no repair or authority.'],
     'economics_credit_consumer': ['P, F and FD are distinct synthetic histories; economics distribution refusal and settlement phase are separate facts; acceptance does not repay credit.'],
     'capital_refusal': ['51 source-cited reference-only observer refusals; omitted keywords, nulls, booleans and floating numbers retain their original meanings; no new error precedence.'],
@@ -1103,6 +1111,14 @@ def _expected_associations(spec, source, output):
                              keywords_ref=prefix + '/keywords', result_ref=prefix + '/expected_error')
             else:
                 entry['result_ref'] = prefix + '/expected_result'
+            if family == 'capital_equal_member_substitution':
+                members = ((0,), (1,), (0, 1))[i]
+                refs = [ipath + f'#/checkpoint/credit_views/{j}' for j in members]
+                _check(case['view_refs'] == refs, 'S6 member references')
+                expected_ids = [f'adv-gap-{j + 1}' for j in members]
+                _check([_resolve({ipath: source}, ref)['advance_id'] for ref in refs] == expected_ids
+                       and case['expected_result']['ok']['claims'][0]['advance_ids'] == expected_ids,
+                       'S6 member identities')
             if family == COMPETING_DRAW_FAMILY:
                 order = (('adv-a', 'adv-b'), ('adv-b', 'adv-a'))[i]
                 observations.extend(_competing_draw_observations(case, prefix, order))
@@ -1887,11 +1903,11 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
             validate_index(document, lambda p: raw if p == path else _read(p))
 
     def test_complete_index(self):
-        self.assertEqual(validate_index(self.document), 604)
-        self.assertEqual(len(self.document['packs']), 57)
+        self.assertEqual(validate_index(self.document), 607)
+        self.assertEqual(len(self.document['packs']), 58)
         self.assertEqual([len(p['entries']) for p in self.document['packs']],
                          [98, 54, 51, 53, 63, 27, 33, 24, 15, 20, 13, 4, 4, 2, 2, 3, 4, 3, 3, 2, 2, 2, 2, 2, 2,
-                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 44])
+                          2, 2, 5, 3, 4, 2, 1, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 6, 2, 2, 2, 3, 1, 3, 44, 3])
         self.assertEqual(sum(len(p['observations']) for p in self.document['packs']), 551)
         self.assertEqual(sum(len(p['entries']) for p in self.document['supporting_evidence']), 12)
 
@@ -2061,6 +2077,24 @@ class CapitalCompanionEvidenceIndexTests(unittest.TestCase):
         self._detached(index, 'input', lambda d: d['cases'].reverse(), 'case membership/order')
         self._detached(index, 'input', lambda d: d['cases'][0].__setitem__('expected_result', {}),
                        'complete result envelope')
+
+    def test_equal_member_crossed_references(self):
+        family = 'capital_equal_member_substitution'
+        pos = next(i for i, p in enumerate(self.document['packs']) if p['id'] == family)
+
+        def cross(document):
+            first, second = document['packs'][pos]['entries'][:2]
+            first[field], second[field] = second[field], first[field]
+
+        for field in ('input_ref', 'result_ref'):
+            self._reject(cross, 'entry membership/association/order/type: ' + family)
+
+        def substitute(source):
+            first, second = source['cases'][:2]
+            first[field] = second[field]
+
+        for field, error in [('view_refs', 'S6 member references'), ('expected_result', 'S6 member identities')]:
+            self._detached(pos, 'input', substitute, error)
 
     def test_omitted_exposure_members_crossed_references(self):
         def swap(document, prefix, field):

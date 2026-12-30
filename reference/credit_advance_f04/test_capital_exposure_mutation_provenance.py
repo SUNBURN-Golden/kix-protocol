@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 57 indexed Capital companion families
+Stdlib-only regression over the 58 indexed Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -64,10 +64,10 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 57,
-    'units_total': 1155,
+    'packs': 58,
+    'units_total': 1158,
     'units_checked': 326,
-    'units_skipped': 829,
+    'units_skipped': 832,
     'findings': 0,
     'class_b': 0,
 }
@@ -136,12 +136,20 @@ class MapCoverageTests(unittest.TestCase):
             ['I1', 'I2', 'I3', 'I4', 'I5'])
         self.assertTrue(set(INVARIANTS).isdisjoint(set(c_support.INVARIANTS)))
 
+    def test_equal_member_reports_have_no_predecessor(self):
+        pack = next(p for p in _COMMITTED_MAP['packs'] if p['id'] == 'capital_equal_member_substitution')
+        self.assertEqual(pack['counts'], {'units': 3, 'checked': 0, 'skipped': 3})
+        for invariant, statuses in pack['status_counts'].items():
+            reason = ('skipped_no_preceding_checkpoint' if invariant.startswith(('I4_', 'I5_'))
+                      else 'skipped_missing_field')
+            self.assertEqual(statuses[reason], 3, invariant)
+
     def test_map_has_all_57_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 57)
-        self.assertEqual(len(set(ids)), 57)
+        self.assertEqual(len(ids), 58)
+        self.assertEqual(len(set(ids)), 58)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(

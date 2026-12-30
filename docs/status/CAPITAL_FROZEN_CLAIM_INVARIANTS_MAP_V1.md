@@ -6,7 +6,7 @@
 **Date:** 2026-12-08 · **Evidence class:** A2 regression over non-normative companions
 
 This is a non-normative, stdlib-only assertion map. It walks every published
-reference declared by the 57 merged Capital companion families and asserts only
+reference declared by the 58 merged Capital companion families and asserts only
 the relations the F04 and F01–F03 contracts already state for fields a pack
 actually carries. JSON-encoded `canonical_state` strings are decoded and walked
 in place. It is **not** a review, an acceptance, a semantic
@@ -15,13 +15,13 @@ anything.
 
 ## Counts
 
-`Counts: units_total=1155 units_checked=927 units_skipped=228 findings=0 class_b=0 packs=57`
+`Counts: units_total=1158 units_checked=930 units_skipped=228 findings=0 class_b=0 packs=58`
 
 | Metric | Value |
 |---|---:|
-| Companion packs | 57 |
-| Published units walked (result refs + observation refs) | 1155 |
-| Units with at least one checked invariant | 927 |
+| Companion packs | 58 |
+| Published units walked (result refs + observation refs) | 1158 |
+| Units with at least one checked invariant | 930 |
 | Units with every applied invariant skipped | 228 |
 | Findings (class C candidates) | 0 |
 | Class B observations | 0 |
@@ -47,14 +47,14 @@ the eight assertions can read; a missing field is never counted as a pass.
 
 | Invariant | checked | skipped_missing_field | skipped_expected_negative_input | skipped_no_complete_note_journal | skipped_unfrozen_pre_draw | skipped_single_snapshot | class_b_undefined |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| C1 | 705 | 422 | 28 | 0 | 0 | 0 | 0 |
-| C2 | 279 | 876 | 0 | 0 | 0 | 0 | 0 |
-| C3 | 563 | 469 | 28 | 0 | 95 | 0 | 0 |
-| C4 | 619 | 520 | 0 | 0 | 0 | 16 | 0 |
-| C5 | 910 | 217 | 28 | 0 | 0 | 0 | 0 |
-| C6 | 301 | 854 | 0 | 0 | 0 | 0 | 0 |
-| C7 | 474 | 653 | 28 | 0 | 0 | 0 | 0 |
-| C8 | 74 | 1053 | 28 | 0 | 0 | 0 | 0 |
+| C1 | 708 | 422 | 28 | 0 | 0 | 0 | 0 |
+| C2 | 279 | 879 | 0 | 0 | 0 | 0 | 0 |
+| C3 | 563 | 472 | 28 | 0 | 95 | 0 | 0 |
+| C4 | 619 | 523 | 0 | 0 | 0 | 16 | 0 |
+| C5 | 913 | 217 | 28 | 0 | 0 | 0 | 0 |
+| C6 | 304 | 854 | 0 | 0 | 0 | 0 | 0 |
+| C7 | 474 | 656 | 28 | 0 | 0 | 0 | 0 |
+| C8 | 74 | 1056 | 28 | 0 | 0 | 0 | 0 |
 
 `skipped_unfrozen_pre_draw` is explicit, not a pass: an advance view before its
 first accepted note (including `REJECTED`/`CANCELLED` before a draw) has no
@@ -129,6 +129,7 @@ present. `Fields` counts the invariant-bearing field names the pack contributes.
 | 55 | `capital_refund_after_resale_exposure` | 1 | 1 | 0 | 32 | ok | ok | ok | ok | ok | ok | ok | ok |
 | 56 | `capital_default_sibling_reads` | 18 | 18 | 0 | 23 | ok | skip:missing | ok | ok | ok | skip:missing | skip:missing | skip:missing |
 | 57 | `capital_default_repayment_order` | 62 | 58 | 4 | 29 | ok | ok | ok | ok | ok | ok | ok | skip:missing |
+| 58 | `capital_equal_member_substitution` | 3 | 3 | 0 | 6 | ok | skip:missing | skip:missing | skip:missing | ok | ok | skip:missing | skip:missing |
 
 ## Class B and class C observations
 
