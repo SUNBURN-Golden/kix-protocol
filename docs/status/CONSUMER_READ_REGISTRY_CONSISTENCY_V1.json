@@ -89,7 +89,7 @@
       {
         "id": "commerce_consumer_interface_map",
         "path": "docs/status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.json",
-        "sha256": "e3f37f48078272f2140042f28dc50f001ae859ff413010c83c4eb4873068a573",
+        "sha256": "9c6821ecd964f01f154094ceb02733fdbcdb14c5362a628be4dd4ea44086037e",
         "sections": [
           {
             "path": "owner_decided_reads.items",

@@ -1568,7 +1568,7 @@ class _RoutedResaleReadCase(_BoundResaleReadCase):
     def _dispatch_gate(self, store):
         return self._enable_inline_reads(super()._dispatch_gate(store))
 
-    def _listing_page_contract(self, vector):
+    def _routed_read_contract(self, vector):
         self.assertEqual(vector['binding_index'], COMMERCE_READ_TRANSPORT)
         index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
         digest, method, path, query = (vector[key] for key in ('manifest_sha256', 'method', 'path', 'query'))
@@ -1775,6 +1775,123 @@ class WatermarkRefusalPairTests(_RoutedResaleReadCase):
                     self.assertEqual(reply, expected['body'])
 
 
+class ValidCutSemanticsTests(_RoutedResaleReadCase):
+    def test_published_valid_cut_semantics(self):
+        from integration_gate.schema import parse_envelope
+
+        vector = json.loads((COMMERCE_VECTORS / 'commerce-valid-cut-semantics.vectors.json').read_bytes())
+        point, recovery = 'get_settlement', 'get_operation_recovery'
+        routes = {row['query']: row for row in vector['routes']}
+        contracts = {query: self._routed_read_contract({**vector, **route})
+                     for query, route in routes.items()}
+        manifest = contracts[point][0]
+        replay, source = self._pinned_resale_replay(manifest, vector['replay_ref'])
+        gate = self._replay_resale_setup(replay, {row['id']: row for row in source['vectors']})
+        write = vector['write']
+        self.assertEqual(write['actor'], replay['recovery']['actor'])
+        subject = routes[recovery]['subject']
+        organizer, = [row for row in replay['bound_reads'] if row['id'] == 'settlement-organizer']
+
+        def read(query, request, expected):
+            _, openapi, request_schema, response_schema = contracts[query]
+            self.assertTrue(self._matches_schema(request_schema, request, openapi), request)
+            before = commerce.snapshot(gate.fsm)
+            self.assertEqual(before.keys(), {'reservation', 'resale', 'settlement', 'admission', 'credit'})
+            gate.on_core.reset_mock()
+            with patch.object(gate, 'perform_read', wraps=gate.perform_read) as dispatch:
+                status, reply, observation = self._route_read(gate, vector['method'], routes[query]['path'], request)
+            gate.on_core.assert_called_once()
+            dispatch.assert_called_once_with(query, request)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(status, expected['http_status'], reply)
+            self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
+            if 'body' in reply:
+                payload = commerce.canonical({'query': query, 'input': request}).encode('utf-8')
+                self.assertEqual(reply['query_digest'], hashlib.sha256(payload).hexdigest())
+            return deepcopy(reply)
+
+        replies = {}
+        captures = {row['after_step']: row for row in vector['captures']}
+        for step in replay['bound_companion']:
+            if step['id'] == write['step_id']:
+                self.assertEqual(subject['action'], step['action'])
+                self.assertEqual(subject['id'], step['body'][subject['field']])
+                envelope = {'operationId': write['operation_id'], 'actor': write['actor'],
+                            'action': step['action'], 'body': step['body']}
+                status, receipt, _ = gate.perform(
+                    *parse_envelope(envelope, self.catalogue.commands), trace_id=write['trace_id'],
+                )
+                self.assertEqual(status, 200, receipt)
+                self.assertIs(receipt['duplicate'], False)
+                self.assertEqual(receipt['settlement']['phase'], 'COMMITTED')
+                first_receipt = commerce.canonical(receipt).encode('utf-8')
+            else:
+                self._replay_bound_resale_step(gate, write['actor'], step)
+
+            if step['id'] in captures:
+                capture = captures[step['id']]
+                self.assertEqual(capture['read_id'], organizer['id'])
+                expected = capture['expected']
+                reply = read(point, organizer['request'], expected)
+                replies[capture['id']] = reply
+                self.assertEqual(reply['body']['phase'], expected['phase'])
+                cut = self._pointer_value(reply, capture['watermark_ref'][1:])
+                self.assertEqual(cut, {**capture['expected_watermark'],
+                                       'generation': cut['generation'], 'token': cut['token']})
+                self.assertEqual(cut['journal_entries'], len(commerce.snapshot(gate.fsm)['settlement'][1]))
+                if capture['id'] == 'covering':
+                    self.assertEqual(reply['body']['commit_movement_id'], expected['commit_movement_id'])
+                    break
+
+        early, covering = (replies[key]['accepted_through'] for key in ('early', 'covering'))
+        self.assertEqual(early['generation'], covering['generation'])
+        self.assertNotEqual(early['token'], covering['token'])
+
+        def resolve(ref):
+            name, pointer = ref.split('#')
+            return deepcopy(self._pointer_value(replies[name], pointer))
+
+        def assert_result(expected, result):
+            if 'body_from' in expected:
+                self.assertEqual(result, resolve(expected['body_from']))
+            elif 'receipt_from' in expected:
+                self.assertEqual(expected['receipt_from'], write['operation_id'])
+                body = dict(result)
+                recovered = body.pop('receipt')
+                self.assertEqual(body, expected['body'])
+                self.assertEqual(commerce.canonical(recovered).encode('utf-8'), first_receipt)
+            else:
+                self.assertEqual(result, {'status': 'UNKNOWN', 'retry_granted': False})
+                self.assertEqual(result, expected['body'])
+
+        cases = {row['id']: row for row in vector['cases']}
+        for name, case in cases.items():
+            query, expected = case['query'], case['expected']
+            field = routes[query]['watermark_at'][1:]
+            request = {field: resolve(case[field + '_from'])}
+            if query == point:
+                request.update(organizer['request'])
+            else:
+                selector = case['selector']
+                request.update({'actor': write['actor'], 'subject': subject, selector: write[selector]})
+            self.assertEqual(request[field], covering if 'receipt_from' in expected else early)
+            reply = read(query, request, expected)
+            replies[name] = reply
+            if query == recovery and 'receipt_from' not in expected:
+                assert_result(expected, reply)  # UNKNOWN must be bare.
+            else:
+                self.assertEqual(reply['accepted_through'], covering)
+                assert_result(expected, reply['body'])
+
+        # Change only the predicted result, keeping the routed requests intact.
+        for control in vector['negative_controls']:
+            expected = cases[control['case']]['expected']
+            prediction = resolve(control['substitute_body_from'])
+            with self.assertRaises(AssertionError, msg=control):
+                assert_result(expected, prediction)
+
+
 class ListingPageSchemaTests(_RoutedResaleReadCase):
     def test_published_listing_page_schema(self):
         vector_path = COMMERCE_VECTORS / 'commerce-listing-page-schema.vectors.json'
@@ -1857,7 +1974,7 @@ class DefaultListingPageTests(_RoutedResaleReadCase):
         vector_path = COMMERCE_VECTORS / 'commerce-default-listing-page.vectors.json'
         vector = json.loads(vector_path.read_bytes())
         method, path, query = (vector[key] for key in ('method', 'path', 'query'))
-        manifest, openapi, _, schema = self._listing_page_contract(vector)
+        manifest, openapi, _, schema = self._routed_read_contract(vector)
         gate, clock, accept_listing = self._listing_page_setup(vector, manifest, 'default-page')
 
         completed = 0
@@ -1906,7 +2023,7 @@ class FilteredListingPagesTests(_RoutedResaleReadCase):
         vector_path = COMMERCE_VECTORS / 'commerce-filtered-listing-pages.vectors.json'
         vector = json.loads(vector_path.read_bytes())
         method, path, query = (vector[key] for key in ('method', 'path', 'query'))
-        manifest, openapi, request_schema, response_schema = self._listing_page_contract(vector)
+        manifest, openapi, request_schema, response_schema = self._routed_read_contract(vector)
         gate, clock, accept_listing = self._listing_page_setup(vector, manifest, 'filtered-page')
         self.assertEqual(clock, 1000000)
 
@@ -1978,9 +2095,9 @@ class ListingPageWatermarkTests(_RoutedResaleReadCase):
 
         vector = json.loads((COMMERCE_VECTORS / 'commerce-listing-page-watermarks.vectors.json').read_bytes())
         write = vector['settlement_write']
-        manifest, openapi, page_request, page_response = self._listing_page_contract(vector)
+        manifest, openapi, page_request, page_response = self._routed_read_contract(vector)
         recovery = {**vector, 'path': write['path'], 'query': 'get_operation_recovery'}
-        _, recovery_api, cut_request, cut_response = self._listing_page_contract(recovery)
+        _, recovery_api, cut_request, cut_response = self._routed_read_contract(recovery)
 
         def read(gate, route, request, api, request_schema, response_schema, source):
             self.assertTrue(self._matches_schema(request_schema, request, api), request)
