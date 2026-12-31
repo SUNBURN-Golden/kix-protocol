@@ -4943,6 +4943,63 @@ test("published point-query invocation conformance: positives dispatch once", ()
   assert.equal(calls.length, 10);
 });
 
+test("point-query response roundtrip: dispatch and association", () => {
+  const path = "sdk/conformance/vectors/point-query-response-roundtrip.vectors.json";
+  const fixture = JSON.parse(read(path));
+  assert.equal(fixture.record_schema_version, "kix-point-query-response-roundtrip/1");
+  assert.equal(fixture.invocation_ref, "sdk/conformance/vectors/point-query-invocation.vectors.json");
+  const bytes = read(fixture.invocation_ref);
+  assert.equal(fixture.invocation_sha256, sha256Hex(bytes));
+  const invocation = JSON.parse(bytes);
+  for (const key of ["normative", "profile_revision", "manifest_sha256", "method", "path",
+    "grants", "semantic_consumer_status"]) {
+    assert.equal(fixture[key], invocation[key], key);
+  }
+  for (const published of [MANIFEST_PATH, PROFILE_PATH]) {
+    assert.ok(!JSON.parse(read(published)).vectors.some((row) => row.path === path));
+  }
+  assert.equal(fixture.binding_index, COMMERCE_READ_BINDINGS);
+  const { bindings } = JSON.parse(read(fixture.binding_index));
+  const names = fixture.vectors.map(({ query }) => query);
+  assert.equal(new Set(names).size, 10);
+  assert.deepEqual(names, Object.keys(READ_COMMAND_MACHINES));
+  assert.deepEqual(names, invocation.queries.map(({ name }) => name));
+
+  const calls = [];
+  const client = createLocalCallClient({
+    transport(envelope) {
+      calls.push(structuredClone(envelope));
+      return structuredClone(fixture.vectors.find((row) => row.query === envelope.action).response);
+    },
+  });
+  for (const [i, row] of fixture.vectors.entries()) {
+    const { name, actor, operation_id: operationId, body, source_ref, machine } = invocation.queries[i];
+    assert.equal(row.source_ref, source_ref, name);
+    assert.equal(row.machine, machine, name);
+    assert.equal(machine, READ_COMMAND_MACHINES[name], name);
+    assert.deepEqual(row.request, { operationId, actor, action: name, body }, name);
+    const key = readBindingKey({ ...fixture, query: name });
+    const matches = bindings.filter((binding) => readBindingKey(binding) === key);
+    assert.equal(matches.length, 1, name);
+    assert.equal(matches[0].response_ref, fixture.response_ref, name);
+    assert.deepEqual(Object.keys(row.response).sort(), [...matches[0].response_envelope[0].keys].sort(), name);
+    assert.equal(row.status, 200, name);
+    assert.equal(row.response.query, name, name);
+    assert.equal(row.response.query_digest, sha256Hex(readQueryDigestBytes(row, true)), name);
+    const [sourcePath, fragment] = source_ref.split("#");
+    const { expected } = pointerValue(JSON.parse(read(sourcePath)), `#${fragment}`);
+    assert.deepEqual(row.response.result, expected.ok.body, name);
+    assert.deepEqual(row.response.accepted_through, expected.ok.accepted_through, name);
+    const request = structuredClone(row.request);
+    const result = client.invoke(request);
+    assert.equal(calls.length, i + 1, name);
+    assert.deepEqual(calls[i], row.request, name);
+    assert.deepEqual(request, row.request, name);
+    assert.deepEqual(result, row.response, name);
+  }
+  assert.equal(calls.length, 10);
+});
+
 test("published point-query invocation conformance: negatives reject before transport", () => {
   const vectorPath = "sdk/conformance/vectors/point-query-invocation.vectors.json";
   const vector = JSON.parse(read(vectorPath));

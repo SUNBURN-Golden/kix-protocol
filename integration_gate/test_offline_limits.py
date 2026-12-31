@@ -1071,6 +1071,120 @@ class ReadQueryDigestTests(_BoundResaleReadCase):
                 self.assertNotEqual(digests['hangul-nfc'], digests['hangul-nfd'], key)
 
 
+class PointQueryResponseRoundtripTests(_BoundResaleReadCase):
+    def setUp(self):
+        from integration_gate.catalogue import load_catalogue
+        from reference.read_model.generate_fixtures import SEED, build_scenario
+
+        fixture = json.loads((COMMERCE_VECTORS / 'point-query-response-roundtrip.vectors.json').read_bytes())
+        self.assertEqual(fixture['invocation_ref'], 'sdk/conformance/vectors/point-query-invocation.vectors.json')
+        invocation = self._pinned_json(fixture['invocation_ref'], fixture['invocation_sha256'])
+        self.catalogue = load_catalogue(ROOT)
+        self.specs = json.loads((ROOT / 'docs/contracts/openapi/fsm-command-contract.json').read_bytes())['queries']
+        names = [row['query'] for row in fixture['vectors']]
+        self.assertEqual(len(set(names)), 10)
+        self.assertEqual(names, list(self.specs))
+        self.assertEqual(names, self.catalogue.read_names)
+        self.assertEqual(names, [row['name'] for row in invocation['queries']])
+        self.inputs = dict(zip(names, invocation['queries']))
+        self.rows = dict(zip(names, fixture['vectors']))
+        self.negatives = fixture['negative_cases']
+
+        path, pointer = fixture['response_ref'].split('#')
+        self.keys = self._pointer_value(json.loads((ROOT / path).read_bytes()), pointer)['keys']
+        self.assertEqual(len(set(self.keys)), 6)
+        index = json.loads((ROOT / COMMERCE_READ_TRANSPORT).read_bytes())
+        local = [b for b in index['bindings'] if (b['manifest_sha256'], b['method'], b['path']) ==
+                 (READ_MODEL_REFERENCE_MANIFEST_SHA256, 'POST', '/x-kix-contract-only/local-call')]
+        self.assertCountEqual([b['query'] for b in local], names)
+        for binding in local:
+            self.assertEqual(binding['response_ref'], fixture['response_ref'])
+            self.assertEqual(binding['response_envelope'], [{'keys': self.keys}])
+
+        self.gate = self._dispatch_gate(store=None)
+        # Keep the linked primary machines together. This bypasses guarded write setup.
+        machines = build_scenario(SEED)['machines']
+        self.gate.fsm.machines = {name: machines[name] for name in self.gate.fsm.machines}
+
+    def _snapshot(self):
+        clocks = {name: getattr(machine, '_now', None) for name, machine in self.gate.fsm.machines.items()}
+        return deepcopy((commerce.snapshot(self.gate.fsm), clocks))
+
+    def _check_row(self, name, row):
+        spec = self.specs[name]
+        invocation = self.inputs[name]
+        self.assertEqual(row['machine'], spec['machine'])
+        self.assertEqual(row['source_ref'], invocation['source_ref'])
+        path, pointer = row['source_ref'].split('#')
+        source = self._pointer_value(json.loads((ROOT / path).read_bytes()), pointer)
+        self.assertEqual(source['query'], name)
+        self.assertEqual(source['actor'], invocation['actor'])
+        subject = source['input']['subject_id']
+        kwargs = source['input']['kwargs']
+        body = {spec['subject_field']: subject, **kwargs}
+        self.assertEqual(body, invocation['body'])
+        request = dict(operationId=invocation['operation_id'], actor=source['actor'], action=name, body=body)
+        self.assertEqual(row['request'], request, 'request binding')
+        canonical = json.dumps({'action': name, 'body': body}, sort_keys=True, ensure_ascii=False,
+                               separators=(',', ':'), allow_nan=False)
+        digest = hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+        self.assertEqual(row['response']['query'], name, 'response association')
+        self.assertEqual(row['response']['query_digest'], digest, 'digest drift')
+
+        machine = self.gate.fsm.machines[spec['machine']]
+        before = self._snapshot()
+        watermark = {'journal_entries': len(machine.export_journal())}
+        if getattr(machine, '_now', None) is not None:
+            watermark['logical_time_ms'] = machine._now
+        status, response = self._local_call(self.gate, row['request'])
+        self.assertEqual(self._snapshot(), before)
+        self.assertEqual(row['request'], request)
+        self.assertEqual(status, 200)
+        self.assertEqual(row['status'], status)
+        self.assertCountEqual(response, self.keys)
+        direct = getattr(machine, spec['method'])(subject, **kwargs)
+        self.assertEqual(self._snapshot(), before)
+        candidate = source['expected']['ok']
+        self.assertEqual(candidate['query_digest'], 'NOT_BOUND')
+        self.assertEqual(candidate['accepted_through'], watermark)
+        self.assertEqual(candidate['body'], direct)
+        self.assertEqual(response, {
+            'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
+            'query': name, 'query_digest': digest, 'accepted_through': watermark, 'result': direct,
+        })
+        self.assertEqual(row['response'], response)
+
+    def test_all_point_query_responses(self):
+        for name, row in self.rows.items():
+            with self.subTest(query=name):
+                self._check_row(name, row)
+
+    def test_roundtrip_negative_controls(self):
+        diagnostics = {'swap_subjects': 'request binding', 'swap_responses': 'response association',
+                       'digest_drift': 'digest drift'}
+        self.assertCountEqual([case['kind'] for case in self.negatives], diagnostics.keys())
+        for case in self.negatives:
+            kind = case['kind']
+            with self.subTest(kind=kind):
+                rows = deepcopy(self.rows)
+                if kind == 'digest_drift':
+                    name, = case['queries']
+                    response = rows[name]['response']
+                    digest = response['query_digest']
+                    response['query_digest'] = ('1' if digest[0] == '0' else '0') + digest[1:]
+                else:
+                    left, right = (rows[name] for name in case['queries'])
+                    if kind == 'swap_subjects':
+                        a, b = left['request']['body'], right['request']['body']
+                        a['right_id'], b['right_id'] = b['right_id'], a['right_id']
+                    else:
+                        left['response'], right['response'] = right['response'], left['response']
+                for name in case['queries']:
+                    with self.assertRaisesRegex(AssertionError, diagnostics[kind]):
+                        self._check_row(name, rows[name])
+                    self._check_row(name, self.rows[name])
+
+
 class ResalePointResponseTests(_BoundResaleReadCase):
     def test_bound_point_response_schemas(self):
         from integration_gate.constants import LOCAL_CALL_PATH
