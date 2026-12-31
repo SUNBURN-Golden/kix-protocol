@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check protocol.yml wiring and checker citations using only the stdlib.
+"""Check KIX/KTX triggers, concurrency and protocol.yml checker wiring using the stdlib.
 
 Every scripts/check_*.py must run plain and with --self-test. The fixed
 stage-5 exception must run only its self-test: CI is not the pinned host.
@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = '.github/workflows/protocol.yml'
+KERNEL_WORKFLOW = '.github/workflows/ktx-kernel.yml'
 SCRIPT_GLOB = 'scripts/check_*.py'
 DOC_GLOBS = (
     'docs/status/*EVIDENCE_MAP*.md',
@@ -33,6 +34,44 @@ INVOKE = re.compile(
 CITE = re.compile(r'\bcheck_[A-Za-z0-9_]+\.py\b')
 
 
+def check_events(path, text):
+    """Match complete top-level blocks in the repository's fixed YAML style."""
+    blocks = {'on': [], 'concurrency': []}
+    section = None
+    for line in text.splitlines():
+        line = line.rstrip()
+        if not line or line.lstrip().startswith('#'):
+            continue
+        if not line[0].isspace():
+            section = line.partition(':')[0]
+        if section in blocks:
+            blocks[section].append(line)
+
+    events = [
+        'on:',
+        '  push:',
+        '    branches: [main]',
+        '  pull_request:',
+        '    types: [opened, synchronize, reopened, ready_for_review]',
+        '  workflow_dispatch:',
+    ]
+    if path == WORKFLOW:
+        events.extend(['  schedule:', "    - cron: '17 3 * * 1'"])
+    prefix = 'kix' if path == WORKFLOW else 'ktx'
+    concurrency = [
+        'concurrency:',
+        '  group: ' + prefix + "-${{ github.workflow }}-"
+        "${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    ]
+    errors = []
+    if blocks['on'] != events:
+        errors.append(path + ': unexpected triggers (check main push, PR types, dispatch and schedule)')
+    if blocks['concurrency'] != concurrency:
+        errors.append(path + ': expected PR ref and cancellation only for PRs, commit SHA otherwise')
+    return errors
+
+
 def parse_invocations(text):
     """Return plain and self-test script basenames; comments do not count."""
     plain, selftest = set(), set()
@@ -46,11 +85,12 @@ def parse_invocations(text):
     return plain, selftest
 
 
-def check(scripts, workflow_text, docs):
+def check(scripts, workflow_text, docs, kernel_text):
     """Return deterministic errors from the supplied file/workflow snapshot."""
     plain, selftest = parse_invocations(workflow_text)
     run = plain | selftest
-    errors = []
+    errors = check_events(WORKFLOW, workflow_text)
+    errors.extend(check_events(KERNEL_WORKFLOW, kernel_text))
     if not scripts:
         errors.append('sanity: no checker scripts')
     if not run:
@@ -90,13 +130,26 @@ def collect(root):
              if path.is_file()}
     docs = {path.relative_to(root).as_posix(): path.read_text(encoding='utf-8')
             for path in sorted(paths)}
-    return scripts, (root / WORKFLOW).read_text(encoding='utf-8'), docs
+    return (scripts, (root / WORKFLOW).read_text(encoding='utf-8'), docs,
+            (root / KERNEL_WORKFLOW).read_text(encoding='utf-8'))
 
 
 def self_test():
     """Require each negative control to report its own rule, not just fail."""
     scripts = {'check_example.py', 'check_stage5_host.py'}
-    workflow = ('name: synthetic\nsteps:\n  - run: |\n'
+    header = """on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+concurrency:
+  group: ktx-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+"""
+    weekly = "  schedule:\n    - cron: '17 3 * * 1'\n"
+    protocol = header.replace('ktx-', 'kix-').replace('concurrency:', weekly + 'concurrency:')
+    workflow = (protocol + 'steps:\n  - run: |\n'
                 '      python3 scripts/check_example.py\n'
                 '      python3 scripts/check_example.py --self-test\n'
                 '      python3 scripts/check_stage5_host.py --self-test\n'
@@ -107,7 +160,7 @@ def self_test():
         'docs/status/TEST_REVIEW_PACK.md': '`check_example.py`',
         'docs/status/TEST_EVIDENCE_MAP_MATRIX.md': '`check_example.py`',
     }
-    baseline = check(scripts, workflow, docs)
+    baseline = check(scripts, workflow, docs, header)
     if baseline:
         print('self-test: synthetic baseline failed: ' + repr(baseline),
               file=sys.stderr)
@@ -147,15 +200,37 @@ def self_test():
         ('no documents', scripts, workflow, {}, 'sanity: no status documents'),
     ]
     for label, files, text, documents, marker in cases:
-        errors = check(files, text, documents)
+        errors = check(files, text, documents, header)
         if not any(error.startswith(marker) for error in errors):
             print('self-test: failed to detect ' + label, file=sys.stderr)
             return 1
         print('self-test: detected ' + label)
 
+    mutations = [
+        ('main push', '  push:\n    branches: [main]\n', '', 'unexpected triggers'),
+        ('dispatch', '  workflow_dispatch:', '  # workflow_dispatch:', 'unexpected triggers'),
+        ('ref for non-PR', 'github.sha', 'github.ref', 'expected PR ref'),
+        ('SHA for PR', 'github.ref', 'github.sha', 'expected PR ref'),
+        ('non-PR cancellation', "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+         'cancel-in-progress: true', 'expected PR ref'),
+    ]
+    for event in ('opened, ', 'synchronize, ', 'reopened, ', ', ready_for_review'):
+        mutations.append(('missing ' + event.strip(', '), event, '', 'unexpected triggers'))
+    count = len(cases)
+    for path, original in ((KERNEL_WORKFLOW, header), (WORKFLOW, workflow)):
+        extra = [('weekly schedule', weekly, '', 'unexpected triggers')] if path == WORKFLOW else []
+        for label, old, new, marker in mutations + extra:
+            changed = original.replace(old, new, 1)
+            errors = check(scripts, changed if path == WORKFLOW else workflow, docs,
+                           changed if path == KERNEL_WORKFLOW else header)
+            if not any(error.startswith(path + ': ' + marker) for error in errors):
+                print('self-test: failed to detect ' + path + ' ' + label, file=sys.stderr)
+                return 1
+            count += 1
+
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        fixtures = {**docs, WORKFLOW: workflow}
+        fixtures = {**docs, WORKFLOW: workflow, KERNEL_WORKFLOW: header}
         fixtures.update({'scripts/' + name: '# synthetic checker\n'
                          for name in scripts})
         # Neither an unrelated doc nor a directory matching the script glob
@@ -167,10 +242,10 @@ def self_test():
             path.write_text(text, encoding='utf-8')
         (root / 'scripts/check_directory.py').mkdir()
         collected = collect(root)
-        if collected != (scripts, workflow, docs) or check(*collected):
+        if collected != (scripts, workflow, docs, header) or check(*collected):
             print('self-test: temporary file fixtures failed', file=sys.stderr)
             return 1
-    print('self-test: pass (%d negative controls)' % len(cases))
+    print('self-test: pass (%d negative controls)' % count)
     return 0
 
 
@@ -181,11 +256,11 @@ def main(argv):
     if argv:
         return self_test()
     try:
-        scripts, workflow, docs = collect(ROOT)
+        scripts, workflow, docs, kernel = collect(ROOT)
     except (OSError, UnicodeError) as error:
         print('ci checker wiring input error: ' + str(error), file=sys.stderr)
         return 1
-    errors = check(scripts, workflow, docs)
+    errors = check(scripts, workflow, docs, kernel)
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
