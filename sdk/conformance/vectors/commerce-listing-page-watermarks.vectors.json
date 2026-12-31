@@ -1,0 +1,56 @@
+{
+  "record_schema_version": "kix-commerce-listing-page-watermarks/1",
+  "normative": false,
+  "profile_revision": "commerce-resale-read-transport-1",
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "method": "POST",
+  "path": "/x-kix-contract-only/read/list_open_listings",
+  "query": "list_open_listings",
+  "setup_ref": "reference/booking_resale_admission/fixtures/commerce_journey_conformance_v1.json",
+  "shows": [{ "show_id": "show-watermarks", "capacity": 2 }],
+  "listings": [
+    { "listing_id": "wm-02", "show_id": "show-watermarks", "slot": 0 },
+    { "listing_id": "wm-01", "show_id": "show-watermarks", "slot": 1 }
+  ],
+  "request": { "actor": "viewer", "limit": 2 },
+  "settlement_write": {
+    "action": "settlement_initiate",
+    "identity_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/unbound_settlement",
+    "body_ref": "reference/read_model/vectors/resale-read-transport.json#/bound_companion/0/body",
+    "path": "/x-kix-contract-only/read/get_operation_recovery"
+  },
+  "captures": [
+    { "id": "a-earlier", "gate": "a", "after_step": "wm-02", "query": "list_open_listings" },
+    { "id": "a-current", "gate": "a", "after_step": "wm-01", "query": "list_open_listings" },
+    { "id": "b-current", "gate": "b", "after_step": "wm-01", "query": "list_open_listings" },
+    { "id": "a-settlement", "gate": "a", "after_step": "settlement_initiate", "query": "get_operation_recovery" }
+  ],
+  "cases": [
+    {
+      "id": "omitted",
+      "expected": { "http_status": 200, "body_from": "a-current#/body", "accepted_through_from": "a-current#/accepted_through" }
+    },
+    {
+      "id": "equal",
+      "minimum_watermark_from": "a-current#/accepted_through",
+      "expected": { "http_status": 200, "body_from": "a-current#/body", "accepted_through_from": "a-current#/accepted_through" }
+    },
+    {
+      "id": "earlier",
+      "minimum_watermark_from": "a-earlier#/accepted_through",
+      "expected": { "http_status": 200, "body_from": "a-current#/body", "accepted_through_from": "a-current#/accepted_through" }
+    },
+    {
+      "id": "foreign-source",
+      "minimum_watermark_from": "a-settlement#/accepted_through",
+      "expected": { "http_status": 422, "body": { "error": "READ_WATERMARK_UNMET", "rejected": true } }
+    },
+    {
+      "id": "foreign-generation",
+      "minimum_watermark_from": "b-current#/accepted_through",
+      "expected": { "http_status": 422, "body": { "error": "READ_WATERMARK_UNMET", "rejected": true } }
+    }
+  ],
+  "control": { "case": "foreign-generation", "replace_expected_from": "equal" }
+}

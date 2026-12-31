@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 56
+read-only discovery metadata for `kix-capital`. It associates 58
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -102,7 +102,9 @@ used. Digests identify bytes and do not authenticate them.
 | capital_shared_exposure_reconcile_completeness | self_contained_comparisons | 3 | 13 |
 | capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
 | capital_default_sibling_reads | self_contained_comparisons | 3 | 15 |
-| **Total** | | **560** | **533** |
+| capital_default_repayment_order | setup_and_history | 44 | 18 |
+| capital_equal_member_substitution | self_contained_comparisons | 3 | 0 |
+| **Total** | | **607** | **551** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1137,3 +1139,21 @@ checks history positions 0, 1 and 9 and repeats the last reads after the
 historical default receipt at position 10. See the
 [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-sibling-reads)
 for the caller-supplied membership and capacity calculation. Group queries remain NOT_BOUND.
+
+## Capital default and partial repayment order
+
+The [replay test](../../reference/credit_advance_f04/test_capital_default_repayment_order.py)
+checks the [T2-derived inputs](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json)
+against [receipts, current snapshots and restore checks](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json).
+Both histories retain the full reservation. Only D1 reduces group exposure
+by 20,000 KRW. The [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-and-partial-repayment-order)
+explains the read boundaries and the synthetic limit.
+
+## Capital equal member substitution
+
+The [comparison pack](../../reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json)
+pairs `first_only` and `second_only` with a `full` control. The
+[replay](../../reference/credit_advance_f04/test_capital_equal_member_substitution.py)
+checks the S6 checkpoint and each caller-supplied member reference. See the
+[field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution)
+for the identical singleton totals and distinct advance IDs.
