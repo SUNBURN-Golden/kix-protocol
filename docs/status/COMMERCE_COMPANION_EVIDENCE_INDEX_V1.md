@@ -2,7 +2,7 @@
 
 The [companion JSON](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json) is a
 **non-normative, builder-authored navigation record** for `kix-commerce-apps`.
-It connects twenty input/outcome pack families (458 steps) to replay tests
+It connects 21 input/outcome pack families (467 steps) and 97 read pairs to replay tests
 and the unchanged [consumer binding index](COMMERCE_CONSUMER_BINDING_INDEX_V1.json).
 It adds no contract, protocol interface, adapter, runtime behavior or consumer
 integration. The [development plan](../DEVELOPMENT_PLAN.md),
@@ -35,6 +35,7 @@ directory. The JSON records complete repository-relative paths and test symbols.
 | `two_gate_admission` | `commerce_two_gate_admission_inputs_v1.json` | `commerce_two_gate_admission_receipts_v1.json` | `test_commerce_two_gate_admission_vectors.py` | 2 / 8 |
 | `credential_read_after_resale` | `commerce_credential_read_after_resale_inputs_v1.json` | `commerce_credential_read_after_resale_receipts_v1.json` | `test_commerce_credential_read_after_resale_vectors.py` | 1 / 4 |
 | `refund_after_resale_transfer` | `commerce_refund_after_resale_transfer_inputs_v1.json` | `commerce_refund_after_resale_transfer_receipts_v1.json` | `test_commerce_refund_after_resale_transfer_vectors.py` | 1 / 20 |
+| `cancel_refusal_after_issue` | `commerce_cancel_refusal_after_issue_inputs_v1.json` | `commerce_cancel_refusal_after_issue_receipts_v1.json` | `test_commerce_cancel_refusal_after_issue_vectors.py` | 1 / 9 |
 
 The original replay symbol is
 `CommerceJourneyReceiptTests.test_complete_output_bytes`. Later replay classes
@@ -1589,3 +1590,25 @@ hold recovery and proposed recovery command remain `NOT_BOUND`.
 ```sh
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
 ```
+
+## Paid cancellation replay after issuance
+
+The [nine requests](../../reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json)
+run on one live reservation machine. Compare the [command outcomes](../../reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json)
+with the [current booking and credential replies](../../reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json)
+at each checkpoint.
+
+| Request | Reply | Current booking | Accepted reservation entries |
+|---|---|---|---|
+| [Cancel after payment](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93) | `COMPENSATION_UNDEFINED` | `PAYMENT_NOTED`, no ticket | 5 |
+| [Issue explicitly](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/94) | Accepted | `ISSUED`, `issue-B` | 6 |
+| [Replay original cancellation](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/95) | `COMPENSATION_UNDEFINED` | `ISSUED`, `issue-B` | 6 |
+| [Cancel with a fresh key](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/96) | `CANCEL_AFTER_ISSUE` | `ISSUED`, `issue-B` | 6 |
+
+The original key retains its first refusal in memory. Restoring accepted entries
+alone loses rejected keys. Both later refusals leave buyer-B's version 1 ticket
+active in slot 1. No admission adoption occurs, so every credential read returns
+`UNKNOWN_RIGHT`. Payment observation establishes no finality. No refund or entry
+is recorded. Compensation policy, refund obligations, inventory restitution and
+legal effects remain `UNDETERMINED`. The reads retain grant `none` and
+`HOLD_SEMANTIC`.

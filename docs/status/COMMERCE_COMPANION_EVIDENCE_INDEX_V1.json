@@ -5075,6 +5075,119 @@
           "binding_status": "MOCK_EVIDENCE"
         }
       ]
+    },
+    {
+      "id": "cancel_refusal_after_issue",
+      "input": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json",
+        "sha256": "c47e247c3256ed827d18955e08fe195399e6e1a34c8c83c49e390eb9044f4e9b",
+        "gitBlob": "7b6b4b0eab9e10e32772816c73ab6087debfddb8"
+      },
+      "output": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json",
+        "sha256": "7c149b73ae4ae86b519bae94f35b071503b0d1c88c1b7a608eb35b1d71859cda",
+        "gitBlob": "80dac932b1d79564ac74f4956f64a619ecdf3b44"
+      },
+      "replay_test": {
+        "path": "reference/booking_resale_admission/test_commerce_cancel_refusal_after_issue_vectors.py",
+        "symbol": "CommerceCancelRefusalAfterIssueVectorTests.test_complete_output_bytes_and_references"
+      },
+      "limitations": [
+        "Single-process mock evidence under HOLD_SEMANTIC. Accepted journals do not restore rejected keys.",
+        "Payment observation and explicit issuance establish no refund, compensation, finality or admission."
+      ],
+      "entries": [
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "reservation-clock",
+          "action": "reservation_set_clock",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/0/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/0",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/50",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "register-show",
+          "action": "reservation_register_show",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/1/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/1",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/51",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "reserve-B",
+          "action": "reservation_hold",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/2/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/2",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/52",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "order-B",
+          "action": "reservation_confirm",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/3/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/3",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/54",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "payment-B",
+          "action": "reservation_observe_payment",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/4/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/4",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/56",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "cancel-after-payment",
+          "action": "reservation_cancel",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/5/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/5",
+          "outcome_kind": "rejection_code",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/55",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "issue-B",
+          "action": "reservation_issue",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/6/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/6",
+          "outcome_kind": "receipt",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/58",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "replay-paid-cancel",
+          "action": "reservation_cancel",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/7/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/7",
+          "outcome_kind": "rejection_code",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/55",
+          "binding_status": "MOCK_EVIDENCE"
+        },
+        {
+          "case_id": "cancel-refusal-after-issue",
+          "step_id": "fresh-issued-cancel",
+          "action": "reservation_cancel",
+          "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/8/body",
+          "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/8",
+          "outcome_kind": "rejection_code",
+          "binding_ref": "docs/status/COMMERCE_CONSUMER_BINDING_INDEX_V1.json#/commands/items/55",
+          "binding_status": "MOCK_EVIDENCE"
+        }
+      ]
     }
   ],
   "read_pairs": [
@@ -8954,6 +9067,246 @@
           "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/12",
           "grants": "local fixture resale reads only",
           "response_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/1/observations/get_right/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json",
+        "sha256": "ae56da80386e86c81233b92f7e419fd71a8154a398fe617551d1a8b7969fae76",
+        "gitBlob": "a34bb99fe483053129e9992e6e2ec657b4db7527"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_refusal_after_issue_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/5/body",
+      "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/5",
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-get-booking-B-cancel-after-payment",
+            "actor": "buyer-B",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/0/observations/get_booking/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-get-credential-B-cancel-after-payment",
+            "actor": "gate-1",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-B",
+              "version": 1,
+              "holder_role": "buyer-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/0/observations/get_credential/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json",
+        "sha256": "ae56da80386e86c81233b92f7e419fd71a8154a398fe617551d1a8b7969fae76",
+        "gitBlob": "a34bb99fe483053129e9992e6e2ec657b4db7527"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_refusal_after_issue_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/6/body",
+      "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/6",
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-get-booking-B-issue-B",
+            "actor": "buyer-B",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/1/observations/get_booking/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-get-credential-B-issue-B",
+            "actor": "gate-1",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-B",
+              "version": 1,
+              "holder_role": "buyer-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/1/observations/get_credential/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json",
+        "sha256": "ae56da80386e86c81233b92f7e419fd71a8154a398fe617551d1a8b7969fae76",
+        "gitBlob": "a34bb99fe483053129e9992e6e2ec657b4db7527"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_refusal_after_issue_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/7/body",
+      "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/7",
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-get-booking-B-replay-paid-cancel",
+            "actor": "buyer-B",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/2/observations/get_booking/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-get-credential-B-replay-paid-cancel",
+            "actor": "gate-1",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-B",
+              "version": 1,
+              "holder_role": "buyer-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/2/observations/get_credential/response"
+        }
+      }
+    },
+    {
+      "fixture": {
+        "path": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json",
+        "sha256": "ae56da80386e86c81233b92f7e419fd71a8154a398fe617551d1a8b7969fae76",
+        "gitBlob": "a34bb99fe483053129e9992e6e2ec657b4db7527"
+      },
+      "binding_index": {
+        "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+        "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
+        "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+      },
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_cancel_refusal_after_issue_reads"
+      },
+      "input_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_inputs_v1.json#/cases/0/steps/8/body",
+      "outcome_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_receipts_v1.json#/cases/0/steps/8",
+      "observations": {
+        "get_booking": {
+          "request": {
+            "operationId": "op-get-booking-B-fresh-issued-cancel",
+            "actor": "buyer-B",
+            "action": "get_booking",
+            "body": {
+              "reservation_id": "reserve-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_booking"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/1",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/3/observations/get_booking/response"
+        },
+        "get_credential": {
+          "request": {
+            "operationId": "op-get-credential-B-fresh-issued-cancel",
+            "actor": "gate-1",
+            "action": "get_credential",
+            "body": {
+              "right_id": "issue-B",
+              "version": 1,
+              "holder_role": "buyer-B"
+            }
+          },
+          "binding_key": {
+            "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+            "method": "POST",
+            "path": "/x-kix-contract-only/local-call",
+            "query": "get_credential"
+          },
+          "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6",
+          "grants": "none",
+          "response_ref": "reference/booking_resale_admission/fixtures/commerce_cancel_refusal_after_issue_reads_v1.json#/checkpoints/3/observations/get_credential/response"
         }
       }
     }

@@ -39,6 +39,7 @@ import test_commerce_admission_journal_after_transfer_vectors as admission_journ
 import test_commerce_cross_order_issuance_vectors as cross_order_issuance
 import test_commerce_two_gate_admission_vectors as two_gate_admission
 import test_commerce_credential_read_after_resale_vectors as credential_read
+import test_commerce_cancel_refusal_after_issue_vectors as cancel_refusal
 import test_commerce_refund_after_resale_transfer_vectors as refund_after_resale
 from integration_gate.catalogue import load_catalogue
 from reference.booking_resale_admission import commerce_tuple_assertions as commerce
@@ -315,8 +316,10 @@ PACKS = (
      'test_complete_output_bytes_and_references', 4),
     ('refund_after_resale_transfer', refund_after_resale, 'CommerceRefundAfterResaleTransferVectorTests',
      'test_complete_output_bytes_and_references', 20),
+    ('cancel_refusal_after_issue', cancel_refusal, 'CommerceCancelRefusalAfterIssueVectorTests',
+     'test_complete_output_bytes_and_references', 9),
 )
-TOTAL_ENTRIES = 458
+TOTAL_ENTRIES = 467
 QUALIFICATION = {
     'semanticConsumerStatus': 'HOLD_SEMANTIC',
     'bootstrapIsConsumerAcceptance': False,
@@ -390,6 +393,10 @@ LIMITATIONS = {
     'refund_after_resale_transfer': [
         'Non-normative mock evidence with semantic consumption on HOLD_SEMANTIC. Post-resale refund binding and partial mock cancellation acceptance are observed on the original settlement while ownership stays with buyer-2 at version 2 (AGENTS.md §8 B characterization).',
         'Admission-during-refund is explicitly not asserted or decided (owned by plan-commerce-admission-during-refund), and refund is not treated as returning ownership. Compensation policy, legal refund liability, accounting and provider facts remain UNDETERMINED with existing owners.',
+    ],
+    'cancel_refusal_after_issue': [
+        'Single-process mock evidence under HOLD_SEMANTIC. Accepted journals do not restore rejected keys.',
+        'Payment observation and explicit issuance establish no refund, compensation, finality or admission.',
     ],
 }
 ENTRY_KEYS = {'case_id', 'step_id', 'action', 'input_ref', 'outcome_ref',
@@ -528,12 +535,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
     payment_to_entry = fixture_path == PAYMENT_TO_ENTRY_READS
     refund_after_resale_reads = fixture_path == REFUND_AFTER_RESALE_READS
+    cancel_reads = fixture_path == cancel_refusal.READS
     booking_and_holder = issuance_collision or original_booking
-    indexed_request = (booking_and_holder or cross_show_payment or resale_payment or competing_resale or
+    indexed_request = (cancel_reads or booking_and_holder or cross_show_payment or resale_payment or competing_resale or
                        refund_after_resale_reads)
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
-    if fixture_path == PAID_EXPIRY_READS or issuance_collision:
+    if cancel_reads:
+        fields.add('input_ref')
+    if fixture_path == PAID_EXPIRY_READS or issuance_collision or cancel_reads:
         fields.add('outcome_ref')
     if refused_transfer or resale_recovery:
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
@@ -548,7 +558,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     transport = _pin_check(pair['binding_index'], READ_TRANSPORT, read, 'read transport index')
     _check(fixture['normative'] is False and fixture['consumer'] == 'kix-commerce-apps', 'read pair identity')
     transfer = fixture_path == TRANSFER_RECOVERY_AND_HOLDER
-    reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS)
+    reserve_b = fixture_path in (ISSUANCE_READ_AFTER_LOSS, PAYMENT_LOSS_BOOKING_READS, cancel_refusal.READS)
     reserve_c = fixture_path == CANCEL_LOSS_READS
     initial_hold = fixture_path == INITIAL_HOLD_LOSS
     booking_show = fixture_path in (INITIAL_HOLD_LOSS, CANCEL_LOSS_READS, REUSED_SLOT_BOOKING_READS,
@@ -695,6 +705,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/cases/{case_index}/observations'
         expected_bindings = ADMISSION_LOSS_BINDINGS
         recovery_statuses = {'get_operation_recovery': 'UNKNOWN'}
+    elif cancel_reads:
+        write_label = 'cancel after issue'
+        observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
+        expected_bindings = RESERVE_B_READ_BINDINGS
+        recovery_statuses = {}
     elif reserve_b:
         if fixture_path == ISSUANCE_READ_AFTER_LOSS:
             read_schema = 'kix-commerce-issuance-read-after-loss/1'
@@ -3253,8 +3268,36 @@ def _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, pack, d
            'refund-after-resale settlement balance association')
 
 
+def _validate_cancel_refusal_reads(pairs, pack, documents, read):
+    baseline = journey._decode(read(ISSUANCE_READ_AFTER_LOSS))['cases']
+    for index, pair in enumerate(pairs):
+        fixture = _validate_read_pair(pair, cancel_refusal.READS, 'test_cancel_refusal_after_issue_reads',
+                                      index, read)
+        _check(fixture['record_schema_version'] == 'kix-commerce-cancel-refusal-after-issue-reads/1'
+               and fixture['semantic_consumer_status'] == 'HOLD_SEMANTIC'
+               and fixture['source_input'] == pack['input'] and fixture['source_output'] == pack['output']
+               and fixture['binding_index'] == pair['binding_index'] and len(fixture['checkpoints']) == 4,
+               'cancel refusal sources')
+        point = fixture['checkpoints'][index]
+        entry = pack['entries'][index + 5]
+        _check(point['id'] == entry['step_id'] == cancel_refusal.ORDER[index + 5] and
+               all(pair[k] == point[k] == entry[k] for k in ('input_ref', 'outcome_ref')),
+               'cancel refusal checkpoint association')
+        outcome = _resolve(documents, entry['outcome_ref'])
+        code = (cancel_refusal.PAID, None, cancel_refusal.PAID, cancel_refusal.ISSUED)[index]
+        _check(outcome.get('rejection_code') == code, 'cancel refusal code')
+        expected = ({'http_status': 422, 'response': {'error': code, 'rejected': True}} if code else
+                    {'http_status': 200, 'response': outcome['receipt']})
+        _check(_same(point['write_reply'], expected), 'cancel refusal write reply')
+        # A refusal adds no accepted entry. Only the explicit issue advances these reads.
+        observations = copy.deepcopy(baseline[int(index > 0)]['observations'])
+        for name, observation in observations.items():
+            observation['request']['operationId'] = f'op-{name.replace("_", "-")}-B-{point["id"]}'
+        _check(_same(point['observations'], observations), 'cancel refusal current reads')
+
+
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 93,
+    _check(type(read_pairs) is list and len(read_pairs) == 97,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -3323,6 +3366,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
 
     for index, pair in enumerate(read_pairs[91:93]):
         _validate_buyer_hold_recovery(pair, index, read)
+
+    _validate_cancel_refusal_reads(read_pairs[93:97], packs['cancel_refusal_after_issue'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -3439,6 +3484,13 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_cancel_refusal_crossed_outcomes(self):
+        def swap(document):
+            replay, fresh = document['read_pairs'][95:97]
+            replay['outcome_ref'], fresh['outcome_ref'] = fresh['outcome_ref'], replay['outcome_ref']
+
+        self._reject(swap, 'cancel refusal checkpoint association')
 
     def test_buyer_hold_rejects_crossed_evidence(self):
         for field in ('list_open_listings', 'get_listing', 'get_right', 'producer', 'receipt'):

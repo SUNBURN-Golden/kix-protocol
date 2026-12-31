@@ -38,8 +38,8 @@
     },
     "companion_evidence_index": {
       "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
-      "gitBlob": "7db59b5de1215d82935230c6ad72db2ed3036e68"
+      "sha256": "5c9b3cb1c0fd25ef0ec3e5647a9e4dd896d04edce9d37940212d7105a6c0a1a7",
+      "gitBlob": "34a89b2e0880361acff4f23df9ee35224780519d"
     },
     "read_model_queries": {
       "path": "docs/contracts/READ_MODEL_QUERIES.md",
@@ -88,8 +88,8 @@
     "resale_routes": 6,
     "resale_recovery_routes": 1,
     "product_reads_not_bound": 7,
-    "write_pack_families": 20,
-    "indexed_read_pairs": 93
+    "write_pack_families": 21,
+    "indexed_read_pairs": 97
   },
   "disposition_definitions": {
     "SEMANTIC_CONFORMANCE": "Scoped fixture conformance under commerce-fixture-8ba7f6c-1 (grants: \"commerce-fixture-tuples-only: see commerce-fixture-qualification-table\") covering only the 28 listed actions at their listed fixture steps, contexts, and expected outcomes. It is not blanket semantic qualification, N/N-1 compatibility, external consumer acceptance, or production readiness.",
@@ -2698,9 +2698,9 @@
     ]
   },
   "write_pack_families": {
-    "count": 20,
+    "count": 21,
     "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
+    "sha256": "5c9b3cb1c0fd25ef0ec3e5647a9e4dd896d04edce9d37940212d7105a6c0a1a7",
     "families": [
       "journey",
       "temporal",
@@ -2721,13 +2721,14 @@
       "cross_order_issuance",
       "two_gate_admission",
       "credential_read_after_resale",
-      "refund_after_resale_transfer"
+      "refund_after_resale_transfer",
+      "cancel_refusal_after_issue"
     ]
   },
   "indexed_read_pairs": {
-    "count": 93,
+    "count": 97,
     "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d"
+    "sha256": "5c9b3cb1c0fd25ef0ec3e5647a9e4dd896d04edce9d37940212d7105a6c0a1a7"
   },
   "missing_read_rule": {
     "rule": "No NOT_BOUND read may resolve to a write command, another transport, or a fallback. Both Astra-owned reads (list_shows, list_bookings) and all seven Product/Protocol product screen reads remain NOT_BOUND with their recorded owners and blockers.",

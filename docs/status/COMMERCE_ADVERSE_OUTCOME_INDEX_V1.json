@@ -119,8 +119,8 @@
     {
       "id": "journey_read_coverage_matrix",
       "path": "docs/status/COMMERCE_JOURNEY_READ_COVERAGE_MATRIX_V1.json",
-      "sha256": "c33becc0587b9b2a78df5e72729ea474e67dceabc50d511dd0c40e26c09642f7",
-      "gitBlob": "ae75cff4dce71aba9de61cbf9a8093075b908bf1"
+      "sha256": "a21fc4a3f854d55fca3a32f8daac2e3c3362f741cc6b1d32e62ac2b611e9fa76",
+      "gitBlob": "581ba2dac5663bdeef1b0c22a454944b793943ad"
     },
     {
       "id": "read_model_queries",
@@ -143,8 +143,8 @@
     {
       "id": "commerce_companion_evidence_index",
       "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
-      "gitBlob": "7db59b5de1215d82935230c6ad72db2ed3036e68"
+      "sha256": "5c9b3cb1c0fd25ef0ec3e5647a9e4dd896d04edce9d37940212d7105a6c0a1a7",
+      "gitBlob": "34a89b2e0880361acff4f23df9ee35224780519d"
     }
   ],
   "summary": {
