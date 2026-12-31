@@ -65,6 +65,26 @@
       "path": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
       "sha256": "53a1a038087148ce72700251c0d56685b03d97dd2b1b36e3e0ded8dcccb88280",
       "gitBlob": "335ff159a2b9f23b9c63536075e10767180e887e"
+    },
+    {
+      "path": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json",
+      "sha256": "3ec6c5701774a780fd0dd3d2903eb115b1172378a0306495b37bdecf88896e06",
+      "gitBlob": "27b0ecf40d368d3090ceedb62939129a2545ae5a"
+    },
+    {
+      "path": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json",
+      "sha256": "dbadcd49b1d7df87758cb374e1cb1a0f1d0c555ad020c8c5760519265eacd53c",
+      "gitBlob": "2b6258644a24130fb2f9887d73d1cb90ae5b06c3"
+    },
+    {
+      "path": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_inputs_v1.json",
+      "sha256": "c2dadf11af8a793f7435235e36d8ae39ed610b28579173eb1cd185bf081303a2",
+      "gitBlob": "5bf705a2f30b47ad14c8cba03135b270abb5b2f5"
+    },
+    {
+      "path": "reference/booking_resale_admission/fixtures/commerce_resale_buyer_release_receipts_v1.json",
+      "sha256": "d4aa095c38c81ed3dc4164b4edc8dbcc845f0a5657f21b36f92acb5917a80ac6",
+      "gitBlob": "f869974e4f0c9d87a2745b2b1aa3cc6d2b9356c2"
     }
   ],
   "entries": [
@@ -224,6 +244,60 @@
           "retry_granted": false
         }
       ]
+    },
+    {
+      "fixture_path": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json",
+      "fixture_schema_version": "kix-commerce-buyer-hold-recovery/1",
+      "fixture_case_id": "buyer-hold-recovery",
+      "source_vector_id": null,
+      "replay_test": {
+        "path": "integration_gate/test_offline_limits.py",
+        "symbol": "CommerceGateDispatchTests.test_buyer_hold_recovery"
+      },
+      "recovery": {
+        "status": "BOUND",
+        "binding_ref": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/15",
+        "binding_key": {
+          "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+          "method": "POST",
+          "path": "/x-kix-contract-only/read/get_operation_recovery",
+          "query": "get_operation_recovery"
+        },
+        "profile_revision": "commerce-resale-read-transport-1",
+        "grants": "local fixture resale reads only",
+        "retry_granted": false,
+        "fallback_ref": null
+      },
+      "cases": [
+        {
+          "case_id": "loss-before-dispatch",
+          "fault_point": "before_dispatch",
+          "outcome": "UNKNOWN",
+          "follow_up_calls": 0,
+          "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/expected_caller",
+          "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/0/producer_evidence",
+          "producer_receipt_ref": null,
+          "request_cut_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/0/observations/request-cut",
+          "request_cut_status": "UNKNOWN",
+          "recover_first_receipt_ref": null,
+          "recovered_receipt_ref": null,
+          "retry_granted": false
+        },
+        {
+          "case_id": "loss-after-dispatch",
+          "fault_point": "after_dispatch",
+          "outcome": "UNKNOWN",
+          "follow_up_calls": 0,
+          "caller_observation_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/expected_caller",
+          "producer_evidence_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/1/producer_evidence",
+          "producer_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+          "request_cut_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/1/observations/request-cut",
+          "request_cut_status": "CUT_AVAILABLE",
+          "recover_first_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json#/cases/1/observations/recover-first-receipt",
+          "recovered_receipt_ref": "reference/booking_resale_admission/fixtures/commerce_competing_resale_buyer_v1.json#/steps/1/receipt",
+          "retry_granted": false
+        }
+      ]
     }
   ],
   "non_claims": [
@@ -232,6 +306,6 @@
     "An unresolved UNKNOWN stays fenced: no polling, no retry and no replacement write is claimed or granted.",
     "The proposed recovery command remains NOT_BOUND; the published get_operation_recovery read is a read binding, not that command, and grants no retry.",
     "The initial hold loss has no published recovery binding and its recovery status stays NOT_BOUND with no fallback.",
-    "No new command, route, grant, policy value, fixture byte, runtime behavior or production capability is added."
+    "No new command, route, grant, policy value, runtime behavior or production capability is added."
   ]
 }

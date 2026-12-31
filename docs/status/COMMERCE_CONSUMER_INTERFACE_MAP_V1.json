@@ -38,8 +38,8 @@
     },
     "companion_evidence_index": {
       "path": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "3d0233b9bb9841979cfe16e159426e02c2ce61487ab6cd51113c2bc86628d6ce",
-      "gitBlob": "f7a49cab05c2c009235ed4eefa2725ed1e094c00"
+      "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
+      "gitBlob": "7db59b5de1215d82935230c6ad72db2ed3036e68"
     },
     "read_model_queries": {
       "path": "docs/contracts/READ_MODEL_QUERIES.md",
@@ -89,7 +89,7 @@
     "resale_recovery_routes": 1,
     "product_reads_not_bound": 7,
     "write_pack_families": 20,
-    "indexed_read_pairs": 91
+    "indexed_read_pairs": 93
   },
   "disposition_definitions": {
     "SEMANTIC_CONFORMANCE": "Scoped fixture conformance under commerce-fixture-8ba7f6c-1 (grants: \"commerce-fixture-tuples-only: see commerce-fixture-qualification-table\") covering only the 28 listed actions at their listed fixture steps, contexts, and expected outcomes. It is not blanket semantic qualification, N/N-1 compatibility, external consumer acceptance, or production readiness.",
@@ -2700,7 +2700,7 @@
   "write_pack_families": {
     "count": 20,
     "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "3d0233b9bb9841979cfe16e159426e02c2ce61487ab6cd51113c2bc86628d6ce",
+    "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d",
     "families": [
       "journey",
       "temporal",
@@ -2725,9 +2725,9 @@
     ]
   },
   "indexed_read_pairs": {
-    "count": 91,
+    "count": 93,
     "source": "docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "3d0233b9bb9841979cfe16e159426e02c2ce61487ab6cd51113c2bc86628d6ce"
+    "sha256": "094f5d0557f473a6e6da2134ea316a320addc15b230974c4c46d292bd0e9a72d"
   },
   "missing_read_rule": {
     "rule": "No NOT_BOUND read may resolve to a write command, another transport, or a fallback. Both Astra-owned reads (list_shows, list_bookings) and all seven Product/Protocol product screen reads remain NOT_BOUND with their recorded owners and blockers.",

@@ -1,6 +1,6 @@
 """Exposure-mutation provenance invariants (I1-I5) over the Capital companions.
 
-Stdlib-only regression over the 55 merged Capital companion families
+Stdlib-only regression over the 58 indexed Capital companion families
 (separate from the merged C1-C8 frozen-claim suite).  It walks the published
 companion index references, decodes JSON-encoded ``canonical_state`` strings
 in place, excludes historical duplicate receipts (F04 §7.3), compares the
@@ -64,20 +64,20 @@ from capital_exposure_mutation_provenance_support import (
 )
 
 EXPECTED_COUNTS = {
-    'packs': 55,
-    'units_total': 1075,
-    'units_checked': 292,
-    'units_skipped': 783,
+    'packs': 58,
+    'units_total': 1158,
+    'units_checked': 326,
+    'units_skipped': 832,
     'findings': 0,
     'class_b': 0,
 }
 
 EXPECTED_INVARIANT_CHECKED = {
-    'I1_exposure_only_on_credit_transition': 290,
-    'I2_repaid_monotone_on_repayment': 290,
-    'I3_observation_leaves_exposure_unchanged': 84,
-    'I4_frozen_face_unchanged_on_observation': 86,
-    'I5_required_fields_explicit': 292,
+    'I1_exposure_only_on_credit_transition': 324,
+    'I2_repaid_monotone_on_repayment': 324,
+    'I3_observation_leaves_exposure_unchanged': 90,
+    'I4_frozen_face_unchanged_on_observation': 92,
+    'I5_required_fields_explicit': 326,
 }
 
 _INDEX = None
@@ -136,12 +136,20 @@ class MapCoverageTests(unittest.TestCase):
             ['I1', 'I2', 'I3', 'I4', 'I5'])
         self.assertTrue(set(INVARIANTS).isdisjoint(set(c_support.INVARIANTS)))
 
-    def test_map_has_all_55_packs_in_index_order(self):
+    def test_equal_member_reports_have_no_predecessor(self):
+        pack = next(p for p in _COMMITTED_MAP['packs'] if p['id'] == 'capital_equal_member_substitution')
+        self.assertEqual(pack['counts'], {'units': 3, 'checked': 0, 'skipped': 3})
+        for invariant, statuses in pack['status_counts'].items():
+            reason = ('skipped_no_preceding_checkpoint' if invariant.startswith(('I4_', 'I5_'))
+                      else 'skipped_missing_field')
+            self.assertEqual(statuses[reason], 3, invariant)
+
+    def test_map_has_all_57_packs_in_index_order(self):
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         expected_ids = [pack['id'] for pack in _INDEX['packs']]
         self.assertEqual(ids, expected_ids)
-        self.assertEqual(len(ids), 55)
-        self.assertEqual(len(set(ids)), 55)
+        self.assertEqual(len(ids), 58)
+        self.assertEqual(len(set(ids)), 58)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -394,6 +402,7 @@ class TimelineAndClassificationTests(unittest.TestCase):
             'capital_reconcile_freshness',
             'capital_operation_replay',
             'capital_terminal_capacity',
+            'capital_default_repayment_order',
             'capital_shared_exposure_reconcile_completeness',
         ):
             self.assertGreater(

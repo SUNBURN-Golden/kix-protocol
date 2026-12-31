@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "6442f937bf221031f3df2329f6079d16a5bccc5b0fb54312f2d403da20cedfff",
-      "gitBlob": "97726418490b2593a05cffad8192ee7716712964"
+      "sha256": "5bbc04829a8f236cc9d4c352e28eb49ef0596647a1ad3c4a0a0068d83c42f78b",
+      "gitBlob": "68f19ee072bc98516005abba9cf0bb151284bcb9"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -292,6 +292,13 @@
           "family_id": "capital_refund_after_resale_exposure",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "read": "get_settlement",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
           "read": "get_settlement",
           "read_status": "BOUND"
         }
@@ -795,6 +802,20 @@
           "anchor_kind": "result_ref",
           "read": "get_credit_claim",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_sibling_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/3",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -964,6 +985,20 @@
           "anchor_kind": "result_ref",
           "read": "get_credit_advance",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_sibling_reads",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json#/cases/2/expected_result/ok/reads/0",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -1053,6 +1088,24 @@
         {
           "family_id": "capital_refund_after_resale_exposure",
           "pointer": "reference/credit_advance_f04/fixtures/capital_refund_after_resale_exposure_vectors_v1.json#/cases/0/expected_result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/snapshot",
+          "anchor_kind": "observation",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_equal_member_substitution",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
           "read": null,
           "read_status": "NOT_BOUND",
@@ -1250,6 +1303,15 @@
           "read_status": "NOT_BOUND",
           "owner": "Astra",
           "repair": "NONE"
+        },
+        {
+          "family_id": "capital_default_repayment_order",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json#/scenarios/1/history/5/result",
+          "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
         }
       ],
       "undetermined": [
@@ -1279,11 +1341,11 @@
     }
   ],
   "summary": {
-    "family_count": 55,
+    "family_count": 58,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 131,
-    "not_bound_cell_count": 23
+    "cell_count": 139,
+    "not_bound_cell_count": 26
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",

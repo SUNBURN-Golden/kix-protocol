@@ -1,6 +1,7 @@
 """Offline gate evidence without starting listeners or workers."""
 import ast
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from email.message import Message
 import hashlib
@@ -1969,6 +1970,134 @@ class FilteredListingPagesTests(_RoutedResaleReadCase):
             self.assertTrue(self._matches_schema(response_schema, reply, openapi), reply)
             with self.assertRaisesRegex(AssertionError, 'ordered listing summaries'):
                 assert_entries(reply, case)
+
+
+class ListingPageWatermarkTests(_RoutedResaleReadCase):
+    def test_published_listing_page_watermarks(self):
+        from integration_gate.schema import parse_envelope
+
+        vector = json.loads((COMMERCE_VECTORS / 'commerce-listing-page-watermarks.vectors.json').read_bytes())
+        write = vector['settlement_write']
+        manifest, openapi, page_request, page_response = self._listing_page_contract(vector)
+        recovery = {**vector, 'path': write['path'], 'query': 'get_operation_recovery'}
+        _, recovery_api, cut_request, cut_response = self._listing_page_contract(recovery)
+
+        def read(gate, route, request, api, request_schema, response_schema, source):
+            self.assertTrue(self._matches_schema(request_schema, request, api), request)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, route['method'], route['path'], request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            if status == 200:
+                self.assertTrue(self._matches_schema(response_schema, reply, api), reply)
+                self.assertEqual(reply['read_schema_version'], '0.1')
+                self.assertEqual(reply['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                encoded = commerce.canonical({'query': route['query'], 'input': request}).encode('utf-8')
+                self.assertEqual(reply['query_digest'], hashlib.sha256(encoded).hexdigest())
+                cut = reply['accepted_through']
+                self.assertEqual(cut['source'], source)
+                self.assertEqual(cut['journal_entries'], len(before[source][1]))
+                self.assertTrue(gate.resale_reads._covers(cut, cut))
+            return status, deepcopy(reply)
+
+        def page(gate, request):
+            return read(gate, vector, request, openapi, page_request, page_response, 'resale')
+
+        checkpoints = {(row['gate'], row['after_step']): row for row in vector['captures']}
+        gates, captures = {}, {}
+        for gate_id in ('a', 'b'):
+            gate, clock, accept_listing = self._listing_page_setup(vector, manifest, 'wm')
+            gates[gate_id] = gate
+            self.assertEqual(clock, 1000000)
+            entries = []
+            for number, listing in enumerate(vector['listings'], 1):
+                entries.append(accept_listing(listing, number))
+                row = checkpoints.get((gate_id, listing['listing_id']))
+                if row is None:
+                    continue
+                self.assertEqual(row['query'], vector['query'])
+                journal = gate.fsm.machines['resale'].export_journal()
+                self.assertEqual([e['subject_id'] for e in journal if e['op'] == 'list_resale'],
+                                 [entry['listing_id'] for entry in entries])
+                status, reply = page(gate, vector['request'])
+                self.assertEqual(status, 200, reply)
+                self.assertEqual(reply['body'], {'entries': entries, 'next_cursor': None, 'truncated': False})
+                cut = reply['accepted_through']
+                self.assertEqual(cut['journal_entries'], 1 + 2 * number)
+                self.assertEqual(cut['logical_time_ms'], clock)
+                captures[row['id']] = reply
+
+        gate = gates['a']
+        pin, = [item for item in manifest['vectors'] if item['name'] == 'resale-read-transport']
+        fixture = self._pinned_json(pin['path'], pin['sha256'])
+
+        def resolve(document, ref):
+            key, pointer = ref.split('#')
+            return self._pointer_value(document[key], pointer)
+
+        sources = {pin['path']: fixture}
+        identity = resolve(sources, write['identity_ref'])
+        body = resolve(sources, write['body_ref'])
+        subject = identity['subject']
+        self.assertEqual(subject['action'], write['action'])
+        self.assertEqual(body[subject['field']], subject['id'])
+        envelope = {'operationId': identity['operation_id'], 'actor': identity['actor'],
+                    'action': write['action'], 'body': body}
+        before = commerce.snapshot(gate.fsm)
+        status, receipt, _ = gate.perform(
+            *parse_envelope(envelope, self.catalogue.commands), trace_id=identity['trace_id'],
+        )
+        self.assertEqual(status, 200, receipt)
+        self.assertIs(receipt['duplicate'], False)
+        spec = self.catalogue.fsm['commands'][write['action']]
+        commerce.check_journal(self, spec, body, before, commerce.snapshot(gate.fsm), {'settlement': 1})
+        row = checkpoints['a', write['action']]
+        self.assertEqual(row['query'], recovery['query'])
+        request = {'actor': identity['actor'], 'subject': subject,
+                   'operation_id': identity['operation_id'], 'request_cut': True}
+        status, reply = read(gate, recovery, request, recovery_api, cut_request, cut_response, 'settlement')
+        self.assertEqual(status, 200, reply)
+        self.assertEqual(reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+        captures[row['id']] = reply
+        self.assertCountEqual(captures, [row['id'] for row in vector['captures']])
+
+        current = captures['a-current']['accepted_through']
+        earlier = captures['a-earlier']['accepted_through']
+        foreign = captures['b-current']['accepted_through']
+        settlement = captures['a-settlement']['accepted_through']
+        self.assertEqual(earlier['generation'], current['generation'])
+        self.assertLess(earlier['journal_entries'], current['journal_entries'])
+        self.assertLessEqual(earlier['logical_time_ms'], current['logical_time_ms'])
+        self.assertEqual(settlement['generation'], current['generation'])
+        self.assertNotIn('logical_time_ms', settlement)
+        self.assertNotEqual(foreign['generation'], current['generation'])
+        for field in ('source', 'journal_entries', 'logical_time_ms'):
+            self.assertEqual(foreign[field], current[field])
+
+        def assert_verdict(case, result):
+            status, reply = result
+            expected = case['expected']
+            self.assertEqual(status, expected['http_status'], 'listing page HTTP verdict')
+            if status == 200:
+                self.assertEqual(reply['body'], resolve(captures, expected['body_from']))
+                self.assertEqual(reply['accepted_through'], resolve(captures, expected['accepted_through_from']))
+            else:
+                self.assertEqual(reply, expected['body'])
+
+        cases = {case['id']: case for case in vector['cases']}
+        results = {}
+        for name, case in cases.items():
+            request = dict(vector['request'])
+            if 'minimum_watermark_from' in case:
+                request['minimum_watermark'] = deepcopy(resolve(captures, case['minimum_watermark_from']))
+            results[name] = page(gate, request)
+            assert_verdict(case, results[name])
+
+        control = vector['control']
+        mutated = deepcopy(cases[control['case']])
+        mutated['expected'] = deepcopy(cases[control['replace_expected_from']]['expected'])
+        with self.assertRaisesRegex(AssertionError, 'listing page HTTP verdict'):
+            assert_verdict(mutated, results[mutated['id']])
 
 
 class ResalePointWatermarkTests(_RoutedResaleReadCase):
@@ -3944,6 +4073,100 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 self.assertEqual((credential['phase'], credential['admission_id'], credential['consume_id']),
                                  ('AUTHORIZED', 'admit-after', None) if authorized else ('ELIGIBLE', None, None))
 
+    @contextmanager
+    def _lost_resale_reply(self, gate, fixture, case, receipt, receipt_ref, recovery, openapi, queries):
+        envelope, identity = fixture['envelope'], fixture['recovery_request']
+        body = envelope['body']
+        accepted = case['fault_point'] == 'after_dispatch'
+        before = commerce.snapshot(gate.fsm)
+        through = None
+        first_receipt = None
+
+        def drop_reply(request):
+            nonlocal first_receipt
+            if accepted:
+                status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': request})
+                self._assert_outcome((status, payload), (200, receipt))
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                first_receipt = commerce.canonical(payload).encode('utf-8')
+            raise TimeoutError('resale reply lost')
+
+        send = Mock(side_effect=drop_reply)
+        with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
+            with self.assertRaisesRegex(TimeoutError, 'resale reply lost'):
+                send(deepcopy(envelope))
+            self._assert_outcome(fixture['expected_caller'], {
+                'operationId': envelope['operationId'], 'idempotency_key': body['idempotency_key'],
+                'attempts': send.call_count, 'outcome': 'UNKNOWN', 'receipt': None,
+                'follow_up_calls': send.call_count - 1,
+            })
+            after = commerce.snapshot(gate.fsm)
+            self.assertEqual(dispatch.call_count, int(accepted))
+            self._assert_outcome(case['producer_evidence'], {
+                'dispatches': dispatch.call_count,
+                'hidden_receipt_ref': receipt_ref if first_receipt is not None else None,
+                'journal_delta': {name: len(journal) - len(before[name][1])
+                                  for name, (_, journal) in after.items()},
+                'appended_journal_entries': {'resale': [{
+                    key: after['resale'][1][-1][key] for key in ('op', 'subject_id', 'idempotency_key')
+                }]} if accepted else {},
+            })
+            if accepted:
+                spec = self.catalogue.fsm['commands'][envelope['action']]
+                commerce.check_journal(self, spec, body, before, after, {'resale': 1})
+            else:
+                self._assert_unchanged(case, before, after)
+
+            observations = case['observations']
+            names = {'request-cut', *queries}
+            if accepted:
+                names.add('recover-first-receipt')
+            self.assertEqual(observations.keys(), names)
+            request = {**identity, 'request_cut': True}
+            point = observations['request-cut']
+            if accepted:
+                through = self._check_release_replay_read(
+                    gate, point, request, {'status': 'CUT_AVAILABLE', 'retry_granted': False},
+                    4, recovery, openapi, logical_time_ms=1000000,
+                )
+                lookup = deepcopy(observations['recover-first-receipt'])
+                self.assertEqual(lookup['receipt_ref'], receipt_ref)
+                self.assertEqual(lookup['through_from'],
+                                 {'step': 'request-cut', 'response_pointer': '/accepted_through'})
+                self._assert_outcome(lookup['request'], identity)
+                live_request = {**identity, 'through': through}
+                lookup['request'] = live_request
+                response = lookup['response']
+                self.assertEqual(response['query_digest'], '<request-digest>')
+                digest_input = {'query': 'get_operation_recovery', 'input': live_request}
+                response['query_digest'] = hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest()
+                self._assert_outcome(response['body'], {'status': 'ACCEPTED', 'retry_granted': False})
+                self.assertEqual(first_receipt, commerce.canonical(receipt).encode('utf-8'))
+                response['body']['receipt'] = json.loads(first_receipt)
+                echoed_cut = self._check_release_replay_read(
+                    gate, lookup, live_request,
+                    {'status': 'ACCEPTED', 'retry_granted': False, 'receipt': receipt},
+                    4, recovery, openapi, logical_time_ms=1000000,
+                )
+                self._assert_outcome(echoed_cut, through)
+            else:
+                key, binding_ref, request_schema, response_schema = recovery
+                self.assertEqual(point['binding_key'], key)
+                self.assertEqual(point['binding_ref'], binding_ref)
+                self._assert_outcome(point['request'], request)
+                self.assertTrue(self._matches_schema(request_schema, request, openapi))
+                status, response, read = self._route_read(gate, key['method'], key['path'], request)
+                self._assert_unchanged({'id': 'request-cut'}, after, commerce.snapshot(gate.fsm))
+                self.assertEqual(read['journalDecision'], 'read_only')
+                self.assertTrue(self._matches_schema(response_schema, response, openapi))
+                self._assert_outcome((status, response), (200, {'status': 'UNKNOWN', 'retry_granted': False}))
+                self._assert_outcome((status, response), (point['http_status'], point['response']))
+
+            yield through
+            send.assert_called_once_with(envelope)
+            self.assertEqual(sum(call.args[2] == envelope['action'] for call in dispatch.call_args_list),
+                             int(accepted))
+
     def test_lost_delisting_receipt(self):
         path = COMMERCE_FIXTURES / 'commerce_lost_delisting_receipt_v1.json'
         fixture = json.loads(path.read_bytes())
@@ -4013,88 +4236,9 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 before = commerce.snapshot(gate.fsm)
                 self.assertEqual(set(before), {'reservation', 'resale', 'admission', 'settlement', 'credit'})
                 self.assertEqual((len(before['resale'][1]), len(before['admission'][1])), (3, 2))
-                first_receipt = None
-
-                def drop_reply(request):
-                    nonlocal first_receipt
-                    if accepted:
-                        status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': request})
-                        self._assert_outcome((status, payload), (200, receipt))
-                        self.assertEqual(dispatch['journalDecision'], 'inactive')
-                        first_receipt = commerce.canonical(payload).encode('utf-8')
-                    raise TimeoutError('delisting reply lost')
-
-                send = Mock(side_effect=drop_reply)
-                with patch.object(gate, 'perform', wraps=gate.perform) as dispatch:
-                    with self.assertRaisesRegex(TimeoutError, 'delisting reply lost'):
-                        send(deepcopy(envelope))
-                    self._assert_outcome(fixture['expected_caller'], {
-                        'operationId': envelope['operationId'], 'idempotency_key': body['idempotency_key'],
-                        'attempts': send.call_count, 'outcome': 'UNKNOWN', 'receipt': None,
-                        'follow_up_calls': send.call_count - 1,
-                    })
-                    after = commerce.snapshot(gate.fsm)
-                    self.assertEqual(dispatch.call_count, int(accepted))
-                    self._assert_outcome(case['producer_evidence'], {
-                        'dispatches': dispatch.call_count,
-                        'hidden_receipt_ref': receipt_ref if first_receipt is not None else None,
-                        'journal_delta': {name: len(journal) - len(before[name][1])
-                                          for name, (_, journal) in after.items()},
-                        'appended_journal_entries': {'resale': [{
-                            key: after['resale'][1][-1][key] for key in ('op', 'subject_id', 'idempotency_key')
-                        }]} if accepted else {},
-                    })
-                    if accepted:
-                        spec = self.catalogue.fsm['commands'][envelope['action']]
-                        commerce.check_journal(self, spec, body, before, after, {'resale': 1})
-                    else:
-                        self._assert_unchanged(case, before, after)
-
-                    observations = case['observations']
-                    names = {'request-cut', 'list_open_listings', 'get_credential'}
-                    if accepted:
-                        names.add('recover-first-receipt')
-                    self.assertEqual(observations.keys(), names)
-                    request = {**identity, 'request_cut': True}
-                    point = observations['request-cut']
-                    if accepted:
-                        through = self._check_release_replay_read(
-                            gate, point, request, {'status': 'CUT_AVAILABLE', 'retry_granted': False},
-                            4, recovery, openapi, logical_time_ms=1000000,
-                        )
-                        lookup = deepcopy(observations['recover-first-receipt'])
-                        self.assertEqual(lookup['receipt_ref'], receipt_ref)
-                        self.assertEqual(lookup['through_from'],
-                                         {'step': 'request-cut', 'response_pointer': '/accepted_through'})
-                        self._assert_outcome(lookup['request'], identity)
-                        live_request = {**identity, 'through': through}
-                        lookup['request'] = live_request
-                        response = lookup['response']
-                        self.assertEqual(response['query_digest'], '<request-digest>')
-                        digest_input = {'query': 'get_operation_recovery', 'input': live_request}
-                        response['query_digest'] = hashlib.sha256(commerce.canonical(digest_input).encode()).hexdigest()
-                        self._assert_outcome(response['body'], {'status': 'ACCEPTED', 'retry_granted': False})
-                        self.assertEqual(first_receipt, commerce.canonical(receipt).encode('utf-8'))
-                        response['body']['receipt'] = json.loads(first_receipt)
-                        echoed_cut = self._check_release_replay_read(
-                            gate, lookup, live_request,
-                            {'status': 'ACCEPTED', 'retry_granted': False, 'receipt': receipt},
-                            4, recovery, openapi, logical_time_ms=1000000,
-                        )
-                        self._assert_outcome(echoed_cut, through)
-                    else:
-                        key, binding_ref, request_schema, response_schema = recovery
-                        self.assertEqual(point['binding_key'], key)
-                        self.assertEqual(point['binding_ref'], binding_ref)
-                        self._assert_outcome(point['request'], request)
-                        self.assertTrue(self._matches_schema(request_schema, request, openapi))
-                        status, response, read = self._route_read(gate, key['method'], key['path'], request)
-                        self._assert_unchanged({'id': 'request-cut'}, after, commerce.snapshot(gate.fsm))
-                        self.assertEqual(read['journalDecision'], 'read_only')
-                        self.assertTrue(self._matches_schema(response_schema, response, openapi))
-                        self._assert_outcome((status, response), (200, {'status': 'UNKNOWN', 'retry_granted': False}))
-                        self._assert_outcome((status, response), (point['http_status'], point['response']))
-
+                observations = case['observations']
+                with self._lost_resale_reply(gate, fixture, case, receipt, receipt_ref, recovery, openapi,
+                                             ('list_open_listings', 'get_credential')):
                     checkpoint = parent['checkpoints'][int(accepted)]
                     market_and_venue = {name: observations[name] for name in ('list_open_listings', 'get_credential')}
                     self._assert_outcome(market_and_venue, checkpoint['observations'])
@@ -4116,9 +4260,93 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                     self._assert_outcome(credential, outcomes[10]['receipt']['credential'])
                     self.assertEqual((credential['phase'], credential['admission_id'], credential['consume_id']),
                                      ('ELIGIBLE', None, None))
-                    send.assert_called_once_with(envelope)
-                    self.assertEqual(sum(call.args[2] == envelope['action'] for call in dispatch.call_args_list),
-                                     int(accepted))
+
+    def test_buyer_hold_recovery(self):
+        path = COMMERCE_FIXTURES / 'commerce_buyer_hold_recovery_v1.json'
+        fixture = json.loads(path.read_bytes())
+        self.assertEqual(fixture['record_schema_version'], 'kix-commerce-buyer-hold-recovery/1')
+        self.assertEqual(fixture['case_id'], 'buyer-hold-recovery')
+        self.assertIs(fixture['normative'], False)
+        self.assertEqual(fixture['consumer'], 'kix-commerce-apps')
+        sources = fixture['sources']
+        base = COMMERCE_FIXTURES.relative_to(ROOT).as_posix()
+        parent_path = f'{base}/commerce_competing_resale_buyer_v1.json'
+        self.assertEqual({name: pin['path'] for name, pin in sources.items()}, {
+            'competing_buyer': parent_path, 'binding_index': COMMERCE_READ_TRANSPORT,
+            'input': f'{base}/commerce_resale_buyer_release_inputs_v1.json',
+            'outcome': f'{base}/commerce_resale_buyer_release_receipts_v1.json',
+        })
+        parent, inputs, outputs, transport = (
+            self._read_handoff_source(sources[name])
+            for name in ('competing_buyer', 'input', 'outcome', 'binding_index')
+        )
+        self._assert_outcome(sources, {**parent['sources'], 'competing_buyer': sources['competing_buyer']})
+        self.assertEqual(outputs['fixture'], sources['input'])
+        steps, outcomes = inputs['cases'][0]['steps'], outputs['cases'][0]['steps']
+        prefix = sources['input']['path'] + '#/cases/0/steps'
+        refused, hold = parent['steps'][:2]
+        self.assertEqual(fixture['input_ref'], parent_path + '#/steps/1/envelope')
+        self._assert_outcome(fixture['envelope'], hold['envelope'])
+        self._assert_outcome(fixture['recovery_request'], {
+            'actor': 'buyer-2', 'operation_id': hold['envelope']['operationId'],
+            'subject': {'action': 'resale_hold_buy', 'field': 'hold_id', 'id': 'hold-1'},
+        })
+        receipt_ref = parent_path + '#/steps/1/receipt'
+        openapi, contracts = self._release_replay_read_contracts(transport, (
+            (15, 'get_operation_recovery'), (11, 'get_listing'), (10, 'list_open_listings'), (12, 'get_right'),
+        ))
+        requests = {
+            'get_listing': {'actor': 'buyer-1', 'listing_id': 'list-1'},
+            'list_open_listings': {'actor': 'viewer'},
+            'get_right': {'actor': 'buyer-1', 'right_id': 'issue-1'},
+        }
+        listed = outcomes[8]['receipt']
+        summary = {key: listed['listing'][key] for key in (
+            'listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase',
+        )}
+        for case, fault in zip(fixture['cases'], ('before_dispatch', 'after_dispatch'), strict=True):
+            with self.subTest(fault_point=fault):
+                accepted = fault == 'after_dispatch'
+                self.assertEqual((case['id'], case['fault_point']), ('loss-' + fault.replace('_', '-'), fault))
+                self.assertEqual(case['caller_observation_ref'], path.relative_to(ROOT).as_posix() + '#/expected_caller')
+                gate = self._enable_inline_reads(self._dispatch_gate(store=None), resale_only=False)
+                for i in range(9):
+                    self._dispatch_issuance_history_step(gate, steps[i], outcomes[i], f'{prefix}/{i}/body')
+                before = commerce.snapshot(gate.fsm)
+                status, payload, dispatch = self._parse_and_dispatch(gate, {'envelope': refused['envelope']})
+                self.assertEqual(dispatch['journalDecision'], 'inactive')
+                self._assert_outcome((status, payload), (422, {'error': 'RECIPIENT_MISMATCH', 'rejected': True}))
+                self._assert_outcome(payload, refused['rejection'])
+                self._assert_unchanged(refused, before, commerce.snapshot(gate.fsm))
+                self.assertEqual((len(before['resale'][1]), len(before['admission'][1])), (3, 0))
+
+                with self._lost_resale_reply(gate, fixture, case, hold['receipt'], receipt_ref,
+                                             contracts['get_operation_recovery'], openapi, requests) as cut:
+                    checkpoint = parent['checkpoints'][int(accepted)]['observations']
+                    page = {'entries': [] if accepted else [summary], 'next_cursor': None, 'truncated': False}
+                    for query, request in requests.items():
+                        point = case['observations'][query]
+                        if query != 'list_open_listings':
+                            self._assert_outcome(point, checkpoint[query])
+                        expected = page if query == 'list_open_listings' else checkpoint[query]['response']['body']
+                        observed = self._check_release_replay_read(
+                            gate, point, request, expected, 3 + accepted, contracts[query], openapi,
+                            logical_time_ms=1000000,
+                        )
+                        if cut is not None:
+                            self._assert_outcome(observed, cut)
+                        cut = observed
+                    listing = checkpoint['get_listing']['response']['body']
+                    right = checkpoint['get_right']['response']['body']
+                    phase = 'BUY_HELD' if accepted else 'LISTED'
+                    self.assertEqual((listing['phase'], right['ticket']['sale_phase']), (phase, phase))
+                    self.assertEqual((listing['buyer_role'], listing['hold_id']),
+                                     ('buyer-2', 'hold-1') if accepted else (None, None))
+                    self._assert_outcome(right['right'], listed['right'])
+                    self.assertEqual((right['right']['holder_role'], right['right']['version']), ('buyer-1', 1))
+                    self._assert_outcome([listing['payment_ref'], listing['transfer_id'], right['right']['admission_id'],
+                                          listing['ownership_transferred'], listing['funds_executed']],
+                                         [None, None, None, False, False])
 
     def test_relisted_ticket_reads(self):
         path = COMMERCE_FIXTURES / 'commerce_relisted_ticket_reads_v1.json'

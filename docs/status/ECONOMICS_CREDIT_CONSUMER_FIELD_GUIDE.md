@@ -3117,3 +3117,102 @@ the step-17 diagnostic snapshot, source-pin digest drift, and cross-claim
 variance against `settle-resale`. External `kix-capital` acceptance remains
 `UNVERIFIED`.
 [Replay verifier](../../reference/credit_advance_f04/test_capital_refund_after_resale_exposure.py)
+
+## Capital default sibling reads
+
+The [T2 vectors](../../reference/credit_advance_f04/fixtures/capital_default_sibling_reads_vectors_v1.json)
+pair three `get_credit_advance` results with one `get_credit_claim` result
+at each credit journal watermark. Use the same `accepted_through.journal_entries`
+across the four reads. An advance's `accepted_entries` counts only its own entries.
+
+| Checkpoint | Journal | adv-1 | adv-2 | Caller total (KRW) |
+|---|---:|---|---:|---:|
+| before_default | 12 | DRAWN 50,000 | 30,000 | 80,000 |
+| after_default | 13 | DEFAULTED 50,000 | 30,000 | 80,000 |
+| after_sibling_repay | 14 | DEFAULTED 50,000 | 20,000 | 70,000 |
+
+The default leaves the note NOTED with 70,000 drawn less 20,000 repaid.
+The caller supplies adv-1 and adv-2 as group members. The approved adv-3
+has no draw. Count claim-1 once across the siblings. Its frozen open face
+and reservation both stay at 100,000 with zero residual, 97,000 confirmed
+cash and zero recovery due. The duplicate default receipt repeats adv-1's
+historical result. Only a fresh adv-2 read reveals its later 10,000 repayment.
+The [socket-free replay](../../reference/credit_advance_f04/test_capital_default_sibling_reads.py)
+checks the projection against the T2 observer and finishes reconciliation locally.
+
+The profile retains HOLD_SEMANTIC and grants none. Group membership and sum
+remain NOT_BOUND with repair NONE. Pool membership, limits, netting and
+visibility remain UNDETERMINED with Astra. Legal responsibility remains
+UNDETERMINED with User/legal. External Capital acceptance remains UNVERIFIED.
+
+## Capital equal outstanding exposure and claim capacity
+
+Replay the [paired vectors](../../reference/credit_advance_f04/fixtures/capital_equal_outstanding_capacity_vectors_v1.json)
+as alternatives. Each starts with fresh machines and the same committed
+`claim-1` from [R1](../../reference/credit_advance_f04/fixtures/capital_operation_replay_v1.json).
+Both freeze 100,000 KRW of open obligations. The 97,000 KRW of confirmed
+cash is a separate observation. All amounts are synthetic.
+
+| Case | Advance | Credit journal entries | Drawn − repaid = outstanding | Open face − reserved = residual |
+|---|---|---:|---:|---:|
+| smaller_draw | adv-2 | 4 | 30,000 − 0 = 30,000 | 100,000 − 30,000 = 70,000 |
+| larger_draw_partial_repay | adv-1 | 5 | 40,000 − 10,000 = 30,000 | 100,000 − 40,000 = 60,000 |
+
+For each case, use `expected_result.ok.reads` in order. The
+`get_credit_advance` result gives `drawn_exposure - repaid_exposure =
+outstanding_exposure`. Both advances remain `DRAWN`. Partial repayment
+leaves the draw note in place, so use the matching `get_credit_claim`
+result for `open_face - reserved_open = residual_unreserved`. Swapping
+capacity values between histories preserves both equations but breaks the
+link to the accepted draw. The [replay test](../../reference/credit_advance_f04/test_capital_equal_outstanding_capacity.py)
+checks both directions and verifies that reads leave all five journals unchanged.
+
+Each `snapshot.shared_exposure` covers one advance and one claim.
+The caller supplies `synthetic-pool` and the R1 comparison value 60,000.
+`within_limit` conveys no permission. Group authority stays `NOT_BOUND`
+and repair stays `NONE` under [F04 §7.12](../contracts/CREDIT_ADVANCE_F04.md#712-공유-노출shared-exposure).
+Product limits and recalculation remain **UNDETERMINED** with Astra.
+Legal debtor identity remains **UNDETERMINED** with the User through legal review.
+
+## Capital default and partial repayment order
+
+The [paired inputs](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_v1.json)
+reuse T2's committed settlement, frozen claim and two drawn advances. Read the
+[current snapshots](../../reference/credit_advance_f04/fixtures/capital_default_repayment_order_vectors_v1.json)
+alongside the first receipts. D1's replay of the successful repayment still
+reports DRAWN even though the current advance is DEFAULTED.
+
+| Order | adv-1 outstanding (KRW) | adv-2 outstanding (KRW) | Group (KRW) | Within fixture limit of 80,000 |
+|---|---:|---:|---:|---|
+| D1 repay then default | 50,000 | 30,000 | 80,000 | Yes |
+| D2 default then attempt repayment | 70,000 | 30,000 | 100,000 | No |
+
+D2 returns `TERMINAL_IMMUTABLE` twice. In both branches the full 100,000 KRW
+face remains reserved and adv-3 cannot draw. Reconciliation observes the
+accepted journal without collecting or repairing anything. Restoration uses
+the same settlement source. Rejected receipts and reconciliation caches have
+no persistence guarantee. Membership and the limit are fixture inputs.
+Product limits, repayment terms, collection, netting, underwriting and legal
+enforceability remain `UNDETERMINED`.
+
+## Capital equal member substitution
+
+To check which advance a report covers, follow each case’s `view_refs` in the
+[S6 comparison pack](../../reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json)
+and compare the referenced IDs with `expected_result.ok.claims[0].advance_ids`.
+The [replay](../../reference/credit_advance_f04/test_capital_equal_member_substitution.py)
+captures both views after `s6-credit-reconcile`. The original first draw receipt
+predates the second reservation.
+
+| Case | Members of stl-s6 | Drawn / repaid / outstanding (KRW) | Within fixture limit of 20,000 KRW |
+|---|---|---|---|
+| first_only | adv-gap-1 | 10,000 / 0 / 10,000 | true |
+| second_only | adv-gap-2 | 10,000 / 0 / 10,000 | true |
+| full | adv-gap-1, adv-gap-2 | 20,000 / 0 / 20,000 | true |
+
+All three reports count one frozen claim with 100,000 KRW face, 20,000 reserved
+and 80,000 unreserved. Only the ID list distinguishes the singleton reports.
+The observer accepts either caller-supplied list. The evidence check rejects a
+substitution against the expected case. Reconciliation completeness and the
+refund component remain `NOT_BOUND`, with repair `NONE`. Astra’s product limits
+and tolerance remain `UNDETERMINED`. The comparison grants no exposure authority.
