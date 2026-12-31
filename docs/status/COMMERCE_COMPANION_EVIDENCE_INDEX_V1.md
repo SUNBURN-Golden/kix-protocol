@@ -546,6 +546,34 @@ Run the socket-free replay from the repository root.
 python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_transfer_recovery_and_holder
 ```
 
+## One payment reference across two listings
+
+This non-normative Integration Step 2 [fixture](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json)
+supplements the pinned index for `kix-commerce-apps`. Its counts and historical
+qualifications stay unchanged. Follow [setup_refs](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/setup_refs)
+in order on one fresh host. Both tickets belong to the same show. Each payment
+uses a distinct operation ID, trace ID and idempotency key.
+
+| Request and outcome | A | B | Holder reads after dispatch |
+| --- | --- | --- | --- |
+| [A records c3](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/steps/0) · 200 | PAYMENT_NOTED | LISTED | [6 resale entries](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/checkpoints/0) |
+| [B reuses c3](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/steps/1) · 422 PAYMENT_BINDING_CONFLICT | PAYMENT_NOTED | LISTED | [6 resale entries](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/checkpoints/1) |
+| [B records d4](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/steps/2) · 200 | PAYMENT_NOTED | PAYMENT_NOTED | [7 resale entries](../../reference/booking_resale_admission/fixtures/commerce_cross_listing_payment_ref_v1.json#/checkpoints/2) |
+
+Each reference repeats the shown byte 32 times. The refusal leaves all five
+journals unchanged. A retains c3 and B's payment remains null until d4 succeeds.
+At every checkpoint, `buyer-A` and `buyer-B` read their own listing and right
+at version 1. Only the read cut's generation and token are process-local.
+Missing reads remain `NOT_BOUND`.
+
+These in-memory observations establish no transfer, admission, provider
+verification, settlement, compensation, economic finality or durability.
+Product policy remains `UNDETERMINED` and external acceptance remains `UNVERIFIED`.
+
+[Vector checks](../../reference/booking_resale_admission/test_commerce_cross_listing_payment_ref_vectors.py) ·
+[Socket-free replay](../../integration_gate/test_offline_limits.py) (`CommerceGateDispatchTests.test_cross_listing_payment_ref`) ·
+[Builder validation](../../validation/2026-12-27-plan-plan-commerce-cross-listing-payment-ref/README.md)
+
 ## Two paid listings with one transfer ID
 
 A socket-free gate issues `issue-A` and `issue-B` in separate slots and
