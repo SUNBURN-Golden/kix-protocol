@@ -1,0 +1,107 @@
+{
+  "record_schema_version": "kix-local-point-query-digests/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "invocation_vectors": "sdk/conformance/vectors/point-query-invocation.vectors.json",
+  "profile_revision": "read-model-reference-1",
+  "vectors": [
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_show",
+      "request": {
+        "operationId": "pq-get-show-1",
+        "actor": "fixture-public",
+        "action": "get_show",
+        "body": {
+          "show_id": "show-a"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f73686f77222c22626f6479223a7b2273686f775f6964223a2273686f772d61227d7d",
+      "query_digest": "0c15cb4ee5a0b65e7cae2e7943cb141a9672fd3dd42461b5494fc65a575c94fe"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_booking",
+      "request": {
+        "operationId": "pq-get-booking-1",
+        "actor": "buyer-1",
+        "action": "get_booking",
+        "body": {
+          "reservation_id": "resv-a1"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f626f6f6b696e67222c22626f6479223a7b227265736572766174696f6e5f6964223a22726573762d6131227d7d",
+      "query_digest": "dcaad66be1c876871eaa3c677e5f55e948cc8a87858b5dfa54f18ddf2d44a9e3"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_admission",
+      "request": {
+        "operationId": "pq-get-admission-1",
+        "actor": "gate-a",
+        "action": "get_admission",
+        "body": {
+          "right_id": "right-a2"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f61646d697373696f6e222c22626f6479223a7b2272696768745f6964223a2272696768742d6132227d7d",
+      "query_digest": "34b7542de61cce3541e19509d6e2f679d67854af869dce7abfb08df887f0a239"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credential",
+      "request": {
+        "operationId": "pq-get-credential-1",
+        "actor": "buyer-6",
+        "action": "get_credential",
+        "body": {
+          "right_id": "right-a6",
+          "version": 1,
+          "holder_role": "buyer-6"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f63726564656e7469616c222c22626f6479223a7b22686f6c6465725f726f6c65223a2262757965722d36222c2272696768745f6964223a2272696768742d6136222c2276657273696f6e223a317d7d",
+      "query_digest": "12cfe0ad196c9647fb16d4fdc7407480ccbc9a4bbfaf6d1629156edf04d93205"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credit_advance",
+      "request": {
+        "operationId": "pq-get-credit-advance-1",
+        "actor": "buyer-1",
+        "action": "get_credit_advance",
+        "body": {
+          "advance_id": "adv-1"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f6372656469745f616476616e6365222c22626f6479223a7b22616476616e63655f6964223a226164762d31227d7d",
+      "query_digest": "0e007f1811499460d4e2055864725c1d14e0d52ef84fd103539ea8c6b2c1c7f6"
+    },
+    {
+      "manifest_sha256": "3b4b8dafb0c9339f4a4e82866b1fb79d55fa61d4e73b0f9923a0e13aef6b2da8",
+      "method": "POST",
+      "path": "/x-kix-contract-only/local-call",
+      "query": "get_credit_claim",
+      "request": {
+        "operationId": "pq-get-credit-claim-1",
+        "actor": "buyer-1",
+        "action": "get_credit_claim",
+        "body": {
+          "claim_id": "settle-credit"
+        }
+      },
+      "hash_input_utf8_hex": "7b22616374696f6e223a226765745f6372656469745f636c61696d222c22626f6479223a7b22636c61696d5f6964223a22736574746c652d637265646974227d7d",
+      "query_digest": "075e06000c172e5305e19f6fbba50e24c5195d742e1477f7aaadc3812a0ec29e"
+    }
+  ]
+}
