@@ -56,6 +56,7 @@ PRESENTATION_AFTER_CONSUME = (
 ENTRY_AFTER_DELISTING = (
     'reference/booking_resale_admission/fixtures/commerce_entry_after_delisting_v1.json'
 )
+CANCEL_PAYMENT_ORDER = 'reference/booking_resale_admission/fixtures/commerce_cancel_payment_order_v1.json'
 BUYER_HOLD_RECOVERY = 'reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json'
 LOST_DELISTING_RECEIPT = (
     'reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json'
@@ -516,6 +517,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     resale_payment = fixture_path == RESALE_PAYMENT_READS
     lost_delisting = fixture_path == LOST_DELISTING_RECEIPT
     resale_recovery = fixture_path in (RESALE_PAYMENT_RECOVERY, LOST_DELISTING_RECEIPT, BUYER_HOLD_RECOVERY)
+    cancel_order = fixture_path == CANCEL_PAYMENT_ORDER
     competing_resale = fixture_path == COMPETING_RESALE_BUYER
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     admission_checkpoints = fixture_path in (REPLACEMENT_ADMISSION_READS, ADMISSION_EXPIRY_CUTOFF)
@@ -529,7 +531,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     payment_to_entry = fixture_path == PAYMENT_TO_ENTRY_READS
     refund_after_resale_reads = fixture_path == REFUND_AFTER_RESALE_READS
     booking_and_holder = issuance_collision or original_booking
-    indexed_request = (booking_and_holder or cross_show_payment or resale_payment or competing_resale or
+    indexed_request = (cancel_order or booking_and_holder or cross_show_payment or resale_payment or competing_resale or
                        refund_after_resale_reads)
     if fixture_path in (REUSED_SLOT_BOOKING_READS, RELEASE_REPLAY_MARKET_READS, EXPIRED_LISTING_READS):
         fields.add('source_receipt_ref')
@@ -539,7 +541,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         fields.update({'caller_observation_ref', 'producer_evidence_ref', 'write_outcome_refs'})
     if resale_recovery:
         fields.add('input_ref')
-    if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
+    if (cancel_order or original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
             resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
             buyer_relist or payment_to_entry or competing_resale or refund_after_resale_reads):
         fields.update({'input_ref', 'write_outcome_refs'})
@@ -565,6 +567,15 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                    'post-consume pending read claim')
         observation_ref = f'{fixture_path}#/observations'
         expected_bindings = RESALE_ENTRY_BINDINGS
+        recovery_statuses = {}
+    elif cancel_order:
+        branch, point = divmod(case_index, 2)
+        observation_ref = f'{fixture_path}#/cases/{branch}/checkpoints/{point}/observations'
+        expected_bindings = {
+            **LISTING_READ_BINDINGS, 'get_right': TRANSFER_RIGHT_BINDING,
+            'get_presentation': RESALE_ENTRY_BINDINGS['resale_presentation'],
+            'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
+        }
         recovery_statuses = {}
     elif resale_payment:
         _check((fixture['record_schema_version'], fixture['case_id']) ==
@@ -2571,6 +2582,76 @@ def _validate_resale_payment_recovery(pair, case_index, pack, documents, read):
         _check(_same(observation['response'], response), f'resale payment recovery {name} response association')
 
 
+def _validate_cancel_payment_order(pairs, packs, documents, read):
+    entry = packs['entry_resale_order']
+    hold = packs['resale_buyer_release']
+    payment = packs['payment_ref_scope']
+    sources = {
+        'entry_inputs': entry['input'], 'entry_receipts': entry['output'],
+        'hold_inputs': hold['input'], 'hold_receipts': hold['output'],
+        'payment_inputs': payment['input'], 'binding_index': pairs[0]['binding_index'],
+    }
+    prefix = [{
+        'input_ref': pack['input']['path'] + f'#/cases/0/steps/{i}/body',
+        'outcome_ref': pack['output']['path'] + f'#/cases/0/steps/{i}/receipt',
+    } for pack, i in [(entry, i) for i in range(11)] + [(hold, 9)]]
+    held = _resolve(documents, prefix[-1]['outcome_ref'])
+    cancel = _resolve(documents, entry['input']['path'] + '#/cases/0/steps/12')
+    pay = _resolve(documents, payment['input']['path'] + '#/cases/0/steps/10')
+    for index, pair in enumerate(pairs):
+        fixture = _validate_read_pair(pair, CANCEL_PAYMENT_ORDER, 'test_cancel_payment_order', index, read)
+        _check((fixture['record_schema_version'], fixture['case_id']) ==
+               ('kix-commerce-cancel-payment-order/1', 'cancel-payment-order') and
+               _same(fixture['sources'], sources) and _same(fixture['source_prefix'], prefix) and
+               [c['id'] for c in fixture['cases']] == ['cancel-first', 'payment-first'],
+               'cancel/payment source history')
+        branch, position = divmod(index, 2)
+        case = fixture['cases'][branch]
+        root = f'{CANCEL_PAYMENT_ORDER}#/cases/{branch}'
+        cancelled = branch == 0
+        first, second = (cancel, pay) if cancelled else (pay, cancel)
+        error = 'TERMINAL_IMMUTABLE' if cancelled else 'COMPENSATION_UNDEFINED'
+        listing = dict(held['listing'], accepted_entries=3)
+        right = held['right']
+        if cancelled:
+            listing.update(phase='CANCELLED', attached=False, terminal=True, buyer_role=None, hold_id=None)
+            right = dict(right, listing_id=None)
+        else:
+            listing.update(phase='PAYMENT_NOTED', payment_ref=pay['body']['payment_ref'])
+        receipt = dict(held, applied=first['action'].removeprefix('resale_'), listing=listing, right=right)
+        _check(len(case['steps']) == len(case['checkpoints']) == 2, 'cancel/payment history length')
+        refs = {'resale-hold': prefix[-1]['outcome_ref']}
+        for i, source in enumerate((first, second)):
+            envelope = {'operationId': 'op-order-' + source['id'], 'actor': 'buyer-1' if source is cancel else 'buyer-2',
+                        'action': source['action'], 'body': source['body']}
+            outcome = ({'http_status': 422, 'rejection': {'error': error, 'rejected': True}} if i else
+                       {'http_status': 200, 'receipt': receipt})
+            _check(_same(case['steps'][i], {'id': source['id'], 'envelope': envelope, **outcome}),
+                   'cancel/payment step association')
+            if i <= position:
+                refs[source['id']] = f'{root}/steps/{i}/' + ('rejection' if i else 'receipt')
+        point = case['checkpoints'][position]
+        _check(point['step_id'] == case['steps'][position]['id'] and
+               point['input_ref'] == pair['input_ref'] == f'{root}/steps/{position}/envelope' and
+               point['write_outcome_refs'] == pair['write_outcome_refs'] == refs,
+               'cancel/payment outcome references')
+        reads = point['observations']
+        seller = reads['get_presentation']['response']['body']
+        venue = reads['get_credential']['response']['result']
+        detail = reads['get_right']['response']['body']
+        _check(_same(reads['get_listing']['response']['body'], listing) and
+               _same(detail['right'], right) and _same(seller['right'], right) and
+               reads['list_open_listings']['response']['body']['entries'] == [] and
+               detail['ticket']['active_listing_id'] == right['listing_id'] and
+               detail['ticket']['eligible'] is cancelled and
+               seller['presentation']['matches_current_right'] is cancelled and
+               venue['presentation']['fresh'] is cancelled and
+               venue['presentation']['decision'] == (None if cancelled else 'LISTING_LOCKED') and
+               _same([venue['credential'][k] for k in ('phase', 'holder_role', 'version', 'admission_id', 'consume_id')],
+                     ['ELIGIBLE', 'buyer-1', 1, None, None]), 'cancel/payment read association')
+        _check(_same(reads, case['checkpoints'][0]['observations']), 'cancel/payment refusal changed reads')
+
+
 def _validate_competing_resale_buyer(pairs, pack, documents, read):
     input_steps_ref = f"{pack['input']['path']}#/cases/0/steps"
     outcome_steps_ref = f"{pack['output']['path']}#/cases/0/steps"
@@ -3254,7 +3335,7 @@ def _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, pack, d
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 93,
+    _check(type(read_pairs) is list and len(read_pairs) == 97,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -3323,6 +3404,7 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
 
     for index, pair in enumerate(read_pairs[91:93]):
         _validate_buyer_hold_recovery(pair, index, read)
+    _validate_cancel_payment_order(read_pairs[93:97], packs, documents, read)
 
 
 def validate_index(document, read=_read):
@@ -3439,6 +3521,30 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_cancel_payment_order_rejects_swapped_branches(self):
+        validate_index(self.document)
+        for field, reason in (('receipt', 'step association'), ('refusal', 'outcome references'),
+                              ('get_presentation', 'read association'), ('get_credential', 'read association')):
+            with self.subTest(field=field):
+                fixture = journey._decode(_read(CANCEL_PAYMENT_ORDER))
+                document = copy.deepcopy(self.document)
+                pairs = document['read_pairs'][93:97]
+                left, right = fixture['cases']
+                if field == 'receipt':
+                    a, b = left['steps'][0], right['steps'][0]
+                elif field == 'refusal':
+                    a, b = left['checkpoints'][1], right['checkpoints'][1]
+                    field = 'write_outcome_refs'
+                    pairs[1][field], pairs[3][field] = b[field], a[field]
+                else:
+                    a, b = (case['checkpoints'][0]['observations'] for case in (left, right))
+                a[field], b[field] = b[field], a[field]
+                raw = _canonical(fixture).encode()
+                for pair in pairs:
+                    pair['fixture'] = journey._pin(CANCEL_PAYMENT_ORDER, raw)
+                with self.assertRaisesRegex(AssertionError, 'cancel/payment ' + reason):
+                    validate_index(document, read=lambda path: raw if path == CANCEL_PAYMENT_ORDER else _read(path))
 
     def test_buyer_hold_rejects_crossed_evidence(self):
         for field in ('list_open_listings', 'get_listing', 'get_right', 'producer', 'receipt'):
