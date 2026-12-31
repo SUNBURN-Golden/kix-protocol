@@ -508,3 +508,15 @@ python3 -B -m unittest discover -s reference/credit_advance_f04 -t reference/cre
 ```
 
 [Inputs](fixtures/capital_reconcile_freshness_v1.json) · [Complete results](fixtures/capital_reconcile_freshness_vectors_v1.json) · [Worked comparison](../../docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-reconcile-freshness-vectors) · [Companion index](../../docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md)
+
+## Equal outstanding exposure and different claim capacity
+
+The [paired R1 vectors](fixtures/capital_equal_outstanding_capacity_vectors_v1.json)
+give kix-capital two independent histories with 30,000 KRW outstanding.
+The partially repaid draw still reserves 40,000 KRW. Read
+`get_credit_claim.residual_unreserved` from the same history as the advance.
+See the [worked comparison](../../docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-outstanding-exposure-and-claim-capacity).
+
+```sh
+python3 -B -m unittest discover -s reference/credit_advance_f04 -t reference/credit_advance_f04 -p test_capital_equal_outstanding_capacity.py
+```
