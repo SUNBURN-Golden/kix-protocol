@@ -1,0 +1,372 @@
+{
+  "record_schema_version": "kix-commerce-read-identifier-boundaries/1",
+  "normative": false,
+  "binding_index": "docs/status/COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json",
+  "profile_revision": "commerce-resale-read-transport-1",
+  "manifest_sha256": "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe",
+  "write_ref": "reference/read_model/vectors/resale-read-transport.json#/deadline_recovery/queued_conflict",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/list_open_listings",
+      "query": "list_open_listings",
+      "accepted_http_status": 200,
+      "base_requests": {
+        "default": {
+          "actor": "viewer"
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_listing",
+      "query": "get_listing",
+      "accepted_http_status": 404,
+      "base_requests": {
+        "default": {
+          "actor": "viewer",
+          "listing_id": "listing-A"
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/listing_id",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_right",
+      "query": "get_right",
+      "accepted_http_status": 404,
+      "base_requests": {
+        "default": {
+          "actor": "viewer",
+          "right_id": "right-A"
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/right_id",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_presentation",
+      "query": "get_presentation",
+      "accepted_http_status": 404,
+      "base_requests": {
+        "default": {
+          "actor": "viewer",
+          "right_id": "right-A",
+          "version": 1,
+          "holder_role": "seller"
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/right_id",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/holder_role",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_settlement",
+      "query": "get_settlement",
+      "accepted_http_status": 404,
+      "base_requests": {
+        "default": {
+          "actor": "viewer",
+          "listing_id": "listing-A"
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/listing_id",
+          "base": "default",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/x-kix-contract-only/read/get_operation_recovery",
+      "query": "get_operation_recovery",
+      "accepted_http_status": 200,
+      "base_requests": {
+        "operation_id": {
+          "actor": "fixture",
+          "subject": {
+            "action": "resale_set_clock",
+            "field": "subject_id",
+            "id": "clock"
+          },
+          "operation_id": "queued-clock",
+          "request_cut": true
+        },
+        "trace_id": {
+          "actor": "fixture",
+          "subject": {
+            "action": "resale_set_clock",
+            "field": "subject_id",
+            "id": "clock"
+          },
+          "trace_id": "queued-clock-trace",
+          "request_cut": true
+        }
+      },
+      "fields": [
+        {
+          "pointer": "/actor",
+          "base": "operation_id",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/operation_id",
+          "base": "operation_id",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/trace_id",
+          "base": "trace_id",
+          "minLength": 1,
+          "maxLength": 64,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/subject/action",
+          "base": "operation_id",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/subject/field",
+          "base": "operation_id",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        },
+        {
+          "pointer": "/subject/id",
+          "base": "operation_id",
+          "minLength": 1,
+          "maxLength": 100,
+          "case_ids": ["minimum", "maximum", "empty", "overlength", "leading", "trailing", "unicode-edge", "internal", "multibyte", "high", "low", "invalid-utf8"]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "minimum",
+      "representation": "text",
+      "value": "a",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": null,
+        "http_status": "route",
+        "error": null,
+        "dispatch_count": 1
+      }
+    },
+    {
+      "id": "maximum",
+      "representation": "text",
+      "value": "b",
+      "repeat": "maxLength",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": null,
+        "http_status": "route",
+        "error": null,
+        "dispatch_count": 1
+      }
+    },
+    {
+      "id": "empty",
+      "representation": "text",
+      "value": "",
+      "expected": {
+        "schema_valid": false,
+        "parser_error": "READ_REQUEST_INVALID",
+        "http_status": 400,
+        "error": "READ_REQUEST_INVALID",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "overlength",
+      "representation": "text",
+      "value": "c",
+      "repeat": "maxLength+1",
+      "expected": {
+        "schema_valid": false,
+        "parser_error": "READ_REQUEST_INVALID",
+        "http_status": 400,
+        "error": "READ_REQUEST_INVALID",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "leading",
+      "representation": "text",
+      "value": " a",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": "INVALID_ID",
+        "http_status": 400,
+        "error": "INVALID_ID",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "trailing",
+      "representation": "text",
+      "value": "a ",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": "INVALID_ID",
+        "http_status": 400,
+        "error": "INVALID_ID",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "unicode-edge",
+      "representation": "text",
+      "value": "\u2003a",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": "INVALID_ID",
+        "http_status": 400,
+        "error": "INVALID_ID",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "internal",
+      "representation": "text",
+      "value": "a b",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": null,
+        "http_status": "route",
+        "error": null,
+        "dispatch_count": 1
+      }
+    },
+    {
+      "id": "multibyte",
+      "representation": "text",
+      "value": "🎫",
+      "repeat": "maxLength",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": null,
+        "http_status": "route",
+        "error": null,
+        "dispatch_count": 1
+      }
+    },
+    {
+      "id": "high",
+      "representation": "code-unit",
+      "value": "D800",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": "INVALID_ID",
+        "http_status": 400,
+        "error": "INVALID_JSON",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "low",
+      "representation": "code-unit",
+      "value": "DC00",
+      "expected": {
+        "schema_valid": true,
+        "parser_error": "INVALID_ID",
+        "http_status": 400,
+        "error": "INVALID_JSON",
+        "dispatch_count": 0
+      }
+    },
+    {
+      "id": "invalid-utf8",
+      "representation": "hex",
+      "value": "C328",
+      "expected": {
+        "schema_valid": null,
+        "parser_error": null,
+        "http_status": 400,
+        "error": "INVALID_JSON",
+        "dispatch_count": 0
+      }
+    }
+  ]
+}
