@@ -1589,3 +1589,29 @@ hold recovery and proposed recovery command remain `NOT_BOUND`.
 ```sh
 python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_buyer_hold_recovery
 ```
+
+## Recover a lost settlement binding
+
+After `resale-market/market-pay`, apply only `initiate` from
+[bound_companion](../../reference/read_model/vectors/resale-read-transport.json#/bound_companion).
+Attempt [bind](../../reference/read_model/vectors/resale-read-transport.json#/bound_companion/3/body)
+once. Both histories give the [same caller observation](../../reference/booking_resale_admission/fixtures/commerce_bind_loss_recovery_v1.json#/expected_caller)
+of `UNKNOWN` with no receipt and zero follow-up calls.
+
+| Loss point | Operation recovery | Listing | Settlement by listing |
+|---|---|---|---|
+| [Before dispatch](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93) | Bare `UNKNOWN`, no receipt lookup | `UNBOUND`, null settlement ID | 404 `NOT_FOUND` |
+| [After acceptance](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/94) | `CUT_AVAILABLE` then `ACCEPTED` with the [first receipt](../../reference/booking_resale_admission/fixtures/commerce_bind_loss_recovery_v1.json#/bind_receipt) | `BOUND` to `settle-read-1` | 200, same view as the ID read |
+
+The local settlement-ID read returns `INITIATED` with a null claim in both histories.
+It cannot distinguish the losses. The listing stays `PAYMENT_NOTED` and
+`buyer-1` keeps `issue-1` at version 1. No capture, commit or transfer occurs.
+Recovery uses the original writer and listing subject with the entire live resale
+cut. The settlement watermark is separate. No read mutates state or grants retry.
+
+[Loss index](COMMERCE_LOSS_RECOVERY_INDEX_V1.json#/entries/4) ·
+[Local validation](../../validation/2026-12-27-plan-commerce-bind-loss-recovery/README.md)
+
+```sh
+python3 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_bind_loss_recovery
+```

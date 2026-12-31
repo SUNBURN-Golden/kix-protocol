@@ -56,6 +56,15 @@ PRESENTATION_AFTER_CONSUME = (
 ENTRY_AFTER_DELISTING = (
     'reference/booking_resale_admission/fixtures/commerce_entry_after_delisting_v1.json'
 )
+BIND_LOSS = 'reference/booking_resale_admission/fixtures/commerce_bind_loss_recovery_v1.json'
+BIND_SOURCES = {
+    'input': 'reference/read_model/vectors/resale-read-transport.json',
+    'setup': 'sdk/conformance/vectors/commerce-fixture-tuple.vectors.json',
+    'outcome': commerce.MARKET_RECEIPTS,
+    'phases': 'sdk/conformance/vectors/commerce-settlement-read-phases.vectors.json',
+    'digests': 'sdk/conformance/vectors/commerce-read-query-digests.vectors.json',
+    'binding_index': READ_TRANSPORT,
+}
 BUYER_HOLD_RECOVERY = 'reference/booking_resale_admission/fixtures/commerce_buyer_hold_recovery_v1.json'
 LOST_DELISTING_RECEIPT = (
     'reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json'
@@ -515,7 +524,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     cross_show_payment = fixture_path == CROSS_SHOW_PAYMENT_READS
     resale_payment = fixture_path == RESALE_PAYMENT_READS
     lost_delisting = fixture_path == LOST_DELISTING_RECEIPT
-    resale_recovery = fixture_path in (RESALE_PAYMENT_RECOVERY, LOST_DELISTING_RECEIPT, BUYER_HOLD_RECOVERY)
+    resale_recovery = fixture_path in (RESALE_PAYMENT_RECOVERY, LOST_DELISTING_RECEIPT, BUYER_HOLD_RECOVERY, BIND_LOSS)
     competing_resale = fixture_path == COMPETING_RESALE_BUYER
     original_booking = fixture_path == ORIGINAL_BOOKING_READS
     admission_checkpoints = fixture_path in (REPLACEMENT_ADMISSION_READS, ADMISSION_EXPIRY_CUTOFF)
@@ -577,6 +586,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         recovery_statuses = {}
     elif resale_recovery:
         schema, case_id = (
+            ('kix-commerce-bind-loss-recovery/1', 'bind-loss-recovery') if fixture_path == BIND_LOSS else
             ('kix-commerce-buyer-hold-recovery/1', 'buyer-hold-recovery') if fixture_path == BUYER_HOLD_RECOVERY else
             ('kix-commerce-lost-delisting-receipt/1', 'listing-cancel-before-entry') if lost_delisting else
             ('kix-commerce-resale-payment-recovery/1', payment_ref_scope.CASE_ID)
@@ -593,6 +603,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                                      get_credential=RESALE_ENTRY_BINDINGS['venue_credential'])
         else:
             expected_bindings.update(get_listing=LISTING_READ_BINDINGS['get_listing'], get_right=TRANSFER_RIGHT_BINDING)
+            if fixture_path == BIND_LOSS:
+                expected_bindings['by-settlement-id'] = REFUND_POINT_BINDING
+                expected_bindings['by-listing-id'] = (
+                    14, 'commerce-resale-read-transport-1', '/x-kix-contract-only/read/get_settlement',
+                    'get_settlement', 'local fixture resale reads only')
             if fixture_path == BUYER_HOLD_RECOVERY:
                 expected_bindings['list_open_listings'] = LISTING_READ_BINDINGS['list_open_listings']
     elif competing_resale:
@@ -871,7 +886,11 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         unknown_credential = name == 'get_credential' and (reserve_b or (payment_to_entry and case_index < 3))
         unknown_booking = initial_hold and case_index == 0 and name == 'get_booking'
         transfer_point = (transfer or booking_and_holder) and query == 'get_right'
-        if transfer_point:
+        missing_binding = fixture_path == BIND_LOSS and not case_index and name == 'by-listing-id'
+        if missing_binding:
+            _check(observation['http_status'] == 404 and _same(response, {'error': 'NOT_FOUND', 'rejected': True}),
+                   'bind loss missing listing')
+        elif transfer_point:
             _validate_transfer_point(name, observation, response, binding,
                                      checkpoint_right if booking_and_holder else transfer_right)
         else:
@@ -913,7 +932,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                                                   'refund journey receipts')
                     receipt = _resolve({receipt_path: journey_receipts}, observation['receipt_ref'])
                     _check(receipt['applied'] == 'observe_mock_cancel_acceptance', 'refund receipt association')
-        elif not transfer_point:
+        elif not transfer_point and not missing_binding:
             _check(len(variants) == 1 and variants == binding['response_envelope'],
                    'read response envelope association')
         if fixture_path == REFUND_RECEIPT_RECOVERY:
@@ -940,6 +959,8 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         if resale_recovery:
             subject = {'get_operation_recovery': 'subject', 'get_listing': 'listing_id', 'get_right': 'right_id',
                        'list_open_listings': None, 'get_credential': 'body.right_id'}
+            if fixture_path == BIND_LOSS:
+                subject['get_settlement'] = 'body.settlement_id' if position == 7 else 'listing_id'
             _check(binding['request_subject'] == subject[query], 'resale recovery read subject')
         if buyer_relist:
             subject = {'get_right': 'right_id', 'get_booking': 'body.reservation_id',
@@ -2315,6 +2336,98 @@ def _validate_resale_payment_checkpoint(pair, checkpoint_index, pack, documents,
     }), f'resale payment {step_id} listing response association')
 
 
+def _validate_bind_loss_branch(fixture, docs, index):
+    _check({k: v['path'] for k, v in fixture['sources'].items()} == BIND_SOURCES, 'bind loss sources')
+    _check(_same(fixture['qualifications'], {
+        'product_policy': 'UNDETERMINED', 'provider_facts': 'UNDETERMINED', 'privacy': 'UNDETERMINED',
+        'legal_and_accounting_effects': 'UNDETERMINED', 'external_commerce_acceptance': 'UNVERIFIED',
+        'economic_finality': 'UNDETERMINED',
+    }), 'bind loss qualifications')
+    replay = docs[BIND_SOURCES['input']]
+    step = replay['bound_companion'][3]
+    actor = replay['recovery']['actor']
+    identity = {'operation_id': 'bound-bind', 'actor': actor,
+                'subject': {'action': 'resale_bind_settlement', 'field': 'listing_id', 'id': 'list-1'}}
+    _check(step['id'] == 'bind' and fixture['input_ref'] == BIND_SOURCES['input'] + '#/bound_companion/3/body'
+           and _same(fixture['envelope'], {'operationId': 'bound-bind', 'actor': actor,
+                                           'action': step['action'], 'body': _resolve(docs, fixture['input_ref'])})
+           and _same(fixture['recovery_request'], identity), 'bind loss write identity')
+    _check(_same(fixture['expected_caller'], {
+        'operationId': 'bound-bind', 'idempotency_key': 'read-bind', 'attempts': 1,
+        'outcome': 'UNKNOWN', 'receipt': None, 'follow_up_calls': 0,
+    }), 'bind loss caller')
+    refs = {'market-pay': commerce.MARKET_RECEIPTS + '#/receipts/resale-market~1market-pay'}
+    paid = _resolve(docs, refs['market-pay'])
+    bound = {**paid['listing'], 'accepted_entries': 4, 'settlement_gate': 'BOUND', 'settlement_id': 'settle-read-1'}
+    receipt_ref = BIND_LOSS + '#/bind_receipt'
+    _check(_same(_resolve({BIND_LOSS: fixture}, receipt_ref),
+                 {**paid, 'applied': 'bind_settlement', 'listing': bound}), 'bind loss receipt')
+    case = fixture['cases'][index]
+    _check(case['caller_observation_ref'] == BIND_LOSS + '#/expected_caller' and
+           _same(case['producer_evidence'], {
+               'dispatches': index, 'hidden_receipt_ref': receipt_ref if index else None,
+               'journal_delta': {'admission': 0, 'reservation': 0, 'resale': index, 'settlement': 0, 'credit': 0},
+               'appended_journal_entries': {'resale': [{
+                   'op': 'bind_settlement', 'subject_id': 'list-1', 'idempotency_key': 'read-bind',
+               }]} if index else {},
+           }), 'bind loss producer')
+    obs = case['observations']
+    requests = {'get_listing': {'actor': 'buyer-1', 'listing_id': 'list-1'},
+                'get_right': {'actor': 'buyer-1', 'right_id': 'issue-1'},
+                'request-cut': {**identity, 'request_cut': True}}
+    if index:
+        refs['bind'] = receipt_ref
+        requests['recover-first-receipt'] = identity
+        lookup = obs['recover-first-receipt']
+        _check(lookup['receipt_ref'] == receipt_ref and lookup['through_from'] ==
+               {'step': 'request-cut', 'response_pointer': '/accepted_through'}, 'bind loss receipt association')
+    _check(set(obs) == set(requests) | {'by-settlement-id', 'by-listing-id'}, 'bind loss reads')
+    local = {'generation': '<process-local>', 'token': '<process-local>'}
+    common = {'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY'}
+    for name, request in requests.items():
+        point = obs[name]
+        response = point['response']
+        _check(_same(point['request'], request) and point['http_status'] == 200, 'bind loss ' + name)
+        if not index and name == 'request-cut':
+            _check(_same(response, {'status': 'UNKNOWN', 'retry_granted': False}), 'bind loss UNKNOWN')
+            continue
+        query = name if name.startswith('get_') else 'get_operation_recovery'
+        digest = hashlib.sha256(_canonical({'query': query, 'input': request}).encode()).hexdigest()
+        if name == 'recover-first-receipt':
+            digest = '<request-digest>'
+        body = response['body']
+        if name == 'get_listing':
+            _check(_same(body, bound if index else paid['listing']), 'bind loss get_listing')
+        elif name == 'get_right':
+            _check(_same(body['right'], paid['right']), 'bind loss get_right')
+        else:
+            status = 'CUT_AVAILABLE' if name == 'request-cut' else 'ACCEPTED'
+            _check(_same(body, {'status': status, 'retry_granted': False}), 'bind loss recovery')
+        cut = {**local, 'source': 'resale', 'logical_time_ms': 1000000, 'journal_entries': 5 + index}
+        _check(_same(response, {**common, 'accepted_through': cut, 'query_digest': digest, 'body': body}),
+               'bind loss ' + name)
+    phases = docs[BIND_SOURCES['phases']]
+    view = obs['by-settlement-id']['response']['result']
+    _check(view['settlement_id'] == 'settle-read-1' and view['trade_id'] == 'list-1' and
+           view['phase'] == 'INITIATED' and view['claim'] is None and view['funds_executed'] is False and
+           view['commit_movement_id'] is None, 'bind loss settlement phase')
+    for route in phases['routes']:
+        name = route['id']
+        vector = _resolve(docs, route['request_ref'])
+        point = obs[name]
+        expected = phases['checkpoints'][index]['expected'][name]
+        response = {**common, 'query_digest': vector['query_digest']}
+        if name == 'by-settlement-id':
+            response.update(query='get_settlement', result=view, accepted_through={'journal_entries': 1})
+        elif index:
+            response.update(body=view, accepted_through={**local, 'source': 'settlement', 'journal_entries': 1})
+        else:
+            response = expected['body']
+        _check(point['http_status'] == expected['http_status'] and _same(point['request'], vector['request'])
+               and _same(point['response'], response), 'bind loss ' + name)
+    return refs
+
+
 def _validate_buyer_hold_branch(fixture, parent, index):
     hold = parent['steps'][1]['envelope']
     identity = {'actor': hold['actor'], 'operation_id': hold['operationId'],
@@ -3254,7 +3367,7 @@ def _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, pack, d
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 93,
+    _check(type(read_pairs) is list and len(read_pairs) == 95,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -3323,6 +3436,15 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
 
     for index, pair in enumerate(read_pairs[91:93]):
         _validate_buyer_hold_recovery(pair, index, read)
+    for index, pair in enumerate(read_pairs[93:95]):
+        fixture = _validate_read_pair(pair, BIND_LOSS, 'test_bind_loss_recovery', index, read)
+        docs = {path: _pin_check(fixture['sources'][name], path, read, 'bind loss ' + name)
+                for name, path in BIND_SOURCES.items()}
+        refs = _validate_bind_loss_branch(fixture, docs, index)
+        _check(pair['input_ref'] == fixture['input_ref'] and
+               pair['caller_observation_ref'] == fixture['cases'][index]['caller_observation_ref'] and
+               pair['producer_evidence_ref'] == f'{BIND_LOSS}#/cases/{index}/producer_evidence' and
+               _same(pair['write_outcome_refs'], refs), 'bind loss branch references')
 
 
 def validate_index(document, read=_read):
@@ -3439,6 +3561,26 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
 
     def test_complete_index(self):
         self.assertEqual(validate_index(self.document), TOTAL_ENTRIES)
+
+    def test_bind_loss_rejects_crossed_evidence(self):
+        for field, error in (('get_listing', 'bind loss get_listing'), ('get_right', 'bind loss get_right'),
+                             ('by-listing-id', 'read response HTTP status'), ('request-cut', 'read recovery'),
+                             ('producer_evidence', 'bind loss producer'), ('bind_receipt', 'bind loss receipt')):
+            with self.subTest(field=field):
+                fixture = journey._decode(_read(BIND_LOSS))
+                before, after = fixture['cases']
+                if field == 'producer_evidence':
+                    after[field] = before[field]
+                elif field == 'bind_receipt':
+                    fixture[field] = journey._decode(_read(commerce.MARKET_RECEIPTS))['receipts']['resale-market/market-pay']
+                else:
+                    after['observations'][field] = before['observations'][field]
+                raw = _canonical(fixture).encode()
+                document = copy.deepcopy(self.document)
+                for pair in document['read_pairs'][93:95]:
+                    pair['fixture'] = journey._pin(BIND_LOSS, raw)
+                with self.assertRaisesRegex(AssertionError, error):
+                    validate_index(document, read=lambda path: raw if path == BIND_LOSS else _read(path))
 
     def test_buyer_hold_rejects_crossed_evidence(self):
         for field in ('list_open_listings', 'get_listing', 'get_right', 'producer', 'receipt'):

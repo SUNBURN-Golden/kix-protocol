@@ -1156,7 +1156,7 @@ class ResalePointResponseTests(_BoundResaleReadCase):
                           for case, reply in genuine.items()}, original)
 
 
-class SettlementReadPhaseTests(_BoundResaleReadCase):
+class _SettlementReadCase(_BoundResaleReadCase):
     def _route_contract(self, binding, profile, manifest, request):
         from integration_gate.constants import LOCAL_CALL_PATH
 
@@ -1263,6 +1263,27 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
         self.assertEqual(commerce.snapshot(gate.fsm), before, (vector['path'], request))
         return status, reply, len(before['settlement'][1])
 
+    def _check_phase_read(self, gate, vector, contract, expected, context):
+        document, schemas, payload_field, _ = contract
+        status, reply, position = self._read_settlement_without_changes(gate, vector, vector['request'])
+        self.assertEqual(status, expected['http_status'], (context, reply))
+        self.assertTrue(self._matches_schema(schemas[status], reply, document), (context, reply))
+        self._assert_checkpoint(expected, status, reply, payload_field)
+        if status == 200:
+            self.assertEqual({key: reply[key] for key in SETTLEMENT_READ_ENVELOPE},
+                             SETTLEMENT_READ_ENVELOPE, context)
+            self.assertEqual(reply['query_digest'], vector['query_digest'], context)
+            cut = reply['accepted_through']
+            if payload_field == 'result':
+                self.assertEqual(reply['query'], vector['query'], context)
+                self.assertEqual(cut, {'journal_entries': position}, context)
+            else:
+                self.assertEqual((cut['source'], cut['journal_entries']), ('settlement', position), context)
+                self.assertTrue(gate.resale_reads._covers(cut, cut), context)
+        return reply, payload_field, position
+
+
+class SettlementReadPhaseTests(_SettlementReadCase):
     def test_paired_settlement_read_phases(self):
         vector_path = COMMERCE_VECTORS / 'commerce-settlement-read-phases.vectors.json'
         record = json.loads(vector_path.read_bytes())
@@ -1278,24 +1299,10 @@ class SettlementReadPhaseTests(_BoundResaleReadCase):
             views = []
             for route_id, vector in requests.items():
                 context = (checkpoint_id, route_id)
-                document, schemas, payload_field, _ = contracts[route_id]
-                status, reply, position = self._read_settlement_without_changes(gate, vector, vector['request'])
-                expected = expectations[checkpoint_id][route_id]
-                self.assertEqual(status, expected['http_status'], (context, reply))
-                self.assertTrue(self._matches_schema(schemas[status], reply, document), (context, reply))
-                self._assert_checkpoint(expected, status, reply, payload_field)
+                reply, payload_field, _ = self._check_phase_read(
+                    gate, vector, contracts[route_id], expectations[checkpoint_id][route_id], context)
                 genuine[context] = deepcopy(reply)
-                if status == 200:
-                    self.assertEqual({key: reply[key] for key in SETTLEMENT_READ_ENVELOPE},
-                                     SETTLEMENT_READ_ENVELOPE, context)
-                    self.assertEqual(reply['query_digest'], vector['query_digest'], context)
-                    cut = reply['accepted_through']
-                    if payload_field == 'result':
-                        self.assertEqual(reply['query'], vector['query'], context)
-                        self.assertEqual(cut, {'journal_entries': position}, context)
-                    else:
-                        self.assertEqual((cut['source'], cut['journal_entries']), ('settlement', position), context)
-                        self.assertTrue(gate.resale_reads._covers(cut, cut), context)
+                if payload_field in reply:
                     views.append(reply[payload_field])
 
             if len(views) == 2:
@@ -3601,7 +3608,7 @@ class CommerceReadinessTests(_CommerceDispatchCase):
         self.assertEqual(json.dumps(receipt, sort_keys=True), json.dumps(expected, sort_keys=True))
 
 
-class CommerceGateDispatchTests(_CommerceDispatchCase):
+class CommerceGateDispatchTests(_SettlementReadCase):
     # Consumer pin from docs/status/CONSUMER_SURFACE_BOUNDARY_MAP.md.
     MANIFEST_SHA256 = '76ea72c6249ec0f90cb426dfbb8efda8308610f79c4f0ac6ff0a2445cab59a4f'
 
@@ -4074,7 +4081,8 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                                  ('AUTHORIZED', 'admit-after', None) if authorized else ('ELIGIBLE', None, None))
 
     @contextmanager
-    def _lost_resale_reply(self, gate, fixture, case, receipt, receipt_ref, recovery, openapi, queries):
+    def _lost_resale_reply(self, gate, fixture, case, receipt, receipt_ref, recovery, openapi, queries,
+                           *, accepted_entries=4):
         envelope, identity = fixture['envelope'], fixture['recovery_request']
         body = envelope['body']
         accepted = case['fault_point'] == 'after_dispatch'
@@ -4127,7 +4135,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             if accepted:
                 through = self._check_release_replay_read(
                     gate, point, request, {'status': 'CUT_AVAILABLE', 'retry_granted': False},
-                    4, recovery, openapi, logical_time_ms=1000000,
+                    accepted_entries, recovery, openapi, logical_time_ms=1000000,
                 )
                 lookup = deepcopy(observations['recover-first-receipt'])
                 self.assertEqual(lookup['receipt_ref'], receipt_ref)
@@ -4146,7 +4154,7 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
                 echoed_cut = self._check_release_replay_read(
                     gate, lookup, live_request,
                     {'status': 'ACCEPTED', 'retry_granted': False, 'receipt': receipt},
-                    4, recovery, openapi, logical_time_ms=1000000,
+                    accepted_entries, recovery, openapi, logical_time_ms=1000000,
                 )
                 self._assert_outcome(echoed_cut, through)
             else:
@@ -4166,6 +4174,93 @@ class CommerceGateDispatchTests(_CommerceDispatchCase):
             send.assert_called_once_with(envelope)
             self.assertEqual(sum(call.args[2] == envelope['action'] for call in dispatch.call_args_list),
                              int(accepted))
+
+    def test_bind_loss_recovery(self):
+        path = COMMERCE_FIXTURES / 'commerce_bind_loss_recovery_v1.json'
+        fixture = json.loads(path.read_bytes())
+        ref = path.relative_to(ROOT).as_posix()
+        sources = fixture['sources']
+        docs = {name: self._read_handoff_source(pin) for name, pin in sources.items()}
+        phases = docs['phases']
+        manifest, routes, contracts = self._settlement_read_routes(phases)
+        self.assertEqual(phases['replay_ref'], sources['input']['path'])
+        self.assertEqual(docs['input']['source'], sources['setup']['path'])
+        self.assertEqual(docs['outcome']['fixture'], sources['setup'])
+        paid = docs['outcome']['receipts']['resale-market/market-pay']
+        bind, = [step for step in docs['input']['bound_companion'] if step['id'] == 'bind']
+        self.assertEqual(fixture['input_ref'], phases['replay_ref'] + '#/bound_companion/3/body')
+        self.assertEqual(bind, docs['input']['bound_companion'][3])
+        self._assert_outcome(fixture['envelope'], {
+            'operationId': 'bound-bind', 'actor': docs['input']['recovery']['actor'],
+            'action': bind['action'], 'body': bind['body'],
+        })
+        self._assert_outcome(fixture['recovery_request'], {
+            'operation_id': 'bound-bind', 'actor': fixture['envelope']['actor'],
+            'subject': {'action': 'resale_bind_settlement', 'field': 'listing_id', 'id': 'list-1'},
+        })
+        receipt = fixture['bind_receipt']
+        self.assertIs(receipt['duplicate'], False)
+        transport = docs['binding_index']
+        openapi, reads = self._release_replay_read_contracts(transport, (
+            (15, 'get_operation_recovery'), (11, 'get_listing'), (12, 'get_right'),
+        ))
+        requests = {'get_listing': {'actor': 'buyer-1', 'listing_id': 'list-1'},
+                    'get_right': {'actor': 'buyer-1', 'right_id': 'issue-1'}}
+        for index, (case, fault) in enumerate(zip(fixture['cases'], ('before_dispatch', 'after_dispatch'), strict=True)):
+            with self.subTest(fault=fault):
+                self.assertEqual((case['id'], case['fault_point']), ('loss-' + fault.replace('_', '-'), fault))
+                self.assertEqual(case['caller_observation_ref'], ref + '#/expected_caller')
+                gate, replay = self._settlement_replay(manifest, phases['replay_ref'])
+                self._apply_checkpoint_writes(gate, replay, ['initiate'])
+                self.assertEqual(len(commerce.snapshot(gate.fsm)['resale'][1]), 5)
+                obs = case['observations']
+                with self._lost_resale_reply(gate, fixture, case, receipt, ref + '#/bind_receipt',
+                                             reads['get_operation_recovery'], openapi, requests.keys() | routes.keys(),
+                                             accepted_entries=6) as cut:
+                    for query, request in requests.items():
+                        body = obs[query]['response']['body']
+                        observed = self._check_release_replay_read(
+                            gate, obs[query], request, body, 5 + index, reads[query], openapi,
+                            logical_time_ms=1000000)
+                        if index:
+                            self._assert_outcome(observed, cut)
+                    listing = obs['get_listing']['response']['body']
+                    self._assert_outcome(listing, (receipt if index else paid)['listing'])
+                    self.assertEqual(listing['phase'], 'PAYMENT_NOTED')
+                    self.assertEqual(listing['payment_ref'], paid['listing']['payment_ref'])
+                    self.assertEqual(listing['settlement_gate'], 'BOUND' if index else 'UNBOUND')
+                    self.assertEqual(listing['settlement_id'], 'settle-read-1' if index else None)
+                    self.assertIsNone(listing['transfer_id'])
+                    self.assertIs(listing['ownership_transferred'], False)
+                    self.assertIs(listing['mock_settlement_commit_observed'], False)
+                    right = obs['get_right']['response']['body']['right']
+                    self._assert_outcome(right, paid['right'])
+                    self.assertEqual((right['right_id'], right['holder_role'], right['version']),
+                                     ('issue-1', 'buyer-1', 1))
+
+                    expected = phases['checkpoints'][index]['expected']
+                    views = []
+                    for name, position in (('by-settlement-id', 7), ('by-listing-id', 14)):
+                        point, vector = obs[name], routes[name]
+                        self.assertEqual(point['binding_ref'], f'{COMMERCE_READ_TRANSPORT}#/bindings/{position}')
+                        self.assertEqual(point['binding_key'], {key: vector[key] for key in
+                                                               ('manifest_sha256', 'method', 'path', 'query')})
+                        self._assert_outcome(point['request'], vector['request'])
+                        reply, field, entries = self._check_phase_read(
+                            gate, vector, contracts[name], expected[name], (fault, name))
+                        self.assertEqual(entries, 1)
+                        if field in reply:
+                            views.append(reply[field])
+                            if field == 'body':
+                                reply = deepcopy(reply)
+                                reply['accepted_through'].update(generation='<process-local>', token='<process-local>')
+                        self._assert_outcome((point['http_status'], point['response']),
+                                             (expected[name]['http_status'], reply))
+                    self.assertEqual(len(views), 1 + index)
+                    self.assertEqual(views[0], views[-1])
+                    self.assertEqual(views[0]['phase'], 'INITIATED')
+                    self.assertIsNone(views[0]['claim'])
+                    self.assertIsNone(views[0]['commit_movement_id'])
 
     def test_lost_delisting_receipt(self):
         path = COMMERCE_FIXTURES / 'commerce_lost_delisting_receipt_v1.json'
