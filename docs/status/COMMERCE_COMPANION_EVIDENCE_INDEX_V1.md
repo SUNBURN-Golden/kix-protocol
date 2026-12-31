@@ -259,6 +259,43 @@ python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispa
 [Replay source](../../integration_gate/test_offline_limits.py) ·
 [Builder validation](../../validation/2026-12-04-plan-commerce-relisted-ticket-reads/README.md)
 
+## Second listing attempt on an active ticket
+
+The [fixture](../../reference/booking_resale_admission/fixtures/commerce_competing_listing_reads_v1.json)
+replays steps 0–10 of `listing-cancel-before-entry` through credential adoption.
+Payment records a reference without issuing a right. Issuance creates `issue-1`.
+Before authorization or cancellation, the same seller submits the same terms
+with listing ID `list-2`, key `competing-list` and operation ID `op-competing-list-write`.
+The [write](../../reference/booking_resale_admission/fixtures/commerce_competing_listing_reads_v1.json#/competing_write)
+returns HTTP 422 `RIGHT_SALE_LOCKED` once. This case has no competing buyer,
+relisting after closure, lost reply or recovery.
+
+| Checkpoint | Market page | Seller reads | Holder and venue |
+|---|---|---|---|
+| [Before](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/93) | Only `list-1` | `list-1` attached and `LISTED`, `list-2` absent | `buyer-1`, version 1, `LISTING_LOCKED` |
+| [After refusal](COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json#/read_pairs/94) | Only `list-1` | `list-1` attached and `LISTED`, `list-2` absent | `buyer-1`, version 1, `LISTING_LOCKED` |
+
+[Bindings 10–13](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/10)
+use the resale POST routes for market, listing, right and presentation.
+The missing listing returns [HTTP 404 `NOT_FOUND`](COMMERCE_RESALE_READ_TRANSPORT.md).
+The holder and version are current, but the live listing makes
+`matches_current_right=false`. [Local-call binding 6](COMMERCE_READ_BINDING_BY_TRANSPORT_V1.json#/bindings/6)
+returns the original `ELIGIBLE` credential with `fresh=false` on its presentation
+and null admission and consumption IDs. No credential is reissued.
+
+At logical time 1000000 the resale and admission journals stay at three
+and two entries. Each read and the refusal preserve all five machine snapshots.
+Only resale watermark generation and token are process-local. Seven pending
+product reads remain `NOT_BOUND`. External Commerce acceptance is `UNVERIFIED`.
+Product policy, provider facts, legal treatment and economic finality remain
+`UNDETERMINED`.
+
+```sh
+python3.12 -B -m unittest integration_gate.test_offline_limits.CommerceGateDispatchTests.test_competing_listing_reads
+```
+
+[Builder validation](../../validation/2026-12-27-plan-commerce-competing-listing-reads/README.md)
+
 ## Admission read after a lost consume reply
 
 Two `read_pairs` entries follow the single `booking-admission/consume-B`

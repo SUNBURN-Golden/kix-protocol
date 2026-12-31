@@ -21,7 +21,7 @@ unmodified repository records:
 - ``docs/status/COMMERCE_RESALE_READ_TRANSPORT.md`` (7 product decision pending
   rows);
 - ``docs/status/COMMERCE_COMPANION_EVIDENCE_INDEX_V1.json`` (20 write pack
-  families and 93 indexed read pairs);
+  families and 95 indexed read pairs);
 - ``reference/v0.3-rc1/protocol_contract.json``,
   ``docs/contracts/openapi/fsm-command-contract.json``,
   ``docs/contracts/openapi/kix-protocol.contract-only.openapi.json``,
@@ -118,7 +118,7 @@ EXPECTED_COUNTS = {
     'resale_recovery_routes': 1,
     'product_reads_not_bound': 7,
     'write_pack_families': 20,
-    'indexed_read_pairs': 93,
+    'indexed_read_pairs': 95,
 }
 
 TOP_KEYS = frozenset({

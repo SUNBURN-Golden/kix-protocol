@@ -60,6 +60,9 @@ BUYER_HOLD_RECOVERY = 'reference/booking_resale_admission/fixtures/commerce_buye
 LOST_DELISTING_RECEIPT = (
     'reference/booking_resale_admission/fixtures/commerce_lost_delisting_receipt_v1.json'
 )
+COMPETING_LISTING_READS = (
+    'reference/booking_resale_admission/fixtures/commerce_competing_listing_reads_v1.json'
+)
 RELISTED_TICKET_READS = (
     'reference/booking_resale_admission/fixtures/commerce_relisted_ticket_reads_v1.json'
 )
@@ -523,6 +526,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     cross_listing = fixture_path == CROSS_LISTING_TRANSFER
     after_consume = fixture_path == PRESENTATION_AFTER_CONSUME
     after_delisting = fixture_path == ENTRY_AFTER_DELISTING
+    competing_listing = fixture_path == COMPETING_LISTING_READS
     relisted_ticket = fixture_path == RELISTED_TICKET_READS
     closed_resale = fixture_path == CLOSED_RESALE_TICKET
     buyer_relist = fixture_path == BUYER_RELIST_AFTER_CLOSE
@@ -540,7 +544,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
     if resale_recovery:
         fields.add('input_ref')
     if (original_booking or admission_checkpoints or cross_ticket or cross_listing or cross_show_payment or
-            resale_payment or after_consume or after_delisting or relisted_ticket or closed_resale or
+            resale_payment or after_consume or after_delisting or competing_listing or relisted_ticket or closed_resale or
             buyer_relist or payment_to_entry or competing_resale or refund_after_resale_reads):
         fields.update({'input_ref', 'write_outcome_refs'})
     _check(type(pair) is dict and set(pair) == fields, 'read pair fields')
@@ -666,8 +670,9 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         observation_ref = f'{fixture_path}#/checkpoints/{case_index}/observations'
         expected_bindings = REFUND_AFTER_RESALE_BINDINGS
         recovery_statuses = {}
-    elif after_delisting or relisted_ticket:
+    elif after_delisting or competing_listing or relisted_ticket:
         schema, steps = (
+            ('kix-commerce-competing-listing-reads/1', ['admission-adopt', 'competing-list']) if competing_listing else
             ('kix-commerce-relisted-ticket-reads/1', ['cancel-list', 'relist']) if relisted_ticket else
             ('kix-commerce-entry-after-delisting/1', [name for _, name, _ in DELISTING_CHECKPOINTS])
         )
@@ -682,9 +687,12 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
             'list_open_listings': LISTING_READ_BINDINGS['list_open_listings'],
             'get_credential': RESALE_ENTRY_BINDINGS['venue_credential'],
         }
-        if relisted_ticket:
+        if competing_listing:
+            expected_bindings.update(get_right=TRANSFER_RIGHT_BINDING,
+                                     get_presentation=RESALE_ENTRY_BINDINGS['resale_presentation'])
+        if relisted_ticket or competing_listing:
             expected_bindings['listing-list-1'] = LISTING_READ_BINDINGS['get_listing']
-            if case_index == 1:
+            if competing_listing or case_index == 1:
                 expected_bindings['listing-list-2'] = LISTING_READ_BINDINGS['get_listing']
         recovery_statuses = {}
     elif fixture_path == ADMISSION_READ_AFTER_LOSS:
@@ -871,7 +879,14 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
         unknown_credential = name == 'get_credential' and (reserve_b or (payment_to_entry and case_index < 3))
         unknown_booking = initial_hold and case_index == 0 and name == 'get_booking'
         transfer_point = (transfer or booking_and_holder) and query == 'get_right'
-        if transfer_point:
+        missing_listing = competing_listing and name == 'listing-list-2'
+        if competing_listing and name == 'listing-list-1':
+            _check(response.get('body', {}).get('listing_id') == observation['request'].get('listing_id') == 'list-1',
+                   'competing listing survivor association')
+        if missing_listing:
+            _check(_same(observation['http_status'], 404) and
+                   _same(response, {'error': 'NOT_FOUND', 'rejected': True}), 'competing listing missing subject')
+        elif transfer_point:
             _validate_transfer_point(name, observation, response, binding,
                                      checkpoint_right if booking_and_holder else transfer_right)
         else:
@@ -913,7 +928,7 @@ def _validate_read_pair(pair, fixture_path, replay_method, case_index, read, *, 
                                                   'refund journey receipts')
                     receipt = _resolve({receipt_path: journey_receipts}, observation['receipt_ref'])
                     _check(receipt['applied'] == 'observe_mock_cancel_acceptance', 'refund receipt association')
-        elif not transfer_point:
+        elif not transfer_point and not missing_listing:
             _check(len(variants) == 1 and variants == binding['response_envelope'],
                    'read response envelope association')
         if fixture_path == REFUND_RECEIPT_RECOVERY:
@@ -1212,7 +1227,6 @@ def _validate_relisted_ticket_reads(pair, checkpoint_index, pack, documents, rea
         journals['resale'] = [*journals['resale'], {**first_entry, 'subject_id': 'list-2', 'idempotency_key': 'relist'}]
     _check([entry['op'] for entry in journals['admission']] == ['set_clock', 'adopt_issued'],
            'relisted ticket admission journal')
-    hashes = {name: hashlib.sha256(_canonical(journal).encode()).hexdigest() for name, journal in journals.items()}
 
     listings = {'list-1': cancelled['receipt']['listing']}
     if relisted:
@@ -1234,17 +1248,86 @@ def _validate_relisted_ticket_reads(pair, checkpoint_index, pack, documents, rea
         for listing_id, body in listings.items()
     )
     reads.append(('get_credential', 'get_credential', venue_request, venue))
+    _validate_listing_observations(checkpoint, reads, journals, venue, comparison, 'relisted ticket')
+
+
+def _validate_competing_listing_reads(pair, index, pack, documents, read):
+    fixture = _validate_read_pair(pair, COMPETING_LISTING_READS, 'test_competing_listing_reads', index, read)
+    _check(set(fixture) == {
+        'record_schema_version', 'normative', 'consumer', 'case_id', 'sources', 'source_prefix',
+        'competing_write', 'checkpoints',
+    }, 'competing listing fixture fields')
+    _check(_same(fixture['sources'], {
+        'input': pack['input'], 'outcome': pack['output'], 'binding_index': pair['binding_index'],
+    }), 'competing listing source pins')
+    source = pack['input']['path'] + '#/cases/0'
+    result = pack['output']['path'] + '#/cases/0'
+    _check(all(_resolve(documents, ref)['id'] == fixture['case_id'] for ref in (source, result)),
+           'competing listing source case')
+    inputs, outcomes = source + '/steps', result + '/steps'
+    _check(_same(fixture['source_prefix'], {
+        'input_steps_ref': inputs, 'outcome_steps_ref': outcomes, 'through_step': 10,
+    }), 'competing listing prefix')
+    body = _resolve(documents, inputs + '/8/body')
+    _check(_same(fixture['competing_write'], {
+        'envelope': {'operationId': 'op-competing-list-write', 'actor': 'buyer-1', 'action': 'resale_list_resale',
+                     'body': {**body, 'listing_id': 'list-2', 'idempotency_key': 'competing-list'}},
+        'http_status': 422, 'response': {'error': 'RIGHT_SALE_LOCKED', 'rejected': True},
+    }), 'competing listing refusal')
+    checkpoint = fixture['checkpoints'][index]
+    _check(set(checkpoint) == {'step_id', 'input_ref', 'write_outcome_refs', 'observations'},
+           'competing listing checkpoint fields')
+    fork = COMPETING_LISTING_READS + '#/competing_write'
+    input_ref = fork + '/envelope/body' if index else inputs + '/10/body'
+    refs = {label: f'{outcomes}/{number}/receipt' for label, number in (
+        ('payment_receipt', 4), ('issuance_receipt', 5), ('listing_receipt', 8), ('adoption_receipt', 10),
+    )}
+    if index:
+        refs['competing_refusal'] = fork + '/response'
+    _check(pair['input_ref'] == checkpoint['input_ref'] == input_ref and
+           all(_same(row['write_outcome_refs'], refs) for row in (pair, checkpoint)), 'competing listing references')
+    snapshot = _resolve(documents, outcomes + '/10/diagnostic_snapshot')
+    journals = {name: machine['journal'] for name, machine in snapshot['machines'].items()}
+    views = snapshot['views']
+    listing, right, venue = views['listing'], views['resale_right'], views['presentation']
+    comparison = {'right_id': 'issue-1', 'version': 1, 'holder_role': 'buyer-1'}
+    presentation = {key: value for key, value in right.items() if key != 'ticket'}
+    presentation.update(applied='view_presentation', presentation={
+        **comparison, 'matches_current_right': False, 'current_version': 1, 'current_holder_role': 'buyer-1',
+        'venue_credential_reissued': False, 'admission_routing_production': False,
+    })
+    fields = ('listing_id', 'show_id', 'amount', 'currency', 'expires_ms', 'expired', 'phase')
+    page = {'entries': [{key: listing[key] for key in fields}], 'next_cursor': None, 'truncated': False}
+    reads = [
+        ('list_open_listings', 'list_open_listings', {'actor': 'viewer'}, page),
+        ('listing-list-1', 'get_listing', {'actor': 'buyer-1', 'listing_id': 'list-1'}, listing),
+        ('listing-list-2', 'get_listing', {'actor': 'buyer-1', 'listing_id': 'list-2'}, None),
+        ('get_right', 'get_right', {'actor': 'buyer-1', 'right_id': 'issue-1'}, right),
+        ('get_presentation', 'get_presentation', {'actor': 'buyer-1', **comparison}, presentation),
+        ('get_credential', 'get_credential', {
+            'operationId': 'op-competing-credential-' + checkpoint['step_id'],
+            'actor': 'gate-a', 'action': 'get_credential', 'body': comparison,
+        }, venue),
+    ]
+    _validate_listing_observations(checkpoint, reads, journals, venue, comparison, 'competing listing')
+
+
+def _validate_listing_observations(checkpoint, reads, journals, venue, comparison, label):
+    hashes = {name: hashlib.sha256(_canonical(journal).encode()).hexdigest() for name, journal in journals.items()}
     for name, query, request, payload in reads:
         observation = checkpoint['observations'][name]
         _check(set(observation) == {'request', 'http_status', 'response', 'binding_key', 'binding_ref', 'journal_sha256'},
-               'relisted ticket observation fields')
-        _check(_same(observation['request'], request), 'relisted ticket request association')
+               f'{label} observation fields')
+        _check(_same(observation['request'], request), f'{label} request association')
         _check(_same(observation['journal_sha256'], {'before': hashes, 'after': hashes}),
-               'relisted ticket journal association')
+               f'{label} journal association')
         response = observation['response']
+        if query == 'get_listing' and payload is None:
+            _check(_same(response, {'error': 'NOT_FOUND', 'rejected': True}), 'competing listing missing subject')
+            continue
         if query == 'get_listing':
-            _check(response['body'].get('listing_id') == request['listing_id'],
-                   'relisted ticket listing detail request-to-response association')
+            _check(response.get('body', {}).get('listing_id') == request['listing_id'],
+                   f'{label} listing detail request-to-response association')
         credential = query == 'get_credential'
         source = 'admission' if credential else 'resale'
         cut = {'journal_entries': len(journals[source]), 'logical_time_ms': venue['logical_time_ms']}
@@ -1256,7 +1339,7 @@ def _validate_relisted_ticket_reads(pair, checkpoint_index, pack, documents, rea
             **envelope, 'read_schema_version': '0.1', 'fixture_mode': 'REFERENCE_IN_MEMORY',
             'query_digest': hashlib.sha256(_canonical(digest_input).encode()).hexdigest(),
             'accepted_through': cut,
-        }), f'relisted ticket {name} checkpoint response association')
+        }), f'{label} {name} checkpoint response association')
 
 
 def _validate_initial_hold_loss_responses(fixture, case_index, read):
@@ -3254,7 +3337,7 @@ def _validate_refund_after_resale_transfer_reads(pair, checkpoint_index, pack, d
 
 
 def _validate_read_pairs(read_pairs, packs, documents, read):
-    _check(type(read_pairs) is list and len(read_pairs) == 93,
+    _check(type(read_pairs) is list and len(read_pairs) == 95,
            'read pair coverage')
     _validate_read_pair(read_pairs[0], RESALE_ENTRY, 'test_resale_entry_evidence', None, read)
     for case_index, pair in enumerate(read_pairs[1:3]):
@@ -3323,6 +3406,8 @@ def _validate_read_pairs(read_pairs, packs, documents, read):
 
     for index, pair in enumerate(read_pairs[91:93]):
         _validate_buyer_hold_recovery(pair, index, read)
+    for index, pair in enumerate(read_pairs[93:95]):
+        _validate_competing_listing_reads(pair, index, packs['entry_resale_order'], documents, read)
 
 
 def validate_index(document, read=_read):
@@ -3618,6 +3703,23 @@ class CommerceCompanionEvidenceIndexTests(unittest.TestCase):
         refs = {'cancellation_receipt': authorized['write_outcome_refs']['authorization_receipt']}
         document['read_pairs'][46]['write_outcome_refs'] = cancelled['write_outcome_refs'] = refs
         self._reject_delisting_fixture(document, fixture, 'delisting write outcome association')
+
+    def test_competing_listing_reads_rejects_swapped_listing_details(self):
+        def swap(container, field):
+            first = container['observations']['listing-list-1']
+            second = container['observations']['listing-list-2']
+            first[field], second[field] = second[field], first[field]
+
+        document = copy.deepcopy(self.document)
+        fixture = journey._decode(_read(COMPETING_LISTING_READS))
+        swap(fixture['checkpoints'][1], 'response')
+        raw = _canonical(fixture).encode()
+        for pair in document['read_pairs'][93:95]:
+            pair['fixture'] = journey._pin(COMPETING_LISTING_READS, raw)
+        with self.assertRaisesRegex(AssertionError, 'competing listing survivor association'):
+            validate_index(document, read=lambda path: raw if path == COMPETING_LISTING_READS else _read(path))
+
+        self._reject(lambda d: swap(d['read_pairs'][94], 'response_ref'), 'read response association')
 
     def test_relisted_ticket_reads_rejects_swapped_listing_details(self):
         def swap(container, field):
