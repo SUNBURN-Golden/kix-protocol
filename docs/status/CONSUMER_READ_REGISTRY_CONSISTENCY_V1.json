@@ -89,7 +89,7 @@
       {
         "id": "commerce_consumer_interface_map",
         "path": "docs/status/COMMERCE_CONSUMER_INTERFACE_MAP_V1.json",
-        "sha256": "e3f37f48078272f2140042f28dc50f001ae859ff413010c83c4eb4873068a573",
+        "sha256": "9c6821ecd964f01f154094ceb02733fdbcdb14c5362a628be4dd4ea44086037e",
         "sections": [
           {
             "path": "owner_decided_reads.items",
@@ -189,7 +189,7 @@
       {
         "id": "capital_fact_binding_matrix",
         "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-        "sha256": "356acdfde453f3738d82db878f5dd59484bcde8d4de5a3d9245bd972126bda2b",
+        "sha256": "04b4e6319bd8ce4c83bdd3c070de00d6fc36130cb6ebd120b30bdedc8a7444e1",
         "sections": [
           {
             "path": "readBindings.reads",
