@@ -104,6 +104,7 @@ const COMMERCE_RECOVERY_SINGLE_ID_CONFLICT_VECTORS = "sdk/conformance/vectors/co
 const COMMERCE_RECOVERY_GENERATION_VECTORS = "sdk/conformance/vectors/commerce-recovery-generation.vectors.json";
 const COMMERCE_RECOVERY_SELECTOR_IDENTITY_VECTORS = "sdk/conformance/vectors/commerce-recovery-selector-identity.vectors.json";
 const COMMERCE_RECOVERY_SOURCE_CUTS_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-cuts.vectors.json";
+const COMMERCE_RECOVERY_SUBJECT_PAIR_VECTORS = "sdk/conformance/vectors/commerce-recovery-subject-pair.vectors.json";
 const COMMERCE_RECOVERY_ACTION_BINDING_VECTORS = "sdk/conformance/vectors/commerce-recovery-action-binding.vectors.json";
 const COMMERCE_RECOVERY_SOURCE_COVERAGE_VECTORS = "sdk/conformance/vectors/commerce-recovery-source-coverage.vectors.json";
 const COMMERCE_DELIVERY_INDEX = "docs/status/COMMERCE_DELIVERY_EVIDENCE_INDEX_V1.json";
@@ -1886,15 +1887,14 @@ test("published recovery source cuts companion binding", () => {
   })));
 });
 
-test("published recovery action binding companion binding", () => {
-  const { writes, captures, lookups, ...header } = JSON.parse(read(COMMERCE_RECOVERY_ACTION_BINDING_VECTORS));
+function assertRecoveryCompanionBinding(header, vectorPath, version) {
   const digest = "a3fe9d4a96ee4d27881423f88de104aa77e44000c14890e75662e76f7d205bbe";
   const query = "get_operation_recovery";
   const path = `/x-kix-contract-only/read/${query}`;
   const grant = "local fixture resale reads only";
   const fixturePath = "reference/read_model/vectors/resale-read-transport.json";
   assert.deepEqual(header, {
-    record_schema_version: "kix-commerce-recovery-action-binding/1",
+    record_schema_version: version,
     normative: false,
     binding_index: COMMERCE_READ_BINDINGS,
     profile_revision: RESALE_REVISION,
@@ -1902,9 +1902,6 @@ test("published recovery action binding companion binding", () => {
     method: "POST",
     path,
     query,
-    replay_ref: fixturePath,
-    actor_ref: "#/recovery/actor",
-    subject: { field: "settlement_id", id: "settle-read-1" },
   });
   const key = readBindingKey(header);
   const { bindings, profiles } = JSON.parse(read(header.binding_index));
@@ -1933,7 +1930,7 @@ test("published recovery action binding companion binding", () => {
   const publishedProfile = parseStrict(read(profile.profile_path));
   assert.equal(publishedProfile.grants, grant);
   for (const { vectors } of [manifest, publishedProfile]) {
-    assert.ok(vectors.every(({ path }) => path !== COMMERCE_RECOVERY_ACTION_BINDING_VECTORS));
+    assert.ok(vectors.every(({ path }) => path !== vectorPath));
   }
 
   const gatePin = manifest.contract.integration_gate;
@@ -1959,6 +1956,18 @@ test("published recovery action binding companion binding", () => {
   const fixtureBytes = read(fixturePath);
   assert.equal(sha256Hex(fixtureBytes), fixturePin.sha256);
   const fixture = JSON.parse(fixtureBytes);
+  return { fixture, fixturePath, manifest };
+}
+
+test("published recovery action binding companion binding", () => {
+  const { writes, captures, lookups, ...header } = JSON.parse(read(COMMERCE_RECOVERY_ACTION_BINDING_VECTORS));
+  const { replay_ref, actor_ref, subject, ...route } = header;
+  const { fixture, fixturePath } = assertRecoveryCompanionBinding(
+    route, COMMERCE_RECOVERY_ACTION_BINDING_VECTORS, "kix-commerce-recovery-action-binding/1",
+  );
+  assert.equal(replay_ref, fixturePath);
+  assert.equal(actor_ref, "#/recovery/actor");
+  assert.deepEqual(subject, { field: "settlement_id", id: "settle-read-1" });
   assert.equal(pointerValue(fixture, header.actor_ref), "commerce-journey-fixture");
 
   const writeSteps = [
@@ -2003,6 +2012,94 @@ test("published recovery action binding companion binding", () => {
     };
     if (receipt !== null) expected.receipt_from = receipt;
     return { write_id, selector, subject_action, through_from: "cut_after_commit#/accepted_through", expected };
+  })));
+});
+
+test("published recovery subject pair companion binding", () => {
+  const { source_pins, commits, captures, lookups, swaps, ...header } =
+    JSON.parse(read(COMMERCE_RECOVERY_SUBJECT_PAIR_VECTORS));
+  const { fixture, fixturePath, manifest } = assertRecoveryCompanionBinding(
+    header, COMMERCE_RECOVERY_SUBJECT_PAIR_VECTORS, "kix-commerce-recovery-subject-pair/1",
+  );
+  const actionPath = COMMERCE_RECOVERY_ACTION_BINDING_VECTORS;
+  const collisionPath = COMMERCE_SETTLEMENT_SUBJECT_COLLISION_VECTORS;
+  const phasePath = COMMERCE_SETTLEMENT_READ_PHASE_VECTORS;
+  assert.deepEqual(Object.keys(source_pins).sort(), [actionPath, collisionPath, phasePath].sort());
+  const sources = new Map();
+  for (const [path, digest] of Object.entries(source_pins)) {
+    const bytes = read(path);
+    assert.equal(sha256Hex(bytes), digest, path);
+    sources.set(path, JSON.parse(bytes));
+  }
+  const resolve = (ref) => {
+    const [path, fragment] = ref.split("#");
+    return pointerValue(sources.get(path), `#${fragment}`);
+  };
+  const setup = manifest.vectors.filter(({ name }) => name === "qualified-market-setup");
+  assert.equal(setup.length, 1);
+  assert.equal(fixture.source, setup[0].path);
+  const setupBytes = read(fixture.source);
+  assert.equal(sha256Hex(setupBytes), setup[0].sha256);
+  const steps = JSON.parse(setupBytes).vectors;
+  for (const id of fixture.setup) assert.equal(steps.filter((step) => step.id === id).length, 1);
+
+  const action = sources.get(actionPath);
+  const collision = sources.get(collisionPath);
+  const phases = sources.get(phasePath);
+  assert.equal(readBindingKey(action), readBindingKey(header));
+  assert.equal(action.replay_ref, fixturePath);
+  assert.equal(phases.replay_ref, fixturePath);
+  assert.equal(pointerValue(fixture, action.actor_ref), "commerce-journey-fixture");
+  assert.equal(collision.checkpoint_ref, `${phasePath}#/checkpoints/3`);
+  assert.equal(resolve(collision.checkpoint_ref).id, "after-commit");
+  const ids = ["initiate", "authorize", "capture", "commit"];
+  assert.deepEqual(phases.checkpoints.slice(0, 4).flatMap((row) => row.write_ids), ["initiate", "bind", ...ids.slice(1)]);
+  assert.deepEqual(action.writes.map((row) => pointerValue(fixture, row.step_ref).id), ids);
+  assert.deepEqual(collision.second_writes.map((row) => row.write_id), ids);
+  assert.deepEqual(collision.shared_view, { phase: "COMMITTED", gross: 8000, currency: "KRW", funds_executed: false });
+  assert.equal(collision.settlement_journal_entries, 8);
+
+  const firstRef = `${actionPath}#/writes/3`;
+  const secondRef = `${collisionPath}#/second_writes/3`;
+  const first = resolve(firstRef);
+  const second = resolve(secondRef);
+  const step = pointerValue(fixture, first.step_ref);
+  assert.equal(step.action, "settlement_commit");
+  const subject = (id) => ({ action: step.action, field: "settlement_id", id });
+  assert.deepEqual(commits, [
+    { id: "first", write_ref: firstRef, operation_id: first.operation_id, trace_id: first.trace_id,
+      subject: subject(step.body.settlement_id), receipt_id: "r_first", journal_entries: 4 },
+    { id: "second", write_ref: secondRef, operation_id: second.operationId, trace_id: `${second.operationId}-trace`,
+      subject: subject(second.body_overrides.settlement_id), receipt_id: "r_second", journal_entries: 8 },
+  ]);
+  assert.deepEqual(commits.map((row) => row.subject.id), ["settle-read-1", "list-1"]);
+
+  for (const [form, rows] of [["cut", captures], ["lookup", lookups]]) {
+    const matrix = [];
+    for (const commit of commits) {
+      for (const selector of ["operation_id", "trace_id"]) {
+        for (const target of commits) {
+          const matched = target.id === commit.id;
+          const isCut = form === "cut";
+          const status = matched ? (isCut ? "CUT_AVAILABLE" : "ACCEPTED") : "UNKNOWN";
+          const expected = { http_status: 200, body: { status, retry_granted: false } };
+          if (status === "CUT_AVAILABLE") expected.accepted_through = { source: "settlement", journal_entries: 8 };
+          if (status === "ACCEPTED") expected.receipt_from = commit.receipt_id;
+          matrix.push({
+            id: `${form}_${commit.id}_${selector.split("_")[0]}_${target.id}`,
+            commit_id: commit.id, selector, subject_id: target.subject.id,
+            ...(isCut ? { request_cut: true } : { through_from: "cut_second_operation_second#/accepted_through" }),
+            expected,
+          });
+        }
+      }
+    }
+    assert.deepEqual(rows, matrix);
+  }
+  const path = "/expected/receipt_from";
+  assert.deepEqual(swaps, [["first", "second"], ["second", "first"]].map(([from, to]) => ({
+    base: `lookup_${from}_operation_${from}`, op: "replace", path,
+    value_from: { id: `lookup_${to}_operation_${to}`, path },
   })));
 });
 
