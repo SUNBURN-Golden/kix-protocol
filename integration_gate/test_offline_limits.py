@@ -2025,6 +2025,134 @@ class FilteredListingPagesTests(_RoutedResaleReadCase):
                 assert_entries(reply, case)
 
 
+class ListingPageWatermarkTests(_RoutedResaleReadCase):
+    def test_published_listing_page_watermarks(self):
+        from integration_gate.schema import parse_envelope
+
+        vector = json.loads((COMMERCE_VECTORS / 'commerce-listing-page-watermarks.vectors.json').read_bytes())
+        write = vector['settlement_write']
+        manifest, openapi, page_request, page_response = self._listing_page_contract(vector)
+        recovery = {**vector, 'path': write['path'], 'query': 'get_operation_recovery'}
+        _, recovery_api, cut_request, cut_response = self._listing_page_contract(recovery)
+
+        def read(gate, route, request, api, request_schema, response_schema, source):
+            self.assertTrue(self._matches_schema(request_schema, request, api), request)
+            before = commerce.snapshot(gate.fsm)
+            status, reply, observation = self._route_read(gate, route['method'], route['path'], request)
+            self.assertEqual(commerce.snapshot(gate.fsm), before)
+            self.assertEqual(observation['journalDecision'], 'read_only')
+            if status == 200:
+                self.assertTrue(self._matches_schema(response_schema, reply, api), reply)
+                self.assertEqual(reply['read_schema_version'], '0.1')
+                self.assertEqual(reply['fixture_mode'], 'REFERENCE_IN_MEMORY')
+                encoded = commerce.canonical({'query': route['query'], 'input': request}).encode('utf-8')
+                self.assertEqual(reply['query_digest'], hashlib.sha256(encoded).hexdigest())
+                cut = reply['accepted_through']
+                self.assertEqual(cut['source'], source)
+                self.assertEqual(cut['journal_entries'], len(before[source][1]))
+                self.assertTrue(gate.resale_reads._covers(cut, cut))
+            return status, deepcopy(reply)
+
+        def page(gate, request):
+            return read(gate, vector, request, openapi, page_request, page_response, 'resale')
+
+        checkpoints = {(row['gate'], row['after_step']): row for row in vector['captures']}
+        gates, captures = {}, {}
+        for gate_id in ('a', 'b'):
+            gate, clock, accept_listing = self._listing_page_setup(vector, manifest, 'wm')
+            gates[gate_id] = gate
+            self.assertEqual(clock, 1000000)
+            entries = []
+            for number, listing in enumerate(vector['listings'], 1):
+                entries.append(accept_listing(listing, number))
+                row = checkpoints.get((gate_id, listing['listing_id']))
+                if row is None:
+                    continue
+                self.assertEqual(row['query'], vector['query'])
+                journal = gate.fsm.machines['resale'].export_journal()
+                self.assertEqual([e['subject_id'] for e in journal if e['op'] == 'list_resale'],
+                                 [entry['listing_id'] for entry in entries])
+                status, reply = page(gate, vector['request'])
+                self.assertEqual(status, 200, reply)
+                self.assertEqual(reply['body'], {'entries': entries, 'next_cursor': None, 'truncated': False})
+                cut = reply['accepted_through']
+                self.assertEqual(cut['journal_entries'], 1 + 2 * number)
+                self.assertEqual(cut['logical_time_ms'], clock)
+                captures[row['id']] = reply
+
+        gate = gates['a']
+        pin, = [item for item in manifest['vectors'] if item['name'] == 'resale-read-transport']
+        fixture = self._pinned_json(pin['path'], pin['sha256'])
+
+        def resolve(document, ref):
+            key, pointer = ref.split('#')
+            return self._pointer_value(document[key], pointer)
+
+        sources = {pin['path']: fixture}
+        identity = resolve(sources, write['identity_ref'])
+        body = resolve(sources, write['body_ref'])
+        subject = identity['subject']
+        self.assertEqual(subject['action'], write['action'])
+        self.assertEqual(body[subject['field']], subject['id'])
+        envelope = {'operationId': identity['operation_id'], 'actor': identity['actor'],
+                    'action': write['action'], 'body': body}
+        before = commerce.snapshot(gate.fsm)
+        status, receipt, _ = gate.perform(
+            *parse_envelope(envelope, self.catalogue.commands), trace_id=identity['trace_id'],
+        )
+        self.assertEqual(status, 200, receipt)
+        self.assertIs(receipt['duplicate'], False)
+        spec = self.catalogue.fsm['commands'][write['action']]
+        commerce.check_journal(self, spec, body, before, commerce.snapshot(gate.fsm), {'settlement': 1})
+        row = checkpoints['a', write['action']]
+        self.assertEqual(row['query'], recovery['query'])
+        request = {'actor': identity['actor'], 'subject': subject,
+                   'operation_id': identity['operation_id'], 'request_cut': True}
+        status, reply = read(gate, recovery, request, recovery_api, cut_request, cut_response, 'settlement')
+        self.assertEqual(status, 200, reply)
+        self.assertEqual(reply['body'], {'status': 'CUT_AVAILABLE', 'retry_granted': False})
+        captures[row['id']] = reply
+        self.assertCountEqual(captures, [row['id'] for row in vector['captures']])
+
+        current = captures['a-current']['accepted_through']
+        earlier = captures['a-earlier']['accepted_through']
+        foreign = captures['b-current']['accepted_through']
+        settlement = captures['a-settlement']['accepted_through']
+        self.assertEqual(earlier['generation'], current['generation'])
+        self.assertLess(earlier['journal_entries'], current['journal_entries'])
+        self.assertLessEqual(earlier['logical_time_ms'], current['logical_time_ms'])
+        self.assertEqual(settlement['generation'], current['generation'])
+        self.assertNotIn('logical_time_ms', settlement)
+        self.assertNotEqual(foreign['generation'], current['generation'])
+        for field in ('source', 'journal_entries', 'logical_time_ms'):
+            self.assertEqual(foreign[field], current[field])
+
+        def assert_verdict(case, result):
+            status, reply = result
+            expected = case['expected']
+            self.assertEqual(status, expected['http_status'], 'listing page HTTP verdict')
+            if status == 200:
+                self.assertEqual(reply['body'], resolve(captures, expected['body_from']))
+                self.assertEqual(reply['accepted_through'], resolve(captures, expected['accepted_through_from']))
+            else:
+                self.assertEqual(reply, expected['body'])
+
+        cases = {case['id']: case for case in vector['cases']}
+        results = {}
+        for name, case in cases.items():
+            request = dict(vector['request'])
+            if 'minimum_watermark_from' in case:
+                request['minimum_watermark'] = deepcopy(resolve(captures, case['minimum_watermark_from']))
+            results[name] = page(gate, request)
+            assert_verdict(case, results[name])
+
+        control = vector['control']
+        mutated = deepcopy(cases[control['case']])
+        mutated['expected'] = deepcopy(cases[control['replace_expected_from']]['expected'])
+        with self.assertRaisesRegex(AssertionError, 'listing page HTTP verdict'):
+            assert_verdict(mutated, results[mutated['id']])
+
+
 class ResalePointWatermarkTests(_RoutedResaleReadCase):
     def test_minimum_watermarks_on_bound_point_reads(self):
         vector_path = COMMERCE_VECTORS / 'commerce-resale-point-watermarks.vectors.json'
