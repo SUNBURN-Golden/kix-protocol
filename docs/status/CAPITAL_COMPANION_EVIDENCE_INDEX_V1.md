@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 58
+read-only discovery metadata for `kix-capital`. It associates 59
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -103,8 +103,9 @@ used. Digests identify bytes and do not authenticate them.
 | capital_refund_after_resale_exposure | self_contained_comparisons | 1 | 0 |
 | capital_default_sibling_reads | self_contained_comparisons | 3 | 15 |
 | capital_default_repayment_order | setup_and_history | 44 | 18 |
+| capital_equal_member_substitution | self_contained_comparisons | 3 | 0 |
 | capital_sibling_draw_identity | setup_and_history | 28 | 10 |
-| **Total** | | **632** | **561** |
+| **Total** | | **635** | **561** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -1148,6 +1149,15 @@ against [receipts, current snapshots and restore checks](../../reference/credit_
 Both histories retain the full reservation. Only D1 reduces group exposure
 by 20,000 KRW. The [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-default-and-partial-repayment-order)
 explains the read boundaries and the synthetic limit.
+
+## Capital equal member substitution
+
+The [comparison pack](../../reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json)
+pairs `first_only` and `second_only` with a `full` control. The
+[replay](../../reference/credit_advance_f04/test_capital_equal_member_substitution.py)
+checks the S6 checkpoint and each caller-supplied member reference. See the
+[field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution)
+for the identical singleton totals and distinct advance IDs.
 
 ## Sibling draw identity
 

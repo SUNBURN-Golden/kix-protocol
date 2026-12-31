@@ -38,14 +38,14 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "8f369105953e7919b6c847c61e0b35eb3db8706e853496904bf2ec66d8a1f21e",
-      "gitBlob": "ca54f65f679a43932940ed8c71d8e2911c1a44af"
+      "sha256": "08ad4fbb095105bf6dd0d0575f0ac9c5ed68a6c173964ed1a20f6a0902ed6f66",
+      "gitBlob": "1f34770cacb1a43be39d810398cadb75e7848a40"
     },
     {
       "id": "capital_fact_binding_matrix",
       "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-      "sha256": "795536cf6afbc1172766adfbdd03d03178af73f5ae97f79ac36cec2ed70a5fc7",
-      "gitBlob": "abc8552b6a32cc794a4b9058c8d5c63ef6733c48"
+      "sha256": "6e87013e730b7d3e92ff33344854873b22b26ef74d7b9003ddbbc26f57a67c44",
+      "gitBlob": "0dd98571635e281c5f17e949d0b647fdbe48b2f4"
     },
     {
       "id": "read_binding_by_transport",

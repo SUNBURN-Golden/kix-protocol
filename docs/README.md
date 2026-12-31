@@ -227,6 +227,11 @@ the remaining listing at the same resale snapshot.
 [Filtered listing pages vectors](../sdk/conformance/vectors/commerce-filtered-listing-pages.vectors.json) ·
 [Filtered listing pages validation](../validation/2026-12-06-plan-producer-filtered-listing-pages/README.md)
 
+The listing page watermark companion checks which captured minimum cuts permit
+the current page and which return HTTP 422 on the published resale route.
+[Listing page watermark vectors](../sdk/conformance/vectors/commerce-listing-page-watermarks.vectors.json) ·
+[Listing page watermark validation](../validation/2026-12-27-plan-producer-listing-page-watermarks/README.md)
+
 [Consumer-binding CI wiring and local verification](../validation/2026-11-13-plan-consumer-binding-ci-guard/README.md)
 records the existing checker's plain and self-test invocations in the unguarded
 stdlib document-check step, including documentation-only and same-tree skips.
@@ -1355,6 +1360,12 @@ The [paired F04 histories](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capit
 show why a 20,000 KRW partial repayment changes retained exposure only before
 default. The [companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-default-and-partial-repayment-order)
 links the vectors and [local verification](../validation/2026-12-27-plan-capital-default-repayment-order/README.md).
+
+## Capital equal member substitution
+
+- [Field guide](status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution) · [Companion index](status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.md#capital-equal-member-substitution) · [Builder evidence](../validation/2026-12-27-plan-capital-equal-member-substitution/README.md)
+
+- [Protocol validation for plan-plan-capital-equal-outstanding-capacity](../validation/2026-12-27-plan-plan-capital-equal-outstanding-capacity/README.md)
 
 ## 2026-12-27 Capital sibling draw identity
 
