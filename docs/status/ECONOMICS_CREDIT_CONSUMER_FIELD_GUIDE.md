@@ -413,7 +413,43 @@ supervisor delivery gates; local green tests do not satisfy them.
 See the [builder evidence](../../validation/2026-11-13-plan-capital-refusal-vectors/README.md)
 for actual commands, protected-byte verification and remaining delivery gates.
 
+## Capital sibling draw identity
+
+The [requests](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json)
+extend [operation replay](#capital-operation-replay-vectors) with fresh synthetic
+machines. In both histories, two separately approved advances bind to committed
+`claim-1`. R4 reuses `draw-1` as the note on both advances. R5 changes only the
+second note and its replay to `draw-2`. Both use distinct operation keys.
+
+In the [results](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json),
+start at `initial_snapshot`. Each `history[i].snapshot` follows that row's
+`result` and precedes the next request. Initially both advances are approved,
+credit reports `UNKNOWN_CLAIM`, and `shared_exposure: null` with fixture reason
+`NO_DRAWN_ADVANCES` marks the absence of an eligible group. Only adv-1 qualifies
+after draw one, even though both views then show the frozen face.
+
+| After | Outstanding and reserved (KRW) | Residual | Within synthetic 60,000 |
+|---|---:|---:|---|
+| draw-1 | 40,000 | 60,000 | true |
+| draw-2 and each replay | 70,000 | 30,000 | false |
+
+Count drawn minus repaid per advance and capacity once per claim. The frozen
+face stays 100,000 and confirmed cash stays 97,000. First-wins grouping by
+`draw_id` alone drops adv-2's 30,000 in R4 and reverses the limit comparison.
+R5 loses nothing. Each original-key replay returns the first receipt with
+`duplicate=true` and `applied=null`. Read current reservations from the snapshot.
+
+[F04](../contracts/CREDIT_ADVANCE_F04.md) §§2–3, 7.2–7.5 and 7.12 define
+settlement inputs, draw/replay behavior and aggregation. The mock accepts
+the same note on different advances. Cross-advance uniqueness is a class B
+characterization, policy **UNDETERMINED**. Repository owner JunTae (User)
+decides, with Astra responsible for product-policy design. This source-informed,
+in-memory comparison grants no financial authority, durable deduplication,
+production guarantee or real execution. Shared exposure remains NOT_BOUND.
+
 ## Capital operation replay vectors
+
+See [sibling draw identity](#capital-sibling-draw-identity) for R4 and R5.
 
 This companion fills portable **mutation-history evidence** for kix-capital.
 The preceding Capital refusal pack covers observer-input validation; it does

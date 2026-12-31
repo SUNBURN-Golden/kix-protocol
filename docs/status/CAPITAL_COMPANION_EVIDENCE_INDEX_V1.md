@@ -1,7 +1,7 @@
 # Capital companion evidence index v1
 
 This [JSON index](CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json) is non-normative,
-read-only discovery metadata for `kix-capital`. It associates 58
+read-only discovery metadata for `kix-capital`. It associates 59
 consumer pack families and 12 supporting entries across two observer fixtures. It defines no
 protocol interface, client, command, endpoint or execution authority. The
 [existing field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md) and unchanged
@@ -104,7 +104,8 @@ used. Digests identify bytes and do not authenticate them.
 | capital_default_sibling_reads | self_contained_comparisons | 3 | 15 |
 | capital_default_repayment_order | setup_and_history | 44 | 18 |
 | capital_equal_member_substitution | self_contained_comparisons | 3 | 0 |
-| **Total** | | **607** | **551** |
+| capital_sibling_draw_identity | setup_and_history | 28 | 10 |
+| **Total** | | **635** | **561** |
 
 The eighth family pairs refund and cancellation-acceptance inputs with their
 receipts, errors and current snapshots. For the coverage map and an example of
@@ -134,7 +135,7 @@ ordering follows the existing replay recipe: create, capture confirmation,
 settle, each advance's offer/approve/bind/draw, frozen checkpoint, then each
 history action and its checkpoint. P/F/FD keep their distinct order.
 
-The eight families with setup and history associate `setup_steps` with
+The ten families with setup and history associate `setup_steps` with
 `setup_results`, and `steps` with `history`. `observations` contain
 `scenario_id`, `kind`, `ref`, and `step_id` for `step_snapshot` observations.
 They reference existing initial/per-step snapshots and, where present,
@@ -1157,3 +1158,12 @@ pairs `first_only` and `second_only` with a `full` control. The
 checks the S6 checkpoint and each caller-supplied member reference. See the
 [field guide](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-equal-member-substitution)
 for the identical singleton totals and distinct advance IDs.
+
+## Sibling draw identity
+
+For [R4 and R5](ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md#capital-sibling-draw-identity),
+follow each [request](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json)
+to its [receipt and checkpoint](../../reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json).
+Each scenario has ten setup operations, two draws, two replays and five snapshots.
+Replay with [CapitalSiblingDrawIdentityTests.test_complete_history_vectors](../../reference/credit_advance_f04/test_capital_sibling_draw_identity.py).
+Cross-advance uniqueness remains UNDETERMINED (JunTae).

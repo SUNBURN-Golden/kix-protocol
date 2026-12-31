@@ -37,8 +37,8 @@
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "5bbc04829a8f236cc9d4c352e28eb49ef0596647a1ad3c4a0a0068d83c42f78b",
-      "gitBlob": "68f19ee072bc98516005abba9cf0bb151284bcb9"
+      "sha256": "08ad4fbb095105bf6dd0d0575f0ac9c5ed68a6c173964ed1a20f6a0902ed6f66",
+      "gitBlob": "1f34770cacb1a43be39d810398cadb75e7848a40"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -816,6 +816,13 @@
           "anchor_kind": "observation",
           "read": "get_credit_claim",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_sibling_draw_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+          "anchor_kind": "observation",
+          "read": "get_credit_claim",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -999,6 +1006,13 @@
           "anchor_kind": "observation",
           "read": "get_credit_advance",
           "read_status": "BOUND"
+        },
+        {
+          "family_id": "capital_sibling_draw_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/result",
+          "anchor_kind": "result_ref",
+          "read": "get_credit_advance",
+          "read_status": "BOUND"
         }
       ],
       "undetermined": [
@@ -1107,6 +1121,15 @@
           "family_id": "capital_equal_member_substitution",
           "pointer": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "read": null,
+          "read_status": "NOT_BOUND",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_sibling_draw_identity",
+          "pointer": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+          "anchor_kind": "observation",
           "read": null,
           "read_status": "NOT_BOUND",
           "owner": "Astra",
@@ -1341,11 +1364,11 @@
     }
   ],
   "summary": {
-    "family_count": 58,
+    "family_count": 59,
     "fact_count": 8,
     "read_count": 3,
-    "cell_count": 139,
-    "not_bound_cell_count": 26
+    "cell_count": 142,
+    "not_bound_cell_count": 27
   },
   "nonClaims": [
     "Non-normative discovery only; no protocol interface, client or execution authority.",

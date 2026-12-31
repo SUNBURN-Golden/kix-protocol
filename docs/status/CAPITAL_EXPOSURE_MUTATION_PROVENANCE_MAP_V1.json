@@ -6,8 +6,8 @@
   "task": "plan-capital-provenance-cross-pack-checkpoint",
   "source_index": {
     "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-    "sha256": "5bbc04829a8f236cc9d4c352e28eb49ef0596647a1ad3c4a0a0068d83c42f78b",
-    "gitBlob": "68f19ee072bc98516005abba9cf0bb151284bcb9"
+    "sha256": "08ad4fbb095105bf6dd0d0575f0ac9c5ed68a6c173964ed1a20f6a0902ed6f66",
+    "gitBlob": "1f34770cacb1a43be39d810398cadb75e7848a40"
   },
   "contracts": [
     {
@@ -90,70 +90,70 @@
     }
   ],
   "counts": {
-    "packs": 58,
-    "units_total": 1158,
-    "units_checked": 326,
-    "units_skipped": 832,
+    "packs": 59,
+    "units_total": 1196,
+    "units_checked": 344,
+    "units_skipped": 852,
     "findings": 0,
     "class_b": 0
   },
   "status_counts": {
     "I1_exposure_only_on_credit_transition": {
-      "checked": 324,
-      "skipped_missing_field": 474,
+      "checked": 342,
+      "skipped_missing_field": 482,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 78,
+      "skipped_no_preceding_checkpoint": 82,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 276,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I2_repaid_monotone_on_repayment": {
-      "checked": 324,
-      "skipped_missing_field": 474,
+      "checked": 342,
+      "skipped_missing_field": 482,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 78,
+      "skipped_no_preceding_checkpoint": 82,
       "skipped_no_observation_pair": 0,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 276,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I3_observation_leaves_exposure_unchanged": {
       "checked": 90,
-      "skipped_missing_field": 474,
+      "skipped_missing_field": 482,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 78,
-      "skipped_no_observation_pair": 234,
+      "skipped_no_preceding_checkpoint": 82,
+      "skipped_no_observation_pair": 252,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 276,
+      "skipped_duplicate_checkpoint": 284,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
     },
     "I4_frozen_face_unchanged_on_observation": {
       "checked": 92,
-      "skipped_missing_field": 493,
+      "skipped_missing_field": 515,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 97,
-      "skipped_no_observation_pair": 180,
+      "skipped_no_preceding_checkpoint": 99,
+      "skipped_no_observation_pair": 186,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 292,
+      "skipped_duplicate_checkpoint": 300,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 2,
       "class_b_undefined": 0
     },
     "I5_required_fields_explicit": {
-      "checked": 326,
-      "skipped_missing_field": 391,
+      "checked": 344,
+      "skipped_missing_field": 399,
       "skipped_missing_identifier": 0,
-      "skipped_no_preceding_checkpoint": 99,
+      "skipped_no_preceding_checkpoint": 103,
       "skipped_no_observation_pair": 29,
       "skipped_unclassified_step": 0,
-      "skipped_duplicate_checkpoint": 307,
+      "skipped_duplicate_checkpoint": 315,
       "skipped_link_target": 2,
       "skipped_linked_predecessor_mismatch": 4,
       "class_b_undefined": 0
@@ -8496,6 +8496,155 @@
           "skipped_no_observation_pair": 0,
           "skipped_unclassified_step": 0,
           "skipped_duplicate_checkpoint": 0,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        }
+      }
+    },
+    {
+      "id": "capital_sibling_draw_identity",
+      "shape": "setup_and_history",
+      "index_pack_ref": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json#/packs/58",
+      "fields": [
+        "advance_id",
+        "canonical_state",
+        "claim_id",
+        "drawn_exposure",
+        "open_face",
+        "outstanding_exposure",
+        "repaid_exposure",
+        "reserved_open",
+        "snapshot_frozen"
+      ],
+      "sections": [
+        {
+          "section": "setup_steps",
+          "units": 20,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_observation_pair",
+            "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 20,
+            "checked": 8,
+            "skipped": 12
+          }
+        },
+        {
+          "section": "steps",
+          "units": 8,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_observation_pair",
+            "I4_frozen_face_unchanged_on_observation": "skipped_no_observation_pair",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 8,
+            "checked": 8,
+            "skipped": 0
+          }
+        },
+        {
+          "section": "observations:step_snapshot",
+          "units": 8,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "skipped_duplicate_checkpoint",
+            "I2_repaid_monotone_on_repayment": "skipped_duplicate_checkpoint",
+            "I3_observation_leaves_exposure_unchanged": "skipped_duplicate_checkpoint",
+            "I4_frozen_face_unchanged_on_observation": "skipped_duplicate_checkpoint",
+            "I5_required_fields_explicit": "skipped_duplicate_checkpoint"
+          },
+          "counts": {
+            "units": 8,
+            "checked": 0,
+            "skipped": 8
+          }
+        },
+        {
+          "section": "observations:initial_snapshot",
+          "units": 2,
+          "assertions": {
+            "I1_exposure_only_on_credit_transition": "checked",
+            "I2_repaid_monotone_on_repayment": "checked",
+            "I3_observation_leaves_exposure_unchanged": "skipped_no_observation_pair",
+            "I4_frozen_face_unchanged_on_observation": "skipped_missing_field",
+            "I5_required_fields_explicit": "checked"
+          },
+          "counts": {
+            "units": 2,
+            "checked": 2,
+            "skipped": 0
+          }
+        }
+      ],
+      "counts": {
+        "units": 38,
+        "checked": 18,
+        "skipped": 20
+      },
+      "status_counts": {
+        "I1_exposure_only_on_credit_transition": {
+          "checked": 18,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 4,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I2_repaid_monotone_on_repayment": {
+          "checked": 18,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 4,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I3_observation_leaves_exposure_unchanged": {
+          "checked": 0,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 4,
+          "skipped_no_observation_pair": 18,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I4_frozen_face_unchanged_on_observation": {
+          "checked": 0,
+          "skipped_missing_field": 22,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 2,
+          "skipped_no_observation_pair": 6,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 8,
+          "skipped_link_target": 0,
+          "skipped_linked_predecessor_mismatch": 0,
+          "class_b_undefined": 0
+        },
+        "I5_required_fields_explicit": {
+          "checked": 18,
+          "skipped_missing_field": 8,
+          "skipped_missing_identifier": 0,
+          "skipped_no_preceding_checkpoint": 4,
+          "skipped_no_observation_pair": 0,
+          "skipped_unclassified_step": 0,
+          "skipped_duplicate_checkpoint": 8,
           "skipped_link_target": 0,
           "skipped_linked_predecessor_mismatch": 0,
           "class_b_undefined": 0
@@ -37309,6 +37458,822 @@
       "ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/2/expected_result",
       "invariant": "I5_required_fields_explicit",
       "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/5/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/5/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/6/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/6/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/8/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/9/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/9/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/5/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/5/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/6/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/6/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/8/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/9/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/9/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_preceding_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/result",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/result",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/initial_snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/initial_snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I1_exposure_only_on_credit_transition",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I2_repaid_monotone_on_repayment",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot",
+      "invariant": "I5_required_fields_explicit",
+      "status": "skipped_duplicate_checkpoint"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/initial_snapshot",
+      "invariant": "I3_observation_leaves_exposure_unchanged",
+      "status": "skipped_no_observation_pair"
+    },
+    {
+      "pack_id": "capital_sibling_draw_identity",
+      "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/initial_snapshot",
+      "invariant": "I4_frozen_face_unchanged_on_observation",
+      "status": "skipped_missing_field"
     }
   ],
   "classBObservations": [],

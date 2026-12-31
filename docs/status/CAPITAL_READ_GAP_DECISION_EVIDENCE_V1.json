@@ -36,20 +36,20 @@
     {
       "id": "capital_fact_binding_matrix",
       "path": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json",
-      "sha256": "04b4e6319bd8ce4c83bdd3c070de00d6fc36130cb6ebd120b30bdedc8a7444e1",
-      "gitBlob": "481a7564978ea8ca2f2da170e14ca62646985f85"
+      "sha256": "6e87013e730b7d3e92ff33344854873b22b26ef74d7b9003ddbbc26f57a67c44",
+      "gitBlob": "0dd98571635e281c5f17e949d0b647fdbe48b2f4"
     },
     {
       "id": "capital_companion_evidence_index",
       "path": "docs/status/CAPITAL_COMPANION_EVIDENCE_INDEX_V1.json",
-      "sha256": "5bbc04829a8f236cc9d4c352e28eb49ef0596647a1ad3c4a0a0068d83c42f78b",
-      "gitBlob": "68f19ee072bc98516005abba9cf0bb151284bcb9"
+      "sha256": "08ad4fbb095105bf6dd0d0575f0ac9c5ed68a6c173964ed1a20f6a0902ed6f66",
+      "gitBlob": "1f34770cacb1a43be39d810398cadb75e7848a40"
     },
     {
       "id": "capital_adverse_outcome_index",
       "path": "docs/status/CAPITAL_ADVERSE_OUTCOME_INDEX_V1.json",
-      "sha256": "d26605a8acec81179bc707e52f2901e746913b42cc351b3ff21fc76bab187cb3",
-      "gitBlob": "14dde2573cdc367d3ef0178a148eb688200efce2"
+      "sha256": "314d29af633c1e4c72e75820d8b1d52b8b1f5631679fcf46ff1c50ac1d70a80b",
+      "gitBlob": "e8650a1ee804585f05520b6c1ae64c1a337f3616"
     },
     {
       "id": "credit_advance_f04_contract",
@@ -223,6 +223,14 @@
           "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/9",
           "artifact_ref": "reference/credit_advance_f04/fixtures/capital_equal_member_substitution_vectors_v1.json#/cases/0/expected_result",
           "anchor_kind": "result_ref",
+          "owner": "Astra",
+          "repair": "NONE"
+        },
+        {
+          "family_id": "capital_sibling_draw_identity",
+          "matrix_cell_ref": "docs/status/CAPITAL_FACT_BINDING_MATRIX_V1.json#/facts/5/cells/10",
+          "artifact_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot",
+          "anchor_kind": "observation",
           "owner": "Astra",
           "repair": "NONE"
         }

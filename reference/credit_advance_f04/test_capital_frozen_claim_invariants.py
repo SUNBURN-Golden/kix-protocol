@@ -1,6 +1,6 @@
 """Frozen-claim and shared-exposure invariants over the Capital companions.
 
-Stdlib-only regression over the 58 indexed Capital companion families.  It
+Stdlib-only regression over the 59 indexed Capital companion families.  It
 reads the published companion index and its referenced envelopes, never
 writes a fixture, never calls a machine and never invents a policy value.
 The committed map is compared to a fresh recomputation, so a silent drift
@@ -57,21 +57,21 @@ REQUIRED_FIELDS = (
      'tolerance', 'within_tolerance', 'observable', *ALWAYS_FALSE_FLAGS}
 )
 EXPECTED_COUNTS = {
-    'packs': 58,
-    'units_total': 1158,
-    'units_checked': 930,
+    'packs': 59,
+    'units_total': 1196,
+    'units_checked': 968,
     'units_skipped': 228,
     'findings': 0,
     'class_b': 0,
 }
 EXPECTED_INVARIANT_CHECKED = {
-    'C1_open_face_decomposition': 708,
-    'C2_reserved_note_sum': 279,
-    'C3_snapshot_frozen': 563,
-    'C4_frozen_face_not_revalued': 619,
-    'C5_always_false_flags': 913,
-    'C6_shared_exposure_distinct_claims': 304,
-    'C7_settlement_obligation_arithmetic': 474,
+    'C1_open_face_decomposition': 738,
+    'C2_reserved_note_sum': 287,
+    'C3_snapshot_frozen': 579,
+    'C4_frozen_face_not_revalued': 649,
+    'C5_always_false_flags': 951,
+    'C6_shared_exposure_distinct_claims': 312,
+    'C7_settlement_obligation_arithmetic': 488,
     'C8_settlement_variance_relation': 74,
 }
 EXPECTED_NEGATIVE_INPUT_SKIPS = 28
@@ -152,10 +152,76 @@ class MapCoverageTests(unittest.TestCase):
         self.assertEqual(pack['status_counts']['C6_shared_exposure_distinct_claims']['checked'], 3)
 
     def test_map_has_exactly_the_57_packs_in_index_order(self):
+        """Check the original 57 plus every appended family against the full index."""
         ids = [pack['id'] for pack in _COMMITTED_MAP['packs']]
         self.assertEqual(ids, [pack['id'] for pack in _INDEX['packs']])
-        self.assertEqual(len(ids), 58)
-        self.assertEqual(len(set(ids)), 58)
+        self.assertEqual(len(ids), 59)
+        self.assertEqual(len(set(ids)), 59)
+
+    def test_recovery_index_order_and_identity(self):
+        ids = [pack["id"] for pack in _COMMITTED_MAP["packs"]]
+        self.assertEqual(ids, [
+            'settlement_credit_boundary',
+            'economics_credit_consumer',
+            'capital_refusal',
+            'capital_operation_replay',
+            'capital_terminal_capacity',
+            'capital_cross_claim_history',
+            'capital_refund_composition',
+            'capital_refund_identity',
+            'capital_reconcile_freshness',
+            'capital_predraw_terminal',
+            'capital_later_statement',
+            'capital_mixed_checkpoint_views',
+            'capital_omitted_exposure_members',
+            'capital_payee_order_recovery',
+            'capital_offsetting_claim_gaps',
+            'capital_commerce_refund_checkpoints',
+            'capital_overlapping_exposure_groups',
+            'capital_resale_distribution_checkpoints',
+            'capital_group_sum_boundary',
+            'capital_draw_refusal_after_restore',
+            'capital_equal_gross_claim_binding',
+            'capital_refund_versus_repayment',
+            'capital_statement_component_identity',
+            'capital_split_capture_claim',
+            'capital_payout_exposure',
+            'capital_asset_claim_isolation',
+            'capital_refund_effect_checkpoints',
+            'capital_discounted_line_refund',
+            'capital_draw_restore_checkpoints',
+            'capital_free_paid_claim_boundary',
+            'capital_fully_held_statement',
+            'capital_split_refund_movements',
+            'capital_refund_movement_identity',
+            'capital_payout_conflict_exposure',
+            'capital_cross_payee_movement',
+            'capital_overlapping_line_refunds',
+            'capital_refund_by_asset_group',
+            'capital_competing_draw_order',
+            'capital_reobserved_commit_movement',
+            'capital_distribution_receipt_replay',
+            'capital_offer_distribution_cut',
+            'capital_frozen_face_after_close',
+            'capital_paid_group_claim_source',
+            'capital_cross_group_capture_id',
+            'capital_statement_movement_scope',
+            'capital_sibling_draw_reads',
+            'capital_payout_distribution_gate',
+            'capital_refund_reserved_cash',
+            'capital_refund_leg_order',
+            'capital_refund_evidence_gate',
+            'capital_refund_beneficiary_conflict',
+            'capital_refund_movement_overage',
+            'capital_refund_after_paid_payout',
+            'capital_shared_exposure_reconcile_completeness',
+            'capital_refund_after_resale_exposure',
+            'capital_default_sibling_reads',
+            'capital_default_repayment_order',
+            'capital_equal_member_substitution',
+            'capital_sibling_draw_identity',
+        ])
+        self.assertEqual(len(set(ids)), 59)
 
     def test_map_matches_recomputation(self):
         self.assertEqual(
@@ -536,7 +602,7 @@ class InvariantTests(unittest.TestCase):
     def test_c7_obligation_arithmetic(self):
         total, skipped, negative = self._scan(INVARIANTS[6])
         self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[6]])
-        self.assertEqual(skipped, 656)
+        self.assertEqual(skipped, 680)
         self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
 
     def _first_obligation_unit(self):
@@ -583,7 +649,7 @@ class InvariantTests(unittest.TestCase):
     def test_c8_settlement_variance_relation(self):
         total, skipped, negative = self._scan(INVARIANTS[7])
         self.assertEqual(total, EXPECTED_INVARIANT_CHECKED[INVARIANTS[7]])
-        self.assertEqual(skipped, 1056)
+        self.assertEqual(skipped, 1094)
         self.assertEqual(negative, EXPECTED_NEGATIVE_INPUT_SKIPS)
 
     def test_c8_negative_control_variance(self):

@@ -9851,6 +9851,339 @@
         }
       ],
       "observations": []
+    },
+    {
+      "id": "capital_sibling_draw_identity",
+      "shape": "setup_and_history",
+      "input": {
+        "path": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json",
+        "sha256": "58f00db2378727cb3b13cb372e34469a4e4f284568e49c0a3af1e4028c186ccf",
+        "gitBlob": "c3e530cee361fa3167b8e4faf6ddc0b3070f904b"
+      },
+      "output": {
+        "path": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json",
+        "sha256": "e5ca765dc06a736dfb6493659ad84bec8136eca35b69b30d51773b243a5a915d",
+        "gitBlob": "b987718949e03c68cbb8289ac6d85e2b0ebd9ffa"
+      },
+      "replay_test": {
+        "path": "reference/credit_advance_f04/test_capital_sibling_draw_identity.py",
+        "symbol": "CapitalSiblingDrawIdentityTests.test_complete_history_vectors"
+      },
+      "guide_refs": [
+        {
+          "path": "docs/status/ECONOMICS_CREDIT_CONSUMER_FIELD_GUIDE.md",
+          "heading": "Capital sibling draw identity"
+        }
+      ],
+      "limitations": [
+        "Cross-advance draw_id uniqueness is UNDETERMINED (JunTae). Synthetic replay counts each advance and each distinct claim at its own level."
+      ],
+      "entries": [
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "initiate",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/0/result",
+          "operation": "initiate",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "authorize",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/1/result",
+          "operation": "authorize",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "capture",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/2/result",
+          "operation": "capture",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "commit",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/3/result",
+          "operation": "commit",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "offer-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/4/result",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "approve-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/5/result",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "bind-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/6/result",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "offer-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/7",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/7/result",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "approve-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/8",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/8/result",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "setup_steps",
+          "step_id": "bind-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/setup_steps/9",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/setup_results/9/result",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "steps",
+          "step_id": "draw-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "steps",
+          "step_id": "draw-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "steps",
+          "step_id": "replay-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "section": "steps",
+          "step_id": "replay-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/0/steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "initiate",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/0/result",
+          "operation": "initiate",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "authorize",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/1/result",
+          "operation": "authorize",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "capture",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/2/result",
+          "operation": "capture",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "commit",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/3/result",
+          "operation": "commit",
+          "target": "settlement"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "offer-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/4",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/4/result",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "approve-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/5",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/5/result",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "bind-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/6",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/6/result",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "offer-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/7",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/7/result",
+          "operation": "offer",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "approve-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/8",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/8/result",
+          "operation": "approve",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "setup_steps",
+          "step_id": "bind-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/setup_steps/9",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/setup_results/9/result",
+          "operation": "bind_settlement",
+          "target": "credit"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "steps",
+          "step_id": "draw-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/steps/0",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "steps",
+          "step_id": "draw-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/steps/1",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "steps",
+          "step_id": "replay-1",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/steps/2",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/result",
+          "operation": "draw"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "section": "steps",
+          "step_id": "replay-2",
+          "input_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_v1.json#/scenarios/1/steps/3",
+          "result_ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/result",
+          "operation": "draw"
+        }
+      ],
+      "observations": [
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "kind": "step_snapshot",
+          "step_id": "draw-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/0/snapshot"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "kind": "step_snapshot",
+          "step_id": "draw-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/1/snapshot"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "kind": "step_snapshot",
+          "step_id": "replay-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/2/snapshot"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "kind": "step_snapshot",
+          "step_id": "replay-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/history/3/snapshot"
+        },
+        {
+          "scenario_id": "R4_same_draw_id_across_advances",
+          "kind": "initial_snapshot",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/0/initial_snapshot"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "kind": "step_snapshot",
+          "step_id": "draw-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/0/snapshot"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "kind": "step_snapshot",
+          "step_id": "draw-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/1/snapshot"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "kind": "step_snapshot",
+          "step_id": "replay-1",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/2/snapshot"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "kind": "step_snapshot",
+          "step_id": "replay-2",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/history/3/snapshot"
+        },
+        {
+          "scenario_id": "R5_distinct_draw_ids_control",
+          "kind": "initial_snapshot",
+          "ref": "reference/credit_advance_f04/fixtures/capital_sibling_draw_identity_vectors_v1.json#/scenarios/1/initial_snapshot"
+        }
+      ]
     }
   ],
   "supporting_evidence": [
